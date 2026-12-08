@@ -58,6 +58,8 @@ Gates are the few checks that guard a whole class of failure. No prune, speed-up
 - `tests/lib/us-tax-2026.test.ts`: guards the shared 2026 US tax figures that the US paycheck, bracket, self-employment and contractor calculators read (3ba841d).
 - `tests/lib/embeds.test.ts`: guards embeds on other sites. The credit link must sit outside the noindex iframe, and other sites must be able to frame `/embed/*` (fixes acfc9d0 and 2726715).
 
+Test intake: a feature slice adds one test file, and each test guards one named result. Variants of one rule go in one table test (`it.each`), not near-copies. A bug fix adds one test that fails without the fix.
+
 ## Critical Files
 - `src/lib/calculators.ts` - Calculator catalog. Read before adding/modifying calculators.
 - `src/lib/affiliates.ts` - Affiliate partner config per calculator. Read before changing CTAs.
