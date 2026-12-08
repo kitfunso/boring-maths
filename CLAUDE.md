@@ -47,6 +47,17 @@ Static site. No backend. Calculator logic runs client-side in Preact components.
 - Tests: Vitest for unit, Playwright for e2e
 - Pre-commit: husky + lint-staged (eslint, prettier)
 
+## Test gates
+
+Gates are the few checks that guard a whole class of failure. No prune, speed-up or test-tier change may delete, skip or weaken a gate. Only Keith adds or removes one.
+
+- `tests/components/analytics-script.test.ts`: guards privacy, so Google Analytics does not load for a visitor who does nothing. It is the only test of fix 0911851.
+- `scripts/seo/check-sources-fresh.mjs` (runs after every build and in the weekly CI run, tested by `tests/seo/gates.test.ts`): guards stale tax rates. It fails the build when a cited source is over 400 days old or its validUntil date has passed.
+- `tests/calculations/uk-tax.test.ts`: guards UK income tax and NI figures. It pins the outputs that the 2026/27 refresh (801dd7f) changed.
+- `tests/calculations/uk-stamp-duty.test.ts`: guards SDLT, LBTT, LTT and ADS figures. Fix 7494d6d (the 40k surcharge floor) added tests here.
+- `tests/lib/us-tax-2026.test.ts`: guards the shared 2026 US tax figures that the US paycheck, bracket, self-employment and contractor calculators read (3ba841d).
+- `tests/lib/embeds.test.ts`: guards embeds on other sites. The credit link must sit outside the noindex iframe, and other sites must be able to frame `/embed/*` (fixes acfc9d0 and 2726715).
+
 ## Critical Files
 - `src/lib/calculators.ts` - Calculator catalog. Read before adding/modifying calculators.
 - `src/lib/affiliates.ts` - Affiliate partner config per calculator. Read before changing CTAs.
