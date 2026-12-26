@@ -24,11 +24,12 @@ describe('MarketplaceFeesCalculator', () => {
     // Etsy: "6.5% of the total order amount", US "3% + 0.25 USD", UK "4% + 0.20 GBP", euro "4% + 0.30 EUR", UK regulatory fee 0.48%.
     // eBay US: "13.6% on total amount of the sale up to $7,500"; "for orders over $10.00 the per order fee is $0.40".
     // eBay UK business: 10.9% + £0.40, "regulatory operating fee of 0.35%", 30p per listing without a Shop.
+    // eBay euro: "Fixed price €0.35" per listing without a Shop (ebay.ie and ebay.de, read 2026-12-26).
     // Amazon: Individual plan "$0.99 / item sold", UK £0.75, euro "€0.99 per unit sold".
     it.each([
       ['USD', 4.25, 5.84, 6.99], // on 40
       ['GBP', 3.87, 4.3, 5.55], // on 32
-      ['EUR', 4.38, 4.42, 6.54], // on 37
+      ['EUR', 4.38, 4.77, 6.54], // on 37
     ] as const)('charges the published fees in %s', (currency, etsy, ebay, amazon) => {
       const { platforms } = calculateMarketplaceFees(getDefaultInputs(currency));
       expect(platforms.map((p) => p.totalFees)).toEqual([etsy, ebay, amazon]);

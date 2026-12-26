@@ -533,7 +533,7 @@ export default function EtsyFeeCalculator() {
                             <li>Regulatory fee: {percent(ebayFees.regulatoryRate)}</li>
                           )}
                           {inputs.currency === 'USD' && <li>First 250 listings/month: free</li>}
-                          {inputs.currency === 'GBP' && (
+                          {inputs.currency !== 'USD' && (
                             <li>
                               Business seller without a Shop: {money(ebayFees.listingFee)} per
                               listing

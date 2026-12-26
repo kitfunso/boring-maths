@@ -87,6 +87,7 @@ describe('hsa', () => {
     for (const amount of ['$110,000', '$226,444', 'Less $15,000 spent', '$321,444']) {
       expect(page.text()).toContain(amount);
     }
+    expect(page.text()).toMatch(/medical spending and the 20\d\d limits/);
   });
 });
 

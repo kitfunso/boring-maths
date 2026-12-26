@@ -35,6 +35,7 @@ function computePlatform(inputs: EtsyFeeInputs, platform: 'Etsy' | 'eBay'): Plat
     totalRevenue,
     {
       itemCount: quantity,
+      listingCount: isEtsy ? quantity : 1, // Etsy charges per item sold, eBay per listing
       offsiteAds: isEtsy && inputs.etsyOffsiteAds,
       rate: isEtsy
         ? undefined

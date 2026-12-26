@@ -47,6 +47,14 @@ describe('EtsyFeeCalculator', () => {
       expect(result.ebay.netProfit).toBeCloseTo(110 - 34 - (110 * 0.136 + 0.4), 2);
     });
 
+    it.each([
+      ['GBP', 0.3],
+      ['EUR', 0.35],
+    ] as const)('charges one eBay listing for three items in %s', (currency, listing) => {
+      const { ebay } = calculateMarketplaceFees({ ...getDefaultInputs(currency), quantity: 3 });
+      expect(ebay.listingFee).toBe(listing);
+    });
+
     it('counts an empty quantity box as one item', () => {
       const one = calculateMarketplaceFees({ ...getDefaultInputs(), quantity: 1 });
       expect(calculateMarketplaceFees({ ...getDefaultInputs(), quantity: 0 })).toEqual(one);

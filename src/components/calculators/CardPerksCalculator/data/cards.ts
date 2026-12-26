@@ -582,11 +582,11 @@ export const CARDS: readonly CardProduct[] = [
     companionVoucher: null,
     notes: [
       '2% cashback on groceries, restaurants, cafes, takeaways, everyday transport, fuel and EV charging, capped at GBP20/month (GBP240/year); mapped to groceries and dining. Fuel and transport sit inside the Everything else bucket with non-qualifying spend, so that bucket is 0.',
-      'Chase current and saver accounts are required; the page says exceptions and qualification criteria apply and no longer states a first-year limit.',
+      'Chase pays the 2% only if, in the month before, you made at least 15 payments (card or Direct Debit) and held at least GBP1,000 in Chase savers every day. New customers have a grace period to the end of their second calendar month. The estimate assumes that you meet both every month; if not, the cashback is GBP0. Payments abroad earn nothing.',
       'Card network (Mastercard) confirmed via independent aggregator search, not stated on the fetched chase.co.uk page itself.',
     ],
     minIncome: null,
-    sourceUrl: 'https://www.chase.co.uk/gb/en/product/chase-account/',
+    sourceUrl: 'https://www.chase.co.uk/gb/en/legal/cashback-terms-and-conditions/',
     lastVerified: '2026-12-24',
   },
   {

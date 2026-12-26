@@ -16,6 +16,6 @@
     {"name": "Mortgage Calculator", "url": "https://boring-math.com/calculators/mortgage-calculator/", "description": "Monthly payments, total interest, and loan-to-value"},
     {"name": "FIRE Calculator", "url": "https://boring-math.com/calculators/fire-calculator/", "description": "Financial independence / early retirement planning"}
   ],
-  "features": ["free", "no-signup", "no-ads-on-calculator", "UK-focused", "2026-27-tax-year", "2027-28-tax-year"],
+  "features": ["free", "no-signup", "UK-focused", "2026-27-tax-year", "2027-28-tax-year"],
   "lastUpdated": "2026-07-18"
 }

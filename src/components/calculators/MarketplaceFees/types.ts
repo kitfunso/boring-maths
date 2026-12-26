@@ -143,7 +143,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
       label: 'eBay',
       color: 'blue',
       fees: {
-        listingFee: 0,
+        listingFee: 0.35, // per listing without an eBay Shop
         transactionFeeRate: 0.11,
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,

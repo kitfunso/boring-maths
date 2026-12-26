@@ -243,6 +243,24 @@ describe('ContractorVsEmployeeCalculator', () => {
     expect(calculateComparison_main(inputs).contractor.retirementContribution).toBe(72000);
   });
 
+  it.each([
+    [40, 200000, 1.3],
+    [40, 60000, 1.7],
+    [35, 200000, 1.5],
+    [35, 60000, 2.0],
+  ])(
+    'at %i billed hours and $%i breaks even at the multiple the page names',
+    (hours, salary, x) => {
+      const inputs = {
+        ...getDefaultInputs('USD'),
+        contractorBillableHoursPerWeek: hours,
+        employeeSalary: salary,
+      };
+      const rate = calculateComparison_main(inputs).comparison.breakEvenContractRate ?? 0;
+      expect(rate / (salary / 2080)).toBeCloseTo(x, 1);
+    }
+  );
+
   it('gives no break-even rate when there are no billable hours', () => {
     const inputs = { ...getDefaultInputs('USD'), contractorBillableHoursPerWeek: 0 };
     const { comparison } = calculateComparison_main(inputs);

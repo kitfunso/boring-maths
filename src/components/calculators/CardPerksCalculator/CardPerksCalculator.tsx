@@ -334,10 +334,11 @@ export default function CardPerksCalculator() {
     : 'No cards match these filters';
 
   const shortlist = result.ranked.slice(0, SHORTLIST_SIZE);
-  const scopeLine =
+  const scope =
     result.hiddenCount === 0
       ? `Ranked from all ${result.totalCards} cards.`
       : `Ranked from ${result.ranked.length} of ${result.totalCards} cards that match your filters.`;
+  const scopeLine = `${scope} Each estimate assumes that you meet the card's conditions: open the breakdown to read them.`;
   const spendSummary = [
     `${gbp(result.totalSpend)} a year`,
     `${gbp(inputs.spendAbroad)} abroad`,

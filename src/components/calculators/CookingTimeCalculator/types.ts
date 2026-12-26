@@ -167,6 +167,7 @@ export const COOKING_DATA: Readonly<
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 8-10 hours or HIGH about 5 hours.',
         'Add 1 cup of liquid (broth, wine, or water).',
         'No need to sear first, but it adds flavor.',
@@ -305,6 +306,7 @@ export const COOKING_DATA: Readonly<
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 8-10 hours for pull-apart tenderness.',
         'Add liquid and aromatics for flavor.',
       ],
@@ -383,7 +385,11 @@ export const COOKING_DATA: Readonly<
       ovenTempF: 0,
       internalTempF: 145,
       restingMinutes: 10,
-      notes: ['Cook on LOW 8-10 hours.', 'Add red wine, garlic, and herbs for flavor.'],
+      notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 8-10 hours.',
+        'Add red wine, garlic, and herbs for flavor.',
+      ],
     },
     'air-fryer': {
       minutesPerPound: 20,
@@ -471,6 +477,7 @@ export const COOKING_DATA: Readonly<
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 8-10 hours for the most tender, pull-apart result.',
         'Shoulder is the classic slow cooker lamb cut thanks to its fat and connective tissue.',
       ],
@@ -586,7 +593,11 @@ export const COOKING_DATA: Readonly<
       ovenTempF: 0,
       internalTempF: 165,
       restingMinutes: 10,
-      notes: ['Cook on LOW 5-8 hours.', 'Add a splash of broth to prevent drying.'],
+      notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 5-8 hours.',
+        'Add a splash of broth to prevent drying.',
+      ],
     },
     'air-fryer': {
       minutesPerPound: 20,
@@ -670,6 +681,7 @@ export const COOKING_DATA: Readonly<
       internalTempF: 140,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 4-6 hours.',
         HAM_REHEAT_NOTE,
         'Add pineapple, brown sugar, or glaze.',

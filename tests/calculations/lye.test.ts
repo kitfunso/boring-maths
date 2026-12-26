@@ -2,6 +2,7 @@
  * LyeCalculator Calculator - Unit Tests
  */
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   calculateLye,
@@ -15,6 +16,14 @@ import {
 } from '../../src/components/calculators/LyeCalculator/types';
 
 describe('LyeCalculator', () => {
+  it('does not open the page with burn first aid', () => {
+    // The first FAQ answer is also the text under the page title.
+    const page = readFileSync('src/pages/calculators/lye-calculator.astro', 'utf8');
+    const questions = [...page.matchAll(/question: ['"](.+)['"],/g)].map((match) => match[1]);
+    expect(questions[0]).toBe('What is superfat and why is it important?');
+    expect(questions).toContain('What do I do if lye touches my skin?');
+  });
+
   describe('calculateLye', () => {
     it('should calculate with default inputs', () => {
       const inputs = getDefaultInputs();

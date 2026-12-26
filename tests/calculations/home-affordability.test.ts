@@ -6,6 +6,7 @@
  * inverted to solve for the loan a payment can support.
  */
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   calculateHomeAffordability,
@@ -30,6 +31,15 @@ describe('HomeAffordabilityCalculator', () => {
       expect(result.monthlyPmi).toBe(143.91);
       // total monthly always equals the housing budget when affordable
       expect(result.totalMonthlyPayment).toBeCloseTo(2800, 1);
+    });
+
+    it('gives the price that the worked example on the page names', () => {
+      const page = readFileSync(
+        'src/pages/calculators/home-affordability-calculator.astro',
+        'utf8'
+      );
+      const price = calculateHomeAffordability(getDefaultInputs()).maxHomePrice;
+      expect(page).toContain(`which is about ${price.toLocaleString('en-US')}.`);
     });
 
     it('switches to the back-end rule when debts are high', () => {

@@ -116,12 +116,11 @@ export default function USAutoLoanCalculator() {
                 Still owed on trade in
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="tradeInOwed"
-                  type="number"
                   min={0}
                   step={500}
                   value={inputs.tradeInOwed}

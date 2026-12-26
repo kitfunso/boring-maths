@@ -19,13 +19,15 @@ export const OFFSITE_ADS_RATE = 0.15;
 export function chargeFees(
   fees: PlatformFees,
   revenue: number,
-  { rate = fees.transactionFeeRate, itemCount = 1, offsiteAds = false } = {}
+  options: { rate?: number; itemCount?: number; listingCount?: number; offsiteAds?: boolean } = {}
 ) {
+  const { rate = fees.transactionFeeRate, itemCount = 1, offsiteAds = false } = options;
+  const listingCount = options.listingCount ?? itemCount;
   const tier = fees.upperTier;
   const aboveTier = tier ? Math.max(0, revenue - tier.above * itemCount) : 0;
 
   return {
-    listing: fees.listingFee * itemCount,
+    listing: fees.listingFee * listingCount,
     transaction: (revenue - aboveTier) * rate + aboveTier * (tier?.rate ?? 0),
     processing: revenue * fees.paymentProcessingRate + fees.paymentProcessingFixed,
     perOrder: revenue <= 10 ? (fees.smallOrderFee ?? fees.perOrderFee) : fees.perOrderFee,

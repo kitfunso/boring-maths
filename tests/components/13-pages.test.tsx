@@ -14,6 +14,10 @@ import UKTaxCalculator from '../../src/components/calculators/UKTaxCalculator/UK
 import { getDefaultInputs as ukTaxDefaults } from '../../src/components/calculators/UKTaxCalculator/types';
 import UKStatutorySickPayCalculator from '../../src/components/calculators/UKStatutorySickPayCalculator/UKStatutorySickPayCalculator';
 import USAutoLoanCalculator from '../../src/components/calculators/USAutoLoanCalculator/USAutoLoanCalculator';
+import {
+  calculateAutoLoan,
+  getDefaultInputs,
+} from '../../src/components/calculators/USAutoLoanCalculator/calculations';
 import USMortgageCalculator from '../../src/components/calculators/USMortgageCalculator/USMortgageCalculator';
 import USCapitalGainsTaxCalculator from '../../src/components/calculators/USCapitalGainsTaxCalculator/USCapitalGainsTaxCalculator';
 import USPaycheckCalculator from '../../src/components/calculators/USPaycheckCalculator/USPaycheckCalculator';
@@ -112,6 +116,13 @@ describe('a box that cannot be used gives a question, not a result', () => {
     expect(page.text()).not.toContain(nonsense);
     expect(page.queryByRole('button', { name: /share/i })).toBeNull();
   });
+});
+
+it('counts a comma in the amount still owed on a trade in', () => {
+  const page = open(USAutoLoanCalculator);
+  page.type('tradeInOwed', '12,000');
+  const expected = calculateAutoLoan({ ...getDefaultInputs(), tradeInOwed: 12000 }).principal;
+  expect(page.text()).toContain(`Amount financed$${Math.round(expected).toLocaleString('en-US')}`);
 });
 
 it('childcare vouchers save tax and NI on £2,860 at most', () => {

@@ -10,9 +10,15 @@ import {
 } from '../../src/components/calculators/CookingTimeCalculator/calculations';
 import {
   AVAILABLE_METHODS,
+  COOKING_DATA,
   DONENESS_MEATS,
 } from '../../src/components/calculators/CookingTimeCalculator/types';
-import type { CookingTimeInputs } from '../../src/components/calculators/CookingTimeCalculator/types';
+import type {
+  CookingTimeInputs,
+  MeatType,
+} from '../../src/components/calculators/CookingTimeCalculator/types';
+
+const MEATS = Object.keys(AVAILABLE_METHODS) as MeatType[];
 
 describe('CookingTimeCalculator', () => {
   describe('calculateCookingTime', () => {
@@ -469,6 +475,13 @@ describe('CookingTimeCalculator', () => {
       expect(AVAILABLE_METHODS['lamb-shoulder']).toEqual(['oven', 'slow-cooker', 'grill']);
     });
   });
+
+  it.each(MEATS.filter((meat) => AVAILABLE_METHODS[meat].includes('slow-cooker')))(
+    'tells the cook to thaw the meat before slow cooking (%s)',
+    (meat) => {
+      expect(COOKING_DATA[meat]['slow-cooker'].notes.join(' ')).toMatch(/\bthaw\b/i);
+    }
+  );
 
   describe('formatTime', () => {
     it('formats minutes under 60', () => {

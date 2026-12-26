@@ -23,6 +23,14 @@ describe('CardPerksCalculator', () => {
     expect(getByText('Card Rewards & Perks Calculator')).toBeTruthy();
   });
 
+  it('says under the headline that an estimate has conditions, and Chase names its two', () => {
+    const { getByText } = render(<CardPerksCalculator />);
+    expect(getByText(/assumes that you meet the card's conditions/)).toBeTruthy();
+    const chase = CARDS.find((c) => c.id === 'chase-debit')?.notes.join(' ');
+    expect(chase).toMatch(/at least 15 payments/);
+    expect(chase).toMatch(/at least GBP1,000 in Chase savers/);
+  });
+
   it('shows one table row per ranked card', () => {
     const expected = computeResults(buildDefaultInputs(DEFAULT_ASSUMPTIONS), CARDS).ranked.length;
     const { container } = render(<CardPerksCalculator />);

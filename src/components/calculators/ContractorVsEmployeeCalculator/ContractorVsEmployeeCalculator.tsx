@@ -732,8 +732,9 @@ export default function ContractorVsEmployeeCalculator() {
               <ul className="list-disc list-inside space-y-1 text-sm">
                 {inputs.currency === 'USD' && (
                   <li>
-                    With a full benefits package, break-even is about 1.3x (high pay) to 1.7x (pay
-                    near $60,000) the hourly salary in the US
+                    With a full benefits package and 40 billed hours a week, break-even is about
+                    1.3x (high pay) to 1.7x (pay near $60,000) the hourly salary in the US. At 35
+                    hours it is about 1.5x to 2x
                   </li>
                 )}
                 <li>

@@ -382,7 +382,7 @@ export default function HSACalculator() {
                 )}
 
                 <p className="text-xs text-[var(--color-muted)] mb-4">
-                  In future dollars, before inflation. Your contributions, medical spending and the
+                  In future dollars, before inflation. Your contributions, medical spending and the{' '}
                   {year} limits are held flat for every year.
                 </p>
 
