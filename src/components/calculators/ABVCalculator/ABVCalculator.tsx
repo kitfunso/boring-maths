@@ -2,6 +2,7 @@
  * ABV Calculator - React Component
  */
 import {
+  MIN_SAMPLE_TEMP_F,
   calculateABV,
   formatABV,
   formatPercent,
@@ -142,21 +143,34 @@ export default function ABVCalculator() {
                 }
                 className="w-4 h-4 rounded"
               />
-              <Label htmlFor="tempCorrection" className="mb-0">
+              <Label htmlFor="tempCorrection" className="mb-0 min-h-6">
                 Enable Temperature Correction
               </Label>
             </div>
 
             {inputs.temperatureCorrection && (
-              <Grid responsive={{ sm: 2 }} gap="md">
+              <Grid responsive={{ sm: 3 }} gap="md">
                 <div>
-                  <Label htmlFor="measTemp">Measurement Temperature (°F)</Label>
+                  <Label htmlFor="measTemp">OG Sample Temperature (°F)</Label>
                   <Input
                     id="measTemp"
                     type="number"
                     value={inputs.measurementTemp}
                     onChange={(e) => updateInput('measurementTemp', Number(e.currentTarget.value))}
-                    min={32}
+                    min={MIN_SAMPLE_TEMP_F}
+                    max={212}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="fgTemp">FG Sample Temperature (°F)</Label>
+                  <Input
+                    id="fgTemp"
+                    type="number"
+                    value={inputs.finalMeasurementTemp}
+                    onChange={(e) =>
+                      updateInput('finalMeasurementTemp', Number(e.currentTarget.value))
+                    }
+                    min={MIN_SAMPLE_TEMP_F}
                     max={212}
                   />
                 </div>
@@ -167,18 +181,35 @@ export default function ABVCalculator() {
                     type="number"
                     value={inputs.calibrationTemp}
                     onChange={(e) => updateInput('calibrationTemp', Number(e.currentTarget.value))}
-                    min={32}
+                    min={MIN_SAMPLE_TEMP_F}
                     max={212}
                   />
                 </div>
               </Grid>
             )}
+            {inputs.temperatureCorrection &&
+              Math.min(
+                inputs.measurementTemp,
+                inputs.finalMeasurementTemp,
+                inputs.calibrationTemp
+              ) < MIN_SAMPLE_TEMP_F && (
+                <Alert variant="info" title="Enter all three temperatures" className="mt-3">
+                  in °F, 32 or higher. A reading with no usable temperature is not corrected.
+                </Alert>
+              )}
           </div>
 
           <Divider />
 
           {/* Results */}
           <div className="space-y-6">
+            {!result.valid && (
+              <Alert variant="warning" title="Check your readings:">
+                Enter gravity as 1.050, not 1050. OG must be above 1.000 and FG cannot be higher
+                than OG.
+              </Alert>
+            )}
+
             {/* ABV Result */}
             <ResultCard
               label="Alcohol By Volume"
@@ -200,9 +231,9 @@ export default function ABVCalculator() {
                 sublabel="per 12oz serving"
               />
               <MetricCard
-                label="Residual Sugar"
-                value={`${result.residualSugar} g/L`}
-                sublabel="approximate"
+                label="Extract Left"
+                value={`${result.extractLeft} g/L`}
+                sublabel="sugars, dextrins and solids"
               />
             </Grid>
 
@@ -268,11 +299,14 @@ export default function ABVCalculator() {
                 Formula
               </h3>
               <div className="font-mono text-sm bg-black/30 rounded-lg p-4 text-amber-400">
-                ABV = (OG - FG) × 131.25
+                {result.usesHighGravity
+                  ? 'ABV = (76.08 × (OG - FG) / (1.775 - OG)) × (FG / 0.794)'
+                  : 'ABV = (OG - FG) × 131.25'}
               </div>
               <div className="text-xs text-[var(--color-muted)] mt-2">
-                This is the standard homebrewing formula. For very high gravity brews, more complex
-                formulas may be slightly more accurate.
+                {result.usesHighGravity
+                  ? `This is the high-gravity formula, used above OG 1.080. The standard formula reads low for strong brews: it gives ${formatABV(result.abvStandard)} for your readings.`
+                  : 'This is the standard homebrewing formula. It reads low for strong brews, so above OG 1.080 this page uses the high-gravity formula.'}
               </div>
             </div>
 
@@ -286,7 +320,7 @@ export default function ABVCalculator() {
             {/* Share */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`ABV: ${formatABV(result.abv)} (OG ${inputs.originalGravity} → FG ${inputs.finalGravity})`}
+                result={`ABV: ${formatABV(result.abv)} (OG ${result.correctedOriginalGravity.toFixed(3)} → FG ${result.correctedFinalGravity.toFixed(3)})`}
                 calculatorName="ABV Calculator"
               />
             </div>

@@ -61,6 +61,9 @@ export interface SalaryToHourlyResult {
   /** Standard hours per year (2080) */
   standardHoursPerYear: number;
 
+  /** Salary lost to unpaid weeks off */
+  unpaidLeaveCost: number;
+
   /** Extra hours worked per year (unpaid overtime) */
   extraHoursPerYear: number;
 

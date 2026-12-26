@@ -23,6 +23,9 @@ export interface ClayShrinkageResult {
   sizeChange: number;
 }
 
+// Well above any clay body; at 100% the thrown size would be infinite
+export const MAX_SHRINKAGE = 50;
+
 // Common clay bodies with shrinkage rates
 export const CLAY_TYPES: {
   value: string;
@@ -80,14 +83,14 @@ export const CLAY_TYPES: {
   { value: 'custom', label: 'Custom (enter %)', totalShrinkage: 12, dryShrinkage: 6 },
 ];
 
-// Firing cone temperatures (for reference)
+// Orton chart, self-supporting cones at 108°F/hour, the same figures as the kiln cost tool
 export const CONE_TEMPS: { cone: string; tempF: number; tempC: number; category: string }[] = [
-  { cone: '022', tempF: 1112, tempC: 600, category: 'Low Fire' },
+  { cone: '022', tempF: 1087, tempC: 586, category: 'Low Fire' },
   { cone: '06', tempF: 1828, tempC: 998, category: 'Low Fire' },
   { cone: '04', tempF: 1945, tempC: 1063, category: 'Low Fire' },
   { cone: '02', tempF: 2016, tempC: 1102, category: 'Low Fire' },
   { cone: '1', tempF: 2079, tempC: 1137, category: 'Mid Fire' },
-  { cone: '4', tempF: 2167, tempC: 1186, category: 'Mid Fire' },
+  { cone: '4', tempF: 2124, tempC: 1162, category: 'Mid Fire' },
   { cone: '6', tempF: 2232, tempC: 1222, category: 'Mid Fire' },
   { cone: '8', tempF: 2280, tempC: 1249, category: 'High Fire' },
   { cone: '10', tempF: 2345, tempC: 1285, category: 'High Fire' },

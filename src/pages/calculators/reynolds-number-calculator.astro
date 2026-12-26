@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import ReynoldsNumberCalculator from '../../components/calculators/ReynoldsNumberCalculator/ReynoldsNumberCalculator';
 
 // SEO Configuration
-const title = 'Free Reynolds Number Calculator: Determine Flow Regime | Boring Math';
+const title = 'Free Reynolds Number Calculator: Determine Flow Regime';
 const description =
-  'Calculate Reynolds number to determine if flow is laminar, transitional, or turbulent. Free online calculator for pipe flow with automatic friction factor estimation.';
+  'Free Reynolds number calculator for pipe flow. See if the flow is laminar, transitional, or turbulent, with an automatic friction factor estimate.';
 const keywords =
   'reynolds number calculator, reynolds number, flow regime, laminar flow, turbulent flow, pipe flow calculator, fluid mechanics, chemical engineering calculator';
 const canonicalURL = '/calculators/reynolds-number-calculator';
@@ -130,7 +130,11 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       For custom fluids, select "Custom" and enter the kinematic viscosity directly. The calculator
-      also estimates the Darcy friction factor for pressure drop calculations.
+      also estimates the Darcy friction factor of a perfectly smooth pipe. Rough pipes such as steel
+      have a higher factor: use the
+      <a href="/calculators/pressure-drop-calculator/" class="text-[var(--color-accent)] underline"
+        >Pressure Drop Calculator</a
+      > for those.
     </p>
   </ContentSection>
 

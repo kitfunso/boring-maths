@@ -49,7 +49,6 @@ export default function MarketplaceFees() {
   };
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 2);
-  const fmtInt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
   const bestPlatform = result.platforms.find((p) => p.platform === result.highestProfitPlatform);
 
@@ -138,7 +137,23 @@ export default function MarketplaceFees() {
               <Toggle
                 checked={inputs.etsyOffsiteAds}
                 onChange={(checked) => updateInput('etsyOffsiteAds', checked)}
-                label="Etsy Offsite Ads (15% fee on referred sales)"
+                label="Etsy Offsite Ads (15% of item + shipping on referred sales)"
+                size="sm"
+              />
+
+              {inputs.currency === 'GBP' && (
+                <Toggle
+                  checked={inputs.ebayPrivateSeller}
+                  onChange={(checked) => updateInput('ebayPrivateSeller', checked)}
+                  label="eBay UK private seller (no selling fees)"
+                  size="sm"
+                />
+              )}
+
+              <Toggle
+                checked={inputs.amazonIndividual}
+                onChange={(checked) => updateInput('amazonIndividual', checked)}
+                label={`Amazon Individual plan (${fmt(PLATFORM_FEES[inputs.currency].amazon.fees.individualItemFee ?? 0)} per item)`}
                 size="sm"
               />
 
@@ -164,7 +179,8 @@ export default function MarketplaceFees() {
                       onChange={(e) => updateInput('fbaFee', Number(e.currentTarget.value))}
                     />
                     <p className="text-xs text-[var(--color-muted)] mt-1">
-                      Varies by size/weight - check Amazon calculator
+                      Varies by size and weight, so check Amazon's own calculator. It covers
+                      delivery to the buyer, so your shipping cost is left out for Amazon.
                     </p>
                   </div>
                 )}
@@ -192,7 +208,7 @@ export default function MarketplaceFees() {
             <div className="space-y-6">
               {bestPlatform && (
                 <ResultCard
-                  label="Best Platform"
+                  label={bestPlatform.netProfit < 0 ? 'Smallest Loss' : 'Best Platform'}
                   value={PLATFORM_FEES[inputs.currency][result.highestProfitPlatform].label}
                   subtitle={`${fmt(bestPlatform.netProfit)} profit (${bestPlatform.profitMargin}% margin)`}
                 />
@@ -241,8 +257,12 @@ export default function MarketplaceFees() {
                         <span className="text-red-400">{fmt(platform.totalFees)}</span>
                       </div>
                       <div className="flex justify-between text-[var(--color-muted)]">
-                        <span>- Product & Shipping Cost</span>
-                        <span>{fmt(inputs.productCost + inputs.shippingCost)}</span>
+                        <span>
+                          {platform.platform === 'amazon' && inputs.amazonFBA
+                            ? '- Product Cost'
+                            : '- Product & Shipping Cost'}
+                        </span>
+                        <span>{fmt(platform.costs)}</span>
                       </div>
                       <div className="flex justify-between pt-2 border-t border-white/10 font-semibold">
                         <span>Net Profit</span>
@@ -257,24 +277,38 @@ export default function MarketplaceFees() {
                     {/* Price for target margin */}
                     <div className="mt-3 pt-3 border-t border-white/10 text-sm">
                       <span className="text-[var(--color-muted)]">
-                        Price for {inputs.targetMargin}% margin:
+                        Item price for {inputs.targetMargin}% margin:
                       </span>
                       <span className="ml-2 font-semibold">
-                        {platform.priceForTargetMargin < 1000
-                          ? fmt(platform.priceForTargetMargin)
-                          : 'N/A'}
+                        {fmt(platform.priceForTargetMargin)}
                       </span>
                     </div>
                   </div>
                 ))}
               </div>
 
+              <p className="text-xs text-[var(--color-muted)]">
+                Business seller rates read on 24 December 2026, before VAT, for most categories.
+                Etsy adds 1.14% in France, 0.80% in Italy and 0.88% in Spain.{' '}
+                {inputs.currency !== 'USD' &&
+                  'If you have no VAT number, you usually pay VAT on top of these fees (20% in the UK), so your profit is lower. '}
+                {inputs.currency === 'EUR' &&
+                  'eBay euro rates differ by country, so check your own site. '}
+                {!inputs.amazonIndividual &&
+                  'The monthly fee of the Amazon Professional plan is not included.'}
+              </p>
+
               {/* Comparison Summary */}
               <div className="bg-[var(--color-night)] rounded-xl p-6">
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Quick Comparison
                 </h3>
-                <div className="overflow-x-auto">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
@@ -326,7 +360,7 @@ export default function MarketplaceFees() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Marketplace Fee Comparison for ${fmtInt(inputs.itemPrice)} item: Etsy ${fmt(result.platforms[0].totalFees)} | eBay ${fmt(result.platforms[1].totalFees)} | Amazon ${fmt(result.platforms[2].totalFees)}`}
+                  result={`Marketplace Fee Comparison for ${fmt(inputs.itemPrice)} item: Etsy ${fmt(result.platforms[0].totalFees)} | eBay ${fmt(result.platforms[1].totalFees)} | Amazon ${fmt(result.platforms[2].totalFees)}`}
                   calculatorName="Marketplace Fees Calculator"
                 />
               </div>

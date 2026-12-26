@@ -13,7 +13,7 @@ import { IBUCalculator } from '../../components/calculators/IBUCalculator';
 
 const title = 'Free IBU Calculator: Hop Bitterness for Homebrew | Boring Math';
 const description =
-  'Free IBU calculator using Tinseth, Rager, and Garetz formulas. Calculate hop bitterness for beer with multiple hop additions. Includes 20+ hop varieties.';
+  'Free IBU calculator using Tinseth, Rager, and Garetz formulas. Calculate hop bitterness for beer with multiple hop additions. Includes 20 hop varieties.';
 const keywords =
   'ibu calculator, hop calculator, bitterness calculator, tinseth formula, homebrewing, beer brewing, hop utilization, alpha acid';
 const canonicalURL = '/calculators/ibu-calculator';
@@ -22,13 +22,6 @@ const siteUrl = 'https://boring-math.com';
 const breadcrumbs = [{ label: 'Calculators', href: '/calculators/' }, { label: 'IBU Calculator' }];
 
 const relatedCalculators = [
-  {
-    title: 'ABV Calculator',
-    description: 'Calculate alcohol content.',
-    href: '/calculators/abv-calculator/',
-    icon: 'beaker' as const,
-    color: 'amber' as const,
-  },
   {
     title: 'ABV Calculator',
     description: 'Calculate alcohol by volume from gravity readings.',
@@ -61,7 +54,7 @@ const faqs = [
   {
     question: 'Which IBU formula should I use?',
     answer:
-      'Tinseth is most widely used and works well for most brewing scenarios. Rager can be more accurate for high-gravity beers. Garetz accounts for additional factors but is more complex. For homebrewing, Tinseth is recommended.',
+      'Tinseth is most widely used and works well for most brewing scenarios. Rager gives higher numbers for long boils. Garetz gives lower numbers and counts a high hopping rate against the yield; this tool uses it at sea level, with no yeast or filter adjustment. Pick one formula and keep to it, so that you can compare your own beers.',
   },
   {
     question: 'Why do pellet hops have better utilization?',
@@ -137,7 +130,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="IBU by Beer Style">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">Light Styles</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">Light Styles</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>American Light Lager: 8-12</li>
           <li>Wheat Beer: 8-15</li>
@@ -146,7 +139,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Medium Styles</h4>
+        <h3 class="font-semibold text-orange-400 mb-2">Medium Styles</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Pale Ale: 30-50</li>
           <li>Pilsner: 25-45</li>
@@ -155,7 +148,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Hoppy Styles</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Hoppy Styles</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>IPA: 40-70</li>
           <li>Double IPA: 60-120</li>

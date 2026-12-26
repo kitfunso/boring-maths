@@ -39,11 +39,9 @@ export interface ROICalculatorResult {
   /** Annualised ROI as a percentage */
   annualisedROI: number;
 
-  timeInYears: number;
-
   isGain: boolean;
 
-  /** Whether the result is valid (non-zero initial investment, positive time) */
+  /** Whether the result is valid (an initial investment, a final value or gain, and a time) */
   isValid: boolean;
 }
 

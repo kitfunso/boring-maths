@@ -1,6 +1,7 @@
 import type { InputHTMLAttributes } from 'react';
 import { useTheme } from '../theme/ThemeContext';
 import { useRef } from 'preact/hooks';
+import { NumberField, stepNumber } from './NumberField';
 
 export interface InputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -46,33 +47,13 @@ function SpinControls({
 }) {
   const stepNum = typeof step === 'string' ? parseFloat(step) : step;
 
-  const getCurrentValue = (): number => {
-    return parseFloat(inputRef.current?.value ?? '0') || 0;
-  };
-
-  const increment = () => {
-    if (!inputRef.current || disabled) return;
-    const currentValue = getCurrentValue();
-    const newValue = currentValue + stepNum;
-    if (max === undefined || newValue <= max) {
-      inputRef.current.value = String(newValue);
-      inputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  };
-
-  const decrement = () => {
-    if (!inputRef.current || disabled) return;
-    const currentValue = getCurrentValue();
-    const newValue = currentValue - stepNum;
-    if (min === undefined || newValue >= min) {
-      inputRef.current.value = String(newValue);
-      inputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+  const stepBy = (by: number) => {
+    if (inputRef.current && !disabled) stepNumber(inputRef.current, by, min, max);
   };
 
   if (disabled) return null;
 
-  const currentValue = getCurrentValue();
+  const currentValue = parseFloat(inputRef.current?.value ?? '0') || 0;
   const isAtMax = max !== undefined && currentValue >= max;
   const isAtMin = min !== undefined && currentValue <= min;
 
@@ -80,7 +61,7 @@ function SpinControls({
     <div className="spin-controls">
       <button
         type="button"
-        onClick={increment}
+        onClick={() => stepBy(stepNum)}
         tabIndex={-1}
         disabled={isAtMax}
         aria-label="Increase value"
@@ -91,7 +72,7 @@ function SpinControls({
       </button>
       <button
         type="button"
-        onClick={decrement}
+        onClick={() => stepBy(-stepNum)}
         tabIndex={-1}
         disabled={isAtMin}
         aria-label="Decrease value"
@@ -142,30 +123,6 @@ export function Input({
   const isNumber = type === 'number';
   const shouldShowControls = isNumber && showControls;
 
-  const stepNum = typeof step === 'number' ? step : typeof step === 'string' ? parseFloat(step) : 1;
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (!isNumber || !inputRef.current) return;
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const currentValue = parseFloat(inputRef.current.value) || 0;
-      const newValue = currentValue + stepNum;
-      if (max === undefined || newValue <= Number(max)) {
-        inputRef.current.value = String(newValue);
-        inputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const currentValue = parseFloat(inputRef.current.value) || 0;
-      const newValue = currentValue - stepNum;
-      if (min === undefined || newValue >= Number(min)) {
-        inputRef.current.value = String(newValue);
-        inputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }
-  };
-
   const baseClasses = `
     w-full border rounded-[10px] transition-all duration-200 tabular-nums
     bg-[var(--color-night)] text-[var(--color-cream)]
@@ -180,6 +137,31 @@ export function Input({
     .trim()
     .replace(/\s+/g, ' ');
 
+  const renderBox = (padding: string) => {
+    const shared = {
+      disabled,
+      min,
+      max,
+      step,
+      className: `${baseClasses} ${padding} ${className}`,
+    };
+    return isNumber ? (
+      <NumberField inputRef={inputRef} {...shared} {...props} />
+    ) : (
+      <input type={type} {...shared} {...props} />
+    );
+  };
+
+  const controls = shouldShowControls && (
+    <SpinControls
+      inputRef={inputRef}
+      disabled={disabled}
+      min={typeof min === 'number' ? min : undefined}
+      max={typeof max === 'number' ? max : undefined}
+      step={typeof step === 'number' ? step : 1}
+    />
+  );
+
   if (variant === 'currency') {
     return (
       <div className="spin-input-wrapper w-full">
@@ -189,27 +171,8 @@ export function Input({
         >
           {currencySymbol}
         </span>
-        <input
-          ref={inputRef}
-          type={type}
-          inputMode="numeric"
-          disabled={disabled}
-          min={min}
-          max={max}
-          step={step}
-          onKeyDown={handleKeyDown}
-          className={`${baseClasses} pl-8 ${shouldShowControls ? 'pr-10' : 'pr-4'} ${className}`}
-          {...props}
-        />
-        {shouldShowControls && (
-          <SpinControls
-            inputRef={inputRef}
-            disabled={disabled}
-            min={typeof min === 'number' ? min : undefined}
-            max={typeof max === 'number' ? max : undefined}
-            step={typeof step === 'number' ? step : 1}
-          />
-        )}
+        {renderBox(`pl-8 ${shouldShowControls ? 'pr-10' : 'pr-4'}`)}
+        {controls}
       </div>
     );
   }
@@ -217,77 +180,26 @@ export function Input({
   if (variant === 'percentage') {
     return (
       <div className="spin-input-wrapper w-full">
-        <input
-          ref={inputRef}
-          type={type}
-          inputMode="decimal"
-          disabled={disabled}
-          min={min}
-          max={max}
-          step={step}
-          onKeyDown={handleKeyDown}
-          className={`${baseClasses} pl-4 ${shouldShowControls ? 'pr-16' : 'pr-12'} ${className}`}
-          {...props}
-        />
+        {renderBox(`pl-4 ${shouldShowControls ? 'pr-16' : 'pr-12'}`)}
         <span
-          className="absolute right-10 top-1/2 -translate-y-1/2 text-[var(--color-subtle)] font-medium pointer-events-none"
+          className="absolute right-12 top-1/2 -translate-y-1/2 text-[var(--color-subtle)] font-medium pointer-events-none"
           aria-hidden="true"
         >
           %
         </span>
-        {shouldShowControls && (
-          <SpinControls
-            inputRef={inputRef}
-            disabled={disabled}
-            min={typeof min === 'number' ? min : undefined}
-            max={typeof max === 'number' ? max : undefined}
-            step={typeof step === 'number' ? step : 1}
-          />
-        )}
+        {controls}
       </div>
     );
   }
 
-  // Default variant
   if (shouldShowControls) {
     return (
       <div className="spin-input-wrapper w-full">
-        <input
-          ref={inputRef}
-          type={type}
-          inputMode="decimal"
-          disabled={disabled}
-          min={min}
-          max={max}
-          step={step}
-          onKeyDown={handleKeyDown}
-          className={`${baseClasses} px-4 pr-10 ${className}`}
-          {...props}
-        />
-        <SpinControls
-          inputRef={inputRef}
-          disabled={disabled}
-          min={typeof min === 'number' ? min : undefined}
-          max={typeof max === 'number' ? max : undefined}
-          step={typeof step === 'number' ? step : 1}
-        />
+        {renderBox('px-4 pr-10')}
+        {controls}
       </div>
     );
   }
 
-  // Default variant without spin controls (or text input)
-  return (
-    <input
-      ref={inputRef}
-      type={type}
-      inputMode={isNumber ? 'decimal' : undefined}
-      disabled={disabled}
-      min={min}
-      max={max}
-      step={step}
-      onKeyDown={isNumber ? handleKeyDown : undefined}
-      className={`${baseClasses} px-4 ${className}`}
-      {...props}
-    />
-  );
+  return renderBox('px-4');
 }

@@ -57,6 +57,13 @@ export interface TipCalculatorResult {
   }[];
 }
 
+/** Tips offered on the buttons and in the table, following the tipping guide for each place. */
+export const TIP_OPTIONS: Record<Currency, readonly number[]> = {
+  USD: [0.15, 0.18, 0.2, 0.25],
+  GBP: [0.1, 0.125, 0.15, 0.2],
+  EUR: [0.05, 0.1, 0.15, 0.2],
+};
+
 /**
  * Get default input values for a given currency
  */
@@ -64,7 +71,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): TipCalculatorInput
   return {
     currency,
     billAmount: currency === 'GBP' ? 50 : currency === 'EUR' ? 60 : 50,
-    tipPercentage: 0.18,
+    tipPercentage: currency === 'GBP' ? 0.1 : currency === 'EUR' ? 0.05 : 0.18,
     splitCount: 1,
     useCustomSplit: false,
   };

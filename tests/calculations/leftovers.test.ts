@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   calculateLeftovers,
+  describeStatus,
   formatDisplayDate,
   formatDaysRemaining,
 } from '../../src/components/calculators/LeftoversCalculator/calculations';
@@ -46,6 +47,44 @@ describe('LeftoversCalculator', () => {
       expect(result.reheatingTemp).toContain('165');
     });
 
+    it('gives food with a date in the future no more than its fridge days', () => {
+      const result = calculateLeftovers({
+        foodCategory: 'cooked-poultry',
+        storageMethod: 'fridge',
+        preparedDate: '2025-01-20',
+      });
+
+      expect(result.daysRemaining).toBe(4);
+      expect(result.expiryDate).toBe('2025-01-14');
+    });
+
+    it.each([
+      ['fridge', '2025-01-11', true],
+      ['freezer', '2025-01-11', true],
+      ['fridge', '2025-01-10', false],
+      ['counter', '2025-01-11', false],
+    ] as const)(
+      'knows a date in the future: %s, %s',
+      (storageMethod, preparedDate, isFutureDate) => {
+        const inputs = { foodCategory: 'cooked-poultry', storageMethod, preparedDate } as const;
+
+        expect(calculateLeftovers(inputs).isFutureDate).toBe(isFutureDate);
+      }
+    );
+
+    // USDA FSIS "Kitchen Companion": "Hot food can be placed directly in the refrigerator" and
+    // "Refrigerate (or freeze) leftovers within 2 hours in clean, shallow, covered containers"
+    it('never tells the user to let food cool completely first', () => {
+      const tips = Object.values(FOOD_SAFETY_DATA).flatMap((food) => food.freezingTips);
+
+      expect(tips.filter((tip) => /cool completely/i.test(tip))).toEqual([]);
+      for (const food of ['cooked-poultry', 'casserole'] as const) {
+        expect(FOOD_SAFETY_DATA[food].freezingTips).toContain(
+          'Divide into shallow containers and chill or freeze at once'
+        );
+      }
+    });
+
     it('should mark expired food as unsafe (fridge)', () => {
       const inputs: LeftoversInputs = {
         foodCategory: 'cooked-poultry',
@@ -71,19 +110,16 @@ describe('LeftoversCalculator', () => {
       // cooked-meat freezer = 3 months, so expiry = April 10, 2025
       expect(result.expiryDate).toBe('2025-04-10');
       expect(result.isSafe).toBe(true);
-      // Jan 10 to Apr 10 = 89 or 90 days depending on DST/timezone
-      expect(result.daysRemaining).toBeGreaterThanOrEqual(89);
-      expect(result.daysRemaining).toBeLessThanOrEqual(90);
+      // Jan 10 to Apr 10 = 21 + 28 + 31 + 10
+      expect(result.daysRemaining).toBe(90);
     });
 
     it('should handle counter storage with short time window', () => {
-      // Set time to 1 hour after midnight
-      vi.setSystemTime(new Date(2025, 0, 10, 1, 0, 0));
-
       const inputs: LeftoversInputs = {
         foodCategory: 'cooked-rice',
         storageMethod: 'counter',
-        preparedDate: '2025-01-10', // prepared at midnight
+        preparedDate: '2025-01-10',
+        hoursOnCounter: 1,
       };
 
       const result = calculateLeftovers(inputs);
@@ -94,19 +130,28 @@ describe('LeftoversCalculator', () => {
     });
 
     it('should mark counter food as unsafe after time window', () => {
-      // Set time to 3 hours after midnight
-      vi.setSystemTime(new Date(2025, 0, 10, 3, 0, 0));
-
       const inputs: LeftoversInputs = {
         foodCategory: 'cooked-poultry',
         storageMethod: 'counter',
         preparedDate: '2025-01-10',
+        hoursOnCounter: 3,
       };
 
       const result = calculateLeftovers(inputs);
 
       // Poultry counter = 2 hours, 3 hours elapsed
       expect(result.isSafe).toBe(false);
+    });
+
+    it('food frozen on the 31st ends on the last day of a shorter month', () => {
+      vi.setSystemTime(new Date(2026, 11, 31));
+      const result = calculateLeftovers({
+        foodCategory: 'cooked-pasta',
+        storageMethod: 'freezer',
+        preparedDate: '2026-12-31',
+        hoursOnCounter: 0,
+      });
+      expect(result.expiryDate).toBe('2027-02-28');
     });
 
     it('should handle salad (no freezer option)', () => {
@@ -185,6 +230,66 @@ describe('LeftoversCalculator', () => {
       const result2 = calculateLeftovers(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    it('counts counter time from the hours given, whatever the time of day', () => {
+      vi.setSystemTime(new Date(2025, 0, 10, 18, 30, 0));
+      const onCounter = (hoursOnCounter: number) => {
+        const result = calculateLeftovers({
+          foodCategory: 'cooked-poultry',
+          storageMethod: 'counter',
+          preparedDate: '2025-01-10',
+          hoursOnCounter,
+        });
+        return describeStatus('counter', result);
+      };
+
+      expect(onCounter(0.5).label).toBe('Safe to Eat');
+      expect(onCounter(0.5).subtitle).toContain('1.5 hours left');
+      expect(onCounter(2).label).toBe('Safe to Eat');
+      expect(onCounter(2.5).label).toBe('Discard - Not Safe');
+    });
+
+    it('never calls old frozen food unsafe', () => {
+      // USDA FSIS "Leftovers and Food Safety": "Although safe indefinitely, frozen leftovers can
+      // lose moisture and flavor"
+      const result = calculateLeftovers({
+        foodCategory: 'cooked-poultry',
+        storageMethod: 'freezer',
+        preparedDate: '2024-08-10',
+      });
+
+      expect(result.isSafe).toBe(true);
+      expect(describeStatus('freezer', result).label).toBe('Safe, Past Best Quality');
+    });
+
+    it('gives no date for food that does not freeze well', () => {
+      const result = calculateLeftovers({
+        foodCategory: 'eggs-hard-boiled',
+        storageMethod: 'freezer',
+        preparedDate: '2025-01-10',
+      });
+
+      expect(describeStatus('freezer', result).value).toBe('Not recommended');
+    });
+
+    it('reheats every hot leftover, fish too, to 165F', () => {
+      // USDA FSIS: "When reheating leftovers, be sure they reach 165 F"
+      expect(FOOD_SAFETY_DATA['cooked-fish'].reheatingTemp).toContain('165');
+    });
+
+    it('keeps the full count of days when the clocks go forward', () => {
+      vi.stubEnv('TZ', 'Europe/London');
+      vi.setSystemTime(new Date(2027, 2, 27, 12));
+      const result = calculateLeftovers({
+        foodCategory: 'cooked-poultry',
+        storageMethod: 'fridge',
+        preparedDate: '2027-03-27',
+      });
+      vi.unstubAllEnvs();
+
+      expect(result.expiryDate).toBe('2027-03-31');
+      expect(result.daysRemaining).toBe(4);
     });
   });
 

@@ -1,4 +1,5 @@
 import { useTheme } from '../theme/ThemeContext';
+import { FitText } from './FitText';
 
 export interface MetricCardProps {
   /** Label text */
@@ -52,7 +53,9 @@ export function MetricCard({
       >
         {label}
       </p>
-      <p className={`text-xl md:text-2xl font-bold tabular-nums ${valueColorClass}`}>{value}</p>
+      <p className={`text-xl md:text-2xl font-bold tabular-nums ${valueColorClass}`}>
+        <FitText>{value}</FitText>
+      </p>
       {sublabel && <p className="text-xs text-[var(--color-muted)] mt-1">{sublabel}</p>}
     </div>
   );

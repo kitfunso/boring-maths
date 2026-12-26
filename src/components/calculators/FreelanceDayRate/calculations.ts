@@ -20,11 +20,6 @@ import {
 const WEEKDAYS_PER_YEAR = 260;
 
 /**
- * Average working days per month (260 / 12)
- */
-const WORKING_DAYS_PER_MONTH = 21.67;
-
-/**
  * Working days per week
  */
 const WORKING_DAYS_PER_WEEK = 5;
@@ -107,7 +102,8 @@ function validateInputs(inputs: FreelanceDayRateInputs): void {
  *   holidays: 10,
  *   benefitsValue: 5000
  * });
- * console.log(result.netDayRate); // ~255.32
+ * console.log(result.grossDayRate); // ~340.43, the rate to invoice
+ * console.log(result.netDayRate); // ~255.32, what is left after tax
  * ```
  */
 export function calculateFreelanceDayRate(inputs: FreelanceDayRateInputs): FreelanceDayRateResult {
@@ -133,15 +129,15 @@ export function calculateFreelanceDayRate(inputs: FreelanceDayRateInputs): Freel
   // Calculate net day rate (after taxes)
   const netDayRate = grossDayRate * (1 - taxRate);
 
-  // Calculate hourly rate (8-hour workday)
-  const hourlyRate = netDayRate / HOURS_PER_DAY;
+  // Hourly rate to invoice (8-hour workday), before tax like the day rate
+  const hourlyRate = grossDayRate / HOURS_PER_DAY;
 
   // Calculate periodic income
   const weeklyIncome = netDayRate * WORKING_DAYS_PER_WEEK;
-  const monthlyIncome = netDayRate * WORKING_DAYS_PER_MONTH;
 
   // Calculate annual comparison
   const freelancerAnnualNet = netDayRate * workingDays;
+  const monthlyIncome = freelancerAnnualNet / 12;
   const employeeAnnualNet = annualSalary * (1 - taxRate);
 
   return {

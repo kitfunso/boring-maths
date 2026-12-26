@@ -15,7 +15,7 @@ import PizzaDoughCalculator from '../../components/calculators/PizzaDoughCalcula
 // SEO Configuration
 const title = 'Pizza Dough Calculator by Weight | Boring Math';
 const description =
-  "Calculate exact pizza dough ingredients by weight using baker's percentages. Recipes for Neapolitan, New York, Detroit, and pan pizza styles with hydration control. No signup required.";
+  "Calculate exact pizza dough ingredients by weight using baker's percentages. Recipes for Neapolitan, New York, Detroit, and pan pizza styles with hydration control.";
 const keywords =
   "pizza dough calculator, pizza dough recipe by weight, baker's percentage pizza, neapolitan pizza dough, ny style pizza dough, detroit pizza dough, pizza hydration calculator, pizza yeast calculator, homemade pizza dough recipe";
 const canonicalURL = '/calculators/pizza-dough-calculator';
@@ -60,7 +60,7 @@ const relatedCalculators = [
   },
   {
     title: 'Catering Calculator',
-    description: 'Calculate food quantities and costs for events.',
+    description: 'Calculate food quantities for events.',
     href: '/calculators/catering-calculator/',
     icon: 'glass' as const,
     color: 'coral' as const,
@@ -94,7 +94,7 @@ const faqs = [
   {
     question: 'How long should pizza dough rise?',
     answer:
-      'Rise time varies by style and temperature. At room temperature (~22C/72F), Neapolitan and NY style benefit from 24 hours, Detroit needs about 2 hours, and pan pizza about 1.5 hours. Cold fermenting in the fridge (4C/40F) takes 3-4x longer but develops significantly more flavor. Many professionals cold-ferment Neapolitan dough for 48-72 hours.',
+      'Rise time varies by style and temperature. At room temperature (~22C/72F), Neapolitan dough needs up to 24 hours because it has very little yeast, Detroit needs about 2 hours, and pan pizza about 1.5 hours. New York dough has more yeast and rises in the fridge (4C/40F) for 24-72 hours; do not leave it out for a day. The other styles can also rise in the fridge for 24-72 hours, which develops more flavor.',
   },
   {
     question: 'What flour should I use for pizza dough?',
@@ -181,8 +181,9 @@ const schemaBreadcrumbs = [
       always 100%, and every other ingredient is relative to it.
     </p>
     <p>
-      <strong>Rise times</strong> shown are for room temperature (~22C / 72F). For cold fermentation in
-      the fridge, multiply by 3-4x. Cold fermentation develops more complex flavors.
+      <strong>Rise times</strong> are for room temperature (~22C / 72F), except New York style, which
+      rises in the fridge (4C / 40F). The tool names the place next to the time. A cold rise develops
+      more complex flavors.
     </p>
     <p>
       <strong>Oven temperatures</strong> vary dramatically by style. Neapolitan needs extreme heat (450C+)

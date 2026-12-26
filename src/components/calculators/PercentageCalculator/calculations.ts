@@ -21,6 +21,10 @@ function round(value: number, decimals: number = 2): number {
  * Format number with commas
  */
 export function formatNumber(value: number, decimals: number = 2): string {
+  // A small answer must not read as 0
+  if (value !== 0 && Math.abs(value) < 10 ** -decimals) {
+    return value.toLocaleString(undefined, { maximumSignificantDigits: 2 });
+  }
   return value.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
@@ -34,6 +38,11 @@ export function formatPercent(value: number, decimals: number = 2): string {
   return `${formatNumber(value, decimals)}%`;
 }
 
+/** The number as the user typed it, for labels. */
+function formatInput(value: number): string {
+  return formatNumber(value, 10);
+}
+
 /**
  * Calculate: What is X% of Y?
  */
@@ -45,7 +54,6 @@ function calculatePercentOf(percentage: number, value: number): number {
  * Calculate: X is what % of Y?
  */
 function calculateWhatPercent(part: number, whole: number): number {
-  if (whole === 0) return 0;
   return (part / whole) * 100;
 }
 
@@ -53,7 +61,6 @@ function calculateWhatPercent(part: number, whole: number): number {
  * Calculate: % change from X to Y
  */
 function calculatePercentChange(from: number, to: number): number {
-  if (from === 0) return to === 0 ? 0 : Infinity;
   return ((to - from) / Math.abs(from)) * 100;
 }
 
@@ -86,7 +93,7 @@ export function calculate(inputs: PercentageCalculatorInputs): PercentageCalcula
       return {
         mode,
         primaryResult: round(result),
-        primaryLabel: `${percentOf_percentage}% of ${formatNumber(percentOf_value)}`,
+        primaryLabel: `${percentOf_percentage}% of ${formatInput(percentOf_value)}`,
         formattedPrimary: formatNumber(result),
         commonPercentages,
       };
@@ -94,12 +101,16 @@ export function calculate(inputs: PercentageCalculatorInputs): PercentageCalcula
 
     case 'whatPercent': {
       const { whatPercent_partValue, whatPercent_wholeValue } = inputs;
+      const primaryLabel = `${formatInput(whatPercent_partValue)} is what % of ${formatInput(whatPercent_wholeValue)}`;
+      if (whatPercent_wholeValue === 0) {
+        return { mode, primaryResult: 0, primaryLabel, formattedPrimary: 'Not defined' };
+      }
       const result = calculateWhatPercent(whatPercent_partValue, whatPercent_wholeValue);
 
       return {
         mode,
         primaryResult: round(result),
-        primaryLabel: `${formatNumber(whatPercent_partValue)} is what % of ${formatNumber(whatPercent_wholeValue)}`,
+        primaryLabel,
         formattedPrimary: formatPercent(result),
         secondaryResult: whatPercent_wholeValue - whatPercent_partValue,
         secondaryLabel: 'Remaining',
@@ -109,17 +120,22 @@ export function calculate(inputs: PercentageCalculatorInputs): PercentageCalcula
 
     case 'percentChange': {
       const { percentChange_fromValue, percentChange_toValue } = inputs;
-      const result = calculatePercentChange(percentChange_fromValue, percentChange_toValue);
       const difference = percentChange_toValue - percentChange_fromValue;
+      // Nothing can be divided by a start of 0, so there is a direction but no percentage
+      const defined = percentChange_fromValue !== 0;
+      const result = defined
+        ? calculatePercentChange(percentChange_fromValue, percentChange_toValue)
+        : 0;
 
       return {
         mode,
         primaryResult: round(result),
-        primaryLabel: `Change from ${formatNumber(percentChange_fromValue)} to ${formatNumber(percentChange_toValue)}`,
-        formattedPrimary: result === Infinity ? '∞' : formatPercent(result),
+        primaryLabel: `Change from ${formatInput(percentChange_fromValue)} to ${formatInput(percentChange_toValue)}`,
+        formattedPrimary: defined ? formatPercent(result) : 'Not defined',
         secondaryResult: difference,
-        secondaryLabel: result >= 0 ? 'Increase' : 'Decrease',
+        secondaryLabel: difference > 0 ? 'Increase' : difference < 0 ? 'Decrease' : 'No change',
         formattedSecondary: formatNumber(Math.abs(difference)),
+        multiplier: defined ? percentChange_toValue / percentChange_fromValue : undefined,
       };
     }
 
@@ -131,15 +147,17 @@ export function calculate(inputs: PercentageCalculatorInputs): PercentageCalcula
         increaseDecrease_percentage,
         increaseDecrease_isIncrease
       );
-      const difference = Math.abs(result - increaseDecrease_value);
+      const change = result - increaseDecrease_value;
+      const difference = Math.abs(change);
+      const added = change === 0 ? increaseDecrease_isIncrease : change > 0;
 
       return {
         mode,
         primaryResult: round(result),
-        primaryLabel: `${formatNumber(increaseDecrease_value)} ${increaseDecrease_isIncrease ? '+' : '-'} ${increaseDecrease_percentage}%`,
+        primaryLabel: `${formatInput(increaseDecrease_value)} ${increaseDecrease_isIncrease ? '+' : '-'} ${increaseDecrease_percentage}%`,
         formattedPrimary: formatNumber(result),
         secondaryResult: difference,
-        secondaryLabel: increaseDecrease_isIncrease ? 'Added' : 'Subtracted',
+        secondaryLabel: added ? 'Added' : 'Subtracted',
         formattedSecondary: formatNumber(difference),
       };
     }

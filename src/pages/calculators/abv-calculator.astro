@@ -11,9 +11,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { ABVCalculator } from '../../components/calculators/ABVCalculator';
 
-const title = 'ABV Calculator: Alcohol By Volume from Specific Gravity (Beer, Wine, Homebrew)';
+const title = 'ABV Calculator: Alcohol By Volume from Specific Gravity';
 const description =
-  'Free ABV calculator. Get alcohol by volume from OG/FG specific gravity readings for beer, wine, mead, cider, and homebrew. Includes ABV formula, proof conversion, and attenuation.';
+  'Free ABV calculator. Get alcohol by volume from OG/FG specific gravity readings for beer, wine, mead, cider, and homebrew.';
 const keywords =
   'abv calculator, alcohol by volume calculator, alcohol calculator, gravity calculator, homebrew calculator, beer abv, wine abv, mead calculator, original gravity, final gravity, abv calculation, abv formula, specific gravity calculator';
 const canonicalURL = '/calculators/abv-calculator';
@@ -58,9 +58,9 @@ const relatedCalculators = [
     color: 'green' as const,
   },
   {
-    title: 'CO2 Calculator',
-    description: 'Calculate CO2 volumes and carbonation for beer and sparkling drinks.',
-    href: '/calculators/co2-calculator/',
+    title: 'Priming Sugar Calculator',
+    description: 'Calculate the sugar you need to carbonate your bottles or keg.',
+    href: '/calculators/priming-sugar-calculator/',
     icon: 'chart' as const,
     color: 'blue' as const,
   },
@@ -85,7 +85,7 @@ const faqs = [
   {
     question: 'How accurate is the ABV formula?',
     answer:
-      'The standard formula (OG-FG)×131.25 is accurate within 0.1-0.2% for typical beers. For very high gravity brews (above 1.080 OG), more complex formulas may be slightly more accurate. Our calculator is sufficient for all practical purposes.',
+      'The standard formula (OG-FG)×131.25 is accurate within 0.1-0.2% for typical beers. For very high gravity brews (above 1.080 OG) it reads low: for a mead from 1.130 to 1.025 it gives 13.8%, and the high-gravity formula gives 16.0%. Above 1.080 OG the calculator uses the high-gravity formula and also shows the standard figure.',
   },
   {
     question: 'Why is temperature correction important?',
@@ -100,7 +100,7 @@ const faqs = [
   {
     question: 'Can I use a refractometer instead of a hydrometer?',
     answer:
-      'Yes, but with a caveat. Refractometers work perfectly for pre-fermentation OG readings. After fermentation, alcohol in the sample skews the reading, so you need to apply a correction factor. Many online calculators (including ours) can convert refractometer FG readings to true gravity. Hydrometers are more straightforward for FG measurements.',
+      'Yes, but with a caveat. Refractometers work perfectly for pre-fermentation OG readings. After fermentation, alcohol in the sample skews the reading, so you need to apply a correction factor. This calculator does not make that correction, so enter a hydrometer reading for FG or correct the refractometer reading first. Hydrometers are more straightforward for FG measurements.',
   },
   {
     question: 'What if my final gravity is higher than expected?',
@@ -176,7 +176,7 @@ const schemaBreadcrumbs = [
       <div class="text-green-400 font-semibold">ABV = 6.96%</div>
     </div>
     <p>
-      For higher gravity brews (OG above 1.080), some brewers use the alternate formula by Gosset: <span
+      For higher gravity brews (OG above 1.080), use the alternate high-gravity formula: <span
         class="font-mono text-sm">ABV = (76.08 × (OG - FG) / (1.775 - OG)) × (FG / 0.794)</span
       >. This accounts for the non-linear relationship between gravity and alcohol at higher
       concentrations. For most standard-strength beers, the simple formula is accurate enough.
@@ -186,17 +186,18 @@ const schemaBreadcrumbs = [
   <ContentSection title="Common Mistakes When Measuring ABV">
     <div class="space-y-4">
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
+        <h3 class="font-semibold text-[var(--color-cream)]">
           Reading the hydrometer at the wrong point
-        </h4>
+        </h3>
         <p>
           Always read at the bottom of the meniscus (the curved surface of the liquid), not the top.
-          The liquid clings slightly to the glass, creating a curve. Reading at the top can add
-          0.002-0.004 to your measurement, enough to throw off your ABV by 0.3-0.5%.
+          The liquid clings slightly to the glass, creating a curve. Reading at the top takes about
+          0.002-0.004 off your measurement. Do that for only one of the two readings and your ABV is
+          off by 0.3-0.5%.
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Skipping temperature correction</h4>
+        <h3 class="font-semibold text-[var(--color-cream)]">Skipping temperature correction</h3>
         <p>
           Hydrometers are calibrated at a specific temperature (usually 60°F / 15.6°C or 68°F /
           20°C). A sample at 80°F reads about 0.002 lower than its true gravity. If you take OG from
@@ -204,7 +205,7 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Taking FG too early</h4>
+        <h3 class="font-semibold text-[var(--color-cream)]">Taking FG too early</h3>
         <p>
           Fermentation can appear done while there is still active yeast at work. Always take two
           readings 48-72 hours apart. If they match, fermentation is finished. Bottling too early
@@ -212,9 +213,9 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
+        <h3 class="font-semibold text-[var(--color-cream)]">
           Using a refractometer for FG without correction
-        </h4>
+        </h3>
         <p>
           Refractometers measure sugar concentration through light refraction. After fermentation,
           the alcohol in your sample bends light differently, giving a falsely high reading. You
@@ -228,7 +229,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="ABV by Style">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">Beer Styles</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">Beer Styles</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Session/Light: 3-4.5%</li>
           <li>Pale Ale/Lager: 4.5-5.5%</li>
@@ -238,7 +239,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Wine & Mead</h4>
+        <h3 class="font-semibold text-purple-400 mb-2">Wine & Mead</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Dry Wine: 11-14%</li>
           <li>Sweet Wine: 8-12%</li>
@@ -248,7 +249,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Cider & Seltzer</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Cider & Seltzer</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Dry Cider: 5-7%</li>
           <li>Sweet Cider: 4-6%</li>

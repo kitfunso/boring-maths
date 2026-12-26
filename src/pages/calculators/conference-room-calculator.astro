@@ -8,13 +8,105 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import ConferenceRoomCalculator from '../../components/calculators/ConferenceRoomCalculator/ConferenceRoomCalculator';
+import { calculateConferenceRoom } from '../../components/calculators/ConferenceRoomCalculator/calculations';
+import {
+  getDefaultInputs,
+  SQFT_PER_PERSON,
+  type SeatingStyle,
+} from '../../components/calculators/ConferenceRoomCalculator/types';
 
-const title = 'Meeting Room Capacity Calculator: How Many People Fit in Your Room?';
-const description =
-  'Free meeting room capacity calculator, no signup. Enter room dimensions to see theater, classroom, U-shape, and boardroom capacity with sq ft per person guidance.';
+// Every count below runs through the calculator, so the page cannot drift from it
+const defaults = getDefaultInputs();
+const room = (
+  roomLength: number,
+  roomWidth: number,
+  seatingStyle: SeatingStyle,
+  stageOrPresenterArea = true
+) =>
+  calculateConferenceRoom({
+    ...defaults,
+    roomLength,
+    roomWidth,
+    seatingStyle,
+    stageOrPresenterArea,
+  });
+const seats = (length: number, width: number, style: SeatingStyle, presenter = true) =>
+  room(length, width, style, presenter).primaryCapacity;
+const range = (length: number, width: number, style: SeatingStyle) => {
+  const low = seats(length, width, style);
+  const high = seats(length, width, style, false);
+  return low === high ? `${low}` : `${low}-${high}`;
+};
+
+const SQM_PER_SQFT = 0.092903;
+const num = (n: number) => n.toLocaleString('en-US');
+const sqm = (sqft: number) => (sqft * SQM_PER_SQFT).toFixed(1);
+
+// [width, length] in feet, with the presenter on the short wall
+const ROOMS: readonly (readonly [number, number])[] = [
+  [20, 20],
+  [20, 30],
+  [30, 30],
+  [30, 40],
+  [40, 60],
+];
+const capacityRows = ROOMS.map(([width, length]) => [
+  `${width} x ${length} ft (${num(width * length)} sq ft)`,
+  range(length, width, 'theater'),
+  range(length, width, 'classroom'),
+  range(length, width, 'banquet'),
+  range(length, width, 'u_shape'),
+  range(length, width, 'boardroom'),
+  range(length, width, 'cocktail'),
+]);
+
+const tightBoardroom = calculateConferenceRoom({
+  ...defaults,
+  roomLength: 20,
+  roomWidth: 20,
+  seatingStyle: 'boardroom',
+  stageOrPresenterArea: false,
+  wallClearance: 2,
+}).primaryCapacity;
+
+const LAYOUTS: readonly (readonly [string, SeatingStyle, string])[] = [
+  ['Theater (rows of chairs)', 'theater', 'Talks, all-hands meetings'],
+  ['Standing', 'cocktail', 'Receptions'],
+  ['Banquet (60 inch rounds)', 'banquet', 'Meals, table groups'],
+  ['Classroom (6 ft tables)', 'classroom', 'Training, laptops, notes'],
+  ['U-shape', 'u_shape', 'Workshops with a presenter'],
+  ['Boardroom (one table)', 'boardroom', 'Small group discussion'],
+];
+const spaceRows = LAYOUTS.map(([label, style, use]) => [
+  label,
+  SQFT_PER_PERSON[style],
+  sqm(SQFT_PER_PERSON[style]),
+  use,
+]);
+
+// Worked example: 50 x 30 ft training room, classroom style
+const exLength = 50;
+const exWidth = 30;
+const example = room(exLength, exWidth, 'classroom');
+const clearLength = exLength - 2 * defaults.wallClearance - defaults.stageDepth;
+const clearWidth = exWidth - 2 * defaults.wallClearance;
+const aisleArea = defaults.aisleWidth * clearLength;
+const beforeAccess = clearLength * clearWidth - aisleArea;
+const areaLimit = Math.floor(example.usableSqFt / SQFT_PER_PERSON.classroom);
+
+// Occupancy limits: Seattle Building Code table 1004.5 (net sq ft) and Approved Document B table D1 (sq m)
+const US_CHAIRS = 7;
+const US_TABLES = 15;
+const usLimit = (area: number, factor: number) => Math.floor(area / factor);
+const englandLimit = (area: number) => Math.floor(area * SQM_PER_SQFT);
+
+const title = 'Meeting Room Capacity Calculator: How Many People Fit?';
+const description = `A 30 x 40 ft room seats ${seats(40, 30, 'theater')} people in rows or ${seats(40, 30, 'classroom')} at classroom tables. Enter your room size to see capacity for theater, classroom, U-shape and boardroom.`;
 const keywords =
-  'conference room calculator, meeting room capacity, seating capacity calculator, meeting space calculator, room capacity calculator, conference room size per person, square feet per person meeting room, room layout planner, theater vs classroom seating, boardroom capacity';
+  'meeting room capacity calculator, room capacity calculator, conference room size per person, square feet per person conference room, venue capacity calculator';
 const canonicalURL = '/calculators/conference-room-calculator';
 
 const siteUrl = 'https://boring-math.com';
@@ -33,6 +125,13 @@ const relatedCalculators = [
     color: 'purple' as const,
   },
   {
+    title: 'Square Footage Calculator',
+    description: 'Work out the floor area of a room.',
+    href: '/calculators/square-footage-calculator/',
+    icon: 'layers' as const,
+    color: 'blue' as const,
+  },
+  {
     title: 'Catering Calculator',
     description: 'Plan food for your meeting.',
     href: '/calculators/catering-calculator/',
@@ -40,71 +139,49 @@ const relatedCalculators = [
     color: 'red' as const,
   },
   {
-    title: 'Break-Even Calculator',
-    description: 'Calculate event profitability.',
-    href: '/calculators/break-even-calculator/',
-    icon: 'trending' as const,
-    color: 'green' as const,
-  },
-  {
     title: 'Wedding and Event Planning Guide',
-    description: 'Compare all wedding and event planning calculators in one place.',
+    description: 'Compare the wedding and event planning calculators in one place.',
     href: '/guides/best-wedding-event-calculators/',
     icon: 'calendar' as const,
     color: 'violet' as const,
   },
 ];
 
+const spacePerPerson = `Allow ${SQFT_PER_PERSON.theater} sq ft of clear floor per person for rows of chairs, ${SQFT_PER_PERSON.banquet} at round tables, ${SQFT_PER_PERSON.classroom} with classroom tables and ${SQFT_PER_PERSON.boardroom} for a boardroom or U-shape`;
+
 const faqs = [
   {
-    question: 'How many square feet per person for a conference room?',
-    answer:
-      'Theater style: 6-8 sq ft/person. Classroom: 15-18 sq ft/person. Banquet rounds: 10-12 sq ft/person. U-shape/Hollow square: 20-25 sq ft/person. Boardroom: 20-25 sq ft/person. Cocktail/standing: 6-8 sq ft/person.',
+    question: 'How many square feet per person do you need in a conference room?',
+    answer: `${spacePerPerson}. That is ${sqm(SQFT_PER_PERSON.theater)}, ${sqm(SQFT_PER_PERSON.banquet)}, ${sqm(SQFT_PER_PERSON.classroom)} and ${sqm(SQFT_PER_PERSON.boardroom)} square meters. Clear floor means the floor left after the walls, the aisle and the presenter area.`,
   },
   {
-    question: 'How much space per person does a meeting room need?',
-    answer:
-      'Plan on 6-8 sq ft (0.6-0.7 sq m) per person for theater rows, 15-18 sq ft (1.4-1.7 sq m) for classroom tables, 10-12 sq ft (0.9-1.1 sq m) for banquet rounds, and 20-25 sq ft (1.9-2.3 sq m) for boardroom or U-shape layouts. Standing room needs 6-8 sq ft per person. Any layout with tables needs roughly two to three times the space of chairs alone.',
+    question: 'How do I calculate the seating capacity of a room?',
+    answer: `Take the wall clearance off each side, then take off the presenter area and the aisle. Divide the floor that is left by the space per person. Then check that the tables fit the width. A ${exLength} x ${exWidth} ft room keeps ${num(example.usableSqFt)} of its ${num(example.totalSqFt)} sq ft for classroom seating and holds ${example.primaryCapacity} people.`,
   },
   {
-    question: 'How do I calculate seating capacity of a room?',
-    answer:
-      'Divide the usable floor area by the square footage per person for your layout. A 600 sq ft room set theater style at 6-8 sq ft per person seats roughly 75-100 people; the same room in classroom style at 15-18 sq ft per person seats 33-40. Measure usable area after subtracting wall clearance, aisles, and presenter space, and check your fire code occupancy limit before confirming a headcount.',
+    question: 'How many people fit in a 20 x 20 room?',
+    answer: `A 20 x 20 ft room with a 6 ft presenter area holds ${seats(20, 20, 'theater')} people in rows of chairs or ${seats(20, 20, 'banquet')} at a round table. Without the presenter area it holds ${seats(20, 20, 'theater', false)} in rows or ${seats(20, 20, 'boardroom', false)} around a boardroom table. These figures keep 3 ft clear at every wall.`,
   },
   {
-    question: 'What is theater style seating?',
-    answer:
-      'Theater style has rows of chairs facing the front with no tables. It maximises capacity and is best for presentations, lectures, and keynote speeches where attendees only need to listen and watch, not take notes.',
+    question: 'How many people fit in a 30 x 40 room?',
+    answer: `A 30 x 40 ft room (1,200 sq ft) with a 6 ft presenter area holds ${seats(40, 30, 'theater')} people in rows, ${seats(40, 30, 'banquet')} at round tables, ${seats(40, 30, 'classroom')} at classroom tables or ${seats(40, 30, 'boardroom')} at a boardroom table. Without the presenter area the rows hold ${seats(40, 30, 'theater', false)}.`,
   },
   {
-    question: 'What is classroom style seating?',
-    answer:
-      'Classroom style has rows of tables (usually 6ft) with chairs on one side, all facing front. Great for training sessions, workshops, and presentations where attendees need writing surfaces. Uses more space than theater.',
+    question: 'What size room do I need for 40 people in classroom style?',
+    answer: `A 42 x 36 ft room seats ${seats(42, 36, 'classroom')} people at classroom tables with a presenter area. Width matters most, because each side of the aisle must hold two 6 ft tables. In rows of chairs, 40 people fit in a much smaller room: 30 x 25 ft holds ${seats(30, 25, 'theater')}.`,
   },
   {
-    question: 'When should I use U-shape seating?',
-    answer:
-      'U-shape is ideal for meetings with discussion, workshops under 30 people, and board meetings where a presenter needs to interact with attendees. Everyone can see each other and the presenter has access to all participants.',
+    question: 'How do I find the legal capacity of a venue?',
+    answer: `Ask the building manager for the posted occupancy limit. Codes set it from the floor area and the exits. The Seattle Building Code, for example, uses ${US_CHAIRS} net sq ft per person for loose chairs and ${US_TABLES} with tables. In England, Approved Document B uses 1.0 square meter per person for a conference or meeting room. The furniture count and the legal limit are two separate checks, and the lower one wins.`,
   },
   {
-    question: 'What is the minimum conference room size?',
+    question: 'How wide should the aisles be?',
     answer:
-      'For a 6-person boardroom: minimum 150 sq ft (10x15). For 10-person classroom: minimum 300 sq ft (15x20). For 50-person theater: minimum 400 sq ft (20x20). Always add space for AV equipment, aisles, and presenter area.',
+      'The ADA Standards set a minimum clear width of 36 inches for a walking route. The Seattle Building Code asks for 42 inches on a level aisle with seats on both sides, or 36 inches if it serves fewer than 50 seats. The calculator starts at 4 ft. Check the code that applies to your venue.',
   },
   {
-    question: 'How wide should aisles be?',
-    answer:
-      'Main aisles: 4-5 feet minimum. Cross aisles: 3-4 feet. For ADA compliance: 36 inches minimum, 44 inches recommended. Fire codes typically require clear paths to exits. Check local regulations for your venue.',
-  },
-  {
-    question: 'How do I plan for AV equipment?',
-    answer:
-      'Projector screens need 6-10 feet of front clearance. Place screens at seated eye level. Audio systems need space for speakers. Budget 50-100 sq ft for AV area. Ensure adequate power outlets and cable management.',
-  },
-  {
-    question: 'What about breakout rooms?',
-    answer:
-      'For workshops, plan breakout spaces of 150-200 sq ft for groups of 6-8. One breakout room per 15-20 main room attendees. Alternatively, use corners of the main room with portable dividers for small group work.',
+    question: 'What is the difference between theater and classroom style?',
+    answer: `Theater style is rows of chairs with no tables. Classroom style adds 6 ft tables with two people at each, all facing the front. Tables cost a lot of seats: a 30 x 40 ft room goes from ${seats(40, 30, 'theater')} people to ${seats(40, 30, 'classroom')}.`,
   },
 ];
 
@@ -124,7 +201,7 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="Conference Room Calculator"
+    name="Meeting Room Capacity Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -133,8 +210,8 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Meeting Room Capacity Calculator"
-    description="Get the most from your meeting space with the right layout. Calculate room capacity for different seating styles, compare configurations, and get equipment recommendations for your conference room or meeting space."
-    quickAnswer="Allow 6-8 sq ft per person for theater seating, 15-18 sq ft for classroom tables, and 20-25 sq ft for a boardroom or U-shape. A 600 sq ft room seats about 75-100 people theater style, or 33-40 in classroom style."
+    description="Enter the room size to see how many people fit in each seating layout."
+    quickAnswer={`${spacePerPerson}. A 30 x 40 ft room with a 6 ft presenter area seats ${seats(40, 30, 'theater')} people in rows or ${seats(40, 30, 'classroom')} at classroom tables.`}
     faqs={faqs}
   />
 
@@ -142,238 +219,113 @@ const schemaBreadcrumbs = [
     <ConferenceRoomCalculator client:load />
   </section>
 
-  <ContentSection title="Conference Room Size Per Person">
+  <ContentSection title="Room Capacity by Size and Layout">
     <p>
-      A conference room needs roughly 6 to 25 square feet per person (0.6 to 2.3 sq m), depending on
-      the layout. Theater seating is the tightest at 6-8 sq ft per person; boardroom and U-shape
-      layouts need 20-25 sq ft per person because tables take up most of the floor. To estimate
-      seating capacity, divide your usable floor area by the figure for your layout.
+      The lower number leaves a 6 ft presenter area on the short wall. The higher number has no
+      presenter area. All counts keep 3 ft clear at the walls and take off 5% for wheelchair access.
+      Theater and classroom counts also include a 4 ft aisle.
     </p>
-    <div class="overflow-x-auto mt-4">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Layout</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">Sq ft per person</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">Sq m per person</th>
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Best for</th>
-          </tr>
-        </thead>
-        <tbody class="text-[var(--color-subtle)]">
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 text-[var(--color-cream)]">Theater</td>
-            <td class="text-right py-2 px-3">6-8</td>
-            <td class="text-right py-2 px-3">0.6-0.7</td>
-            <td class="py-2 px-3">Presentations, all-hands, keynotes</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 text-[var(--color-cream)]">Classroom</td>
-            <td class="text-right py-2 px-3">15-18</td>
-            <td class="text-right py-2 px-3">1.4-1.7</td>
-            <td class="py-2 px-3">Training with laptops or note-taking</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 text-[var(--color-cream)]">Banquet rounds</td>
-            <td class="text-right py-2 px-3">10-12</td>
-            <td class="text-right py-2 px-3">0.9-1.1</td>
-            <td class="py-2 px-3">Working lunches, group discussions</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 text-[var(--color-cream)]">Boardroom / conference</td>
-            <td class="text-right py-2 px-3">20-25</td>
-            <td class="text-right py-2 px-3">1.9-2.3</td>
-            <td class="py-2 px-3">Executive meetings, small groups</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 text-[var(--color-cream)]">U-shape</td>
-            <td class="text-right py-2 px-3">20-25</td>
-            <td class="text-right py-2 px-3">1.9-2.3</td>
-            <td class="py-2 px-3">Workshops with presenter interaction</td>
-          </tr>
-          <tr>
-            <td class="py-2 px-3 text-[var(--color-cream)]">Cocktail (standing)</td>
-            <td class="text-right py-2 px-3">6-8</td>
-            <td class="text-right py-2 px-3">0.6-0.7</td>
-            <td class="py-2 px-3">Networking, informal mixers</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4">
-      Usable floor area is the room minus wall clearance, aisles, and any presenter or AV space,
-      which is why a 1,000 sq ft room never seats the full 1,000 / 6 = 166 theater capacity. The
-      room capacity calculator above does that subtraction for you and shows seating capacity for
-      every layout at once.
+    <ValueTable
+      caption="People per room, from this calculator"
+      headers={['Room', 'Theater', 'Classroom', 'Banquet', 'U-shape', 'Boardroom', 'Standing']}
+      rows={capacityRows}
+    />
+    <p>
+      Many charts show higher numbers because they divide the whole floor. American Tent lists 86
+      people in rows for a 20 x 30 ft tent. This page gives {range(30, 20, 'theater')} for a room of that
+      size, because it leaves space for the walls, the aisle and the presenter. The boardroom count stops
+      at {seats(60, 40, 'boardroom')}, which is one 20 ft table.
+    </p>
+    <p>
+      Small rooms come out low because the 3 ft wall gap takes a large share of the floor. If nobody
+      has to walk behind the chairs, set the wall clearance to 2 ft. A 20 x 20 ft boardroom with no
+      presenter area then goes from {seats(20, 20, 'boardroom', false)} to {tightBoardroom} people.
     </p>
   </ContentSection>
 
-  <ContentSection title="How to Use This Calculator">
+  <ContentSection title="Square Feet per Person by Layout">
+    <ValueTable
+      caption="Clear floor per person used by this calculator"
+      headers={['Layout', 'Sq ft per person', 'Sq m per person', 'Good for']}
+      rows={spaceRows}
+    />
     <p>
-      Enter your <strong>room dimensions</strong> in feet. Measure the actual usable floor space, not
-      including permanent fixtures like columns or built-in furniture.
-    </p>
-    <p>
-      Select your preferred <strong>seating style</strong>. The calculator shows capacity for all
-      styles so you can compare options and choose the best fit for your event.
-    </p>
-    <p>
-      Adjust <strong>spacing requirements</strong> including aisle width and wall clearance. Use wider
-      aisles for formal events or when ADA accessibility is important.
-    </p>
-    <p>
-      Toggle <strong>equipment options</strong> to see how projectors, whiteboards, and podiums affect
-      your available space and capacity.
+      These are planning allowances, not legal limits. Use them on the clear floor, not on the whole
+      room.
     </p>
   </ContentSection>
 
-  <ContentSection title="Worked example">
+  <ContentSection title="Worked Example: 50 x 30 ft Training Room">
     <p>
-      Take a <strong>50 ft by 30 ft</strong> training room (1,500 sq ft) set up classroom style. The aisle
-      is 4 ft, wall clearance is 3 ft, the presenter area is 6 ft deep, and ADA spacing is on.
+      The room is {num(example.totalSqFt)} sq ft, set up classroom style with the calculator's starting
+      settings.
     </p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        Take off 3 ft at each wall and 6 ft for the presenter: {clearLength} x {clearWidth} ft = {
+          num(clearLength * clearWidth)
+        } sq ft.
+      </li>
+      <li>
+        Take off the 4 ft aisle: 4 x {clearLength} = {aisleArea} sq ft, which leaves {beforeAccess} sq
+        ft.
+      </li>
+      <li>Take off 5% for wheelchair access: {num(example.usableSqFt)} sq ft.</li>
+      <li>
+        Divide by {SQFT_PER_PERSON.classroom} sq ft per person: room for {areaLimit} by floor area.
+      </li>
+      <li>
+        Check the tables: {example.layoutInfo.rows} rows of {example.layoutInfo.seatsPerRow} seats =
+        <strong>{example.primaryCapacity} people</strong>. This is the lower number, so it is the
+        answer.
+      </li>
+    </ol>
     <p>
-      Wall clearance and the presenter area leave 38 ft x 24 ft = 912 sq ft. The aisle takes 4 x 38
-      = 152, and ADA spacing takes 5% off the remaining 760, leaving <strong>722 sq ft</strong>.
-      Classroom style needs 18 sq ft per person, so the floor area allows 722 / 18 = 40. The tables
-      set the real limit: each side of the aisle is 10 ft wide, which holds one 6 ft table for 2
-      people, and 38 ft of depth holds 7 rows at 5 ft. That is 7 x 2 tables x 2 seats =
-      <strong>28 people</strong>. Theater style fits <strong>120</strong> in the same room.
+      In rows of chairs, the same room holds {seats(exLength, exWidth, 'theater')} people.
     </p>
   </ContentSection>
 
-  <ContentSection title="Understanding Your Results">
+  <ContentSection title="Check the Legal Limit Too">
     <p>
-      <strong>Maximum capacity</strong> shows the most people that can fit with your selected seating
-      style and spacing requirements.
+      A fire or building code sets the most people a room may hold. For a 30 x 40 ft room, the
+      Seattle factors give {usLimit(1200, US_CHAIRS)} people with loose chairs and {
+        usLimit(1200, US_TABLES)
+      } with tables. England's factor for a meeting room gives {englandLimit(1200)}. Exits can lower
+      these numbers.
     </p>
     <p>
-      The <strong>capacity comparison</strong> helps you see trade-offs between different layouts. Theater
-      holds the most, while boardroom is most spacious per person.
+      In a large room the limit can be lower than the seat count. A 40 x 60 ft meeting room comes to
+      {englandLimit(2400)} people in England, but this calculator fits {range(60, 40, 'theater')} chairs
+      in rows.
     </p>
     <p>
-      The <strong>materials list</strong> tells you exactly what furniture and equipment to order or rent
-      for your configuration.
+      The calculator does not check exits, columns or sight lines. Use the posted limit for your
+      room if it is lower.
     </p>
   </ContentSection>
 
-  <ContentSection title="Planning a 40-Person Training: Theater vs Classroom">
-    <p>
-      You have a 1,200 sq ft rectangular room (30 ft x 40 ft) and need to fit 40 people for a
-      full-day training session. These are the calculator's results with its default settings: 3 ft
-      wall clearance, a 6 ft presenter area, a 4 ft centre aisle and accessible spacing.
-    </p>
-    <div class="grid md:grid-cols-2 gap-6 mt-4">
-      <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-3">Theater Layout</h4>
-        <div class="space-y-2 text-sm text-[var(--color-subtle)]">
-          <div class="flex justify-between">
-            <span>Usable seating area</span><span>532 sq ft</span>
-          </div>
-          <div class="flex justify-between"><span>Space per person</span><span>6 sq ft</span></div>
-          <div class="flex justify-between"><span>Max capacity</span><span>88 people</span></div>
-          <div class="flex justify-between font-medium text-[var(--color-cream)]">
-            <span>For 40 people, you use</span><span>240 sq ft</span>
-          </div>
-        </div>
-        <p class="mt-3 text-sm text-[var(--color-subtle)]">
-          Theater fits 40 easily, with space left for wider rows. But attendees cannot take notes
-          easily, and all-day chair-only seating causes fatigue.
-        </p>
-        <p class="mt-2 text-sm font-medium text-amber-400">
-          Best for: keynotes, morning briefings, short sessions under 2 hours.
-        </p>
-      </div>
-      <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-3">Classroom Layout</h4>
-        <div class="space-y-2 text-sm text-[var(--color-subtle)]">
-          <div class="flex justify-between">
-            <span>Usable seating area</span><span>532 sq ft</span>
-          </div>
-          <div class="flex justify-between"><span>Space per person</span><span>18 sq ft</span></div>
-          <div class="flex justify-between"><span>Max capacity</span><span>20 people</span></div>
-          <div class="flex justify-between font-medium text-[var(--color-cream)]">
-            <span>For 40 people, you need</span><span>720 sq ft</span>
-          </div>
-        </div>
-        <p class="mt-3 text-sm text-[var(--color-subtle)]">
-          Classroom does not fit 40 in this room once the presenter area and an accessible aisle are
-          in place. The floor area would allow 29, but each 10 ft side of the aisle holds only one 6
-          ft table, so 5 rows seat 20, each with a table surface for a laptop and notepad.
-        </p>
-        <p class="mt-2 text-sm font-medium text-green-400">
-          Best for: full-day training, workshops, anything involving laptops or writing.
-        </p>
-      </div>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      For a 40-person full-day training, classroom needs a wider room, not only a longer one. Each
-      side of the aisle must hold two 6 ft tables (about 13 ft), so the room must be about 36 ft
-      wide. A 42 ft x 36 ft room seats 41 classroom style. In the 1,200 sq ft room, the choices are
-      theater seating, a smaller group of 20, or a shorter session. Either way, keep at least 6 ft
-      clear at the front for the presenter and a screen at eye level for the back row.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Common Mistakes When Planning Meeting Rooms">
-    <p>
-      Most room planning errors fall into a handful of categories. Getting these right before you
-      order furniture saves you a costly reorganisation on the day.
-    </p>
-    <div class="space-y-4 mt-4 text-[var(--color-subtle)]">
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Forgetting AV equipment footprint</h4>
-        <p>
-          A projector screen needs 6-10 ft of clearance in front of it - that space cannot have
-          seats. A lectern or AV cart takes up 15-25 sq ft. If you have a 60-inch TV on a mobile
-          stand, you need another 8-10 sq ft plus clearance for people to see around it. Strip out
-          50-100 sq ft from your usable area before calculating capacity.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
-          Not accounting for columns and alcoves
-        </h4>
-        <p>
-          Internal columns block sightlines and reduce usable rows. A single 2 ft x 2 ft column in
-          the middle of your room can eliminate 4-6 seats and force an awkward aisle redesign.
-          Alcoves and irregular walls create dead zones. Always plan from a to-scale floor plan, not
-          just square footage.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Ignoring fire code occupancy limits</h4>
-        <p>
-          Your local fire code sets a maximum occupancy for any room based on the floor area and the
-          number of exits. In the UK, standard assembly space allowances are roughly 0.5 sq m per
-          person for standing and 0.7 sq m per person seated. In the US, the International Building
-          Code uses 7 sq ft per person for assembly without fixed seats. These limits can be lower
-          than what the furniture physically fits, and they are legally binding. Check with your
-          building manager before confirming a headcount.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Underestimating aisle clearance</h4>
-        <p>
-          The minimum aisle width for egress under most fire codes is 36 inches (about 90 cm). In
-          practice, 44-48 inches feels comfortable and allows wheelchair access. Squeezing aisles to
-          fit one more row is the most common mistake - and the first thing a fire marshal will flag
-          during an inspection.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
-          Planning for maximum, not comfortable, capacity
-        </h4>
-        <p>
-          The calculator gives you the mathematical maximum. For a full-day meeting, comfortable
-          capacity is roughly 80% of that figure. People need elbow room, personal space, and easy
-          access to seats without disrupting the row. If your max is 50 people, book the room for
-          40. The difference in comfort is significant, especially in warmer months when the room's
-          ventilation is already under strain.
-        </p>
-      </div>
-    </div>
-  </ContentSection>
+  <SourcesSection
+    checked="2026-12-24"
+    what="Space per person, aisle widths and occupancy limits checked against these published pages"
+    sources={[
+      {
+        label: '2021 Seattle Building Code, chapter 10: occupant load factors and aisle widths',
+        href: 'https://www.seattle.gov/documents/Departments/SDCI/Codes/SeattleBuildingCode/2021SBCChapter10.pdf',
+      },
+      {
+        label: 'GOV.UK: Approved Document B volume 2, table D1 (floor space factors, England)',
+        href: 'https://assets.publishing.service.gov.uk/media/6aa3bb7492e72b8ac437f145/AD_B2_2026.pdf',
+      },
+      {
+        label: 'ADA.gov: 2010 Standards for Accessible Design, section 403.5.1 (clear width)',
+        href: 'https://www.ada.gov/law-and-regs/design-standards/2010-stds/',
+      },
+      {
+        label: 'American Tent: guests by tent size and seating style',
+        href: 'https://www.americantent.com/pages/tent-sizes',
+      },
+    ]}
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

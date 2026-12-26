@@ -18,6 +18,7 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { localToday, toIsoDate } from '../../../lib/calendarDate';
 function formatDate(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00');
   return d.toLocaleDateString('en-US', {
@@ -38,6 +39,14 @@ export default function OvulationCalculator() {
     compute: calculateOvulation,
   });
 
+  const today = toIsoDate(localToday());
+  const dateNote =
+    result.lastPeriodDate > today
+      ? 'This date is in the future. Enter the first day of a period that has started.'
+      : result.nextPeriodDate < today
+        ? 'This date is more than one cycle ago. Enter your latest period to see the dates to come.'
+        : '';
+
   const shareText = `Estimated ovulation: ${formatDate(result.ovulationDate)}. Fertile window: ${formatDate(result.fertileWindowStart)} – ${formatDate(result.fertileWindowEnd)}`;
 
   return (
@@ -49,25 +58,41 @@ export default function OvulationCalculator() {
         />
 
         <div class="p-6 space-y-6">
-          <Grid cols={2}>
+          <Grid responsive={{ sm: 1, md: 2 }}>
             <div>
-              <Label required>First Day of Last Period</Label>
+              <Label htmlFor="lastPeriodDate" required>
+                First Day of Last Period
+              </Label>
               <Input
+                id="lastPeriodDate"
                 type="date"
                 value={inputs.lastPeriodDate}
                 onChange={(e) => updateInput('lastPeriodDate', e.currentTarget.value)}
               />
+              {result.lastPeriodDate !== inputs.lastPeriodDate && (
+                <p class="text-xs text-gray-500 mt-1">
+                  No date yet. The example below uses {formatDate(result.lastPeriodDate)}.
+                </p>
+              )}
+              {dateNote && <p class="text-xs text-amber-300 mt-1">{dateNote}</p>}
             </div>
             <div>
-              <Label required>Average Cycle Length (days)</Label>
+              <Label htmlFor="cycleLength" required>
+                Average Cycle Length (days)
+              </Label>
               <Input
+                id="cycleLength"
                 type="number"
                 value={inputs.cycleLength}
                 onChange={(e) => updateInput('cycleLength', Number(e.currentTarget.value))}
                 min={21}
                 max={45}
               />
-              <p class="text-xs text-gray-500 mt-1">Typical range: 21–35 days</p>
+              <p class="text-xs text-gray-500 mt-1">
+                {result.cycleLength === inputs.cycleLength
+                  ? 'Typical range: 21–35 days'
+                  : `The calculator takes 21 to 45 days. It now uses ${result.cycleLength} days.`}
+              </p>
             </div>
           </Grid>
 
@@ -95,14 +120,14 @@ export default function OvulationCalculator() {
 
           {/* Upcoming cycles */}
           <div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Upcoming Cycles</h3>
+            <h3 class="text-lg font-semibold text-[var(--color-cream)] mb-3">Upcoming Cycles</h3>
             <div class="space-y-3">
               {result.upcomingCycles.map((cycle, i) => (
                 <div key={i} class="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <div class="flex justify-between items-center mb-1">
                     <span class="font-medium text-gray-700">Cycle {i + 2}</span>
                     <span class="text-sm text-gray-500">
-                      Period: {formatDate(cycle.nextPeriodDate)}
+                      Next period: {formatDate(cycle.nextPeriodDate)}
                     </span>
                   </div>
                   <div class="text-sm text-gray-600">
@@ -119,8 +144,9 @@ export default function OvulationCalculator() {
 
           <Alert variant="info">
             <strong>Note:</strong> This calculator provides estimates based on average cycle
-            patterns. Actual ovulation can vary. For family planning, consider using ovulation
-            predictor kits (OPKs) or basal body temperature tracking for more accuracy.
+            patterns. Actual ovulation can vary. Do not use this as birth control: the dates are
+            only an estimate. To plan a pregnancy, ovulation predictor kits (OPKs) or basal body
+            temperature tracking give more accuracy.
           </Alert>
 
           <div class="flex gap-3 flex-wrap">

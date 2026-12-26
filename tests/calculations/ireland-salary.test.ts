@@ -1,7 +1,11 @@
 /** Ireland take-home pay tests. Expected values are hand-computed from Budget 2026 (tax year 2026): standard rate band 44000 (20%/40%), credits 4000, USC bands 0.5%/2%/3%/8% (exempt below 13000), PRSI 4.2375% above 352/week, less a weekly credit of 12 that falls by one sixth of pay above 352.01 (nil from 424/week). */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { calculateIrelandSalary } from '../../src/components/calculators/IrelandSalaryCalculator/calculations';
+
+// These figures are the 2026 rates
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('IrelandSalaryCalculator', () => {
   describe('calculateIrelandSalary', () => {

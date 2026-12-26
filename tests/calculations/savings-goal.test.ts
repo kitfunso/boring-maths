@@ -20,7 +20,8 @@ describe('SavingsGoalCalculator', () => {
       expect(result.totalInterest).toBeCloseTo(8096.4, 1);
       expect(result.finalBalance).toBe(50000);
       expect(result.inflationAdjustedGoal).toBeCloseTo(43130.44, 2);
-      expect(result.realReturnRate).toBeCloseTo(3.9, 1);
+      // 7% compounded monthly is 7.23% a year; 1.0723 / 1.03 = 1.041
+      expect(result.realReturnRate).toBe(4.1);
     });
 
     it('should handle edge case: zero values', () => {

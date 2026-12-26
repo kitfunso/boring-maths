@@ -120,10 +120,16 @@ const description =
             </p>
             <a
               href="mailto:hello@boring-math.com"
-              class="text-[var(--color-accent)] hover:underline text-sm"
+              class="text-[var(--color-accent)] underline text-sm"
             >
               hello@boring-math.com
             </a>
+            {
+              /* The host hides mail addresses from robots and needs JavaScript to show them again. */
+            }
+            <noscript>
+              <p class="text-sm text-[var(--color-subtle)] mt-2">hello (at) boring-math.com</p>
+            </noscript>
           </div>
 
           <!-- Response Time -->
@@ -189,10 +195,10 @@ const description =
           <div class="pb-4">
             <h3 class="text-[var(--color-cream)] font-medium mb-2">Is my data safe?</h3>
             <p class="text-sm text-[var(--color-subtle)]">
-              Yes! All calculations happen in your browser. We never see, store, or transmit your
-              data. Read our <a
+              The calculators run in your browser, and they do not save your numbers on a server.
+              The site uses Google Analytics and shows Google ads, which set cookies. Read our <a
                 href="/privacy-policy/"
-                class="text-[var(--color-accent)] hover:underline">Privacy Policy</a
+                class="text-[var(--color-accent)] underline">Privacy Policy</a
               > for more details.
             </p>
           </div>

@@ -51,6 +51,9 @@ export interface PercentageCalculatorResult {
   secondaryResult?: number;
   secondaryLabel?: string;
 
+  // For percentChange mode - new value divided by old value
+  multiplier?: number;
+
   // Formatted strings
   formattedPrimary: string;
   formattedSecondary?: string;

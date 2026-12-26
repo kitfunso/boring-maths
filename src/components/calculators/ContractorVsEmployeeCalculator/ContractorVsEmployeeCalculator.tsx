@@ -11,10 +11,12 @@ import {
   formatPercent,
   getComparisonColor,
   SOCIAL_TAX_INFO,
+  US_RETIREMENT_LIMIT,
 } from './calculations';
 import { getDefaultInputs, type ContractorVsEmployeeInputs } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
-import type { FederalFilingStatus } from '../../../lib/us-tax-2026';
+import type { FederalFilingStatus } from '../../../lib/us-tax';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
 import { EU_TAX_DATA } from '../EUSalaryCalculator/types';
 import {
   ThemeProvider,
@@ -52,6 +54,7 @@ export default function ContractorVsEmployeeCalculator() {
     defaults: () => getDefaultInputs(getInitialCurrency()),
     compute: calculateComparison_main,
   });
+  const year = rateYear();
 
   const currencySymbol = getCurrencySymbol(inputs.currency);
 
@@ -60,9 +63,11 @@ export default function ContractorVsEmployeeCalculator() {
     setInputs(getDefaultInputs(newCurrency));
   };
 
-  const winnerColors = getComparisonColor(result.contractor.netIncome, result.employee.netIncome);
+  const winnerColors = getComparisonColor(result.contractor.totalValue, result.employee.totalValue);
 
-  const isContractorBetter = result.comparison.winner === 'contractor';
+  const { breakEvenContractRate, recommendedContractRate, breakEvenSalary } = result.comparison;
+  const isTie = Math.round(result.comparison.annualDifference) === 0;
+  const isContractorBetter = !isTie && result.comparison.winner === 'contractor';
 
   return (
     <ThemeProvider defaultColor="green">
@@ -114,6 +119,9 @@ export default function ContractorVsEmployeeCalculator() {
                         updateInput('contractorBillableHoursPerWeek', Number(e.currentTarget.value))
                       }
                     />
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Hours you can bill, often 30-35
+                    </p>
                   </div>
                   <div>
                     <Label htmlFor="weeksPerYear">Weeks/Year</Label>
@@ -173,6 +181,13 @@ export default function ContractorVsEmployeeCalculator() {
                       )
                     }
                   />
+                  {inputs.currency === 'USD' && (
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Share of gross, up to the {year} plan limit of{' '}
+                      {formatCurrency(US_RETIREMENT_LIMIT[year], 'USD')}. Your own limit can be
+                      lower.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -265,38 +280,27 @@ export default function ContractorVsEmployeeCalculator() {
                   />
                 </div>
 
-                <Grid responsive={{ sm: 2 }} gap="sm">
-                  <div>
-                    <Label htmlFor="match401k">
-                      {inputs.currency === 'USD' ? '401k Match (%)' : 'Pension Match (%)'}
-                    </Label>
-                    <Input
-                      id="match401k"
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={0.5}
-                      value={inputs.employer401kMatch}
-                      onChange={(e) =>
-                        updateInput('employer401kMatch', Number(e.currentTarget.value))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="matchLimit">Match Limit (%)</Label>
-                    <Input
-                      id="matchLimit"
-                      type="number"
-                      min={0}
-                      max={20}
-                      step={1}
-                      value={inputs.employer401kMatchLimit}
-                      onChange={(e) =>
-                        updateInput('employer401kMatchLimit', Number(e.currentTarget.value))
-                      }
-                    />
-                  </div>
-                </Grid>
+                <div>
+                  <Label htmlFor="match401k">
+                    {inputs.currency === 'USD'
+                      ? 'Employer 401k Match (% of salary)'
+                      : 'Employer Pension (% of salary)'}
+                  </Label>
+                  <Input
+                    id="match401k"
+                    type="number"
+                    min={0}
+                    max={25}
+                    step={0.5}
+                    value={inputs.employer401kMatch}
+                    onChange={(e) =>
+                      updateInput('employer401kMatch', Number(e.currentTarget.value))
+                    }
+                  />
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    What the employer pays in. A 50% match on the first 6% of pay is 3.
+                  </p>
+                </div>
 
                 <div>
                   <Label htmlFor="employerHealth">
@@ -402,7 +406,7 @@ export default function ContractorVsEmployeeCalculator() {
 
             {/* Tax Settings */}
             <details className="group">
-              <summary className="cursor-pointer text-sm font-semibold text-green-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <summary className="min-h-6 cursor-pointer text-sm font-semibold text-green-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                 <span>Tax Settings</span>
                 <svg
                   className="w-4 h-4 transition-transform group-open:rotate-180"
@@ -430,7 +434,7 @@ export default function ContractorVsEmployeeCalculator() {
                         onChange={(value) => updateInput('filingStatus', value)}
                       />
                       <p className="text-xs text-[var(--color-muted)] mt-1">
-                        2026 federal brackets, standard deduction and 20% QBI deduction
+                        {year} federal brackets, standard deduction and 20% QBI deduction
                       </p>
                     </div>
                     <div>
@@ -441,7 +445,7 @@ export default function ContractorVsEmployeeCalculator() {
                         min={0}
                         max={15}
                         step={0.5}
-                        value={Math.round(inputs.stateTaxRate * 1000) / 10}
+                        value={inputs.stateTaxRate * 100}
                         onChange={(e) =>
                           updateInput('stateTaxRate', Number(e.currentTarget.value) / 100)
                         }
@@ -463,7 +467,7 @@ export default function ContractorVsEmployeeCalculator() {
                         onChange={(value) => updateInput('euCountry', value)}
                       />
                       <p className="text-xs text-[var(--color-muted)] mt-1">
-                        2026 income tax and employee social security for this country
+                        {year} income tax and employee social security for this country
                       </p>
                     </div>
                     <div>
@@ -474,21 +478,28 @@ export default function ContractorVsEmployeeCalculator() {
                         min={0}
                         max={50}
                         step={0.5}
-                        value={Math.round(inputs.selfEmployedSocialRate * 1000) / 10}
+                        value={inputs.selfEmployedSocialRate * 100}
                         onChange={(e) =>
                           updateInput('selfEmployedSocialRate', Number(e.currentTarget.value) / 100)
                         }
                       />
                       <p className="text-xs text-[var(--color-muted)] mt-1">
-                        Depends on the country and scheme. Enter your own rate.
+                        Depends on the country and scheme. Enter your own rate. It changes the
+                        social contributions only: income tax uses the country's employee rules,
+                        without Austria's low rate on the 13th and 14th salary or France's 10% off
+                        for work costs, so the contractor figure is a rough guide.
+                        {inputs.euCountry === 'NL' &&
+                          ' Enter only the income-related health contribution (Zvw): the national insurance in box 1 (27.65% on the first €38,883, less tax credits) is added for you.'}
                       </p>
                     </div>
                   </>
                 )}
                 {inputs.currency === 'GBP' && (
                   <p className="text-sm text-[var(--color-muted)]">
-                    2026/27 income tax and National Insurance (England, Wales and Northern Ireland).
-                    Contractors pay Class 4 on profit; employees pay Class 1 on pay.
+                    {ukTaxYearLabel(ukTaxYear())} income tax and National Insurance (England, Wales
+                    and Northern Ireland). Contractors pay Class 4 on profit; employees pay Class 1
+                    on pay. The contractor side is a sole trader only: a limited company, an
+                    umbrella company or an inside-IR35 contract gives a different result.
                   </p>
                 )}
               </Grid>
@@ -501,17 +512,20 @@ export default function ContractorVsEmployeeCalculator() {
           <div className="space-y-6">
             {/* Primary Result */}
             <ResultCard
-              label={isContractorBetter ? 'Contractor Wins!' : 'Employee Wins!'}
+              label={
+                isTie ? 'No Difference' : isContractorBetter ? 'Contractor Wins!' : 'Employee Wins!'
+              }
               value={formatCurrency(result.comparison.annualDifference, result.currency)}
-              subtitle={`${isContractorBetter ? 'Contracting' : 'Full-time employment'} gives you more net income annually`}
+              subtitle={`${isTie ? 'Both are worth the same' : isContractorBetter ? 'Contracting is worth more' : 'Full-time employment is worth more'} a year: net pay plus benefits and retirement savings`}
               footer={
                 <>
                   That's{' '}
                   <span className="font-semibold">
                     {formatCurrency(result.comparison.monthlyDifference, result.currency)}
                   </span>{' '}
-                  more per month ({formatPercent(result.comparison.percentageDifference)}{' '}
-                  difference)
+                  more per month
+                  {result.comparison.percentageDifference > 0 &&
+                    ` (${formatPercent(result.comparison.percentageDifference)} difference)`}
                 </>
               }
             />
@@ -526,9 +540,14 @@ export default function ContractorVsEmployeeCalculator() {
                   Contractor
                 </div>
                 <div className="text-3xl font-bold text-[var(--color-cream)] mb-1">
-                  {formatCurrency(result.contractor.netIncome, result.currency)}
+                  {formatCurrency(result.contractor.totalValue, result.currency)}
                 </div>
-                <div className="text-sm text-[var(--color-muted)]">Net annual income</div>
+                <div className="text-sm text-[var(--color-muted)]">
+                  Total value a year: net income{' '}
+                  {formatCurrency(result.contractor.netIncome, result.currency)} plus{' '}
+                  {formatCurrency(result.contractor.retirementContribution, result.currency)} into
+                  your own retirement
+                </div>
                 <div className="mt-4 pt-4 border-t border-[var(--color-charcoal)]">
                   <div className="text-lg font-semibold text-[var(--color-cream)]">
                     {formatHourlyRate(result.contractor.effectiveHourlyRate, result.currency)}
@@ -540,16 +559,20 @@ export default function ContractorVsEmployeeCalculator() {
               </div>
 
               <div
-                className={`bg-[var(--color-night)] rounded-xl p-6 border-2 ${!isContractorBetter ? 'border-blue-500' : 'border-transparent'}`}
+                className={`bg-[var(--color-night)] rounded-xl p-6 border-2 ${!isTie && !isContractorBetter ? 'border-blue-500' : 'border-transparent'}`}
               >
                 <div className="text-sm uppercase tracking-wider text-blue-400 mb-2 flex items-center gap-2">
                   <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
                   Employee
                 </div>
                 <div className="text-3xl font-bold text-[var(--color-cream)] mb-1">
-                  {formatCurrency(result.employee.netIncome, result.currency)}
+                  {formatCurrency(result.employee.totalValue, result.currency)}
                 </div>
-                <div className="text-sm text-[var(--color-muted)]">Net annual income</div>
+                <div className="text-sm text-[var(--color-muted)]">
+                  Total value a year: net income{' '}
+                  {formatCurrency(result.employee.netIncome, result.currency)} plus{' '}
+                  {formatCurrency(result.employee.totalBenefitsValue, result.currency)} in benefits
+                </div>
                 <div className="mt-4 pt-4 border-t border-[var(--color-charcoal)]">
                   <div className="text-lg font-semibold text-[var(--color-cream)]">
                     {formatHourlyRate(result.employee.effectiveHourlyRate, result.currency)}
@@ -569,23 +592,27 @@ export default function ContractorVsEmployeeCalculator() {
               <Grid responsive={{ sm: 1, md: 2 }} gap="lg">
                 <div>
                   <div className="text-sm text-[var(--color-muted)] mb-1">
-                    To match employee compensation, charge:
+                    To match the employee's total value, charge:
                   </div>
                   <div className="text-2xl font-bold text-[var(--color-cream)]">
-                    {formatHourlyRate(result.comparison.recommendedContractRate, result.currency)}
+                    {recommendedContractRate === null
+                      ? 'Not reachable'
+                      : formatHourlyRate(recommendedContractRate, result.currency)}
                   </div>
                   <div className="text-sm text-[var(--color-muted)] mt-1">
-                    (Break-even:{' '}
-                    {formatHourlyRate(result.comparison.breakEvenContractRate, result.currency)},
-                    plus a 10% buffer)
+                    {breakEvenContractRate === null
+                      ? 'Enter billable hours and weeks to get a rate'
+                      : `(Break-even: ${formatHourlyRate(breakEvenContractRate, result.currency)}, plus a 10% buffer)`}
                   </div>
                 </div>
                 <div>
                   <div className="text-sm text-[var(--color-muted)] mb-1">
-                    To match contractor net income, need salary:
+                    To match the contractor's total value, need salary:
                   </div>
                   <div className="text-2xl font-bold text-[var(--color-cream)]">
-                    {formatCurrency(result.comparison.breakEvenSalary, result.currency)}
+                    {breakEvenSalary === null
+                      ? 'Not reachable'
+                      : formatCurrency(breakEvenSalary, result.currency)}
                   </div>
                   <div className="text-sm text-[var(--color-muted)] mt-1">
                     Rate multiplier: {result.comparison.rateToSalaryMultiplier.toFixed(2)}x salary
@@ -595,22 +622,29 @@ export default function ContractorVsEmployeeCalculator() {
             </div>
 
             {/* Detailed Breakdown */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 overflow-x-auto">
+            <div
+              className="bg-[var(--color-night)] rounded-xl p-6 overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Table, scrolls sideways"
+            >
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 Detailed Comparison
               </h3>
-              <table className="w-full text-sm min-w-[400px]">
+              <table className="w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[var(--color-charcoal)]">
-                    <th className="text-left py-2 text-[var(--color-muted)] font-medium">Item</th>
-                    <th className="text-right py-2 text-green-400 font-medium">Contractor</th>
-                    <th className="text-right py-2 text-blue-400 font-medium">Employee</th>
+                    <th className="text-left py-2 pr-2 text-[var(--color-muted)] font-medium">
+                      Item
+                    </th>
+                    <th className="text-right py-2 pl-2 text-green-400 font-medium">Contractor</th>
+                    <th className="text-right py-2 pl-2 text-blue-400 font-medium">Employee</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.lineItems.map((item, index) => (
                     <tr key={index} className="border-b border-[var(--color-charcoal)]/50">
-                      <td className="py-2 text-[var(--color-cream)]">
+                      <td className="py-2 pr-2 text-[var(--color-cream)]">
                         {item.label}
                         {item.note && (
                           <span className="block text-xs text-[var(--color-muted)]">
@@ -619,26 +653,41 @@ export default function ContractorVsEmployeeCalculator() {
                         )}
                       </td>
                       <td
-                        className={`text-right py-2 ${item.contractor < 0 ? 'text-red-400' : item.contractor > 0 ? 'text-green-400' : 'text-[var(--color-muted)]'}`}
+                        className={`text-right py-2 pl-2 ${item.contractor < 0 ? 'text-red-400' : item.contractor > 0 ? 'text-green-400' : 'text-[var(--color-muted)]'}`}
                       >
                         {item.contractor !== 0
                           ? formatCurrency(item.contractor, result.currency)
                           : '-'}
                       </td>
                       <td
-                        className={`text-right py-2 ${item.employee < 0 ? 'text-red-400' : item.employee > 0 ? 'text-blue-400' : 'text-[var(--color-muted)]'}`}
+                        className={`text-right py-2 pl-2 ${item.employee < 0 ? 'text-red-400' : item.employee > 0 ? 'text-blue-400' : 'text-[var(--color-muted)]'}`}
                       >
                         {item.employee !== 0 ? formatCurrency(item.employee, result.currency) : '-'}
                       </td>
                     </tr>
                   ))}
                   <tr className="font-bold">
-                    <td className="py-3 text-[var(--color-cream)]">Net Income</td>
-                    <td className={`text-right py-3 ${winnerColors.contractor}`}>
+                    <td className="py-3 pr-2 text-[var(--color-cream)]">Net Income</td>
+                    <td className="text-right py-3 pl-2 text-[var(--color-cream)]">
                       {formatCurrency(result.contractor.netIncome, result.currency)}
                     </td>
-                    <td className={`text-right py-3 ${winnerColors.employee}`}>
+                    <td className="text-right py-3 pl-2 text-[var(--color-cream)]">
                       {formatCurrency(result.employee.netIncome, result.currency)}
+                    </td>
+                  </tr>
+                  <tr className="font-bold">
+                    <td className="py-3 pr-2 text-[var(--color-cream)]">
+                      Total Value
+                      <span className="block text-xs font-normal text-[var(--color-muted)]">
+                        Net income plus benefits and retirement savings. Tax due when you draw a
+                        pension is not included.
+                      </span>
+                    </td>
+                    <td className={`text-right py-3 pl-2 ${winnerColors.contractor}`}>
+                      {formatCurrency(result.contractor.totalValue, result.currency)}
+                    </td>
+                    <td className={`text-right py-3 pl-2 ${winnerColors.employee}`}>
+                      {formatCurrency(result.employee.totalValue, result.currency)}
                     </td>
                   </tr>
                 </tbody>
@@ -655,7 +704,7 @@ export default function ContractorVsEmployeeCalculator() {
               <MetricCard
                 label="Total Benefits"
                 value={formatCurrency(result.employee.totalBenefitsValue, result.currency)}
-                sublabel="Employee benefits value"
+                sublabel={`Paid days off (${formatCurrency(result.employee.ptoValue, result.currency)}) are in the salary`}
               />
               <MetricCard
                 label={
@@ -681,9 +730,12 @@ export default function ContractorVsEmployeeCalculator() {
             {/* Tips */}
             <Alert variant="tip" title="Negotiation Tips">
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>
-                  Contractor rates should be 1.3-1.5x the equivalent hourly salary to break even
-                </li>
+                {inputs.currency === 'USD' && (
+                  <li>
+                    With a full benefits package, break-even is about 1.3x (high pay) to 1.7x (pay
+                    near $60,000) the hourly salary in the US
+                  </li>
+                )}
                 <li>
                   Don't forget to account for non-billable hours (admin, marketing, invoicing)
                 </li>
@@ -694,16 +746,18 @@ export default function ContractorVsEmployeeCalculator() {
                   As a contractor, you may deduct home office, equipment, and professional
                   development
                 </li>
-                <li>
-                  Consider forming an S-Corp at higher income levels to reduce self-employment tax
-                </li>
+                {inputs.currency === 'USD' && (
+                  <li>
+                    Consider forming an S-Corp at higher income levels to reduce self-employment tax
+                  </li>
+                )}
               </ul>
             </Alert>
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`${isContractorBetter ? 'Contracting' : 'Employment'} wins by ${formatCurrency(result.comparison.annualDifference, result.currency)}/year! Contractor: ${formatHourlyRate(inputs.contractorHourlyRate, result.currency)} (${formatCurrency(result.contractor.netIncome, result.currency)} net) vs Employee: ${formatCurrency(inputs.employeeSalary, result.currency)} salary (${formatCurrency(result.employee.netIncome, result.currency)} net)`}
+                result={`${isTie ? 'No difference between the two.' : `${isContractorBetter ? 'Contracting' : 'Employment'} wins by ${formatCurrency(result.comparison.annualDifference, result.currency)}/year!`} Contractor: ${formatHourlyRate(inputs.contractorHourlyRate, result.currency)} (${formatCurrency(result.contractor.totalValue, result.currency)} total value) vs Employee: ${formatCurrency(inputs.employeeSalary, result.currency)} salary (${formatCurrency(result.employee.totalValue, result.currency)} total value)`}
                 calculatorName="Contractor vs Employee Calculator"
               />
             </div>

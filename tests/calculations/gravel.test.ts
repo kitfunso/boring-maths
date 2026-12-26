@@ -85,4 +85,17 @@ describe('calculateGravelCalculator', () => {
     expect(Number.isNaN(nan.tonnes)).toBe(false);
     expect(nan.tonnes).toBe(0);
   });
+
+  it('asks for a density instead of answering 0 tonnes', () => {
+    expect(calculateGravelCalculator(makeInputs({ density: 0 })).isInvalid).toBe(true);
+  });
+
+  it('does not add a bulk bag to an exact fit', () => {
+    // 3.4 m3 x 1.5 t/m3 = 5.1 t = 6 bags of 0.85 t
+    const result = calculateGravelCalculator(
+      makeInputs({ length: 17, width: 4, depth: 0.05, density: 1.5, wastePct: 0 })
+    );
+
+    expect(result.bulkBags).toBe(6);
+  });
 });

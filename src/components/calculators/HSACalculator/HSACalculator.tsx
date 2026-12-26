@@ -3,11 +3,15 @@
  *
  * Health Savings Account calculator showing triple tax advantage.
  */
-import { calculateHSA, formatCurrency, formatPercent } from './calculations';
+import { calculateHSA, ficaSavingRate, formatCurrency, formatPercent } from './calculations';
+import { SOCIAL_SECURITY_WAGE_BASE } from '../../../lib/us-tax';
+import { rateYear } from '../../../lib/rateYear';
 import {
   getDefaultInputs,
-  HSA_LIMITS_2026,
+  HSA_LIMITS,
   FEDERAL_TAX_BRACKETS,
+  MEDICARE_ONLY_FROM_BRACKET,
+  PROJECTION_AGE,
   type HSAInputs,
   type CoverageType,
 } from './types';
@@ -36,15 +40,24 @@ export default function HSACalculator() {
     compute: calculateHSA,
   });
 
+  const year = rateYear();
+  const limits = HSA_LIMITS[year];
+  const wageBase = SOCIAL_SECURITY_WAGE_BASE[year].toLocaleString();
+
   const coverageOptions = [
-    { value: 'individual', label: `Individual ($${HSA_LIMITS_2026.individual.toLocaleString()})` },
-    { value: 'family', label: `Family ($${HSA_LIMITS_2026.family.toLocaleString()})` },
+    { value: 'individual', label: `Individual ($${limits.individual.toLocaleString()})` },
+    { value: 'family', label: `Family ($${limits.family.toLocaleString()})` },
   ];
 
   const taxBracketOptions = FEDERAL_TAX_BRACKETS.map((b) => ({
     value: b.rate,
     label: b.label,
   }));
+
+  const medicareOnly = inputs.federalTaxRate >= MEDICARE_ONLY_FROM_BRACKET;
+  const hasAge = inputs.age >= 18;
+  const projectionLabel =
+    inputs.age < PROJECTION_AGE ? `Projected Balance at Age ${PROJECTION_AGE}` : 'Balance Today';
 
   return (
     <ThemeProvider defaultColor="green">
@@ -65,8 +78,8 @@ export default function HSACalculator() {
                 onChange={(value) => updateInput('coverageType', value as CoverageType)}
               />
               <p className="text-sm text-[var(--color-muted)] mt-2">
-                2026 contribution limits shown. Catch-up: +$
-                {HSA_LIMITS_2026.catchUp.toLocaleString()} if 55+
+                {year} contribution limits shown. Catch-up: +$
+                {limits.catchUp.toLocaleString()} if 55+
               </p>
             </div>
 
@@ -122,8 +135,7 @@ export default function HSACalculator() {
                 />
                 {inputs.age >= 55 && (
                   <p className="text-sm text-green-400 mt-1">
-                    You qualify for ${HSA_LIMITS_2026.catchUp.toLocaleString()} catch-up
-                    contribution!
+                    You qualify for ${limits.catchUp.toLocaleString()} catch-up contribution!
                   </p>
                 )}
               </div>
@@ -179,19 +191,6 @@ export default function HSACalculator() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="yearsToRetirement">Years to Age 65</Label>
-                  <Input
-                    id="yearsToRetirement"
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={inputs.yearsToRetirement}
-                    onChange={(e) =>
-                      updateInput('yearsToRetirement', Number(e.currentTarget.value))
-                    }
-                  />
-                </div>
-                <div>
                   <Label htmlFor="expectedReturn">Expected Annual Return</Label>
                   <Input
                     id="expectedReturn"
@@ -243,8 +242,10 @@ export default function HSACalculator() {
               subtitle={`${formatPercent(result.effectiveDiscount)} effective discount on contributions`}
               footer={
                 <>
-                  Contributing {formatCurrency(inputs.annualContribution)} saves you{' '}
-                  {formatCurrency(result.totalAnnualTaxSavings)} in taxes
+                  {result.deductibleContribution < inputs.annualContribution
+                    ? `Of ${formatCurrency(inputs.annualContribution)}, ${formatCurrency(result.deductibleContribution)} is deductible and`
+                    : `Contributing ${formatCurrency(inputs.annualContribution)}`}{' '}
+                  saves you {formatCurrency(result.totalAnnualTaxSavings)} in taxes
                 </>
               }
             />
@@ -286,7 +287,17 @@ export default function HSACalculator() {
                     <span className="font-medium text-[var(--color-cream)]">
                       3. FICA Tax Savings
                     </span>
-                    <span className="text-[var(--color-muted)] ml-2">(7.65% SS + Medicare)</span>
+                    <span className="text-[var(--color-muted)] ml-2">
+                      ({(ficaSavingRate(inputs.federalTaxRate) * 100).toFixed(2)}%{' '}
+                      {medicareOnly ? 'Medicare' : 'SS + Medicare'})
+                    </span>
+                    <p className="text-xs text-[var(--color-muted)]">
+                      Only for contributions through payroll. If you pay in yourself, leave this row
+                      out.{' '}
+                      {medicareOnly
+                        ? `This bracket assumes pay above the $${wageBase} Social Security limit.`
+                        : `Assumes pay under the $${wageBase} Social Security limit.`}
+                    </p>
                   </div>
                   <span className="font-bold text-green-400">
                     {formatCurrency(result.ficaTaxSavings)}
@@ -306,7 +317,7 @@ export default function HSACalculator() {
             {/* Contribution Metrics */}
             <Grid responsive={{ sm: 2, md: 4 }} gap="md">
               <MetricCard
-                label="2026 Limit"
+                label={`${year} Limit`}
                 value={formatCurrency(result.totalLimit)}
                 sublabel={inputs.age >= 55 ? 'includes catch-up' : inputs.coverageType}
               />
@@ -330,69 +341,93 @@ export default function HSACalculator() {
             </Grid>
 
             {/* Long-term Projection */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Projected Balance at Age 65
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <div className="text-center">
-                  <p className="text-2xl font-bold text-green-400">
-                    {formatCurrency(result.projectedBalance)}
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Projected Balance</p>
+            {hasAge ? (
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  {projectionLabel}
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-400">
+                      {formatCurrency(result.projectedBalance)}
+                    </p>
+                    <p className="text-sm text-[var(--color-muted)]">Projected Balance</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-[var(--color-cream)]">
+                      {formatCurrency(result.totalContributions)}
+                    </p>
+                    <p className="text-sm text-[var(--color-muted)]">
+                      Start balance + contributions
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-400">
+                      {formatCurrency(result.taxFreeGrowth)}
+                    </p>
+                    <p className="text-sm text-[var(--color-muted)]">Tax-Free Growth</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-[var(--color-cream)]">
+                      {result.projections.length}
+                    </p>
+                    <p className="text-sm text-[var(--color-muted)]">Years</p>
+                  </div>
                 </div>
-                <div className="text-center">
-                  <p className="text-2xl font-bold text-[var(--color-cream)]">
-                    {formatCurrency(result.totalContributions)}
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Total Contributions</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-2xl font-bold text-green-400">
-                    {formatCurrency(result.taxFreeGrowth)}
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Tax-Free Growth</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-2xl font-bold text-[var(--color-cream)]">
-                    {inputs.yearsToRetirement}
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Years</p>
-                </div>
-              </div>
 
-              {/* Projection Table */}
-              {result.projections.length > 0 && (
-                <div className="overflow-x-auto mt-4">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
-                        <th className="text-left py-2">Year</th>
-                        <th className="text-right py-2">Age</th>
-                        <th className="text-right py-2">Contribution</th>
-                        <th className="text-right py-2">Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {result.projections
-                        .filter((_, i) => i % 5 === 0 || i === result.projections.length - 1)
-                        .map((row) => (
-                          <tr key={row.year} className={row.age === 65 ? 'bg-green-900/30' : ''}>
-                            <td className="py-2">{row.year}</td>
-                            <td className="text-right py-2">{row.age}</td>
-                            <td className="text-right py-2 tabular-nums">
-                              {formatCurrency(row.contribution)}
-                            </td>
-                            <td className="text-right py-2 tabular-nums font-medium text-green-400">
-                              {formatCurrency(row.balance)}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                {result.totalWithdrawals > 0 && (
+                  <p className="text-sm text-[var(--color-muted)] text-center">
+                    Less {formatCurrency(result.totalWithdrawals)} spent on medical bills
+                  </p>
+                )}
+
+                <p className="text-xs text-[var(--color-muted)] mb-4">
+                  In future dollars, before inflation. Your contributions, medical spending and the
+                  {year} limits are held flat for every year.
+                </p>
+
+                {/* Projection Table */}
+                {result.projections.length > 0 && (
+                  <div
+                    className="overflow-x-auto mt-4"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Table, scrolls sideways"
+                  >
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
+                          <th className="text-left py-2">Year</th>
+                          <th className="text-right py-2">Age</th>
+                          <th className="text-right py-2">Contribution</th>
+                          <th className="text-right py-2">Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {result.projections
+                          .filter((_, i) => i % 5 === 0 || i === result.projections.length - 1)
+                          .map((row) => (
+                            <tr key={row.year} className={row.age === 65 ? 'bg-green-900/30' : ''}>
+                              <td className="py-2">{row.year}</td>
+                              <td className="text-right py-2">{row.age}</td>
+                              <td className="text-right py-2 tabular-nums">
+                                {formatCurrency(row.contribution)}
+                              </td>
+                              <td className="text-right py-2 tabular-nums font-medium text-green-400">
+                                {formatCurrency(row.balance)}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Alert variant="info" title="Enter your age">
+                Use an age of 18 or more to see the projected balance.
+              </Alert>
+            )}
 
             {/* Tips */}
             <Alert variant="tip" title="HSA Tips:">
@@ -405,7 +440,7 @@ export default function HSACalculator() {
             {/* Share */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`HSA Tax Savings: ${formatCurrency(result.totalAnnualTaxSavings)}/year (${formatPercent(result.effectiveDiscount)} effective discount). Projected balance at 65: ${formatCurrency(result.projectedBalance)}`}
+                result={`HSA Tax Savings: ${formatCurrency(result.totalAnnualTaxSavings)}/year (${formatPercent(result.effectiveDiscount)} effective discount).${hasAge ? ` ${projectionLabel}: ${formatCurrency(result.projectedBalance)}` : ''}`}
                 calculatorName="HSA Calculator"
               />
             </div>

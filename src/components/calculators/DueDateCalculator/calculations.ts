@@ -2,7 +2,16 @@
  * Due Date Calculator - Calculations
  */
 
+import {
+  addDays,
+  daysBetween,
+  formatDate,
+  localToday,
+  parseIsoDate,
+} from '../../../lib/calendarDate';
 import type { DueDateInputs, DueDateResult, Milestone } from './types';
+import { safe } from '../../../lib/nonNegative';
+import { plural } from '../../../lib/plural';
 
 const PREGNANCY_DAYS = 280; // 40 weeks
 const MILESTONES_DATA = [
@@ -10,7 +19,7 @@ const MILESTONES_DATA = [
   { week: 6, name: 'Heartbeat', description: 'Heart begins beating' },
   { week: 8, name: 'First Prenatal Visit', description: 'Typically schedule first appointment' },
   { week: 10, name: 'Fingers & Toes', description: 'Fingers and toes fully formed' },
-  { week: 12, name: 'End of First Trimester', description: 'Risk of miscarriage decreases' },
+  { week: 13, name: 'End of First Trimester', description: 'Risk of miscarriage decreases' },
   { week: 16, name: 'Gender Reveal', description: 'Gender may be visible on ultrasound' },
   { week: 20, name: 'Halfway Point', description: 'Anatomy scan, feeling movement' },
   { week: 24, name: 'Viability Milestone', description: 'Baby reaches viability' },
@@ -22,74 +31,99 @@ const MILESTONES_DATA = [
   { week: 40, name: 'Due Date', description: 'Estimated due date' },
 ];
 
-// Floor a numeric input so a cleared/partial/invalid value (NaN) becomes 0.
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+const DEFAULT_CYCLE = 28;
+const LONGEST_PREGNANCY_DAYS = 44 * 7;
 
-export function calculateDueDate(inputs: DueDateInputs): DueDateResult {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+interface Pregnancy {
+  /** Null until the user has entered the date for the chosen method */
+  dueDate: Date | null;
+  conceptionDate: Date | null;
+  message: string | null;
+}
 
-  let dueDate: Date;
-  let conceptionDate: Date;
+function impossibleDate(date: Date, lmpEquivalent: Date): string | null {
+  const today = localToday();
+  if (date > today) return 'This date is in the future. Check the day and the year.';
+  return daysBetween(lmpEquivalent, today) > LONGEST_PREGNANCY_DAYS
+    ? 'This date gives a pregnancy of more than 44 weeks. Check the year.'
+    : null;
+}
+
+function datePregnancy(inputs: DueDateInputs): Pregnancy {
+  const from = (date: Date | null, toDue: number, toConception: number, message: string) => ({
+    dueDate: date && addDays(date, toDue),
+    conceptionDate: date && addDays(date, toConception),
+    message: date ? impossibleDate(date, addDays(date, toDue - PREGNANCY_DAYS)) : message,
+  });
 
   switch (inputs.method) {
     case 'lmp': {
-      const lmp = new Date(inputs.lmpDate);
-      // Naegele's rule: LMP + 280 days (adjusted for cycle length)
-      const adjustment = safe(inputs.cycleLength) - 28;
-      dueDate = new Date(lmp);
-      dueDate.setDate(dueDate.getDate() + PREGNANCY_DAYS + adjustment);
-      // Conception typically occurs around day 14 of cycle
-      conceptionDate = new Date(lmp);
-      conceptionDate.setDate(conceptionDate.getDate() + 14 + adjustment);
-      break;
+      // Naegele's rule for a 28-day cycle, moved by the days the cycle is longer or shorter
+      const adjustment = usableCycle(inputs.cycleLength) - DEFAULT_CYCLE;
+      return from(
+        parseIsoDate(inputs.lmpDate),
+        PREGNANCY_DAYS + adjustment,
+        14 + adjustment,
+        'Enter the first day of your last period.'
+      );
     }
-    case 'conception': {
-      conceptionDate = new Date(inputs.conceptionDate);
-      // Due date is 266 days after conception
-      dueDate = new Date(conceptionDate);
-      dueDate.setDate(dueDate.getDate() + 266);
-      break;
-    }
+    case 'conception':
+      return from(parseIsoDate(inputs.conceptionDate), 266, 0, 'Enter the conception date.');
     case 'ivf': {
-      const ivfDate = new Date(inputs.ivfDate);
-      conceptionDate = new Date(ivfDate);
-      // Adjust based on embryo day
-      const daysToAdd = inputs.ivfDayType === '3day' ? 263 : 261; // 266 - 3 or 266 - 5
-      dueDate = new Date(ivfDate);
-      dueDate.setDate(dueDate.getDate() + daysToAdd);
-      break;
+      const embryoDays = inputs.ivfDayType === '3day' ? 3 : 5;
+      return from(
+        parseIsoDate(inputs.ivfDate),
+        266 - embryoDays,
+        -embryoDays,
+        'Enter the transfer date.'
+      );
     }
     case 'ultrasound': {
-      const usDate = new Date(inputs.ultrasoundDate);
-      const gestationalDays = safe(inputs.ultrasoundWeeks) * 7 + safe(inputs.ultrasoundDays);
-      // Calculate LMP equivalent
-      const lmpEquiv = new Date(usDate);
-      lmpEquiv.setDate(lmpEquiv.getDate() - gestationalDays);
-      dueDate = new Date(lmpEquiv);
-      dueDate.setDate(dueDate.getDate() + PREGNANCY_DAYS);
-      conceptionDate = new Date(lmpEquiv);
-      conceptionDate.setDate(conceptionDate.getDate() + 14);
-      break;
+      const weeks = safe(inputs.ultrasoundWeeks);
+      const days = safe(inputs.ultrasoundDays);
+      const age = weeks * 7 + days;
+      const scan = from(
+        parseIsoDate(inputs.ultrasoundDate),
+        PREGNANCY_DAYS - age,
+        14 - age,
+        'Enter the date of your ultrasound.'
+      );
+      return weeks >= 4 && weeks <= 42 && days <= 6
+        ? scan
+        : {
+            ...scan,
+            message: 'Enter the age from your scan report: 4 to 42 weeks and 0 to 6 days.',
+          };
     }
   }
+}
 
-  // Calculate current gestational age
-  let lmpEquivalent: Date;
-  if (inputs.method === 'lmp') {
-    lmpEquivalent = new Date(inputs.lmpDate);
-  } else {
-    // Work backwards from due date
-    lmpEquivalent = new Date(dueDate);
-    lmpEquivalent.setDate(lmpEquivalent.getDate() - PREGNANCY_DAYS);
-  }
+/** An empty or impossible cycle length counts as the 28-day default. */
+export function usableCycle(days: number): number {
+  return days >= 21 && days <= 45 ? Math.round(days) : DEFAULT_CYCLE;
+}
 
-  const daysSinceLMP = Math.floor(
-    (today.getTime() - lmpEquivalent.getTime()) / (1000 * 60 * 60 * 24)
-  );
+/** Days to the due date in words. A mother past it needs a person to call, not only a number. */
+export function describeTimeLeft(daysUntilDue: number): string {
+  if (daysUntilDue === 0) return 'Due today!';
+  const days = plural(Math.abs(daysUntilDue), 'day');
+  return daysUntilDue > 0
+    ? `${days} to go`
+    : `${days} past your due date. Contact your midwife or doctor.`;
+}
+
+export function calculateDueDate(inputs: DueDateInputs): DueDateResult {
+  const today = localToday();
+  const pregnancy = datePregnancy(inputs);
+  const dueDate = pregnancy.dueDate ?? today;
+  const conceptionDate = pregnancy.conceptionDate ?? today;
+
+  // All methods count weeks back from the due date, so week 40 is always the due date
+  const lmpEquivalent = addDays(dueDate, -PREGNANCY_DAYS);
+
+  const daysSinceLMP = Math.max(0, daysBetween(lmpEquivalent, today));
   const currentWeeks = Math.floor(daysSinceLMP / 7);
   const currentDays = daysSinceLMP % 7;
-  const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
   // Determine trimester
   let trimester: 1 | 2 | 3;
@@ -97,7 +131,7 @@ export function calculateDueDate(inputs: DueDateInputs): DueDateResult {
   if (currentWeeks < 13) {
     trimester = 1;
     trimesterName = 'First Trimester';
-  } else if (currentWeeks < 27) {
+  } else if (currentWeeks < 28) {
     trimester = 2;
     trimesterName = 'Second Trimester';
   } else {
@@ -107,11 +141,10 @@ export function calculateDueDate(inputs: DueDateInputs): DueDateResult {
 
   // Calculate milestones
   const milestones: Milestone[] = MILESTONES_DATA.map((m) => {
-    const milestoneDate = new Date(lmpEquivalent);
-    milestoneDate.setDate(milestoneDate.getDate() + m.week * 7);
+    const milestoneDate = addDays(lmpEquivalent, m.week * 7);
     return {
       ...m,
-      date: milestoneDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      date: formatDate(milestoneDate, { month: 'short', day: 'numeric' }),
       isPast: today >= milestoneDate,
     };
   });
@@ -119,21 +152,22 @@ export function calculateDueDate(inputs: DueDateInputs): DueDateResult {
   const percentComplete = Math.min(100, Math.round((daysSinceLMP / PREGNANCY_DAYS) * 100));
 
   return {
+    message: pregnancy.message,
     dueDate,
-    dueDateFormatted: dueDate.toLocaleDateString('en-US', {
+    dueDateFormatted: formatDate(dueDate, {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     }),
-    currentWeeks: Math.max(0, currentWeeks),
-    currentDays: Math.max(0, currentDays),
+    currentWeeks,
+    currentDays,
     trimester,
     trimesterName,
-    daysUntilDue: Math.max(0, daysUntilDue),
-    daysPregnant: Math.max(0, daysSinceLMP),
+    daysUntilDue: daysBetween(today, dueDate),
+    daysPregnant: daysSinceLMP,
     percentComplete,
-    conceptionDateEstimate: conceptionDate.toLocaleDateString('en-US', {
+    conceptionDateEstimate: formatDate(conceptionDate, {
       month: 'long',
       day: 'numeric',
       year: 'numeric',

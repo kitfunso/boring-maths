@@ -7,6 +7,7 @@
 
 import { useState } from 'preact/hooks';
 import { calculateMortgageOverpayment, type MortgageOverpaymentInputs } from './calculations';
+import { NumberField, Alert } from '../../ui';
 
 const currencyFormatter = new Intl.NumberFormat('en-GB', {
   style: 'currency',
@@ -35,6 +36,7 @@ function formatTimeSaved(years: number, months: number): string {
 }
 
 function formatPayoffDate(iso: string): string {
+  if (!iso) return '-';
   const [year, month, day] = iso.split('-').map(Number);
   const d = new Date(year, month - 1, day);
   return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -49,6 +51,7 @@ export default function MortgageOverpaymentCalculator() {
     setInputs((prev) => ({ ...prev, [field]: value }));
   };
 
+  const isReady = inputs.balance > 0 && inputs.interestRate > 0 && inputs.termYears > 0;
   const hasOverpayment = inputs.monthlyOverpayment > 0 || inputs.lumpSum > 0;
 
   return (
@@ -61,12 +64,11 @@ export default function MortgageOverpaymentCalculator() {
               Outstanding mortgage balance
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 £
               </span>
-              <input
+              <NumberField
                 id="balance"
-                type="number"
                 min={0}
                 step={1000}
                 value={inputs.balance}
@@ -87,9 +89,8 @@ export default function MortgageOverpaymentCalculator() {
                 Interest rate
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="interestRate"
-                  type="number"
                   min={0}
                   step={0.1}
                   value={inputs.interestRate}
@@ -112,9 +113,8 @@ export default function MortgageOverpaymentCalculator() {
                 Remaining term
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="termYears"
-                  type="number"
                   min={1}
                   step={1}
                   value={inputs.termYears}
@@ -139,12 +139,11 @@ export default function MortgageOverpaymentCalculator() {
                 Monthly overpayment
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
-                <input
+                <NumberField
                   id="monthlyOverpayment"
-                  type="number"
                   min={0}
                   step={50}
                   value={inputs.monthlyOverpayment}
@@ -161,12 +160,11 @@ export default function MortgageOverpaymentCalculator() {
                 One off lump sum (optional)
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
-                <input
+                <NumberField
                   id="lumpSum"
-                  type="number"
                   min={0}
                   step={1000}
                   value={inputs.lumpSum}
@@ -181,75 +179,86 @@ export default function MortgageOverpaymentCalculator() {
         </div>
 
         {/* Results */}
-        <div class="space-y-6">
-          {/* Primary result: interest saved */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
-            <p class="text-sm text-[var(--color-muted)] mb-1">Interest saved</p>
-            <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
-              {formatCurrency(result.interestSaved)}
+        {!isReady ? (
+          <Alert variant="info" title="Enter your mortgage details">
+            Fill in the balance, the interest rate and the remaining term to see what you save.
+          </Alert>
+        ) : (
+          <div class="space-y-6">
+            {/* Primary result: interest saved */}
+            <div
+              role="status"
+              class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+            >
+              <p class="text-sm text-[var(--color-muted)] mb-1">Interest saved</p>
+              <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
+                {formatCurrency(result.interestSaved)}
+              </p>
+              <p class="text-sm text-[var(--color-muted)] mt-2">
+                {!hasOverpayment
+                  ? 'Add an overpayment to see your savings'
+                  : result.yearsSaved + result.remainingMonthsSaved > 0
+                    ? `You clear the mortgage ${formatTimeSaved(result.yearsSaved, result.remainingMonthsSaved)} early`
+                    : 'This is too little to clear the mortgage a month early'}
+              </p>
+            </div>
+
+            {/* Metric grid */}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">Normal monthly payment</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
+                  {formatCurrency(result.monthlyPayment)}
+                </p>
+              </div>
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">Time saved</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)]">
+                  {formatTimeSaved(result.yearsSaved, result.remainingMonthsSaved)}
+                </p>
+              </div>
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">New payoff date</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)]">
+                  {formatPayoffDate(result.newPayoffDate)}
+                </p>
+              </div>
+            </div>
+
+            {/* Interest comparison */}
+            <div class="bg-white/5 rounded-xl p-4">
+              <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">
+                Total interest comparison
+              </h2>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Without overpaying</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.originalTotalInterest)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">With overpaying</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.newTotalInterest)}
+                  </span>
+                </div>
+                <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
+                  <span class="text-[var(--color-subtle)]">Interest saved</span>
+                  <span class="text-emerald-400 font-medium tabular-nums">
+                    {formatCurrency(result.interestSaved)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-xs text-[var(--color-muted)]">
+              Estimates assume a fixed interest rate and that overpayments reduce the term rather
+              than the monthly payment. Check your lender allows overpayments without an early
+              repayment charge before committing.
             </p>
-            <p class="text-sm text-[var(--color-muted)] mt-2">
-              {hasOverpayment
-                ? `You clear the mortgage ${formatTimeSaved(result.yearsSaved, result.remainingMonthsSaved)} early`
-                : 'Add an overpayment to see your savings'}
-            </p>
           </div>
-
-          {/* Metric grid */}
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">Normal monthly payment</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                {formatCurrency(result.monthlyPayment)}
-              </p>
-            </div>
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">Time saved</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)]">
-                {formatTimeSaved(result.yearsSaved, result.remainingMonthsSaved)}
-              </p>
-            </div>
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">New payoff date</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)]">
-                {formatPayoffDate(result.newPayoffDate)}
-              </p>
-            </div>
-          </div>
-
-          {/* Interest comparison */}
-          <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">
-              Total interest comparison
-            </h3>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Without overpaying</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.originalTotalInterest)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">With overpaying</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.newTotalInterest)}
-                </span>
-              </div>
-              <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
-                <span class="text-[var(--color-subtle)]">Interest saved</span>
-                <span class="text-emerald-400 font-medium tabular-nums">
-                  {formatCurrency(result.interestSaved)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <p class="text-xs text-[var(--color-muted)]">
-            Estimates assume a fixed interest rate and that overpayments reduce the term rather than
-            the monthly payment. Check your lender allows overpayments without an early repayment
-            charge before committing.
-          </p>
-        </div>
+        )}
       </div>
     </div>
   );

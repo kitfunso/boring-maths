@@ -5,7 +5,12 @@
  * Uses the design system components.
  */
 import { calculateTip, formatCurrency } from './calculations';
-import { getDefaultInputs, type TipCalculatorInputs, type TipCalculatorResult } from './types';
+import {
+  getDefaultInputs,
+  TIP_OPTIONS,
+  type TipCalculatorInputs,
+  type TipCalculatorResult,
+} from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
@@ -24,6 +29,9 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+/** 0.125 is 12.5; one decimal keeps the half percents and drops float noise. */
+const toPercent = (tip: number): number => Math.round(tip * 1000) / 10;
+
 export default function TipCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     TipCalculatorInputs,
@@ -79,7 +87,8 @@ export default function TipCalculator() {
             <div>
               <Slider
                 label="Tip Percentage"
-                value={Math.round(inputs.tipPercentage * 100)}
+                value={toPercent(inputs.tipPercentage)}
+                step={0.5}
                 onChange={(value) => updateInput('tipPercentage', value / 100)}
                 min={0}
                 max={50}
@@ -103,14 +112,14 @@ export default function TipCalculator() {
                 role="radiogroup"
                 aria-labelledby="quick-select-label"
               >
-                {[15, 18, 20, 25].map((pct) => (
+                {TIP_OPTIONS[inputs.currency].map(toPercent).map((pct) => (
                   <button
                     key={pct}
                     role="radio"
-                    aria-checked={Math.round(inputs.tipPercentage * 100) === pct}
+                    aria-checked={toPercent(inputs.tipPercentage) === pct}
                     onClick={() => selectTipPercentage(pct / 100)}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                      Math.round(inputs.tipPercentage * 100) === pct
+                      toPercent(inputs.tipPercentage) === pct
                         ? 'bg-green-600 text-white'
                         : 'bg-[var(--color-night)] text-[var(--color-cream)] hover:bg-white/10'
                     }`}
@@ -168,7 +177,7 @@ export default function TipCalculator() {
                 inputs.splitCount > 1 ? result.perPersonTotal : result.totalAmount,
                 result.currency
               )}
-              subtitle={`${Math.round(inputs.tipPercentage * 100)}% tip included`}
+              subtitle={`${toPercent(inputs.tipPercentage)}% tip included`}
               footer={
                 inputs.splitCount > 1 ? (
                   <>
@@ -176,6 +185,7 @@ export default function TipCalculator() {
                     <span className="font-semibold">
                       {formatCurrency(result.totalAmount, result.currency)}
                     </span>
+                    , shares rounded up to the cent
                   </>
                 ) : undefined
               }
@@ -198,9 +208,7 @@ export default function TipCalculator() {
                   result.currency
                 )}
                 sublabel={
-                  inputs.splitCount > 1
-                    ? 'per person'
-                    : `${Math.round(inputs.tipPercentage * 100)}%`
+                  inputs.splitCount > 1 ? 'per person' : `${toPercent(inputs.tipPercentage)}%`
                 }
                 valueColor="success"
               />
@@ -217,25 +225,30 @@ export default function TipCalculator() {
             </Grid>
 
             {/* Tip Suggestions Table */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
+            <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6">
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 Quick Reference
               </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm" aria-label="Compare tip percentages">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
+                <table className="w-full text-xs sm:text-sm" aria-label="Compare tip percentages">
                   <thead>
                     <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider">
                       <th scope="col" className="text-left py-2">
                         Tip %
                       </th>
-                      <th scope="col" className="text-right py-2">
+                      <th scope="col" className="text-right py-2 pl-2">
                         Tip
                       </th>
-                      <th scope="col" className="text-right py-2">
+                      <th scope="col" className="text-right py-2 pl-2">
                         Total
                       </th>
                       {inputs.splitCount > 1 && (
-                        <th scope="col" className="text-right py-2">
+                        <th scope="col" className="text-right py-2 pl-2">
                           Per Person
                         </th>
                       )}
@@ -261,15 +274,15 @@ export default function TipCalculator() {
                         } cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-green-500/50`}
                         onClick={() => selectTipPercentage(suggestion.percentage)}
                       >
-                        <td className="py-2">{Math.round(suggestion.percentage * 100)}%</td>
-                        <td className="text-right py-2 tabular-nums">
+                        <td className="py-2">{toPercent(suggestion.percentage)}%</td>
+                        <td className="text-right py-2 pl-2 tabular-nums">
                           {formatCurrency(suggestion.tipAmount, result.currency)}
                         </td>
-                        <td className="text-right py-2 tabular-nums">
+                        <td className="text-right py-2 pl-2 tabular-nums">
                           {formatCurrency(suggestion.totalAmount, result.currency)}
                         </td>
                         {inputs.splitCount > 1 && (
-                          <td className="text-right py-2 tabular-nums">
+                          <td className="text-right py-2 pl-2 tabular-nums">
                             {formatCurrency(suggestion.perPerson, result.currency)}
                           </td>
                         )}
@@ -282,8 +295,9 @@ export default function TipCalculator() {
 
             {/* Tips */}
             <Alert variant="tip" title="Tipping etiquette:">
-              15-18% for adequate service, 20% for good service, 25%+ for exceptional service. In
-              the US, servers rely on tips as a major part of their income.
+              In the US: 15% for adequate service, 18% for good, 20% for excellent and 25%+ for
+              exceptional. Servers there rely on tips. In the UK 10% to 12.5% is usual, and in much
+              of Europe 5% to 10% on top of the service already in the price.
             </Alert>
 
             {/* Share & Print Results */}
@@ -291,8 +305,8 @@ export default function TipCalculator() {
               <ShareResults
                 result={
                   inputs.splitCount > 1
-                    ? `Tip: ${formatCurrency(result.tipAmount, result.currency)} (${Math.round(inputs.tipPercentage * 100)}%) - Each person pays ${formatCurrency(result.perPersonTotal, result.currency)}`
-                    : `Tip: ${formatCurrency(result.tipAmount, result.currency)} (${Math.round(inputs.tipPercentage * 100)}%) - Total: ${formatCurrency(result.totalAmount, result.currency)}`
+                    ? `Tip: ${formatCurrency(result.tipAmount, result.currency)} (${toPercent(inputs.tipPercentage)}%) - Each person pays ${formatCurrency(result.perPersonTotal, result.currency)}`
+                    : `Tip: ${formatCurrency(result.tipAmount, result.currency)} (${toPercent(inputs.tipPercentage)}%) - Total: ${formatCurrency(result.totalAmount, result.currency)}`
                 }
                 calculatorName="Tip Calculator"
               />
@@ -303,7 +317,7 @@ export default function TipCalculator() {
                     label: 'Bill Amount',
                     value: formatCurrency(inputs.billAmount, result.currency),
                   },
-                  { label: 'Tip Percentage', value: `${Math.round(inputs.tipPercentage * 100)}%` },
+                  { label: 'Tip Percentage', value: `${toPercent(inputs.tipPercentage)}%` },
                   { label: 'Tip Amount', value: formatCurrency(result.tipAmount, result.currency) },
                   { label: 'Total', value: formatCurrency(result.totalAmount, result.currency) },
                   ...(inputs.splitCount > 1

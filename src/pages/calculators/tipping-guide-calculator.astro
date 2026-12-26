@@ -39,7 +39,7 @@ const relatedCalculators = [
   },
   {
     title: 'Currency Converter',
-    description: 'Convert between world currencies with live rates.',
+    description: 'Convert between world currencies with recent reference rates.',
     href: '/calculators/currency-converter/',
     icon: 'swap' as const,
     color: 'green' as const,
@@ -75,7 +75,7 @@ const faqs = [
   {
     question: 'What countries have the highest tipping expectations?',
     answer:
-      'The United States and Canada have the highest tipping expectations, where 15-25% is standard at restaurants. Servers in these countries earn below the standard minimum wage and depend on tips for most of their income. Mexico also has a strong tipping culture at 10-15%.',
+      'The United States and Canada have the highest tipping expectations, where 15-20% before tax is standard at restaurants. In most US states servers can be paid below the standard minimum wage, so tips are a large part of their income. Mexico also has a strong tipping culture at 10-15%.',
   },
   {
     question: 'Should I tip on the pre-tax or post-tax amount?',
@@ -90,7 +90,7 @@ const faqs = [
   {
     question: 'How much should I tip a taxi driver abroad?',
     answer:
-      'In the US and Canada, 15% is standard. In Europe, rounding up to the nearest whole number is sufficient. In Japan and Australia, no tip is expected. In Mexico and Brazil, rounding up or 5-10% is appropriate.',
+      'In the US and Canada, 15% is standard. In Europe, rounding up to the nearest whole number is sufficient. In Australia, rounding up is enough. In Japan, no tip is expected. In Mexico and Brazil, rounding up or 5-10% is appropriate.',
   },
   {
     question: 'What does "service compris" mean on a French bill?',
@@ -122,19 +122,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Select a country', text: 'Choose the country you are visiting from the dropdown.' },
-      {
-        name: 'Pick a service type',
-        text: 'Select whether you need restaurant, taxi, hotel, delivery, hairdresser, or bar tipping info.',
-      },
-      { name: 'Enter the bill amount', text: 'Type in the total bill before any tip.' },
-      {
-        name: 'Review the suggestion',
-        text: 'See the suggested tip percentage, cultural note, and whether service is already included.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->
@@ -157,8 +144,9 @@ const schemaBreadcrumbs = [
       in the bill, and a cultural note explaining the etiquette.
     </p>
     <p>
-      Enter your <strong>bill amount</strong> to see the suggested tip in your selected currency. The
-      rounded total makes it easy to leave a clean amount.
+      Enter your <strong>bill amount</strong> in the local money of that country to see the suggested
+      tip. Hotel tips and some delivery tips are small fixed amounts, so read the note there. The rounded
+      total makes it easy to leave a clean amount.
     </p>
     <p>
       Use the <strong>comparison table</strong> to quickly scan how the same service is tipped across
@@ -170,8 +158,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="Tipping Customs by Region">
     <p>
       <strong>North America (US, Canada, Mexico)</strong> - Tipping is deeply embedded in the service
-      industry. In the US and Canada, servers earn below minimum wage and rely on tips. 15-25% at restaurants
-      is standard.
+      industry. In most US states servers can be paid below the standard minimum wage and rely on tips.
+      15-20% before tax at restaurants is standard.
     </p>
     <p>
       <strong>Europe (UK, France, Germany, Italy, Spain, Netherlands)</strong> - Most European countries

@@ -5,6 +5,19 @@
 
 import type { EIDosingInputs, EIDosingResults } from './types';
 import { FERTILIZERS, DOSING_SCHEDULES } from './types';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
+const LITERS_PER_GALLON = 3.78541;
+
+/** The same tank in the other unit, short enough to read and to switch back. */
+export function convertVolume(
+  volume: number,
+  from: EIDosingInputs['volumeUnit'],
+  to: EIDosingInputs['volumeUnit']
+): number {
+  if (from === to) return volume;
+  return tidyNumber(to === 'liters' ? volume * LITERS_PER_GALLON : volume / LITERS_PER_GALLON);
+}
 
 /**
  * Calculate grams of fertilizer needed for target ppm
@@ -18,7 +31,7 @@ function gramsForPpm(targetPpm: number, liters: number, nutrientPercent: number)
  * Calculate ppm achieved from grams of fertilizer
  */
 function ppmFromGrams(grams: number, liters: number, nutrientPercent: number): number {
-  return (grams * nutrientPercent * 10) / liters;
+  return liters > 0 ? (grams * nutrientPercent * 10) / liters : 0;
 }
 
 /**
@@ -26,9 +39,9 @@ function ppmFromGrams(grams: number, liters: number, nutrientPercent: number): n
  */
 export function calculateEIDosing(inputs: EIDosingInputs): EIDosingResults {
   // Convert to liters for calculations
-  let liters = inputs.tankVolume;
+  let liters = Math.max(0, inputs.tankVolume);
   if (inputs.volumeUnit === 'gallons') {
-    liters = inputs.tankVolume * 3.78541;
+    liters *= LITERS_PER_GALLON;
   }
 
   // Get target ppms from schedule or custom
@@ -75,6 +88,10 @@ export function calculateEIDosing(inputs: EIDosingInputs): EIDosingResults {
     kFromKno3 + kFromKh2po4 + ppmFromGrams(k2so4Weekly, liters, FERTILIZERS.k2so4.kPercent);
   const ironAchieved = ppmFromGrams(csmBWeekly, liters, FERTILIZERS.csmB.fePercent);
 
+  // Each week adds one dose and the change removes its share, so the peak settles at dose / share
+  const nitratePeak =
+    inputs.waterChangePercent > 0 ? nitrateAchieved / (inputs.waterChangePercent / 100) : 0;
+
   // Determine display unit
   const doseUnit = inputs.fertilizerType === 'dry' ? 'grams' : 'mL';
 
@@ -93,6 +110,7 @@ export function calculateEIDosing(inputs: EIDosingInputs): EIDosingResults {
     phosphateAchieved: Math.round(phosphateAchieved * 100) / 100,
     potassiumAchieved: Math.round(potassiumAchieved * 10) / 10,
     ironAchieved: Math.round(ironAchieved * 100) / 100,
+    nitratePeak: Math.round(nitratePeak),
     doseUnit,
   };
 }

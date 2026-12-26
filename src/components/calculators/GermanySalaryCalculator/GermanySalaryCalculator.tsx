@@ -1,6 +1,13 @@
 import { useState } from 'preact/hooks';
-import { calculateGermanySalary, getDefaultInputs, type GermanySalaryInputs } from './calculations';
+import {
+  calculateGermanySalary,
+  getDefaultInputs,
+  TARIFF_YEAR,
+  type GermanySalaryInputs,
+} from './calculations';
+import { rateYear } from '../../../lib/rateYear';
 import ShareResults from '../../ui/ShareResults';
+import { NumberField } from '../../ui';
 
 const eur = new Intl.NumberFormat('en-IE', {
   style: 'currency',
@@ -15,7 +22,8 @@ function formatEur(value: number): string {
 export default function GermanySalaryCalculator() {
   const [inputs, setInputs] = useState<GermanySalaryInputs>(getDefaultInputs);
 
-  const result = calculateGermanySalary(inputs);
+  const year = rateYear();
+  const result = calculateGermanySalary(inputs, year);
 
   const updateInput = <K extends keyof GermanySalaryInputs>(
     field: K,
@@ -38,12 +46,11 @@ export default function GermanySalaryCalculator() {
             Gross annual salary (Brutto)
           </label>
           <div class="relative">
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
               EUR
             </span>
-            <input
+            <NumberField
               id="grossAnnualSalary"
-              type="number"
               min={0}
               step={1000}
               value={inputs.grossAnnualSalary}
@@ -59,7 +66,7 @@ export default function GermanySalaryCalculator() {
         </div>
 
         <div class="space-y-3">
-          <label class="flex items-center gap-3 cursor-pointer">
+          <label class="flex min-h-6 items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={inputs.churchTax}
@@ -69,7 +76,7 @@ export default function GermanySalaryCalculator() {
             <span class="text-sm text-[var(--color-cream)]">I pay church tax (Kirchensteuer)</span>
           </label>
 
-          <label class="flex items-center gap-3 cursor-pointer">
+          <label class="flex min-h-6 items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={inputs.childless}
@@ -92,7 +99,7 @@ export default function GermanySalaryCalculator() {
             borderColor: 'rgba(16, 185, 129, 0.3)',
           }}
         >
-          <div class="text-center">
+          <div role="status" class="text-center">
             <p class="text-sm text-[var(--color-muted)] mb-1">Net pay per month</p>
             <p class="text-4xl md:text-5xl font-display font-bold" style={{ color: '#34d399' }}>
               {formatEur(result.netMonthly)}
@@ -117,7 +124,7 @@ export default function GermanySalaryCalculator() {
         </div>
 
         <div class="bg-white/5 rounded-xl p-4">
-          <h4 class="text-sm font-medium text-[var(--color-muted)] mb-3">Deductions breakdown</h4>
+          <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Deductions breakdown</h2>
           <div class="space-y-2 text-sm">
             <div class="flex justify-between">
               <span class="text-[var(--color-subtle)]">Income tax (Lohnsteuer)</span>
@@ -162,10 +169,13 @@ export default function GermanySalaryCalculator() {
 
         <div class="bg-white/5 rounded-xl p-4">
           <p class="text-sm text-[var(--color-subtle)]">
-            This is an estimate for tax class I (single, no dependants) for the 2026 tax year, using
-            a simplified Vorsorgepauschale. Your payslip can differ with a different tax class,
-            children, or a health insurer whose Zusatzbeitrag is not the 2.9% average. This
-            calculator is an information tool and is not financial advice.
+            This is an estimate for tax class I (single, no dependants) for {year}, using a
+            simplified Vorsorgepauschale.{' '}
+            {year > TARIFF_YEAR &&
+              `Income tax uses the ${TARIFF_YEAR} scale, which is still the law; a reform is not passed yet. `}{' '}
+            Your payslip can differ with a different tax class, children, or a health insurer whose
+            Zusatzbeitrag is not the 2.9% average. This calculator is an information tool and is not
+            financial advice.
           </p>
         </div>
 

@@ -3,119 +3,59 @@
  * Tax and NI savings from salary sacrifice arrangements
  */
 
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
+import { PA_TAPER_RATE, UK_TAX_RATES } from '../UKTaxCalculator/types';
 import type { UKSalarySacrificeInputs, UKSalarySacrificeResult, TaxRegion } from './types';
-import { ENGLAND_TAX_BANDS, SCOTLAND_TAX_BANDS, NI_RATES } from './types';
-
-/**
- * Calculate income tax for England/NI
- */
-function calculateEnglandTax(taxableIncome: number): number {
-  if (taxableIncome <= 0) return 0;
-
-  let tax = 0;
-  const { basicRate, higherRate, additionalRate } = ENGLAND_TAX_BANDS;
-
-  // Additional rate (45%)
-  if (taxableIncome > higherRate.threshold) {
-    tax += (taxableIncome - higherRate.threshold) * additionalRate.rate;
-    taxableIncome = higherRate.threshold;
-  }
-
-  // Higher rate (40%)
-  if (taxableIncome > basicRate.threshold) {
-    tax += (taxableIncome - basicRate.threshold) * higherRate.rate;
-    taxableIncome = basicRate.threshold;
-  }
-
-  // Basic rate (20%)
-  if (taxableIncome > 0) {
-    tax += taxableIncome * basicRate.rate;
-  }
-
-  return tax;
-}
-
-/**
- * Calculate income tax for Scotland
- */
-function calculateScotlandTax(taxableIncome: number): number {
-  if (taxableIncome <= 0) return 0;
-
-  let tax = 0;
-  const bands = SCOTLAND_TAX_BANDS;
-
-  // Top rate (48%)
-  if (taxableIncome > bands.advancedRate.threshold) {
-    tax += (taxableIncome - bands.advancedRate.threshold) * bands.topRate.rate;
-    taxableIncome = bands.advancedRate.threshold;
-  }
-
-  // Advanced rate (45%)
-  if (taxableIncome > bands.higherRate.threshold) {
-    tax += (taxableIncome - bands.higherRate.threshold) * bands.advancedRate.rate;
-    taxableIncome = bands.higherRate.threshold;
-  }
-
-  // Higher rate (42%)
-  if (taxableIncome > bands.intermediateRate.threshold) {
-    tax += (taxableIncome - bands.intermediateRate.threshold) * bands.higherRate.rate;
-    taxableIncome = bands.intermediateRate.threshold;
-  }
-
-  // Intermediate rate (21%)
-  if (taxableIncome > bands.basicRate.threshold) {
-    tax += (taxableIncome - bands.basicRate.threshold) * bands.intermediateRate.rate;
-    taxableIncome = bands.basicRate.threshold;
-  }
-
-  // Basic rate (20%)
-  if (taxableIncome > bands.starterRate.threshold) {
-    tax += (taxableIncome - bands.starterRate.threshold) * bands.basicRate.rate;
-    taxableIncome = bands.starterRate.threshold;
-  }
-
-  // Starter rate (19%)
-  if (taxableIncome > 0) {
-    tax += taxableIncome * bands.starterRate.rate;
-  }
-
-  return tax;
-}
+import { CHILDCARE_TAX_FREE_LIMIT, EMPLOYER_NI } from './types';
 
 /**
  * Calculate personal allowance (with taper above £100k)
  */
-function calculatePersonalAllowance(grossIncome: number): number {
-  const baseAllowance = 12570;
-  const taperThreshold = 100000;
-
-  if (grossIncome <= taperThreshold) {
-    return baseAllowance;
-  }
+export function calculatePersonalAllowance(grossIncome: number, year: RateYear): number {
+  const { personalAllowance, taperThreshold } = UK_TAX_RATES[year];
 
   // Lose £1 for every £2 over £100k
-  const reduction = Math.floor((grossIncome - taperThreshold) / 2);
-  return Math.max(0, baseAllowance - reduction);
+  const reduction = Math.floor(Math.max(0, grossIncome - taperThreshold) * PA_TAPER_RATE);
+  return Math.max(0, personalAllowance - reduction);
 }
 
 /**
  * Calculate income tax based on region
  */
-function calculateIncomeTax(grossIncome: number, region: TaxRegion): number {
-  const personalAllowance = calculatePersonalAllowance(grossIncome);
-  const taxableIncome = Math.max(0, grossIncome - personalAllowance);
+function calculateIncomeTax(grossIncome: number, region: TaxRegion, year: RateYear): number {
+  const personalAllowance = calculatePersonalAllowance(grossIncome, year);
+  return taxOnTaxableIncome(Math.max(0, grossIncome - personalAllowance), region, year);
+}
 
-  if (region === 'scotland') {
-    return calculateScotlandTax(taxableIncome);
+/**
+ * Income tax on pay that is left after the Personal Allowance
+ */
+export function taxOnTaxableIncome(
+  taxableIncome: number,
+  region: TaxRegion,
+  year: RateYear
+): number {
+  const rates = UK_TAX_RATES[year];
+  const bands = region === 'scotland' ? rates.scotlandBands : rates.englandBands;
+  let tax = 0;
+  let lower = 0;
+
+  for (const band of bands.slice(1)) {
+    // The £125,140 limit counts taxable income; the other limits in the table include the allowance
+    const upper =
+      band.to === rates.allowanceFullyLost ? band.to : band.to - rates.personalAllowance;
+    tax += Math.max(0, Math.min(taxableIncome, upper) - lower) * band.rate;
+    lower = upper;
   }
-  return calculateEnglandTax(taxableIncome);
+
+  return tax;
 }
 
 /**
  * Calculate employee National Insurance
  */
-function calculateEmployeeNI(grossIncome: number): number {
-  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = NI_RATES;
+export function calculateEmployeeNI(grossIncome: number, year: RateYear): number {
+  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = UK_TAX_RATES[year].nic;
 
   if (grossIncome <= primaryThreshold) return 0;
 
@@ -138,29 +78,39 @@ function calculateEmployeeNI(grossIncome: number): number {
 /**
  * Calculate employer National Insurance
  */
-function calculateEmployerNI(grossIncome: number): number {
-  const { employerThreshold, employerRate } = NI_RATES;
+function calculateEmployerNI(grossIncome: number, year: RateYear): number {
+  const { threshold, rate } = EMPLOYER_NI[year];
 
-  if (grossIncome <= employerThreshold) return 0;
+  if (grossIncome <= threshold) return 0;
 
-  return (grossIncome - employerThreshold) * employerRate;
+  return (grossIncome - threshold) * rate;
 }
 
-export function calculateSalarySacrifice(inputs: UKSalarySacrificeInputs): UKSalarySacrificeResult {
-  const { grossSalary, sacrificeAmount, taxRegion } = inputs;
+export function calculateSalarySacrifice(
+  inputs: UKSalarySacrificeInputs,
+  year: RateYear = ukTaxYear()
+): UKSalarySacrificeResult {
+  const { taxRegion, sacrificeType } = inputs;
+  const grossSalary = Math.max(0, inputs.grossSalary || 0);
+  const sacrificeAmount = Math.min(grossSalary, Math.max(0, inputs.sacrificeAmount || 0));
+
+  // Vouchers above the tax-free limit are taxed like pay
+  const taxedBenefit =
+    sacrificeType === 'childcare' ? Math.max(0, sacrificeAmount - CHILDCARE_TAX_FREE_LIMIT) : 0;
 
   // Calculate BEFORE sacrifice
   const grossSalaryBefore = grossSalary;
-  const incomeTaxBefore = calculateIncomeTax(grossSalaryBefore, taxRegion);
-  const niBeforeEmployee = calculateEmployeeNI(grossSalaryBefore);
-  const niBeforeEmployer = calculateEmployerNI(grossSalaryBefore);
+  const incomeTaxBefore = calculateIncomeTax(grossSalaryBefore, taxRegion, year);
+  const niBeforeEmployee = calculateEmployeeNI(grossSalaryBefore, year);
+  const niBeforeEmployer = calculateEmployerNI(grossSalaryBefore, year);
   const netPayBefore = grossSalaryBefore - incomeTaxBefore - niBeforeEmployee;
 
   // Calculate AFTER sacrifice
   const grossSalaryAfter = grossSalary - sacrificeAmount;
-  const incomeTaxAfter = calculateIncomeTax(grossSalaryAfter, taxRegion);
-  const niAfterEmployee = calculateEmployeeNI(grossSalaryAfter);
-  const niAfterEmployer = calculateEmployerNI(grossSalaryAfter);
+  const taxedPayAfter = grossSalaryAfter + taxedBenefit;
+  const incomeTaxAfter = calculateIncomeTax(taxedPayAfter, taxRegion, year);
+  const niAfterEmployee = calculateEmployeeNI(taxedPayAfter, year);
+  const niAfterEmployer = calculateEmployerNI(taxedPayAfter, year);
   const netPayAfter = grossSalaryAfter - incomeTaxAfter - niAfterEmployee;
 
   // Calculate savings
@@ -176,6 +126,7 @@ export function calculateSalarySacrifice(inputs: UKSalarySacrificeInputs): UKSal
   const effectiveDiscount = sacrificeAmount > 0 ? (totalSavings / sacrificeAmount) * 100 : 0;
 
   return {
+    sacrificeApplied: sacrificeAmount,
     grossSalaryBefore,
     grossSalaryAfter,
     incomeTaxBefore: Math.round(incomeTaxBefore * 100) / 100,

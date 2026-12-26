@@ -23,7 +23,10 @@
   unicode-range: U+0020-007E;
 }
 
+/* The whole site is dark; without this the calendar icon in a date box is black on black. */
 :root {
+  color-scheme: dark;
+
   /* Core Colors - Dark Luxury Palette */
   --color-void: #07070a;
   --color-night: #0c0c12;
@@ -473,17 +476,6 @@ input[type='range']:focus-visible::-moz-range-thumb {
    Number Input - Modern Spin Buttons
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Hide native spin buttons - we'll use custom ones */
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type='number'] {
-  -moz-appearance: textfield;
-}
-
 /* Wrapper for custom spin buttons */
 .spin-input-wrapper {
   position: relative;
@@ -491,15 +483,9 @@ input[type='number'] {
   align-items: stretch;
 }
 
-.spin-input-wrapper input[type='number'] {
-  padding-right: 2.5rem;
-  -moz-appearance: textfield;
-}
-
-.spin-input-wrapper input[type='number']::-webkit-inner-spin-button,
-.spin-input-wrapper input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  display: none;
+/* The box comes later in the page than its £ or $ sign and would paint over it */
+span:has(+ .spin-input-wrapper) {
+  z-index: 1;
 }
 
 .spin-controls {
@@ -1008,5 +994,32 @@ input[type='number'] {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+}
+
+/* The accent colour is too close to the text colour to mark a link in running text by itself. */
+main p a:not([class*='btn'], [class*='bg-'], [class*='cta'], [class*='button']),
+main .breadcrumb a,
+main ul:not([class]) a,
+main li a.hover\:underline {
+  text-decoration-line: underline !important;
+}
+
+main .cta-link {
+  min-height: 1.5rem;
+}
+
+.guide-page .faq-item summary {
+  gap: 0.75rem;
+}
+
+/* Five columns of a guide table fit a 360px phone */
+@media (max-width: 639px) {
+  .guide-page .table-wrapper table {
+    font-size: 0.75rem;
+  }
+
+  .guide-page .table-wrapper :is(th, td) {
+    padding: 0.5rem 0.25rem;
   }
 }

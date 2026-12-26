@@ -6,7 +6,7 @@ import { ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui'
 import ShareResults from '../../ui/ShareResults';
 import type { EIDosingInputs } from './types';
 import { DOSING_SCHEDULES, TANK_PRESETS } from './types';
-import { calculateEIDosing, gramsToTeaspoons } from './calculations';
+import { calculateEIDosing, convertVolume, gramsToTeaspoons } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 export function EIDosingCalculator() {
@@ -63,9 +63,15 @@ export function EIDosingCalculator() {
                   { value: 'liters', label: 'Liters' },
                 ]}
                 value={inputs.volumeUnit}
-                onChange={(v) =>
-                  setInputs({ ...inputs, volumeUnit: v as EIDosingInputs['volumeUnit'] })
-                }
+                onChange={(v) => {
+                  const volumeUnit = v as EIDosingInputs['volumeUnit'];
+                  const tankVolume = convertVolume(
+                    inputs.tankVolume,
+                    inputs.volumeUnit,
+                    volumeUnit
+                  );
+                  setInputs({ ...inputs, tankVolume, volumeUnit });
+                }}
               />
             </div>
 
@@ -76,8 +82,7 @@ export function EIDosingCalculator() {
                   onClick={() =>
                     setInputs({
                       ...inputs,
-                      tankVolume:
-                        inputs.volumeUnit === 'gallons' ? preset.gallons : preset.gallons * 3.78541,
+                      tankVolume: convertVolume(preset.gallons, 'gallons', inputs.volumeUnit),
                     })
                   }
                   className="rounded-lg bg-[var(--color-background)] px-3 py-1.5 text-sm ring-1 ring-white/5 hover:ring-cyan-500/30"
@@ -108,7 +113,7 @@ export function EIDosingCalculator() {
               />
             </div>
 
-            {selectedSchedule && (
+            {selectedSchedule && inputs.dosingSched !== 'custom' && (
               <div className="rounded-lg bg-cyan-900/20 p-3 ring-1 ring-cyan-500/20">
                 <p className="text-sm text-cyan-300">{selectedSchedule.description}</p>
                 <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
@@ -176,25 +181,6 @@ export function EIDosingCalculator() {
                 />
               </div>
             )}
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--color-subtle)]">
-                Fertilizer Type
-              </label>
-              <ButtonGroup
-                options={[
-                  { value: 'dry', label: 'Dry Salts' },
-                  { value: 'liquid', label: 'Liquid' },
-                ]}
-                value={inputs.fertilizerType}
-                onChange={(v) =>
-                  setInputs({
-                    ...inputs,
-                    fertilizerType: v as EIDosingInputs['fertilizerType'],
-                  })
-                }
-              />
-            </div>
 
             <Slider
               label="Weekly Water Change"
@@ -270,6 +256,12 @@ export function EIDosingCalculator() {
           <ResultCard label="Weekly Fe" value={`${results.ironAchieved} ppm`} />
         </div>
 
+        <p className="text-sm text-[var(--color-subtle)]">
+          With a {inputs.waterChangePercent}% weekly water change, nitrate from these doses can
+          build up to about <strong>{results.nitratePeak} ppm</strong> before each change, less what
+          the plants use. A smaller change needs smaller doses.
+        </p>
+
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Weekly Totals</h3>
           <div className="space-y-2 text-sm">
@@ -329,7 +321,9 @@ export function EIDosingCalculator() {
             </div>
             <div className="flex items-center gap-2">
               <span className="w-20 font-medium text-blue-400">Day 7</span>
-              <span className="text-[var(--color-subtle)]">50% Water Change</span>
+              <span className="text-[var(--color-subtle)]">
+                {inputs.waterChangePercent}% Water Change
+              </span>
             </div>
           </div>
         </div>
@@ -347,7 +341,7 @@ export function EIDosingCalculator() {
 
         <div className="flex justify-center pt-4">
           <ShareResults
-            result={`EI Dosing for ${inputs.tankVolume} ${inputs.volumeUnit} tank. Per dose (3x weekly): KNO3 ${results.kno3PerDose}g, KH2PO4 ${results.kh2po4PerDose}g, K2SO4 ${results.k2so4PerDose}g, CSM+B ${results.csmBPerDose}g. Weekly targets: NO3 ${results.nitrateAchieved}ppm, PO4 ${results.phosphateAchieved}ppm.`}
+            result={`EI Dosing for a tank of ${inputs.tankVolume} ${inputs.volumeUnit}. Per dose (3x weekly): KNO3 ${results.kno3PerDose}g, KH2PO4 ${results.kh2po4PerDose}g, K2SO4 ${results.k2so4PerDose}g, CSM+B ${results.csmBPerDose}g. Weekly targets: NO3 ${results.nitrateAchieved}ppm, PO4 ${results.phosphateAchieved}ppm.`}
             calculatorName="EI Dosing Calculator"
           />
         </div>

@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateVAT,
   getCountryByCode,
+  getAllRatesForCountry,
 } from '../../src/components/calculators/EUVATCalculator/calculations';
 import {
   EU_COUNTRIES,
@@ -98,12 +99,22 @@ describe('EuvatCalculator', () => {
 
     it.each([
       ['CZ', [12]],
+      ['EE', [9, 13]], // emta.ee: "24%, 13%, 9% and 0%"
       ['FI', [10, 13.5]],
       ['LT', [5, 12]],
       ['RO', [11]],
       ['SK', [5, 19]],
     ])('%s reduced rates are %j', (code, rates) => {
       expect(getCountryByCode(code as string)?.reducedRates).toEqual(rates);
+    });
+
+    it.each([
+      ['AT', 4.9], // selected foods from 1 July 2026 (oesterreich.gv.at)
+      ['CY', 3], // europa.eu, Your Europe VAT table
+      ['MT', 12], // parking rate, same table
+    ])('%s offers its special rate of %s percent', (code, rate) => {
+      const country = getCountryByCode(code);
+      expect(country && getAllRatesForCountry(country)).toContain(rate);
     });
   });
 });

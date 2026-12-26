@@ -11,7 +11,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { CouncilTaxCalculator } from '../../components/calculators/CouncilTaxCalculator';
 
-const title = 'Free Council Tax Calculator: Estimate Your Annual Bill | Boring Math';
+const title = 'Free Council Tax Calculator: Estimate Your Annual Bill';
 const description =
   'Free UK council tax calculator. Estimate your annual council tax by property band and region. Includes single person discount and second home premium calculations.';
 const keywords =
@@ -74,22 +74,22 @@ const faqs = [
   {
     question: 'What is the second home council tax premium?',
     answer:
-      'From April 2025, councils in England can charge up to 100% extra council tax on second homes (doubling the bill). This is enabled by the Levelling Up and Regeneration Act 2023. Scottish councils can also charge up to 100% extra. In Wales the cap has been 300% since April 2023, so a second home can pay up to four times the standard bill. This calculator applies a 100% premium; check your own council for its rate.',
+      'From April 2025, councils in England can charge up to 100% extra council tax on second homes (doubling the bill). This is enabled by the Levelling Up and Regeneration Act 2023. In Scotland the default is also 100% extra, but the cap ended on 1 April 2026: Glasgow, Highland, East Dunbartonshire and West Dunbartonshire charge 200% extra in 2026/27, three times the standard bill. In Wales the cap has been 300% since April 2023, so a second home can pay up to four times the standard bill. This calculator applies a 100% premium; check your own council for its rate.',
   },
   {
     question: 'Can I challenge my council tax band?',
     answer:
-      'Yes, you can challenge your council tax band if you believe your property is in the wrong band. Contact the Valuation Office Agency (VOA) in England and Wales, or the Scottish Assessors Association in Scotland. Check similar properties in your area on the VOA website for comparison.',
+      'Yes, you can challenge your council tax band if you believe your property is in the wrong band. Contact the Valuation Office (part of HMRC since April 2026) in England and Wales, or your local Scottish Assessor in Scotland. Check the bands of similar properties in your area on GOV.UK for comparison.',
   },
   {
     question: 'Are there other council tax discounts available?',
     answer:
-      'Yes. Full-time students get 100% exemption. Properties left empty may get discounts (though many councils now charge premiums on long-term empty homes). People with disabilities may get a reduction, and council tax support (formerly council tax benefit) is available for people on low incomes.',
+      'Yes. A home where everyone is a full-time student pays no council tax. If a student lives with one other adult who counts, the bill is 25% lower, not zero. If nobody in the home counts as an adult for council tax, but they are not all students, the bill is 50% lower. Properties left empty may get discounts (though many councils now charge premiums on long-term empty homes). People with disabilities may get a reduction, and council tax support (formerly council tax benefit) is available for people on low incomes.',
   },
   {
     question: 'How do I pay council tax?',
     answer:
-      'Council tax is usually paid in 10 monthly instalments from April to January, though you can request to pay over 12 months. Payment methods include direct debit, online banking, and at the Post Office. Most councils offer a discount for paying the full year upfront.',
+      'Council tax is usually paid in 10 monthly instalments from April to January, though you can request to pay over 12 months. Payment methods include direct debit, online banking, and at the Post Office.',
   },
 ];
 
@@ -142,8 +142,8 @@ const schemaBreadcrumbs = [
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Check second home status</strong> – Second homes may
-        face a premium of up to 100% in England (from April 2025) and Scotland, or up to 300% in Wales.
-        The calculator applies 100%.
+        face a premium of up to 100% in England (from April 2025) or up to 300% in Wales. Scotland has
+        no cap since 1 April 2026, and some councils there charge 200%. The calculator applies 100%.
       </li>
     </ol>
   </ContentSection>
@@ -180,7 +180,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Council Tax levels set by local authorities in England 2026 to 2027',
@@ -205,6 +205,15 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: How Council Tax works: Second homes and empty properties',
         href: 'https://www.gov.uk/council-tax/second-homes-and-empty-properties',
+      },
+      {
+        label: 'GOV.UK: How Council Tax works: Who has to pay',
+        href: 'https://www.gov.uk/council-tax/who-has-to-pay',
+      },
+      {
+        label:
+          'Scottish Government: Council tax on second and long-term empty homes (circular 6/2026)',
+        href: 'https://www.gov.scot/publications/local-government-finance-circular-6-2026-council-tax-on-second-and-long-term-empty-homes-guidance/pages/introduction/',
       },
     ]}
   />

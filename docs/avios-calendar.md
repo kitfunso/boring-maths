@@ -6,8 +6,10 @@ Data lives in `src/components/calculators/AviosDestinationFinder/data/peakCalend
 
 ## Sources
 
-- https://awardwallet.com/airlines/avios-peak-calendar/ (fetched 2026-07-19)
-- https://www.aviosintelligence.com/reports/avios-peak-off-peak-dates (corroborating)
+- 2026: https://awardwallet.com/airlines/avios-peak-calendar/ (fetched 2026-07-19)
+- 2026 and 2027: https://www.headforpoints.com/2026/04/13/2026-and-2027-peak-and-off-peak-avios-flight-dates/
+  (BA's own calendar pictures, read 2026-12-24)
+- https://www.aviosintelligence.com/reports/avios-peak-off-peak-dates (corroborating, read 2026-12-24)
 
 Dates after `CALENDAR_PUBLISHED_THROUGH` are treated as "could be either season",
 because BA publishes the calendar one year at a time.

@@ -10,11 +10,22 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { UKSalarySacrificeCalculator } from '../../components/calculators/UKSalarySacrificeCalculator';
+import {
+  EV_CAR_TAX_PERCENT,
+  UKSalarySacrificeCalculator,
+} from '../../components/calculators/UKSalarySacrificeCalculator';
+import { formatCurrency, UK_TAX_RATES } from '../../components/calculators/UKTaxCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'UK Salary Sacrifice Calculator 2026/27: Pension & HMRC Rules';
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+const evPercent = EV_CAR_TAX_PERCENT[year];
+// Tax a year on a £40,000 electric car
+const evTax = (taxPercent: number) => formatCurrency((40000 * evPercent * taxPercent) / 10000);
+
+const title = `UK Salary Sacrifice Calculator ${taxYear}: Pension & HMRC Rules`;
 const description =
-  'Salary sacrifice a £5,000 pension contribution from a £50,000 salary and it only costs you £3,600 in take-home pay. You save £1,000 in tax and £400 in NIC. Your employer saves £750 too. Calculator for pension, cycle-to-work, childcare, and EV schemes.';
+  'Salary sacrifice a £5,000 pension contribution from a £50,000 salary and it only costs you £3,600 in take-home pay. You save £1,000 in tax and £400 in NIC.';
 const keywords =
   'salary sacrifice calculator, salary sacrifice pension, cycle to work scheme calculator, salary sacrifice car uk, salary sacrifice electric car, pension salary sacrifice calculator';
 const canonicalURL = '/calculators/uk-salary-sacrifice-calculator';
@@ -74,17 +85,17 @@ const faqs = [
   {
     question: 'What is salary sacrifice?',
     answer:
-      'Salary sacrifice is an arrangement where you give up part of your gross salary in exchange for a non-cash benefit from your employer. Because your salary is reduced before tax and National Insurance are calculated, you pay less in deductions. Common salary sacrifice benefits include pension contributions, cycle-to-work schemes, childcare vouchers, and electric vehicles.',
+      'Salary sacrifice is an arrangement where you give up part of your gross salary in exchange for a non-cash benefit from your employer. Because your salary is reduced before tax and National Insurance are calculated, you pay less in deductions. Common salary sacrifice benefits include pension contributions, cycle-to-work schemes, and electric vehicles. Your pay after the sacrifice cannot go below the National Minimum Wage.',
   },
   {
     question: 'How much can I save with salary sacrifice?',
     answer:
-      'Your savings depend on your tax bracket. Basic rate taxpayers (20%) now save around 28% (20% tax + 8% NI). Higher rate taxpayers (40%) save around 42% (40% tax + 2% NI). Scottish taxpayers have different rates. For a £5,000 sacrifice, a 40% taxpayer saves approximately £2,100 in tax and NI.',
+      'Your savings depend on your tax bracket. Basic rate taxpayers (20%) now save around 28% (20% tax + 8% NI). Higher rate taxpayers (40%) save around 42% (40% tax + 2% NI). Scottish taxpayers have different rates. For a £5,000 sacrifice, a 40% taxpayer saves £2,100 in tax and NI.',
   },
   {
     question: 'What benefits can I get through salary sacrifice?',
     answer:
-      'Common salary sacrifice benefits include: Pension contributions (most popular), Cycle-to-work scheme (bikes up to £1,000+), Electric vehicle leasing (with low BIK tax), Childcare vouchers (legacy scheme for existing members), Technology schemes (laptops, phones), and Gym memberships. Not all employers offer all benefits.',
+      'Common salary sacrifice benefits include: Pension contributions (most popular), Cycle-to-work scheme (bikes up to £1,000+), Electric vehicle leasing (with low BIK tax), and Childcare vouchers (legacy scheme for existing members). Some employers also offer laptops, phones or gym memberships. HMRC taxes those on at least the pay you give up, so they do not save you income tax. Not all employers offer all benefits.',
   },
   {
     question: 'Does salary sacrifice affect my pension contributions?',
@@ -98,18 +109,16 @@ const faqs = [
   },
   {
     question: 'Does salary sacrifice affect my State Pension?',
-    answer:
-      "Only if your reduced salary falls below the National Insurance Lower Earnings Limit (£6,708/year in 2026/27). Above this threshold, you continue to accrue State Pension entitlement. For most people, salary sacrifice won't affect State Pension, but check if making large sacrifices.",
+    answer: `Only if your reduced salary falls below the National Insurance Lower Earnings Limit (${formatCurrency(UK_TAX_RATES[year].nic.lowerEarningsLimit)}/year in ${taxYear}). Above this threshold, you continue to accrue State Pension entitlement. For most people, salary sacrifice won't affect State Pension, but check if making large sacrifices.`,
   },
   {
     question: 'What are the rules for cycle-to-work schemes?',
     answer:
-      "Cycle-to-work allows you to salary sacrifice the cost of a bike and equipment, typically over 12-18 months. At the end, you can usually purchase the bike for a small residual value (3-7% of original price). There's no legal limit, but most schemes cap at £1,000-£3,000. Electric bikes are included.",
+      "Cycle-to-work allows you to salary sacrifice the cost of a bike and equipment, typically over 12-18 months. At the end, you can usually buy the bike for its market value. HMRC accepts 3% (under £500) or 7% of the original price after four years, and more if you buy it sooner. There's no legal price limit, but your employer can set one. Electric bikes are included.",
   },
   {
     question: 'How does electric vehicle salary sacrifice work?',
-    answer:
-      "EV salary sacrifice lets you lease an electric car through your employer at a reduced cost due to tax and NI savings. You pay Benefit in Kind (BIK) tax, but for EVs this is currently just 2% of the car's list price – making it very tax-efficient. You also get insurance, maintenance, and charging included in most schemes.",
+    answer: `EV salary sacrifice lets you lease an electric car through your employer at a reduced cost due to tax and NI savings. You pay Benefit in Kind (BIK) tax, but for EVs this is ${evPercent}% of the car's list price in ${taxYear}, times your income tax rate. On a £40,000 car that is ${evTax(20)} a year for a 20% taxpayer and ${evTax(40)} for a 40% taxpayer. This calculator does not take it off your saving. You also get insurance, maintenance, and charging included in most schemes.`,
   },
   {
     question: 'What is a good alternative to The Salary Calculator for salary sacrifice?',
@@ -119,7 +128,7 @@ const faqs = [
   {
     question: 'Should I use HMRC guidance or a salary sacrifice calculator?',
     answer:
-      'Use HMRC when you want the rules and thresholds. Use a salary sacrifice calculator when you want to model a real decision, such as how much take-home pay you lose, how much NI you save, and whether a pension sacrifice changes your student loan or £100k taper position. The practical move is to use Boring Math for the scenario, then check HMRC if you need the official policy wording.',
+      'Use HMRC when you want the rules and thresholds. Use a salary sacrifice calculator when you want to model a real decision, such as how much take-home pay you lose, how much NI you save, and how a pension sacrifice changes your £100k taper position. This calculator does not include student loans. The practical move is to use Boring Math for the scenario, then check HMRC if you need the official policy wording.',
   },
 ];
 
@@ -186,13 +195,18 @@ const schemaBreadcrumbs = [
       </p>
       <p>
         The <strong class="text-emerald-400">true cost</strong> is what you actually lose in take-home
-        pay. For example, a £5,000 pension contribution might only reduce your take-home pay by £3,000
-        – the rest is tax and NI you would have paid anyway.
+        pay. For example, a £5,000 pension contribution reduces the take-home pay of a 20% taxpayer by
+        £3,600 and of a 40% taxpayer by £2,900 – the rest is tax and NI you would have paid anyway.
       </p>
       <p>
         Your <strong class="text-blue-400">employer also saves</strong> on National Insurance contributions
         (15%). Some employers share this saving with employees through enhanced pension contributions
         or other benefits.
+      </p>
+      <p>
+        From April 2029 only the first £2,000 a year that you sacrifice into a pension will be free
+        of National Insurance, for you and for your employer. The income tax saving does not change.
+        This calculator shows the rules for 2026/27.
       </p>
     </div>
   </ContentSection>
@@ -213,13 +227,13 @@ const schemaBreadcrumbs = [
     <p>
       For the fuller comparison, read the <a
         href="/guides/salary-sacrifice-uk-guide/"
-        class="text-[var(--color-accent)] hover:underline">salary sacrifice UK guide</a
+        class="text-[var(--color-accent)] underline">salary sacrifice UK guide</a
       >.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Income Tax rates and Personal Allowances',
@@ -229,6 +243,30 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: Rates and thresholds for employers 2026 to 2027',
         href: 'https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027',
+      },
+      {
+        label: 'GOV.UK: Salary sacrifice and the effects on PAYE',
+        href: 'https://www.gov.uk/guidance/salary-sacrifice-and-the-effects-on-paye',
+      },
+      {
+        label: 'GOV.UK: Changes to salary sacrifice for pensions from April 2029',
+        href: 'https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029',
+      },
+      {
+        label: 'GOV.UK: Company car benefit, the appropriate percentage',
+        href: 'https://www.gov.uk/guidance/company-car-benefit-the-appropriate-percentage-480-appendix-2',
+      },
+      {
+        label: 'HMRC manual: market value of a cycle at transfer',
+        href: 'https://www.gov.uk/hmrc-internal-manuals/employment-income-manual/eim21667a',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+      },
+      {
+        label: 'Scottish Government: Scottish Income Tax, proposed bands for 2027 to 2028',
+        href: 'https://www.gov.scot/publications/scottish-income-tax-rates-and-bands/pages/2027-to-2028/',
       },
     ]}
   />

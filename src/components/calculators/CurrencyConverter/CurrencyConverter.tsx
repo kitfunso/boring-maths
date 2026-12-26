@@ -2,7 +2,7 @@
  * Currency Converter - Preact Component
  */
 import { convertCurrency } from './calculations';
-import { getDefaultInputs, CURRENCIES, type CurrencyConverterInputs } from './types';
+import { getDefaultInputs, CURRENCIES, RATES_AS_OF, type CurrencyConverterInputs } from './types';
 import {
   ThemeProvider,
   Card,
@@ -19,6 +19,16 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+
+/** Two decimals, but two significant digits below 0.01, so that ₩5 is not £0.00. */
+const formatAmount = (value: number): string =>
+  value.toLocaleString(
+    undefined,
+    value !== 0 && Math.abs(value) < 0.01
+      ? { maximumSignificantDigits: 2 }
+      : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+  );
+
 export default function CurrencyConverter() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     CurrencyConverterInputs,
@@ -45,7 +55,7 @@ export default function CurrencyConverter() {
   const fromInfo = CURRENCIES.find((c) => c.code === inputs.fromCurrency);
   const toInfo = CURRENCIES.find((c) => c.code === inputs.toCurrency);
 
-  const shareText = `${inputs.amount} ${inputs.fromCurrency} = ${result.convertedAmount.toLocaleString()} ${inputs.toCurrency}`;
+  const shareText = `${inputs.amount} ${inputs.fromCurrency} = ${formatAmount(result.convertedAmount)} ${inputs.toCurrency} (rates of ${RATES_AS_OF})`;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -57,8 +67,11 @@ export default function CurrencyConverter() {
 
         <div class="p-6 space-y-6">
           <div>
-            <Label required>Amount</Label>
+            <Label htmlFor="amount" required>
+              Amount
+            </Label>
             <Input
+              id="amount"
               type="number"
               value={inputs.amount}
               onChange={(e) => updateInput('amount', Number(e.currentTarget.value))}
@@ -69,16 +82,22 @@ export default function CurrencyConverter() {
 
           <Grid cols={2}>
             <div>
-              <Label required>From</Label>
+              <Label htmlFor="fromCurrency" required>
+                From
+              </Label>
               <Select
+                id="fromCurrency"
                 options={currencyOptions}
                 value={inputs.fromCurrency}
                 onChange={(v) => updateInput('fromCurrency', v)}
               />
             </div>
             <div>
-              <Label required>To</Label>
+              <Label htmlFor="toCurrency" required>
+                To
+              </Label>
               <Select
+                id="toCurrency"
                 options={currencyOptions}
                 value={inputs.toCurrency}
                 onChange={(v) => updateInput('toCurrency', v)}
@@ -100,7 +119,7 @@ export default function CurrencyConverter() {
 
           <ResultCard
             label={`${inputs.amount.toLocaleString()} ${inputs.fromCurrency}`}
-            value={`${toInfo?.symbol || ''}${result.convertedAmount.toLocaleString()}`}
+            value={`${toInfo?.symbol || ''}${formatAmount(result.convertedAmount)}`}
             subtitle={`${result.toCurrency}`}
           />
 
@@ -119,7 +138,7 @@ export default function CurrencyConverter() {
 
           {/* Quick conversion table */}
           <div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Quick Reference</h3>
+            <h3 class="text-lg font-semibold text-[var(--color-cream)] mb-3">Quick Reference</h3>
             <div class="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
               <table class="w-full text-sm">
                 <thead>
@@ -135,11 +154,7 @@ export default function CurrencyConverter() {
                         {(fromInfo?.symbol || '') + amt.toLocaleString()}
                       </td>
                       <td class="p-3 text-right font-medium text-gray-800">
-                        {(toInfo?.symbol || '') +
-                          (amt * result.rate).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                        {(toInfo?.symbol || '') + formatAmount(amt * result.rate)}
                       </td>
                     </tr>
                   ))}
@@ -149,9 +164,9 @@ export default function CurrencyConverter() {
           </div>
 
           <Alert variant="info">
-            <strong>Note:</strong> Exchange rates shown are approximate reference rates. Actual
-            rates from banks and services will differ and include fees/spreads. Rates are updated
-            periodically.
+            <strong>Note:</strong> These are European Central Bank reference rates of {RATES_AS_OF},
+            not live rates. Actual rates from banks and services will differ and include
+            fees/spreads.
           </Alert>
 
           <div class="flex gap-3 flex-wrap">
@@ -160,6 +175,7 @@ export default function CurrencyConverter() {
               title="Currency Conversion"
               results={[
                 { label: 'Conversion', value: shareText },
+                { label: 'Rates of', value: RATES_AS_OF },
                 { label: `1 ${inputs.fromCurrency}`, value: `${result.rate} ${inputs.toCurrency}` },
                 {
                   label: `1 ${inputs.toCurrency}`,

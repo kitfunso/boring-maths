@@ -64,12 +64,15 @@ export interface VacationBudgetResult {
   otherTotal: number;
 
   // Savings target
-  weeksToSave: number; // at 10% of median income
+  weeksToSave: number; // at 10% of ASSUMED_MONTHLY_INCOME
   monthlyTarget: number;
 
   // Tips
   savingsTips: string[];
 }
+
+/** House figure for the savings plan; the form does not ask for the user's own income. */
+export const ASSUMED_MONTHLY_INCOME: Record<Currency, number> = { USD: 4500, GBP: 2800, EUR: 3200 };
 
 export const STYLE_MULTIPLIERS: Record<TravelStyle, number> = {
   budget: 0.6,
@@ -109,9 +112,34 @@ export const DESTINATION_COSTS: Record<
   },
 };
 
-export function getDefaultInputs(currency: Currency = 'USD'): VacationBudgetInputs {
-  const costs = DESTINATION_COSTS[currency].domestic;
+const CAR_RENTAL_PER_DAY: Record<Currency, number> = { USD: 50, GBP: 40, EUR: 45 };
 
+/** Price level of a destination and a travel style, as starting values for the boxes. */
+export function getTypicalPrices(
+  currency: Currency,
+  destination: DestinationType,
+  style: TravelStyle
+): Pick<
+  VacationBudgetInputs,
+  | 'accommodationPerNight'
+  | 'mealsPerDay'
+  | 'activitiesPerDay'
+  | 'localTransportPerDay'
+  | 'carRentalPerDay'
+> {
+  const costs = DESTINATION_COSTS[currency][destination];
+  const scale = (price: number): number => Math.round(price * STYLE_MULTIPLIERS[style]);
+
+  return {
+    accommodationPerNight: scale(costs.accommodation),
+    mealsPerDay: scale(costs.meals),
+    activitiesPerDay: scale(costs.activities),
+    localTransportPerDay: scale(costs.transport),
+    carRentalPerDay: scale(CAR_RENTAL_PER_DAY[currency]),
+  };
+}
+
+export function getDefaultInputs(currency: Currency = 'USD'): VacationBudgetInputs {
   return {
     currency,
     travelers: 2,
@@ -120,11 +148,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): VacationBudgetInpu
     travelStyle: 'moderate',
     flightCost: currency === 'GBP' ? 200 : currency === 'EUR' ? 250 : 300,
     needsCarRental: true,
-    carRentalPerDay: currency === 'GBP' ? 40 : currency === 'EUR' ? 45 : 50,
-    accommodationPerNight: costs.accommodation,
-    mealsPerDay: costs.meals,
-    activitiesPerDay: costs.activities,
-    localTransportPerDay: costs.transport,
+    ...getTypicalPrices(currency, 'domestic', 'moderate'),
     travelInsurance: true,
     souvenirBudget: currency === 'GBP' ? 100 : currency === 'EUR' ? 120 : 150,
   };

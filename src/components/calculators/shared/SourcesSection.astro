@@ -17,9 +17,16 @@ export interface Props {
   checked: string;
   /** ISO date the figures stop being valid (e.g. a quarterly tariff); the freshness gate fails the build after it */
   validUntil?: string;
+  /** What was checked, for pages whose figures are not official rates */
+  what?: string;
 }
 
-const { sources, checked, validUntil } = Astro.props;
+const {
+  sources,
+  checked,
+  validUntil,
+  what = 'The rates and thresholds in this calculator were checked against these pages',
+} = Astro.props;
 const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -38,9 +45,8 @@ const checkedLabel = longDate(checked);
     Sources
   </h2>
   <p class="text-[var(--color-subtle)] leading-relaxed mb-3">
-    Rates and thresholds checked against these official pages on <time datetime={checked}
-      >{checkedLabel}</time
-    >.
+    {what} on <time datetime={checked}>{checkedLabel}</time>. Other figures on this page, such as
+    examples and typical prices, were not part of that check.
   </p>
   {
     validUntil && (
@@ -53,7 +59,7 @@ const checkedLabel = longDate(checked);
     {
       sources.map((s) => (
         <li>
-          <a href={s.href} rel="noopener" class="text-[var(--color-accent)] hover:underline">
+          <a href={s.href} rel="noopener" class="text-[var(--color-accent)] underline">
             {s.label}
           </a>
         </li>

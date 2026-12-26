@@ -20,8 +20,8 @@ export interface ToggleProps {
 
 const SIZE_CLASSES = {
   sm: {
-    track: 'w-9 h-5',
-    thumb: 'w-4 h-4',
+    track: 'w-10 h-6',
+    thumb: 'w-5 h-5',
     translate: 'translate-x-4',
   },
   md: {

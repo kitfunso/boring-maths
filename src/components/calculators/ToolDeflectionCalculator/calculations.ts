@@ -4,62 +4,79 @@
  */
 
 import type { ToolDeflectionInputs, ToolDeflectionResults } from './types';
-import { TOOL_MATERIALS, FLUTE_OPTIONS } from './types';
+import { TOOL_MATERIALS } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
+
+/** An end mill bends like a solid bar of 80% of its diameter (Kops and Vo, CIRP Annals 1990). */
+const EQUIVALENT_DIAMETER = 0.8;
+
+export const LBS_PER_NEWTON = 0.224809;
+/** Pounds an inch to newtons a millimetre */
+export const N_PER_MM = 1 / LBS_PER_NEWTON / 25.4;
 
 /**
- * Calculate moment of inertia for a circular cross-section
- * I = π × d^4 / 64
- * Adjusted for flute configuration (less material = less stiffness)
+ * Moment of inertia of a circular cross-section: I = π × d^4 / 64
  */
-function calculateMomentOfInertia(diameter: number, fluteCount: number): number {
-  const fluteConfig = FLUTE_OPTIONS.find((f) => f.value === fluteCount);
-  const fluteFactor = fluteConfig?.factor || 1.0;
-
-  // Moment of inertia for solid cylinder
-  const I = (Math.PI * Math.pow(diameter, 4)) / 64;
-
-  // Adjust for flutes (approximation - flutes remove material)
-  // More flutes = closer to solid cylinder
-  return I * fluteFactor;
+function calculateMomentOfInertia(diameter: number): number {
+  return (Math.PI * Math.pow(EQUIVALENT_DIAMETER * diameter, 4)) / 64;
 }
 
 /**
- * Calculate cutting force from machining parameters
- * Simplified tangential cutting force formula
- * F = Kc × ap × ae × f / 1000
+ * Mean cutting force in lbs from the machining parameters, in inches.
+ * F = kc × chip area, and chip area = depth × width × feed / cutting speed
  */
-function estimateCuttingForce(
-  depthOfCut: number,
-  widthOfCut: number,
-  feedRate: number,
-  materialFactor: number
-): number {
-  // Base specific cutting force for mild steel (N/mm²)
-  const kc = 2100 * materialFactor;
-
-  // Simplified force calculation (results in lbs)
-  // This is an approximation for radial force on the tool
-  const force = (kc * depthOfCut * widthOfCut * feedRate) / 60000;
-
-  return Math.max(1, force);
+function estimateCuttingForce(inputs: {
+  diameter: number;
+  depthOfCut: number;
+  widthOfCut: number;
+  feedRate: number;
+  spindleRpm: number;
+  specificForce: number;
+}): number {
+  const { diameter, depthOfCut, widthOfCut, feedRate, spindleRpm, specificForce } = inputs;
+  const cuttingSpeed = Math.PI * diameter * spindleRpm;
+  const chipAreaMm2 = ((depthOfCut * widthOfCut * feedRate) / cuttingSpeed) * 25.4 * 25.4;
+  return specificForce * chipAreaMm2 * LBS_PER_NEWTON;
 }
 
 /**
  * Main deflection calculation
  * Uses cantilever beam formula: δ = (F × L³) / (3 × E × I)
  */
-export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDeflectionResults {
+export function calculateToolDeflection(rawInputs: ToolDeflectionInputs): ToolDeflectionResults {
+  const inputs = nonNegative(rawInputs);
+  // A load of 0 gives a deflection of 0, which would read as within the limit
+  const load =
+    inputs.calculationMode === 'force'
+      ? [inputs.cuttingForce]
+      : [inputs.depthOfCut, inputs.widthOfCut, inputs.feedRate, inputs.spindleRpm];
+  if ([inputs.toolDiameter, inputs.stickout, ...load].includes(0)) {
+    return {
+      isValid: false,
+      deflection: 0,
+      deflectionUnit: inputs.lengthUnit === 'mm' ? 'mm' : '"',
+      maxRecommended: 0,
+      deflectionRatio: 0,
+      status: 'safe',
+      momentOfInertia: 0,
+      stiffness: 0,
+      recommendations: [],
+    };
+  }
+
   // Convert to inches for calculation
   let diameter = inputs.toolDiameter;
   let stickout = inputs.stickout;
   let depthOfCut = inputs.depthOfCut;
   let widthOfCut = inputs.widthOfCut;
+  let feedRate = inputs.feedRate;
 
   if (inputs.lengthUnit === 'mm') {
     diameter = diameter / 25.4;
     stickout = stickout / 25.4;
     depthOfCut = depthOfCut / 25.4;
     widthOfCut = widthOfCut / 25.4;
+    feedRate = feedRate / 25.4;
   }
 
   // Get modulus of elasticity
@@ -67,17 +84,24 @@ export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDefle
   const E = material?.modulus || 87000000; // psi
 
   // Calculate moment of inertia
-  const I = calculateMomentOfInertia(diameter, inputs.fluteCount);
+  const I = calculateMomentOfInertia(diameter);
 
   // Get cutting force
   let force: number;
   if (inputs.calculationMode === 'force') {
     force = inputs.cuttingForce;
     if (inputs.forceUnit === 'N') {
-      force = force * 0.2248; // Convert N to lbs
+      force = force * LBS_PER_NEWTON;
     }
   } else {
-    force = estimateCuttingForce(depthOfCut, widthOfCut, inputs.feedRate, inputs.materialFactor);
+    force = estimateCuttingForce({
+      diameter,
+      depthOfCut,
+      widthOfCut: Math.min(widthOfCut, diameter),
+      feedRate,
+      spindleRpm: inputs.spindleRpm,
+      specificForce: inputs.specificForce,
+    });
   }
 
   // Calculate deflection using cantilever beam formula
@@ -88,8 +112,7 @@ export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDefle
   // Calculate stiffness k = F/δ = 3EI/L³
   const stiffness = (3 * E * I) / Math.pow(L, 3);
 
-  // Maximum recommended deflection is typically 0.001" per inch of diameter
-  // Or 10% of the tool diameter for roughing, 1-2% for finishing
+  // One strict rule of thumb for every cut: 0.001" per inch of diameter
   const maxRecommended = diameter * 0.001;
 
   // Deflection ratio (how many times over the limit)
@@ -112,7 +135,7 @@ export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDefle
     recommendations.push('Reduce stickout length if possible');
     recommendations.push('Consider using a larger diameter tool');
     recommendations.push('Reduce depth of cut and take multiple passes');
-    recommendations.push('Use a stub-length or reduced-shank tool');
+    recommendations.push('Use a stub-length tool');
   } else if (deflectionRatio > 0.5) {
     recommendations.push('Consider reducing feed rate for better finish');
     recommendations.push('Monitor for chatter during cutting');
@@ -136,6 +159,7 @@ export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDefle
   }
 
   return {
+    isValid: true,
     deflection: displayDeflection,
     deflectionUnit,
     maxRecommended: inputs.lengthUnit === 'mm' ? maxRecommended * 25.4 : maxRecommended,
@@ -147,22 +171,7 @@ export function calculateToolDeflection(inputs: ToolDeflectionInputs): ToolDefle
   };
 }
 
-/**
- * Format small numbers for display
- */
+/** One unit at every size, so that two results can be compared: mil for inches, μm for mm. */
 export function formatDeflection(value: number, unit: string): string {
-  if (unit === 'mm') {
-    if (value < 0.01) {
-      return `${(value * 1000).toFixed(2)} μm`;
-    }
-    return `${value.toFixed(4)} mm`;
-  }
-
-  if (value < 0.0001) {
-    return `${(value * 1000000).toFixed(2)} μin`;
-  }
-  if (value < 0.001) {
-    return `${(value * 1000).toFixed(3)} mil`;
-  }
-  return `${value.toFixed(5)}"`;
+  return unit === 'mm' ? `${(value * 1000).toFixed(2)} μm` : `${(value * 1000).toFixed(3)} mil`;
 }

@@ -77,7 +77,7 @@ export interface CollegeROIResult {
 
   // Insights
   worthIt: boolean;
-  factors: string[];
+  factors: { text: string; isGood: boolean }[];
 }
 
 export const EDUCATION_DEFAULTS: Record<
@@ -85,7 +85,7 @@ export const EDUCATION_DEFAULTS: Record<
   Record<
     EducationPath,
     {
-      tuition: number;
+      tuition: number; // per year of study, so a 0.5 year course costs half of it
       years: number;
       startingSalary: number;
       growthRate: number;
@@ -95,22 +95,22 @@ export const EDUCATION_DEFAULTS: Record<
   USD: {
     four_year: { tuition: 25000, years: 4, startingSalary: 55000, growthRate: 0.04 },
     community_college: { tuition: 5000, years: 2, startingSalary: 40000, growthRate: 0.035 },
-    trade_school: { tuition: 15000, years: 1.5, startingSalary: 50000, growthRate: 0.03 },
-    bootcamp: { tuition: 15000, years: 0.5, startingSalary: 65000, growthRate: 0.05 },
+    trade_school: { tuition: 10000, years: 1.5, startingSalary: 50000, growthRate: 0.03 },
+    bootcamp: { tuition: 30000, years: 0.5, startingSalary: 65000, growthRate: 0.05 },
     direct_work: { tuition: 0, years: 0, startingSalary: 30000, growthRate: 0.025 },
   },
   GBP: {
-    four_year: { tuition: 9250, years: 3, startingSalary: 28000, growthRate: 0.04 },
+    four_year: { tuition: 9790, years: 3, startingSalary: 28000, growthRate: 0.04 },
     community_college: { tuition: 3000, years: 2, startingSalary: 22000, growthRate: 0.035 },
     trade_school: { tuition: 8000, years: 1.5, startingSalary: 25000, growthRate: 0.03 },
-    bootcamp: { tuition: 10000, years: 0.5, startingSalary: 35000, growthRate: 0.05 },
+    bootcamp: { tuition: 20000, years: 0.5, startingSalary: 35000, growthRate: 0.05 },
     direct_work: { tuition: 0, years: 0, startingSalary: 20000, growthRate: 0.025 },
   },
   EUR: {
     four_year: { tuition: 3000, years: 3, startingSalary: 32000, growthRate: 0.04 },
     community_college: { tuition: 1500, years: 2, startingSalary: 26000, growthRate: 0.035 },
     trade_school: { tuition: 6000, years: 1.5, startingSalary: 28000, growthRate: 0.03 },
-    bootcamp: { tuition: 8000, years: 0.5, startingSalary: 40000, growthRate: 0.05 },
+    bootcamp: { tuition: 16000, years: 0.5, startingSalary: 40000, growthRate: 0.05 },
     direct_work: { tuition: 0, years: 0, startingSalary: 22000, growthRate: 0.025 },
   },
 };

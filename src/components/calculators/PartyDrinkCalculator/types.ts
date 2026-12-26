@@ -65,6 +65,10 @@ export interface PartyDrinkResult {
 
   ice: IceRequirements;
 
+  /** Drinks the guests need, with the 15% buffer, before whole packs */
+  neededServings: number;
+
+  /** Servings in the whole packs on the list */
   totalServings: number;
 
   drinksPerPerson: number;

@@ -1,9 +1,7 @@
 /** EV Charging Cost Calculator: pure, NaN-safe function. Units: ratePence is PENCE per kWh, so all GBP costs divide by 100. */
 
 import type { EVChargingCostCalculatorInputs, EVChargingCostCalculatorResult } from './types';
-
-/** Clamp any non-finite or negative numeric input to a safe non-negative value. */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+import { safe } from '../../../lib/nonNegative';
 
 export function calculateEVChargingCostCalculator(
   inputs: EVChargingCostCalculatorInputs

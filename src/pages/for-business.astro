@@ -10,6 +10,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SnippetGenerator from '../components/embed/SnippetGenerator';
 import { calculators } from '../lib/calculators';
+import { embeddableSlugs } from '../lib/embeds';
 
 const title = 'Advertise on Our Calculators | Boring Math for Business';
 const description = `Put your products in front of high-intent users. Sponsored placements on ${calculators.length} calculators, or embed our tools on your site. Reach people at the moment they calculate.`;
@@ -57,7 +58,7 @@ const embedCalculators = [
   {
     slug: 'mortgage-calculator',
     title: 'Mortgage Calculator',
-    description: 'Monthly payments, total interest, and amortisation schedules.',
+    description: 'Monthly payments with property tax and insurance, and total interest.',
     category: 'Finance',
   },
   {
@@ -149,24 +150,26 @@ const contactEmail = 'support@boring-math.com';
     <div class="max-w-5xl mx-auto px-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="bento-card p-6 text-center">
-          <h3 class="text-lg font-display text-[var(--color-cream)] mb-2">High intent</h3>
+          <h2 class="text-lg font-display text-[var(--color-cream)] mb-2">High intent</h2>
           <p class="text-sm text-[var(--color-subtle)]">
             Someone calculating mortgage repayments is closer to buying a house than someone reading
             a blog post about mortgages.
           </p>
         </div>
         <div class="bento-card p-6 text-center">
-          <h3 class="text-lg font-display text-[var(--color-cream)] mb-2">Perfect context</h3>
+          <h2 class="text-lg font-display text-[var(--color-cream)] mb-2">Perfect context</h2>
           <p class="text-sm text-[var(--color-subtle)]">
             Your product appears right next to the calculation it solves. A bank's mortgage deal
             shown alongside a mortgage calculation.
           </p>
         </div>
         <div class="bento-card p-6 text-center">
-          <h3 class="text-lg font-display text-[var(--color-cream)] mb-2">Exclusive placement</h3>
+          <h2 class="text-lg font-display text-[var(--color-cream)] mb-2">
+            One sponsor per calculator
+          </h2>
           <p class="text-sm text-[var(--color-subtle)]">
-            One sponsor per calculator. No competing ads. Your product is the recommendation, not
-            one of twenty in a sidebar.
+            No other sponsor shares your calculator. The page also carries Google ads, which we do
+            not choose.
           </p>
         </div>
       </div>
@@ -179,7 +182,8 @@ const contactEmail = 'support@boring-math.com';
       <h2 class="text-headline text-center mb-4">Sponsored placements</h2>
       <p class="text-center text-[var(--color-subtle)] mb-10 max-w-2xl mx-auto">
         Your product featured on the calculator page that matches it. Users see your offer right
-        after they get their result. One sponsor per calculator, no auction, no competing ads.
+        after they get their result. One sponsor per calculator, no auction. The page also carries
+        Google ads.
       </p>
 
       <!-- How Sponsored Placements Work -->
@@ -327,7 +331,7 @@ const contactEmail = 'support@boring-math.com';
             <div class="w-3 h-3 rounded-full bg-[#febc2e]"></div>
             <div class="w-3 h-3 rounded-full bg-[#28c840]"></div>
           </div>
-          <div class="flex-1 mx-4">
+          <div class="flex-1 min-w-0 mx-4">
             <div
               class="px-3 py-1.5 bg-[var(--color-night)] rounded-lg text-xs text-[var(--color-muted)] font-mono truncate"
             >
@@ -371,7 +375,7 @@ const contactEmail = 'support@boring-math.com';
             </div>
             <p class="text-xs text-[var(--color-muted)] mt-4">
               * Sponsored placement.
-              <a href="/affiliate-disclosure/" class="text-[var(--color-accent)] hover:underline"
+              <a href="/affiliate-disclosure/" class="text-[var(--color-accent)] underline"
                 >Learn more</a
               >
             </p>
@@ -389,8 +393,8 @@ const contactEmail = 'support@boring-math.com';
     <div class="max-w-5xl mx-auto px-6">
       <h2 class="text-headline text-center mb-4">Embed our calculators</h2>
       <p class="text-center text-[var(--color-subtle)] mb-10 max-w-2xl mx-auto">
-        Add any of our calculators to your own website. One line of HTML. Free with a small "Powered
-        by" badge, or white-label for a clean integration.
+        Add one of {embeddableSlugs.length} calculators to your own website. One short piece of HTML.
+        Free with a small "Powered by" badge, or white-label for a clean integration.
       </p>
 
       <!-- How Embeds Work -->
@@ -403,8 +407,7 @@ const contactEmail = 'support@boring-math.com';
           </div>
           <h3 class="text-xl font-display text-[var(--color-cream)] mb-3">Pick a calculator</h3>
           <p class="text-sm text-[var(--color-subtle)]">
-            Choose from {calculators.length} tools across finance, health, engineering, everyday math,
-            and more.
+            Choose from {embeddableSlugs.length} tools for UK tax, pensions, loans, savings, BMI and tips.
           </p>
         </div>
         <div class="relative bento-card p-6 text-center">
@@ -415,7 +418,7 @@ const contactEmail = 'support@boring-math.com';
           </div>
           <h3 class="text-xl font-display text-[var(--color-cream)] mb-3">Copy the code</h3>
           <p class="text-sm text-[var(--color-subtle)]">
-            One line of HTML. Configure width and height if you want, then copy.
+            One short piece of HTML. Configure width and height if you want, then copy.
           </p>
         </div>
         <div class="relative bento-card p-6 text-center">
@@ -455,7 +458,7 @@ const contactEmail = 'support@boring-math.com';
                   stroke-width="2"
                   d="M5 13l4 4L19 7"></path></svg
               >
-              Embed any calculator
+              Embed all {embeddableSlugs.length} calculators
             </li>
             <li class="flex items-start gap-3 text-sm text-[var(--color-subtle)]">
               <svg
@@ -687,18 +690,14 @@ const contactEmail = 'support@boring-math.com';
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {
           embedCalculators.map((calc) => (
-            <a
-              href="#embed-builder"
-              class="bento-card p-5 group"
-              data-calc-slug={calc.slug}
-              aria-label={`Preview ${calc.title}`}
-            >
+            <a href="#embed-builder" class="bento-card p-5 group" data-calc-slug={calc.slug}>
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[var(--color-muted)]">
                   {calc.category}
                 </span>
               </div>
               <h3 class="text-base font-display text-[var(--color-cream)] mb-1 group-hover:text-[var(--color-accent)] transition-colors">
+                <span class="sr-only">Preview </span>
                 {calc.title}
               </h3>
               <p class="text-sm text-[var(--color-muted)] leading-relaxed">{calc.description}</p>
@@ -714,7 +713,7 @@ const contactEmail = 'support@boring-math.com';
     <div class="max-w-3xl mx-auto px-6 text-center">
       <h2 class="text-headline mb-4">Questions?</h2>
       <p class="text-[var(--color-subtle)] mb-8">
-        Drop us an email. We typically reply within a working day.
+        Drop us an email. We typically reply within 1-2 business days.
       </p>
       <a
         href={`mailto:${contactEmail}?subject=Boring%20Math%20Business%20Enquiry`}

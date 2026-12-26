@@ -6,9 +6,10 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeAWSBonus } from '../../components/calculators/SingaporeAWSBonus';
 
-const title = 'Singapore AWS Bonus Calculator: 13th Month Proration | Boring Math';
+const title = 'Singapore AWS Bonus Calculator: 13th Month Proration';
 const description =
   'Prorate a Singapore AWS (13th month) bonus for a part-year joiner or leaver. Shows both the daily and completed-months proration methods side by side.';
 const keywords =
@@ -81,7 +82,7 @@ const faqs = [
   {
     question: 'What does the AWS multiplier mean?',
     answer:
-      'The multiplier expresses your AWS as a number of months of basic salary, most commonly 1.0 for a standard 13th month payment. Some employers pay more or less than a full month, for example 0.5 or 1.5, depending on company performance or contract terms, so adjust the multiplier to match your own agreement.',
+      'The multiplier expresses your AWS as a number of months of basic salary, most commonly 1.0 for a standard 13th month payment. Some employers pay more or less than a full month, for example 0.5 or 1.5, depending on company performance or contract terms, so adjust the multiplier to match your own agreement. MOM does not let an employer who paid no AWS before 26 August 1988 pay more than one month of AWS; anything above that is a bonus.',
   },
   {
     question: 'Does AWS only apply to basic salary?',
@@ -171,7 +172,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The breakdown panel shows the full AWS amount at your chosen multiplier, and the dollar
-      difference between the two methods. A large difference usually means your days-worked and
+      difference between the two methods. All amounts are before CPF, which is payable on AWS for
+      citizens and permanent residents. A large difference usually means your days-worked and
       months-worked inputs describe a mid-month join or leave date, where the two formulas diverge
       the most.
     </p>
@@ -181,6 +183,20 @@ const schemaBreadcrumbs = [
       handbook, or ask your employer directly.
     </p>
   </ContentSection>
+
+  <SourcesSection
+    checked="2026-12-24"
+    sources={[
+      {
+        label: 'MOM: Variable wage components: AWS, bonus, variable pay',
+        href: 'https://www.mom.gov.sg/employment-practices/salary/variable-wage-components',
+      },
+      {
+        label: 'CPF Board: What constitutes wages for CPF contributions',
+        href: 'https://www.cpf.gov.sg/employer/employer-obligations/what-constitutes-wages-for-cpf-contributions',
+      },
+    ]}
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

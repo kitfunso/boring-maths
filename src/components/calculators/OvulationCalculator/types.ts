@@ -2,6 +2,8 @@
  * Ovulation Calculator - Type Definitions
  */
 
+import { addDays, localToday, toIsoDate } from '../../../lib/calendarDate';
+
 export interface OvulationInputs {
   lastPeriodDate: string; // ISO date string
   cycleLength: number; // days, typically 21-35
@@ -15,6 +17,9 @@ export interface FertileWindow {
 }
 
 export interface OvulationResult {
+  /** The date and cycle in use, which differ from the inputs when those are empty or out of range */
+  lastPeriodDate: string;
+  cycleLength: number;
   ovulationDate: string;
   fertileWindowStart: string;
   fertileWindowEnd: string;
@@ -24,12 +29,9 @@ export interface OvulationResult {
 }
 
 export function getDefaultInputs(): OvulationInputs {
-  const today = new Date();
-  // Default to ~14 days ago as last period
-  const lastPeriod = new Date(today);
-  lastPeriod.setDate(lastPeriod.getDate() - 14);
   return {
-    lastPeriodDate: lastPeriod.toISOString().split('T')[0],
+    // Default to ~14 days ago as last period
+    lastPeriodDate: toIsoDate(addDays(localToday(), -14)),
     cycleLength: 28,
   };
 }

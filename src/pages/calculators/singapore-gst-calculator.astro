@@ -8,8 +8,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeGST } from '../../components/calculators/SingaporeGST';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore GST Calculator 2026: Add or Remove 9% GST | Boring Math';
+const title = `Singapore GST Calculator ${rateYear()}: Add or Remove 9% GST | Boring Math`;
 const description =
   'Free Singapore GST calculator at the current 9% rate. Add GST to a net amount, remove it from a gross amount, or work out the GST and landed cost on imported goods.';
 const keywords =
@@ -62,12 +63,12 @@ const faqs = [
   {
     question: 'How do I add GST to a price?',
     answer:
-      'Multiply the net amount by 1.09 to get the gross, GST-inclusive price. For example, a net price of $100 becomes $100 x 1.09 = $109, made up of $100 net plus $9 GST. Select "amount excludes GST, add it" and enter the net figure to do this automatically.',
+      'Multiply the net amount by 1.09 to get the gross, GST-inclusive price. For example, a net price of S$100 becomes S$100 x 1.09 = S$109, made up of S$100 net plus S$9 GST. Select "amount excludes GST, add it" and enter the net figure to do this automatically.',
   },
   {
     question: "How do I remove GST from a price, and why can't I just subtract 9%?",
     answer:
-      'Divide the gross, GST-inclusive amount by 1.09 to get the net price, then subtract that from the gross to get the GST portion. Subtracting 9% of the gross figure directly is wrong: on a $100 gross amount that gives $91.00, but the correct net figure is $91.74. The GST itself is $8.26, not $9.00, because the 9% was originally charged on the smaller net amount, not on the gross.',
+      'Divide the gross, GST-inclusive amount by 1.09 to get the net price, then subtract that from the gross to get the GST portion. Subtracting 9% of the gross figure directly is wrong: on a S$100 gross amount that gives S$91.00, but the correct net figure is S$91.74. The GST itself is S$8.26, not S$9.00, because the 9% was originally charged on the smaller net amount, not on the gross.',
   },
   {
     question: 'Does GST apply to goods I import into Singapore?',
@@ -77,12 +78,12 @@ const faqs = [
   {
     question: 'Is there still a tax-free allowance for low-value imports?',
     answer:
-      "No, not for goods bought online and shipped by air or post. Since 2023, Singapore's Overseas Vendor Registration (OVR) regime requires GST-registered overseas sellers to charge GST at checkout on low-value goods, those valued at S$400 or less, the same way they would on a higher-value item. The old de minimis exemption for those goods no longer applies.",
+      "Partly. Since 2023, Singapore's Overseas Vendor Registration (OVR) regime requires GST-registered overseas sellers to charge GST at checkout on low-value goods, those valued at S$400 or less, so most orders from large online shops carry GST. If the seller is not GST-registered, goods that come by air with a total CIF value of S$400 or less still enter without import GST, except alcohol and tobacco.",
   },
   {
     question: 'What duty rate should I use for imported goods?',
     answer:
-      'Most goods entering Singapore are duty-free, so 0% is the right default for the vast majority of imports. Duty applies mainly to a small list of dutiable goods: intoxicating liquors, tobacco products, motor vehicles, and petroleum products. Check Singapore Customs for the exact rate if you are importing one of those categories.',
+      'Most goods entering Singapore are duty-free, so 0% is the right default for the vast majority of imports. Duty applies mainly to a small list of dutiable goods: intoxicating liquors, tobacco products, motor vehicles, and petroleum products. Alcohol, tobacco and petrol are charged by the litre, kilogram or stick, not as a percentage, so the duty rate box here does not fit them: work out the duty from the Singapore Customs list first. Motor vehicles pay a percentage.',
   },
   {
     question: 'Is this GST calculator financial or tax advice?',
@@ -138,20 +139,20 @@ const schemaBreadcrumbs = [
     <p>
       Use "Imported goods" when you are working out the cost of something shipped into Singapore.
       Enter the item cost, shipping, and insurance to get the CIF value, add a duty rate if the
-      goods are dutiable, and the calculator shows the GST due and the total landed cost.
+      goods pay a percentage duty, and the calculator shows the GST due and the total landed cost.
     </p>
   </ContentSection>
 
   <ContentSection title="How it is calculated">
     <p>
-      <strong>Adding GST:</strong> Gross = Net &times; 1.09. A $100 net price becomes $109 gross, with
-      $9 of that being GST.
+      <strong>Adding GST:</strong> Gross = Net &times; 1.09. A S$100 net price becomes S$109 gross, with
+      S$9 of that being GST.
     </p>
     <p>
       <strong>Removing GST:</strong> Net = Gross &divide; 1.09, then GST = Gross &minus; Net. This is
       the step people get wrong most often, because subtracting 9% straight off the gross figure is not
-      the reverse of adding it: a $109 gross figure correctly reverses to $100 net and $9 GST, but a $100
-      gross figure reverses to $91.74 net and $8.26 GST, not $91.00 and $9.00.
+      the reverse of adding it: a S$109 gross figure correctly reverses to S$100 net and S$9 GST, but
+      a S$100 gross figure reverses to S$91.74 net and S$8.26 GST, not S$91.00 and S$9.00.
     </p>
     <p>
       <strong>Imported goods:</strong> GST applies to the CIF value (cost + insurance + freight) plus
@@ -175,15 +176,19 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRAS: Current GST rates',
         href: 'https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates',
       },
       {
-        label: 'IRAS: GST on Imported Low-Value Goods',
-        href: 'https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods',
+        label: 'IRAS: Buying goods from overseas',
+        href: 'https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/buying-goods-from-overseas',
+      },
+      {
+        label: 'Singapore Customs: Overseas Vendor Registration regime',
+        href: 'https://customs.gov.sg/businesses/customs-schemes-licences-framework/iras-schemes/overseas-vendor-registration-regime/',
       },
       {
         label: 'Singapore Customs: Goods and Services Tax',

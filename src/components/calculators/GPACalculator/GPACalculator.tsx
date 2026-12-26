@@ -4,11 +4,10 @@
  * Calculate semester and cumulative GPA with support for multiple grade scales.
  */
 
-import { useMemo } from 'preact/hooks';
 import { calculateGPA, getGPADescription } from './calculations';
 import {
   getDefaultInputs,
-  getGradeOptions,
+  getGradePoints,
   generateCourseId,
   type GPACalculatorInputs,
   type Course,
@@ -36,7 +35,14 @@ export default function GPACalculator() {
     compute: calculateGPA,
   });
 
-  const gradeOptions = useMemo(() => getGradeOptions(inputs.gradeScale), [inputs.gradeScale]);
+  const gradePoints = getGradePoints(inputs.gradeScale);
+  const gradeOptions = Object.keys(gradePoints);
+  const hasCredits = result.semesterCredits > 0;
+  const semesterGPA = hasCredits ? result.semesterGPA.toFixed(2) : '-';
+
+  const maxGPA = inputs.gradeScale === '4.3' ? 4.3 : 4.0;
+  const needsCumulative = inputs.includeCurrentGPA && inputs.currentCredits > 0;
+  const isCurrentGPAValid = inputs.currentGPA > 0 && inputs.currentGPA <= maxGPA;
 
   const updateCourse = (id: string, field: keyof Course, value: string | number) => {
     setInputs((prev) => ({
@@ -124,7 +130,7 @@ export default function GPACalculator() {
                   onChange={(e) => updateInput('includeCurrentGPA', e.currentTarget.checked)}
                   className="w-4 h-4 rounded bg-[var(--color-void)] border-white/20"
                 />
-                <Label htmlFor="includeCurrentGPA" className="mb-0 cursor-pointer">
+                <Label htmlFor="includeCurrentGPA" className="mb-0 min-h-6 cursor-pointer">
                   Include current cumulative GPA
                 </Label>
               </div>
@@ -136,7 +142,7 @@ export default function GPACalculator() {
                       id="currentGPA"
                       type="number"
                       min={0}
-                      max={inputs.gradeScale === '4.3' ? 4.3 : 4.0}
+                      max={maxGPA}
                       step={0.01}
                       value={inputs.currentGPA}
                       onChange={(e) => updateInput('currentGPA', Number(e.currentTarget.value))}
@@ -164,14 +170,14 @@ export default function GPACalculator() {
                 <button
                   type="button"
                   onClick={addCourse}
-                  className="text-sm text-violet-400 hover:text-violet-300 transition-colors"
+                  className="min-h-6 text-sm text-violet-400 hover:text-violet-300 transition-colors"
                 >
                   + Add Course
                 </button>
               </div>
 
               <div className="space-y-3">
-                {inputs.courses.map((course, _index) => (
+                {inputs.courses.map((course, index) => (
                   <div
                     key={course.id}
                     className="bg-[var(--color-night)] rounded-xl p-4 border border-white/10"
@@ -181,6 +187,7 @@ export default function GPACalculator() {
                         <Input
                           type="text"
                           placeholder="Course name"
+                          aria-label={`Course ${index + 1} name`}
                           value={course.name}
                           onChange={(e) => updateCourse(course.id, 'name', e.currentTarget.value)}
                         />
@@ -192,6 +199,7 @@ export default function GPACalculator() {
                           max={8}
                           step={0.5}
                           placeholder="Credits"
+                          aria-label={`Course ${index + 1} credits`}
                           value={course.credits}
                           onChange={(e) =>
                             updateCourse(course.id, 'credits', Number(e.currentTarget.value))
@@ -204,6 +212,7 @@ export default function GPACalculator() {
                       <div className="w-full md:w-28">
                         <select
                           value={course.grade}
+                          aria-label={`Course ${index + 1} grade`}
                           onChange={(e) => updateCourse(course.id, 'grade', e.currentTarget.value)}
                           className="w-full bg-[var(--color-void)] border border-white/10 rounded-xl px-4 py-3 text-[var(--color-cream)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
                         >
@@ -248,22 +257,32 @@ export default function GPACalculator() {
           {/* Results */}
           <div className="space-y-6">
             {/* Primary Result - Semester GPA */}
-            <div className="rounded-2xl p-8 text-center border-2 bg-violet-950/50 border-violet-500/30">
+            <div
+              role="status"
+              className="rounded-2xl p-8 text-center border-2 bg-violet-950/50 border-violet-500/30"
+            >
               <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
                 Semester GPA
               </p>
               <p
-                className={`text-5xl md:text-6xl font-bold tabular-nums ${getGPAColor(result.semesterGPA)} mb-2`}
+                className={`text-5xl md:text-6xl font-bold tabular-nums ${hasCredits ? getGPAColor(result.semesterGPA) : ''} mb-2`}
               >
-                {result.semesterGPA.toFixed(2)}
+                {semesterGPA}
               </p>
               <p className="text-lg text-[var(--color-cream)]">
-                {result.letterGrade} Average • {getGPADescription(result.semesterGPA)}
+                {hasCredits
+                  ? `${result.letterGrade} Average • ${getGPADescription(result.semesterGPA)}`
+                  : 'Enter the credits for at least one course.'}
               </p>
             </div>
 
             {/* Cumulative GPA (if enabled) */}
-            {inputs.includeCurrentGPA && inputs.currentCredits > 0 && (
+            {needsCumulative && !isCurrentGPAValid && (
+              <Alert variant="info" title="Enter your current GPA">
+                Type a number above 0 and up to {maxGPA.toFixed(1)} to see your new cumulative GPA.
+              </Alert>
+            )}
+            {needsCumulative && isCurrentGPAValid && (
               <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10 text-center">
                 <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
                   New Cumulative GPA
@@ -316,56 +335,7 @@ export default function GPACalculator() {
                   <div key={grade} className="p-2 rounded-lg bg-white/5">
                     <span className="font-medium text-[var(--color-cream)]">{grade}</span>
                     <span className="text-[var(--color-subtle)] ml-1">
-                      ={' '}
-                      {inputs.gradeScale === '4.3'
-                        ? grade === 'A+'
-                          ? '4.3'
-                          : grade === 'A'
-                            ? '4.0'
-                            : grade === 'A-'
-                              ? '3.7'
-                              : grade === 'B+'
-                                ? '3.3'
-                                : grade === 'B'
-                                  ? '3.0'
-                                  : grade === 'B-'
-                                    ? '2.7'
-                                    : grade === 'C+'
-                                      ? '2.3'
-                                      : grade === 'C'
-                                        ? '2.0'
-                                        : grade === 'C-'
-                                          ? '1.7'
-                                          : grade === 'D+'
-                                            ? '1.3'
-                                            : grade === 'D'
-                                              ? '1.0'
-                                              : grade === 'D-'
-                                                ? '0.7'
-                                                : '0.0'
-                        : grade === 'A'
-                          ? '4.0'
-                          : grade === 'A-'
-                            ? '3.7'
-                            : grade === 'B+'
-                              ? '3.3'
-                              : grade === 'B'
-                                ? '3.0'
-                                : grade === 'B-'
-                                  ? '2.7'
-                                  : grade === 'C+'
-                                    ? '2.3'
-                                    : grade === 'C'
-                                      ? '2.0'
-                                      : grade === 'C-'
-                                        ? '1.7'
-                                        : grade === 'D+'
-                                          ? '1.3'
-                                          : grade === 'D'
-                                            ? '1.0'
-                                            : grade === 'D-'
-                                              ? '0.7'
-                                              : '0.0'}
+                      = {gradePoints[grade].toFixed(1)}
                     </span>
                   </div>
                 ))}
@@ -380,18 +350,21 @@ export default function GPACalculator() {
             {/* Share & Print Results */}
             <div className="flex justify-center gap-3 pt-4">
               <ShareResults
-                result={`Semester GPA: ${result.semesterGPA.toFixed(2)} (${result.letterGrade}) | ${result.semesterCredits} credits`}
+                result={`Semester GPA: ${semesterGPA} (${hasCredits ? result.letterGrade : '-'}) | ${result.semesterCredits} credits`}
                 calculatorName="GPA Calculator"
               />
               <PrintResults
                 title="GPA Calculator Results"
                 results={[
-                  { label: 'Semester GPA', value: result.semesterGPA.toFixed(2) },
-                  { label: 'Letter Grade', value: result.letterGrade },
+                  { label: 'Semester GPA', value: semesterGPA },
+                  { label: 'Letter Grade', value: hasCredits ? result.letterGrade : '-' },
                   { label: 'Total Credits', value: String(result.semesterCredits) },
                   { label: 'Grade Points', value: result.semesterGradePoints.toFixed(1) },
-                  { label: 'Academic Standing', value: getGPADescription(result.semesterGPA) },
-                  ...(inputs.includeCurrentGPA && inputs.currentCredits > 0
+                  {
+                    label: 'Academic Standing',
+                    value: hasCredits ? getGPADescription(result.semesterGPA) : '-',
+                  },
+                  ...(needsCumulative && isCurrentGPAValid
                     ? [{ label: 'Cumulative GPA', value: result.cumulativeGPA.toFixed(2) }]
                     : []),
                 ]}

@@ -2,7 +2,7 @@
  * Tap Drill Size Calculator Component
  * Calculate drill sizes for tapping threads
  */
-import { ResultCard, Select, Slider, ButtonGroup, Label } from '../../ui';
+import { ResultCard, Select, Slider, ButtonGroup, Label, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { TapDrillInputs } from './types';
 import { IMPERIAL_THREADS, METRIC_THREADS } from './types';
@@ -81,7 +81,7 @@ export function TapDrillCalculator() {
             />
 
             <div className="rounded-lg bg-slate-800/50 p-4">
-              <h4 className="mb-2 text-sm font-medium text-slate-300">Thread % Guidelines</h4>
+              <h3 className="mb-2 text-sm font-medium text-slate-300">Thread % Guidelines</h3>
               <ul className="space-y-1 text-xs text-slate-400">
                 <li>
                   <span className="text-green-400">75%</span> - Standard for most applications
@@ -90,10 +90,11 @@ export function TapDrillCalculator() {
                   <span className="text-blue-400">65-70%</span> - Easier tapping, less torque
                 </li>
                 <li>
-                  <span className="text-amber-400">80-85%</span> - High strength requirements
+                  <span className="text-amber-400">80%</span> - Close to the limit; above 83% the
+                  hole is too small
                 </li>
                 <li>
-                  <span className="text-red-400">50-60%</span> - Soft materials, hand tapping
+                  <span className="text-red-400">50-60%</span> - Lowest torque, hand tapping
                 </li>
               </ul>
             </div>
@@ -111,14 +112,21 @@ export function TapDrillCalculator() {
                 <div className="text-4xl font-bold text-slate-300">{results.closestDrill}</div>
                 <div className="mt-2 text-lg text-slate-400">
                   {inputs.threadType === 'imperial'
-                    ? `${(results.closestDrillSize * 25.4).toFixed(2)}mm`
+                    ? `${results.closestDrillSize.toFixed(4)}" (${(results.closestDrillSize * 25.4).toFixed(2)}mm)`
                     : `${(results.closestDrillSize / 25.4).toFixed(4)}"`}
                 </div>
                 <div className="mt-2 text-sm text-slate-500">
-                  For {results.threadPercentage}% thread engagement
+                  This drill gives {results.actualThreadPercentage}% thread engagement
                 </div>
               </div>
             </div>
+
+            {results.isHoleTooSmall && (
+              <Alert variant="warning" title="This hole is too small:">
+                It is smaller than the basic minor diameter of the thread, so the tap can jam or
+                break. Choose a lower thread percentage.
+              </Alert>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <ResultCard label="Calculated Drill Size" value={results.tapDrillSizeFormatted} />
@@ -147,7 +155,9 @@ export function TapDrillCalculator() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--color-subtle)]">Minor Diameter (100%)</span>
+                  <span className="text-[var(--color-subtle)]">
+                    Basic Minor Diameter (83% thread)
+                  </span>
                   <span className="font-medium text-[var(--color-text)]">
                     {inputs.threadType === 'imperial'
                       ? `${results.minorDiameter.toFixed(4)}" (${(results.minorDiameter * 25.4).toFixed(2)}mm)`
@@ -181,7 +191,7 @@ export function TapDrillCalculator() {
 
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`Tap drill for ${inputs.threadSize}: ${results.closestDrill} (${results.tapDrillSizeFormatted}) at ${results.threadPercentage}% thread engagement. Major dia: ${results.majorDiameter.toFixed(4)}${inputs.threadType === 'imperial' ? '"' : 'mm'}.`}
+                result={`Tap drill for ${inputs.threadSize}: ${results.closestDrill} (${results.tapDrillSizeFormatted}) at ${results.actualThreadPercentage}% thread engagement. Major dia: ${results.majorDiameter.toFixed(4)}${inputs.threadType === 'imperial' ? '"' : 'mm'}.`}
                 calculatorName="Tap Drill Calculator"
               />
             </div>

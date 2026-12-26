@@ -5,6 +5,10 @@
  */
 
 import type { Currency } from '../../../lib/regions';
+import {
+  calculateStatutoryMaternityPay,
+  TOTAL_WEEKS,
+} from '../UKStatutoryMaternityPayCalculator/calculations';
 
 export type ChildcareType = 'none' | 'daycare' | 'nanny' | 'family';
 export type FeedingMethod = 'breastfeeding' | 'formula' | 'combination';
@@ -36,8 +40,8 @@ export interface BabyCostInputs {
   maternityLeaveWeeks: number;
   paternityLeaveWeeks: number;
   paidLeavePercent: number; // percent of salary paid during leave
-  primaryEarnerSalary: number;
-  secondaryEarnerSalary: number;
+  primaryEarnerSalary: number; // of the parent on maternity leave
+  secondaryEarnerSalary: number; // of the parent on paternity leave
 }
 
 export interface CostCategory {
@@ -84,8 +88,8 @@ export const REGIONAL_COSTS = {
     clothDiapers: 400, // upfront + washing
     newGear: 3000, // crib, stroller, car seat, etc.
     usedGear: 800,
-    delivery: 3000, // average out-of-pocket with insurance
-    pediatricVisits: 500, // copays for well-baby visits
+    delivery: 15000, // the whole bill, before insurance pays its part
+    pediatricVisits: 500, // sick visits; plans cover well-baby visits in full
     clothing: 600, // $50/month
     toys: 300,
     babyFood: 600, // months 6-12
@@ -120,6 +124,16 @@ export const REGIONAL_COSTS = {
   },
 };
 
+/** Share of salary that UK statutory maternity pay replaces over the leave. */
+export function statutoryPayShare(salary: number, weeks: number): number {
+  if (!(salary > 0) || !(weeks > 0)) return 0;
+  const { totalSMP } = calculateStatutoryMaternityPay({
+    averageWeeklyEarnings: salary / 52,
+    weeksOfLeaveTaken: weeks,
+  });
+  return Math.round((totalSMP / ((salary / 52) * weeks)) * 100) / 100;
+}
+
 export function getDefaultInputs(currency: Currency = 'USD'): BabyCostInputs {
   const salary = currency === 'GBP' ? 35000 : currency === 'EUR' ? 40000 : 60000;
   const deductible = currency === 'USD' ? 2000 : 0;
@@ -127,7 +141,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): BabyCostInputs {
   return {
     currency,
     childcareType: 'daycare',
-    childcareMonths: 6, // assume return to work at 6 months
+    childcareMonths: currency === 'GBP' ? 3 : 6, // UK: the 3 months left after 39 weeks of leave
     feedingMethod: 'combination',
     diaperPreference: 'disposable',
     hasHealthInsurance: true,
@@ -137,7 +151,8 @@ export function getDefaultInputs(currency: Currency = 'USD'): BabyCostInputs {
     nurseryBudget: currency === 'GBP' ? 500 : currency === 'EUR' ? 600 : 1000,
     maternityLeaveWeeks: currency === 'USD' ? 12 : currency === 'GBP' ? 39 : 16,
     paternityLeaveWeeks: currency === 'USD' ? 2 : currency === 'GBP' ? 2 : 4,
-    paidLeavePercent: currency === 'USD' ? 0 : 0.6,
+    paidLeavePercent:
+      currency === 'USD' ? 0 : currency === 'GBP' ? statutoryPayShare(salary, TOTAL_WEEKS) : 0.6,
     primaryEarnerSalary: salary,
     secondaryEarnerSalary: salary * 0.8,
   };

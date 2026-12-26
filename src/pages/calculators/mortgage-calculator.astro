@@ -14,11 +14,11 @@ import { getAffiliatesForCalculator } from '../../lib/affiliates';
 
 const affiliateConfig = getAffiliatesForCalculator('mortgage-calculator');
 
-const title = 'Free Mortgage Calculator: Payments, Interest & Overpayments | Boring Math';
+const title = 'Free Mortgage Calculator: Monthly Payment & Interest';
 const description =
-  'A £250,000 mortgage at 4.5% over 25 years costs £1,390/month with £167,000 total interest. Overpaying £100/month saves £18,000 in interest and clears it 3 years early. Calculator with full amortisation schedule.';
+  'A £250,000 mortgage at 4.5% over 25 years costs £1,390/month with £167,000 total interest. See yours for any price, deposit, rate and term.';
 const keywords =
-  'mortgage calculator, how much house can I afford, home loan calculator, monthly mortgage payment calculator, mortgage overpayment calculator, amortisation schedule, first time home buyer calculator';
+  'mortgage calculator, how much house can I afford, home loan calculator, monthly mortgage payment calculator, first time home buyer calculator';
 const canonicalURL = '/calculators/mortgage-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -103,12 +103,12 @@ const faqs = [
   {
     question: 'How much house can I afford on my salary?',
     answer:
-      "A common guideline is the 28/36 rule: spend no more than 28% of gross monthly income on housing costs, and no more than 36% on total debt. On a $75,000 salary, that's about $1,750/month for housing, which supports roughly a $300,000-$350,000 home depending on rates and down payment.",
+      "A common guideline is the 28/36 rule: spend no more than 28% of gross monthly income on housing costs, and no more than 36% on total debt. On a $75,000 salary, that's about $1,750/month for housing, which supports a home of roughly $280,000 at a 6.5% rate with 20% down, once property tax and insurance are in. A lower rate supports more.",
   },
   {
     question: 'What credit score do I need to buy a house?',
     answer:
-      'Minimum credit scores vary by loan type: FHA loans require 580+ (or 500 with 10% down), conventional loans typically need 620+, and the best rates go to borrowers with 740+. Higher scores mean lower interest rates and significant savings over the life of the loan.',
+      'Minimum credit scores vary by loan type: FHA loans require 580+ (or 500 with 10% down), conventional loans often look for 620+, and the best rates go to borrowers with 740+. Higher scores mean lower interest rates and significant savings over the life of the loan.',
   },
   {
     question: 'What are closing costs and how much should I expect?',
@@ -138,25 +138,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter home price',
-        text: 'Input the total purchase price of the property you are considering.',
-      },
-      {
-        name: 'Set down payment',
-        text: 'Specify your down payment amount. A 20% down payment avoids PMI requirements.',
-      },
-      {
-        name: 'Adjust interest rate',
-        text: 'Set the interest rate to match current market rates or your lender quote.',
-      },
-      {
-        name: 'Include additional costs',
-        text: 'Add property tax, insurance, and HOA fees to see your true monthly housing cost.',
-      },
-    ]}
-    estimatedTime="PT3M"
   />
 
   <HeroSection
@@ -191,8 +172,8 @@ const schemaBreadcrumbs = [
       This is the amount before any down payment.
     </p>
     <p>
-      Specify your <strong>down payment</strong> amount. The calculator will show the percentage automatically.
-      A 20% down payment avoids PMI requirements.
+      Specify your <strong>down payment</strong> amount. The calculator shows the percentage, and keeps
+      it when you change the home price. A 20% down payment avoids PMI requirements.
     </p>
     <p>
       Adjust the <strong>interest rate</strong> to match current market rates or the rate your lender
@@ -201,14 +182,16 @@ const schemaBreadcrumbs = [
     <p>
       Include optional costs like <strong>property tax</strong>, <strong>insurance</strong>, and <strong
         >HOA fees</strong
-      > to see your true monthly housing cost.
+      > to see your true monthly housing cost. The starting values are examples, so replace them with
+      your own. In pounds the property tax box starts at 0, because council tax falls on whoever lives
+      in the home, owner or tenant. Add it if you want it in the total.
     </p>
   </ContentSection>
 
   <ContentSection title="Understanding Your Results">
     <p>
       <strong>Monthly payment</strong> shows your total housing cost including principal, interest, taxes,
-      insurance, and HOA fees. This is what you'll actually pay each month.
+      insurance, and HOA fees. It leaves out PMI, which you may also pay with less than 20% down.
     </p>
     <p>
       <strong>Total interest</strong> is the total amount you'll pay in interest over the life of the
@@ -244,7 +227,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Don't forget closing costs.</strong> Budget 2-5% of the loan amount for closing costs on
-      top of your down payment. On a $300,000 home, that's $6,000-$15,000 extra.
+      top of your down payment. On a $300,000 loan, that's $6,000-$15,000 extra.
     </p>
     <p>
       <strong>Consider all costs.</strong> Your mortgage payment isn't your only expense. Factor in property

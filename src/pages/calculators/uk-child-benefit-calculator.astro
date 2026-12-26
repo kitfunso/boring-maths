@@ -11,12 +11,23 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { UKChildBenefitCalculator } from '../../components/calculators/UKChildBenefitCalculator';
+import { CHILD_BENEFIT_RATES } from '../../components/calculators/UKChildBenefitCalculator/types';
+import { ukTaxYear, ukTaxYearLabel, type RateYear } from '../../lib/rateYear';
 
-const title = 'Free UK Child Benefit Calculator 2026/27: HICBC Calculator | Boring Math';
-const description =
-  'Child benefit is £27.05/week for your first child and £17.90 for each additional child (2026/27). If the higher earner makes over £60,000 the High Income Charge claws it back. Calculator shows your net benefit after the charge.';
-const keywords =
-  'child benefit calculator, hicbc calculator, high income child benefit charge, child benefit 2026, child benefit clawback, child benefit tax charge, child benefit pension sacrifice';
+const year = ukTaxYear();
+const { firstChild, additionalChild } = CHILD_BENEFIT_RATES[year];
+const gbp = (amount: number) =>
+  amount.toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
+
+// The benefit week starts on a Monday, and a new rate on the first Monday of the tax year
+const MONDAYS: Record<RateYear, string> = {
+  2026: 'The 2026/27 tax year has 53 Mondays, so you can get one more week.',
+  2027: 'The new rates start on the first Monday of the tax year, 12 April 2027.',
+};
+
+const title = `Free UK Child Benefit Calculator ${ukTaxYearLabel(year)}: HICBC Calculator`;
+const description = `Child benefit is ${gbp(firstChild)}/week for your first child and ${gbp(additionalChild)} for each additional child (${ukTaxYearLabel(year)}). See what you keep after the High Income Charge.`;
+const keywords = `child benefit calculator, hicbc calculator, high income child benefit charge, child benefit ${year}, child benefit clawback, child benefit tax charge, child benefit pension sacrifice`;
 const canonicalURL = '/calculators/uk-child-benefit-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -66,8 +77,7 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'What is Child Benefit in the UK?',
-    answer:
-      "Child Benefit is a tax-free payment from the government to help with the costs of raising children. For 2026/27, you receive £27.05 per week for your eldest child and £17.90 per week for each additional child. You can claim for each child under 16, or under 20 if they're in approved education or training.",
+    answer: `Child Benefit is a tax-free payment from the government to help with the costs of raising children. For ${ukTaxYearLabel(year)}, you receive ${gbp(firstChild)} per week for your eldest child and ${gbp(additionalChild)} per week for each additional child. You can claim for each child under 16, or under 20 if they're in approved education or training.`,
   },
   {
     question: 'What is the High Income Child Benefit Charge (HICBC)?',
@@ -77,27 +87,26 @@ const faqs = [
   {
     question: 'Should I claim Child Benefit if I earn over £60,000?',
     answer:
-      "In most cases, yes. Even if your income means you'll pay HICBC, you should still claim Child Benefit. This is because: (1) The claim protects National Insurance credits for the non-working parent, which counts towards their State Pension. (2) You can opt out of receiving payments but keep the NI credit protection. (3) If your income drops, you'll automatically receive the payments again.",
+      "In most cases, yes. Even if your income means you'll pay HICBC, you should still claim Child Benefit. This is because: (1) The claim protects National Insurance credits for the non-working parent, which counts towards their State Pension. (2) You can opt out of receiving payments but keep the NI credit protection. (3) If your income drops, you can ask HMRC to restart the payments. They do not restart by themselves.",
   },
   {
     question: 'How can I avoid the High Income Child Benefit Charge?',
     answer:
-      'The most effective strategy is salary sacrifice into your pension. By contributing enough to bring your adjusted net income below £60,000, you can keep your full Child Benefit while also gaining tax relief on pension contributions. For example, if you earn £70,000, sacrificing £10,000 into your pension avoids HICBC entirely and gives you substantial pension growth.',
+      'The most effective strategy is salary sacrifice into your pension. By contributing enough to bring your adjusted net income down to £60,000, you can keep your full Child Benefit while also gaining tax relief on pension contributions. For example, if you earn £70,000, sacrificing £10,000 into your pension avoids HICBC entirely and gives you substantial pension growth.',
   },
   {
     question: 'What income counts towards HICBC?',
     answer:
-      "HICBC uses your 'adjusted net income' which includes: salary, bonuses, taxable benefits, rental income, dividend income, and other taxable income. You can reduce this by: pension contributions (including salary sacrifice), gift aid donations, and trading losses. Salary sacrifice is the most powerful tool as it reduces income before tax.",
+      "HICBC uses your 'adjusted net income' which includes: salary, bonuses, taxable benefits, rental income, dividend income, and other taxable income. You can reduce this by: pension contributions (including salary sacrifice), gift aid donations, and trading losses. Gift Aid, and pension payments from money already taxed, count as £1.25 for each £1 you paid. Salary sacrifice is the most powerful tool as it reduces income before tax.",
   },
   {
     question: 'When do I need to pay HICBC?',
     answer:
-      "If you're liable for HICBC, you must register for Self Assessment and pay the charge through your tax return. The charge is calculated on your income for the tax year. If you don't already file a Self Assessment return, you must register by 5 October following the tax year in which you first become liable.",
+      'You can pay the charge through PAYE (your tax code) or through Self Assessment. You must use Self Assessment if you need to send a tax return for another reason, or if it is later than 31 January in the year after the tax year you pay for. The charge is calculated on your income for the tax year.',
   },
   {
-    question: 'What are the 2026/27 Child Benefit rates?',
-    answer:
-      'For the 2026/27 tax year: £27.05 per week for your eldest or only child (£1,406.60 per year), and £17.90 per week for each additional child (£930.80 per year). Child Benefit is paid every 4 weeks, though single parents can request weekly payments.',
+    question: `What are the ${ukTaxYearLabel(year)} Child Benefit rates?`,
+    answer: `For the ${ukTaxYearLabel(year)} tax year: ${gbp(firstChild)} per week for your eldest or only child (${gbp(firstChild * 52)} per year), and ${gbp(additionalChild)} per week for each additional child (${gbp(additionalChild * 52)} per year). The yearly amounts are for 52 weeks. ${MONDAYS[year]} Child Benefit is paid every 4 weeks, though single parents can request weekly payments.`,
   },
   {
     question: "Does my partner's income affect my Child Benefit?",
@@ -146,8 +155,10 @@ const schemaBreadcrumbs = [
         buttons to set how many qualifying children you have.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Enter your annual income</strong> – Your gross salary
-        before tax. This determines if HICBC applies.
+        <strong class="text-[var(--color-cream)]">Enter your annual income</strong> – Your adjusted net
+        income: all taxable income before tax, less your pension payments and Gift Aid. Take off £1.25
+        for each £1 that you give through Gift Aid or pay into a pension from money already taxed. This
+        determines if HICBC applies.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Add partner's income (optional)</strong> – If your partner
@@ -171,27 +182,35 @@ const schemaBreadcrumbs = [
       <p>
         If you're affected by HICBC, you'll see the <strong class="text-amber-400"
           >tax charge rate</strong
-        > and the actual amount you'll need to pay back through Self Assessment. The breakdown shows exactly
-        how much benefit you'll keep.
+        > and the actual amount you'll need to pay back through PAYE or Self Assessment. The breakdown
+        shows exactly how much benefit you'll keep.
       </p>
       <p>
         Look for the <strong class="text-emerald-400">Pension Sacrifice Strategy</strong> box – this shows
-        how much you'd need to contribute to your pension to bring your income below £60,000 and avoid
-        HICBC entirely. This is often the most tax-efficient approach.
+        how much you, your partner or both would pay into a pension to bring each income down to £60,000
+        and avoid HICBC entirely. This is often the most tax-efficient approach.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-11-03"
+    checked="2026-12-24"
     sources={[
       {
         label: "GOV.UK: Child Benefit: What you'll get",
         href: 'https://www.gov.uk/child-benefit/what-youll-get',
       },
       {
+        label: "GOV.UK: Child Benefit and Guardian's Allowance rates",
+        href: 'https://www.gov.uk/government/publications/rates-and-allowances-tax-credits-child-benefit-and-guardians-allowance/tax-credits-child-benefit-and-guardians-allowance',
+      },
+      {
         label: 'GOV.UK: High Income Child Benefit Charge',
         href: 'https://www.gov.uk/child-benefit-tax-charge',
+      },
+      {
+        label: 'GOV.UK: Personal Allowances: adjusted net income',
+        href: 'https://www.gov.uk/guidance/adjusted-net-income',
       },
     ]}
   />

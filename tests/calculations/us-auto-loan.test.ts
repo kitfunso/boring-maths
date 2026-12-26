@@ -28,6 +28,36 @@ describe('USAutoLoanCalculator', () => {
       expect(result.totalCost).toBeCloseTo(42676.106181, 3);
     });
 
+    it('takes the trade in off the taxed price only once when the state allows a tax credit', () => {
+      const result = calculateAutoLoan({ ...getDefaultInputs(), taxAfterTradeIn: true });
+
+      // tax = (35000 - 3000) * 0.0725 = 2320; principal = 35000 + 2320 - 5000 - 3000 = 29320
+      expect(result.salesTaxAmount).toBeCloseTo(2320, 2);
+      expect(result.principal).toBeCloseTo(29320, 2);
+      expect(result.monthlyPayment).toBeCloseTo(573.68, 2);
+    });
+
+    it.each([
+      // tax (35000 - 15000) * 7.25% = 1450; loan 35000 + 1450 - 5000 - 15000 + 12000
+      ['owes less than the car is worth', true, 5000, 12000, 1450, 28450, 556.66],
+      // tax 2537.50; loan 35000 + 2537.50 - 0 - 15000 + 18000: the 3000 gap is borrowed too
+      ['owes more, no cash down', false, 0, 18000, 2537.5, 40537.5, 793.16],
+    ])(
+      'adds the loan left on the trade in: %s',
+      (_name, taxAfterTradeIn, downPayment, tradeInOwed, tax, loan, payment) => {
+        const result = calculateAutoLoan({
+          ...getDefaultInputs(),
+          tradeInValue: 15000,
+          taxAfterTradeIn,
+          downPayment,
+          tradeInOwed,
+        });
+        expect(result.salesTaxAmount).toBeCloseTo(tax, 2);
+        expect(result.principal).toBeCloseTo(loan, 2);
+        expect(result.monthlyPayment).toBeCloseTo(payment, 2);
+      }
+    );
+
     it('handles a zero APR loan with simple division (no interest)', () => {
       // 20000 price, no tax, no down, no trade, 0% APR, 48 months.
       const result = calculateAutoLoan({

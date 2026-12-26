@@ -6,6 +6,7 @@ import {
   formatNumber,
   getRPMWarning,
   getFeedRateWarning,
+  formatGCode,
 } from './calculations';
 import {
   getDefaultInputs,
@@ -32,8 +33,10 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
 export default function SpeedsFeedsCalculator() {
-  const { inputs, result, updateInput } = useCalculatorState<
+  const { inputs, result, updateInput, setInputs } = useCalculatorState<
     SpeedsFeedsInputs,
     ReturnType<typeof calculateSpeedsFeeds>
   >({
@@ -41,6 +44,22 @@ export default function SpeedsFeedsCalculator() {
     compute: calculateSpeedsFeeds,
   });
 
+  // The number changes with its unit, so the tool on the bench stays the same size
+  const changeUnit = (field: 'toolDiameter' | 'depthOfCut', unit: 'in' | 'mm') => {
+    const factor = unit === 'mm' ? 25.4 : 1 / 25.4;
+    setInputs((prev) =>
+      prev[`${field}Unit`] === unit
+        ? prev
+        : { ...prev, [field]: tidyNumber(prev[field] * factor), [`${field}Unit`]: unit }
+    );
+  };
+
+  const isMetricTool = inputs.toolDiameterUnit === 'mm';
+  const [unitCode, spindleCode, feedCode] = formatGCode(
+    result.rpm,
+    result.feedRate,
+    inputs.toolDiameterUnit
+  );
   const rpmWarning = getRPMWarning(result.rpm);
   const feedWarning = getFeedRateWarning(result.feedRate, inputs.material);
 
@@ -101,7 +120,7 @@ export default function SpeedsFeedsCalculator() {
             <Grid responsive={{ sm: 2, md: 3 }} gap="md">
               <div>
                 <Label htmlFor="toolDiameter">Tool Diameter</Label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-start">
                   <Input
                     id="toolDiameter"
                     type="number"
@@ -116,8 +135,9 @@ export default function SpeedsFeedsCalculator() {
                       { value: 'mm', label: 'mm' },
                     ]}
                     value={inputs.toolDiameterUnit}
-                    onChange={(value) => updateInput('toolDiameterUnit', value as 'in' | 'mm')}
+                    onChange={(value) => changeUnit('toolDiameter', value as 'in' | 'mm')}
                     size="sm"
+                    className="w-32 shrink-0"
                   />
                 </div>
               </div>
@@ -153,138 +173,159 @@ export default function SpeedsFeedsCalculator() {
             />
           </div>
 
-          {/* Depth of Cut */}
-          <div className="mb-6">
-            <Label htmlFor="depthOfCut">Depth of Cut</Label>
-            <div className="flex gap-2 max-w-xs">
-              <Input
-                id="depthOfCut"
-                type="number"
-                value={inputs.depthOfCut}
-                onChange={(e) => updateInput('depthOfCut', Number(e.currentTarget.value))}
-                min={0.001}
-                step={0.01}
-              />
-              <ButtonGroup
-                options={[
-                  { value: 'in', label: 'in' },
-                  { value: 'mm', label: 'mm' },
-                ]}
-                value={inputs.depthOfCutUnit}
-                onChange={(value) => updateInput('depthOfCutUnit', value as 'in' | 'mm')}
-                size="sm"
-              />
+          {/* A drill cuts its full hole, so the depth changes nothing there */}
+          {inputs.operationType !== 'drilling' && (
+            <div className="mb-6">
+              <Label htmlFor="depthOfCut">Depth of Cut</Label>
+              <div className="flex gap-2 max-w-xs items-start">
+                <Input
+                  id="depthOfCut"
+                  type="number"
+                  value={inputs.depthOfCut}
+                  onChange={(e) => updateInput('depthOfCut', Number(e.currentTarget.value))}
+                  min={0.001}
+                  step={0.01}
+                />
+                <ButtonGroup
+                  options={[
+                    { value: 'in', label: 'in' },
+                    { value: 'mm', label: 'mm' },
+                  ]}
+                  value={inputs.depthOfCutUnit}
+                  onChange={(value) => changeUnit('depthOfCut', value as 'in' | 'mm')}
+                  size="sm"
+                  className="w-32 shrink-0"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <Divider />
 
           {/* Results */}
-          <div className="space-y-6">
-            {/* Primary Results */}
-            <Grid responsive={{ sm: 2 }} gap="md">
-              <ResultCard
-                label="Spindle Speed"
-                value={`${formatNumber(result.rpm)} RPM`}
-                subtitle="revolutions per minute"
-              />
-              <ResultCard
-                label="Feed Rate"
-                value={`${formatNumber(result.feedRate, 1)} IPM`}
-                subtitle="inches per minute"
-              />
-            </Grid>
-
-            {/* Warnings */}
-            {rpmWarning && (
-              <Alert variant="warning" title="RPM Warning">
-                {rpmWarning}
-              </Alert>
-            )}
-            {feedWarning && (
-              <Alert variant="warning" title="Feed Rate Warning">
-                {feedWarning}
-              </Alert>
-            )}
-
-            {/* Additional Metrics */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Chip Load"
-                value={`${result.chipLoad}" per tooth`}
-                sublabel="thickness per flute"
-              />
-              <MetricCard
-                label="Surface Speed"
-                value={`${result.surfaceSpeed} SFM`}
-                sublabel="surface feet/min"
-              />
-              <MetricCard
-                label="Material Removal"
-                value={`${result.materialRemovalRate} in³/min`}
-                sublabel="volume rate"
-              />
-              <MetricCard
-                label="Time per Inch"
-                value={`${result.cuttingTime} sec`}
-                sublabel="cutting time"
-              />
-            </Grid>
-
-            {/* G-Code Preview */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                G-Code Reference
-              </h3>
-              <div className="font-mono text-sm bg-black/30 rounded-lg p-4 text-green-400">
-                <div>
-                  S{formatNumber(result.rpm)} M3{' '}
-                  <span className="text-[var(--color-muted)]">
-                    (Spindle on CW at {formatNumber(result.rpm)} RPM)
-                  </span>
-                </div>
-                <div>
-                  F{formatNumber(result.feedRate, 1)}{' '}
-                  <span className="text-[var(--color-muted)]">
-                    (Feed rate {formatNumber(result.feedRate, 1)} IPM)
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Formula Reference */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Formulas Used
-              </h3>
-              <div className="space-y-2 text-sm text-[var(--color-subtle)]">
-                <div>
-                  <strong>RPM</strong> = (SFM × 12) / (π × Diameter)
-                </div>
-                <div>
-                  <strong>Feed Rate</strong> = RPM × Chip Load × Number of Flutes
-                </div>
-                <div>
-                  <strong>MRR</strong> = Feed Rate × DOC × Tool Diameter
-                </div>
-              </div>
-            </div>
-
-            {/* Tips */}
-            <Alert variant="tip" title="Machining Tips:">
-              Start conservative and increase speeds/feeds as you gain confidence with your setup.
-              Listen for chatter (vibration) and watch chip formation. Ideal chips are small,
-              consistent, and not discolored from heat.
+          {!result.isValid ? (
+            <Alert variant="warning" title="Check your inputs:">
+              Enter a tool diameter above 0.
             </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Primary Results */}
+              <Grid responsive={{ sm: 2 }} gap="md">
+                <ResultCard
+                  label="Spindle Speed"
+                  value={`${formatNumber(result.rpm)} RPM`}
+                  subtitle="revolutions per minute"
+                />
+                <ResultCard
+                  label="Feed Rate"
+                  value={`${formatNumber(result.feedRate, 1)} IPM`}
+                  subtitle={
+                    isMetricTool
+                      ? `= ${formatNumber(result.feedRate * 25.4, 0)} mm per minute`
+                      : 'inches per minute'
+                  }
+                />
+              </Grid>
 
-            {/* Share */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`${formatNumber(result.rpm)} RPM, ${formatNumber(result.feedRate, 1)} IPM for ${MATERIALS.find((m) => m.value === inputs.material)?.label}`}
-                calculatorName="Speeds & Feeds Calculator"
-              />
+              {/* Warnings */}
+              {rpmWarning && (
+                <Alert variant="warning" title="RPM Warning">
+                  {rpmWarning}
+                </Alert>
+              )}
+              {feedWarning && (
+                <Alert variant="warning" title="Feed Rate Warning">
+                  {feedWarning}
+                </Alert>
+              )}
+
+              {/* Additional Metrics */}
+              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                <MetricCard
+                  label="Chip Load"
+                  value={`${result.chipLoad}" per tooth`}
+                  sublabel="thickness per flute"
+                />
+                <MetricCard
+                  label="Surface Speed"
+                  value={`${result.surfaceSpeed} SFM`}
+                  sublabel="surface feet/min"
+                />
+                <MetricCard
+                  label="Material Removal"
+                  value={`${result.materialRemovalRate} in³/min`}
+                  sublabel={inputs.operationType === 'drilling' ? 'full hole' : 'full-width cut'}
+                />
+                <MetricCard
+                  label="Time per Inch"
+                  value={`${result.cuttingTime} sec`}
+                  sublabel="cutting time"
+                />
+              </Grid>
+
+              {/* G-Code Preview */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  G-Code Reference
+                </h3>
+                <div className="font-mono text-sm bg-black/30 rounded-lg p-4 text-green-400">
+                  <div>
+                    {unitCode}{' '}
+                    <span className="text-[var(--color-muted)]">
+                      ({isMetricTool ? 'Millimetres' : 'Inches'})
+                    </span>
+                  </div>
+                  <div>
+                    {spindleCode}{' '}
+                    <span className="text-[var(--color-muted)]">
+                      (Spindle on CW at {result.rpm} RPM)
+                    </span>
+                  </div>
+                  <div>
+                    {feedCode}{' '}
+                    <span className="text-[var(--color-muted)]">
+                      (Feed rate in {isMetricTool ? 'mm/min' : 'IPM'})
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Formula Reference */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Formulas Used
+                </h3>
+                <div className="space-y-2 text-sm text-[var(--color-subtle)]">
+                  <div>
+                    <strong>RPM</strong> = (SFM × 12) / (π × Diameter)
+                  </div>
+                  <div>
+                    <strong>Feed Rate</strong> = RPM × Chip Load × Number of Flutes
+                  </div>
+                  <div>
+                    <strong>MRR</strong> = Feed Rate × DOC × Tool Diameter for a full-width cut (for
+                    a narrower cut, use its width), or Feed Rate × π/4 × Diameter² for a drill
+                  </div>
+                </div>
+              </div>
+
+              {/* Tips */}
+              <Alert variant="tip" title="Machining Tips:">
+                If your spindle cannot reach this RPM, set its top speed and use feed = that RPM ×
+                chip load × flutes. Start conservative and increase speeds/feeds as you gain
+                confidence with your setup. Listen for chatter (vibration) and watch chip formation.
+                Ideal chips are small, consistent, and not discolored from heat.
+              </Alert>
+
+              {/* Share */}
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`${formatNumber(result.rpm)} RPM, ${formatNumber(result.feedRate, 1)} IPM for ${MATERIALS.find((m) => m.value === inputs.material)?.label}`}
+                  calculatorName="Speeds & Feeds Calculator"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

@@ -167,6 +167,7 @@ export default function WeddingAlcoholCalculator() {
                     min="0"
                     max="100"
                     value={inputs.winePercent}
+                    aria-label="Wine, percent of drinks"
                     onInput={(e) =>
                       updateDrinkPercent(
                         'winePercent',
@@ -186,6 +187,7 @@ export default function WeddingAlcoholCalculator() {
                     min="0"
                     max="100"
                     value={inputs.beerPercent}
+                    aria-label="Beer, percent of drinks"
                     onInput={(e) =>
                       updateDrinkPercent(
                         'beerPercent',
@@ -205,6 +207,7 @@ export default function WeddingAlcoholCalculator() {
                     min="0"
                     max="100"
                     value={inputs.liquorPercent}
+                    aria-label="Liquor and cocktails, percent of drinks"
                     onInput={(e) =>
                       updateDrinkPercent(
                         'liquorPercent',
@@ -228,7 +231,7 @@ export default function WeddingAlcoholCalculator() {
           {/* Results Section */}
           <div className="space-y-6">
             {/* Primary Results - Bottles Needed (custom drink-specific colors) */}
-            <Grid cols={3} gap="md">
+            <Grid role="status" responsive={{ sm: 3 }} gap="md">
               <div className="bg-gradient-to-br from-red-950/50 to-red-900/30 border-2 border-red-500/30 rounded-2xl p-6 text-center">
                 <div className="text-4xl mb-2">🍷</div>
                 <p className="text-3xl font-bold text-red-400 tabular-nums">

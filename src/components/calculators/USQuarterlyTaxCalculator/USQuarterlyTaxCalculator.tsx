@@ -1,3 +1,4 @@
+import { less } from '../../../lib/regions';
 import { calculateQuarterlyTax, formatCurrency } from './calculations';
 import {
   getDefaultInputs,
@@ -5,6 +6,8 @@ import {
   type USQuarterlyTaxInputs,
   type FilingStatus,
 } from './types';
+import { rateYear } from '../../../lib/rateYear';
+import { SOCIAL_SECURITY_WAGE_BASE, priorYearLastPayment } from '../../../lib/us-tax';
 import { ThemeProvider, Card, CalculatorHeader, Label, Input, ButtonGroup, Grid } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
@@ -15,15 +18,37 @@ const FILING_STATUS_OPTIONS = [
   { value: 'head_of_household', label: 'Head of House' },
 ];
 
+const STORAGE_KEY = 'calc-us-quarterly-tax-inputs';
+
+/** Saves from before the Other Income box held one total, so the part that no box shows goes there. */
+function getStartInputs(): USQuarterlyTaxInputs {
+  const defaults = getDefaultInputs();
+  try {
+    const old = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    if (old.otherIncome === undefined && Number.isFinite(old.expectedAnnualIncome)) {
+      const { selfEmploymentIncome, w2Wages } = { ...defaults, ...old };
+      const rest = old.expectedAnnualIncome - selfEmploymentIncome - w2Wages;
+      if (rest > 0) return { ...defaults, otherIncome: rest };
+    }
+  } catch {
+    return defaults; // no storage, or an unreadable save that useLocalStorage reports
+  }
+  return defaults;
+}
+
 export default function USQuarterlyTaxCalculator() {
   const { inputs, result, updateInput } = useCalculatorBase<
     USQuarterlyTaxInputs,
     ReturnType<typeof calculateQuarterlyTax>
   >({
-    slug: 'calc-us-quarterly-tax-inputs',
-    defaults: getDefaultInputs,
+    slug: STORAGE_KEY,
+    defaults: getStartInputs,
     compute: calculateQuarterlyTax,
   });
+
+  const year = rateYear();
+  const priorYear = year - 1;
+  const priorLastPayment = priorYearLastPayment(year);
 
   const getPenaltyRiskColor = () => {
     switch (result.penaltyRisk) {
@@ -68,37 +93,11 @@ export default function USQuarterlyTaxCalculator() {
               />
             </div>
 
-            {/* Expected Annual Income */}
-            <div>
-              <Label htmlFor="expectedAnnualIncome" required>
-                Expected Annual Income (All Sources)
-              </Label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
-                  $
-                </span>
-                <Input
-                  id="expectedAnnualIncome"
-                  type="number"
-                  value={inputs.expectedAnnualIncome}
-                  onChange={(e) =>
-                    updateInput('expectedAnnualIncome', Number(e.currentTarget.value))
-                  }
-                  min={0}
-                  step={1000}
-                  className="pl-8"
-                />
-              </div>
-              <p className="text-xs text-[var(--color-muted)] mt-1">
-                Total expected income for 2026 (W-2 + 1099 + investments)
-              </p>
-            </div>
-
             {/* Self-Employment Income */}
             <div>
               <Label htmlFor="selfEmploymentIncome">Self-Employment Income (1099)</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -118,11 +117,11 @@ export default function USQuarterlyTaxCalculator() {
               </p>
             </div>
 
-            {/* W-2 Wages */}
+            {/* Wages and other income */}
             <div>
-              <Label htmlFor="w2Wages">W-2 Wages</Label>
+              <Label htmlFor="w2Wages">Your Own W-2 Wages</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -136,16 +135,66 @@ export default function USQuarterlyTaxCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Salary from any job (part of the total above). Wages use up the Social Security
-                limit first.
+                Salary from a job. It uses up the Social Security limit first.
               </p>
             </div>
+
+            {inputs.filingStatus === 'married_jointly' && (
+              <div>
+                <Label htmlFor="spouseWages">Spouse's W-2 Wages</Label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                    $
+                  </span>
+                  <Input
+                    id="spouseWages"
+                    type="number"
+                    value={inputs.spouseWages}
+                    onChange={(e) => updateInput('spouseWages', Number(e.currentTarget.value))}
+                    min={0}
+                    step={1000}
+                    className="pl-8"
+                  />
+                </div>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Counts for income tax and the 0.9% Medicare threshold, not for your Social
+                  Security limit. If your spouse also has self-employment income, their tax is
+                  worked out separately.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <Label htmlFor="otherIncome">Other Income</Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                  $
+                </span>
+                <Input
+                  id="otherIncome"
+                  type="number"
+                  value={inputs.otherIncome}
+                  onChange={(e) => updateInput('otherIncome', Number(e.currentTarget.value))}
+                  min={0}
+                  step={1000}
+                  className="pl-8"
+                />
+              </div>
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                Interest, rent, pension and similar. Leave out long-term capital gains: they have
+                their own rates.
+              </p>
+            </div>
+
+            <p className="text-sm text-[var(--color-muted)]">
+              Expected income for {year}: {formatCurrency(result.expectedAnnualIncome)}
+            </p>
 
             {/* W-2 Withholdings */}
             <div>
               <Label htmlFor="withholdingsFromW2">Expected W-2 Withholdings</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -159,17 +208,17 @@ export default function USQuarterlyTaxCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Tax already withheld from paychecks (if any W-2 jobs)
+                Federal income tax withheld from paychecks over the whole year
               </p>
             </div>
 
             {/* Prior Year Tax */}
             <div>
               <Label htmlFor="priorYearTax" required>
-                Prior Year Total Tax (2025)
+                Prior Year Total Tax ({priorYear})
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -183,17 +232,18 @@ export default function USQuarterlyTaxCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Line 24 from your 2025 Form 1040 (total tax)
+                Line 24 from your {priorYear} Form 1040 (total tax). Left at 0, only the 90% rule is
+                checked.
               </p>
             </div>
 
             {/* Prior Year AGI */}
             <div>
               <Label htmlFor="priorYearAGI" required>
-                Prior Year AGI (2025)
+                Prior Year AGI ({priorYear})
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -207,7 +257,7 @@ export default function USQuarterlyTaxCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Line 11b from your 2025 Form 1040 (determines 100% vs 110% safe harbor)
+                Line 11b from your {priorYear} Form 1040 (determines 100% vs 110% safe harbor)
               </p>
             </div>
           </div>
@@ -216,13 +266,14 @@ export default function USQuarterlyTaxCalculator() {
           <div className="space-y-6">
             {/* Main Result - Quarterly Payment */}
             <div className="rounded-2xl p-6 bg-violet-950/50 border-2 border-violet-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Quarterly Payment Due</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-violet-400">
                   {formatCurrency(result.quarterlyPayment)}
                 </p>
                 <p className="text-sm text-[var(--color-muted)] mt-2">
-                  Pay this amount 4 times per year
+                  Pay this amount 4 times per year. If you missed earlier dates, add the missed
+                  amounts to your next payment.
                 </p>
               </div>
             </div>
@@ -267,7 +318,9 @@ export default function USQuarterlyTaxCalculator() {
                   </p>
                   <p className="text-sm text-[var(--color-subtle)] mt-1">
                     {result.penaltyRisk === 'none' &&
-                      'Your withholding alone avoids an underpayment penalty.'}
+                      (result.remainingTaxDue < 1000
+                        ? 'You owe less than $1,000, so no underpayment penalty applies.'
+                        : 'Your withholding alone avoids an underpayment penalty.')}
                     {result.penaltyRisk === 'low' &&
                       'Your withholding falls a little short of safe harbor. Make the payments below.'}
                     {result.penaltyRisk === 'high' &&
@@ -279,9 +332,14 @@ export default function USQuarterlyTaxCalculator() {
 
             {/* Payment Schedule */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-4">
-                2026 Payment Schedule
-              </h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
+                {year} Payment Schedule
+              </h3>
+              {priorLastPayment && (
+                <p className="text-sm text-[var(--color-subtle)] mb-4">
+                  Not in this list: the last payment for {priorYear}, due {priorLastPayment}.
+                </p>
+              )}
               <div className="space-y-3">
                 {result.quarterPayments.map((payment) => (
                   <div
@@ -315,7 +373,8 @@ export default function USQuarterlyTaxCalculator() {
                   {formatCurrency(result.selfEmploymentTax)}
                 </p>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  15.3% on 92.35% of SE profit
+                  Up to 15.3% on 92.35% of SE profit; Social Security stops at{' '}
+                  {formatCurrency(SOCIAL_SECURITY_WAGE_BASE[year])}
                 </p>
               </div>
               <div className="bg-white/5 rounded-xl p-4">
@@ -333,7 +392,7 @@ export default function USQuarterlyTaxCalculator() {
 
             {/* Summary */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">Tax Summary</h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">Tax Summary</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Estimated total tax</span>
@@ -344,7 +403,7 @@ export default function USQuarterlyTaxCalculator() {
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Already withheld (W-2)</span>
                   <span className="text-emerald-400">
-                    -{formatCurrency(result.alreadyWithheld)}
+                    {less(formatCurrency(result.alreadyWithheld))}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
@@ -358,7 +417,7 @@ export default function USQuarterlyTaxCalculator() {
 
             {/* Safe Harbor Rules */}
             <div className="bg-amber-950/30 rounded-xl p-4 border border-amber-500/30">
-              <h4 className="text-sm font-medium text-amber-400 mb-1">Safe Harbor Rules</h4>
+              <h3 className="text-sm font-medium text-amber-400 mb-1">Safe Harbor Rules</h3>
               <p className="text-xs text-[var(--color-muted)] mb-3">
                 A tick means your withholding alone already covers that rule.
               </p>
@@ -383,13 +442,21 @@ export default function USQuarterlyTaxCalculator() {
                   >
                     {result.meetsPriorYearSafeHarbor ? '✓' : '✗'}
                   </span>
-                  <span>
-                    Pay{' '}
-                    {inputs.priorYearAGI > HIGH_INCOME_THRESHOLDS[inputs.filingStatus]
-                      ? '110%'
-                      : '100%'}{' '}
-                    of prior year tax ({formatCurrency(result.priorYearSafeHarbor)})
-                  </span>
+                  {result.priorYearKnown ? (
+                    <span>
+                      Pay{' '}
+                      {inputs.priorYearAGI > HIGH_INCOME_THRESHOLDS[inputs.filingStatus]
+                        ? '110%'
+                        : '100%'}{' '}
+                      of prior year tax ({formatCurrency(result.priorYearSafeHarbor)})
+                    </span>
+                  ) : (
+                    <span>
+                      Prior-year rule not checked: enter your {priorYear} total tax. If you had no{' '}
+                      {priorYear} tax liability for a full 12-month year as a US citizen or
+                      resident, you do not have to pay estimated tax for {year}.
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-[var(--color-muted)] mt-2">
                   Meeting either rule avoids underpayment penalties. If your prior year AGI exceeds{' '}

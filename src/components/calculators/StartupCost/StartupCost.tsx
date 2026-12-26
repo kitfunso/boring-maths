@@ -58,6 +58,12 @@ export default function StartupCost() {
     setInputs(getDefaultInputs(newCurrency));
   };
 
+  // Shops and restaurants usually rent, so the switch starts on for them.
+  const handleBusinessTypeChange = (businessType: BusinessType) => {
+    const needsOffice = BUSINESS_TYPES[inputs.currency][businessType].monthlyCosts.rent > 0;
+    setInputs((prev) => ({ ...prev, businessType, needsOffice }));
+  };
+
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
   const businessConfig = BUSINESS_TYPES[inputs.currency][inputs.businessType];
@@ -85,7 +91,7 @@ export default function StartupCost() {
                 <ButtonGroup
                   options={BUSINESS_TYPE_OPTIONS}
                   value={inputs.businessType}
-                  onChange={(value) => updateInput('businessType', value as BusinessType)}
+                  onChange={(value) => handleBusinessTypeChange(value as BusinessType)}
                 />
                 <p className="text-xs text-[var(--color-muted)] mt-2">
                   {businessConfig.description}
@@ -197,8 +203,14 @@ export default function StartupCost() {
                     currencySymbol={currencySymbol}
                     min={0}
                     step={1000}
-                    value={inputs.customEquipment}
-                    onChange={(e) => updateInput('customEquipment', Number(e.currentTarget.value))}
+                    value={inputs.customEquipment ?? ''}
+                    placeholder={String(businessConfig.baseCosts.equipment)}
+                    onChange={(e) =>
+                      updateInput(
+                        'customEquipment',
+                        e.currentTarget.value === '' ? null : Number(e.currentTarget.value)
+                      )
+                    }
                   />
                 </div>
                 <div>
@@ -211,8 +223,14 @@ export default function StartupCost() {
                     currencySymbol={currencySymbol}
                     min={0}
                     step={1000}
-                    value={inputs.customInventory}
-                    onChange={(e) => updateInput('customInventory', Number(e.currentTarget.value))}
+                    value={inputs.customInventory ?? ''}
+                    placeholder={String(businessConfig.baseCosts.inventory)}
+                    onChange={(e) =>
+                      updateInput(
+                        'customInventory',
+                        e.currentTarget.value === '' ? null : Number(e.currentTarget.value)
+                      )
+                    }
                   />
                 </div>
               </Grid>
@@ -223,7 +241,7 @@ export default function StartupCost() {
               <ResultCard
                 label="Total Capital Needed"
                 value={fmt(result.totalCapitalNeeded)}
-                subtitle={`For ${inputs.runwayMonths} months of runway`}
+                subtitle={`For ${inputs.runwayMonths} months of runway, with no sales income counted`}
               />
 
               <Grid responsive={{ sm: 2 }} gap="md">

@@ -55,6 +55,7 @@ export default function WaterIntakeCalculator() {
 
   // Number of cups to show (max 16 for display)
   const cupsToShow = Math.min(16, Math.ceil(result.dailyIntakeCups));
+  const cupsHidden = Math.ceil(result.dailyIntakeCups) - cupsToShow;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -168,7 +169,10 @@ export default function WaterIntakeCalculator() {
                       </div>
                     </div>
                   </div>
-                  <p className="text-4xl font-bold text-[var(--color-cream)] tabular-nums mb-1">
+                  <p
+                    role="status"
+                    className="text-4xl font-bold text-[var(--color-cream)] tabular-nums mb-1"
+                  >
                     {formatMl(result.dailyIntakeMl)}
                   </p>
                   <p className="text-lg text-[var(--color-muted)]">
@@ -178,6 +182,12 @@ export default function WaterIntakeCalculator() {
                     {result.comparedToEightGlasses}% of the "8 glasses a day" recommendation
                   </p>
                 </div>
+
+                <Alert variant="warning" title="Too much water is dangerous:">
+                  {result.isCapped &&
+                    'The result stops at 6 liters a day. Ask a doctor before you drink more. '}
+                  Do not drink more than about 1 liter an hour. Adults only.
+                </Alert>
 
                 {/* Cups visual */}
                 <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
@@ -197,6 +207,11 @@ export default function WaterIntakeCalculator() {
                         />
                       </div>
                     ))}
+                    {cupsHidden > 0 && (
+                      <span className="self-center text-sm text-[var(--color-muted)]">
+                        + {cupsHidden} more
+                      </span>
+                    )}
                   </div>
                 </div>
 

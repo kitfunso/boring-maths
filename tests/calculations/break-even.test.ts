@@ -22,6 +22,28 @@ describe('BreakEvenCalculator', () => {
       expect(result.revenueForTargetProfit).toBe(14010);
     });
 
+    it.each([
+      [5000, 19.99, 9.99, 500], // exactly 10.00 a unit
+      [5001, 19.99, 9.99, 501],
+      [1000, 0.3, 0.1, 5000],
+    ])('fixed costs %f at %f less %f break even at %i units', (fixed, price, cost, units) => {
+      const result = calculateBreakEven({
+        ...getDefaultInputs(),
+        fixedCosts: fixed,
+        pricePerUnit: price,
+        variableCostPerUnit: cost,
+        targetProfit: 0,
+      });
+      expect(result.breakEvenUnits).toBe(units);
+      expect(result.unitsForTargetProfit).toBe(units);
+    });
+
+    it('lists each sales level once when break-even is 2 units', () => {
+      const { profitAnalysis } = calculateBreakEven({ ...getDefaultInputs(), fixedCosts: 20 });
+
+      expect(profitAnalysis.map((row) => row.units)).toEqual([0, 1, 2, 3, 4]);
+    });
+
     it('should handle edge case: zero values', () => {
       const inputs = getDefaultInputs();
       inputs.fixedCosts = 0;

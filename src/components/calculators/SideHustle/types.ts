@@ -42,7 +42,10 @@ export interface SideHustleResult {
   /** Effective hourly rate (net profit / hours) */
   effectiveHourlyRate: number;
 
-  /** Opportunity cost (what you could earn at main job) */
+  /** Main job hourly rate after the same tax rate */
+  mainJobNetHourlyRate: number;
+
+  /** Opportunity cost (what you could keep at main job, after tax) */
   opportunityCost: number;
 
   netVsMainJob: number;
@@ -57,6 +60,9 @@ export interface SideHustleResult {
 
   totalExpenses: number;
 }
+
+/** 2026/27 income tax on the default £10,800 a year of side profit beside a £41,600 job; no Class 4 under £12,570. */
+const UK_DEFAULT_TAX_RATE = 0.24;
 
 export function getDefaultInputs(currency: Currency = 'USD'): SideHustleInputs {
   const regionDefaults = getRegionDefaults(currency);
@@ -79,7 +85,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): SideHustleInputs {
     monthlyExpenses: 200,
     hoursPerWeek: 10,
     mainJobHourlyRate: hourlyRates[currency],
-    taxRate: regionDefaults.typicalTaxRate,
+    taxRate: currency === 'GBP' ? UK_DEFAULT_TAX_RATE : regionDefaults.typicalTaxRate,
     marketingSpend: 50,
     toolsCost: 30,
     otherCosts: 20,

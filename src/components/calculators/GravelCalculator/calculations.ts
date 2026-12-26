@@ -6,12 +6,10 @@
 
 import type { GravelCalculatorInputs, GravelCalculatorResult } from './types';
 import { BULK_BAG_TONNES } from './types';
+import { safe } from '../../../lib/nonNegative';
 
 /** Metres per foot, for unit conversion. */
-const FT_TO_M = 0.3048;
-
-/** Clamp any numeric input to a finite, non-negative value (NaN-safe). */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+export const FT_TO_M = 0.3048;
 
 export function calculateGravelCalculator(inputs: GravelCalculatorInputs): GravelCalculatorResult {
   const { currency } = inputs;
@@ -29,7 +27,7 @@ export function calculateGravelCalculator(inputs: GravelCalculatorInputs): Grave
   const widthM = width * factor;
   const depthM = depth * factor;
 
-  const isInvalid = lengthM <= 0 || widthM <= 0 || depthM <= 0;
+  const isInvalid = lengthM <= 0 || widthM <= 0 || depthM <= 0 || density <= 0;
 
   if (isInvalid) {
     return {
@@ -48,8 +46,8 @@ export function calculateGravelCalculator(inputs: GravelCalculatorInputs): Grave
   // Tonnes needed, including the waste allowance.
   const tonnes = volumeM3 * density * (1 + wastePct / 100);
 
-  // Bulk bags are 0.85 tonne each; round up to whole bags.
-  const bulkBags = volumeM3 > 0 ? Math.ceil(tonnes / BULK_BAG_TONNES) : 0;
+  // Whole bags; toFixed drops floating point noise so an exact fit does not add a bag.
+  const bulkBags = Math.ceil(Number((tonnes / BULK_BAG_TONNES).toFixed(6)));
 
   // Optional cost estimate.
   const cost = tonnes * pricePerTonne;

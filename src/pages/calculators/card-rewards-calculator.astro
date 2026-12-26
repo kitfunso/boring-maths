@@ -23,9 +23,9 @@ import {
   POINT_CURRENCY_LABELS,
 } from '../../components/calculators/CardPerksCalculator/types';
 
-const title = 'UK Credit Card Rewards & Perks Calculator: Amex vs Revolut vs Klarna';
+const title = 'UK Credit Card Rewards Calculator: Amex vs Revolut vs Klarna';
 const description =
-  'Compare UK cards by estimated net value for your spend: points, cashback, lounge access, fees and FX on credit, charge, debit and BNPL cards. Free, no sign-up.';
+  'Compare UK cards by estimated net value for your spend: points, cashback, lounge access, fees and FX on credit, debit and BNPL cards. Free, no sign-up.';
 const keywords =
   'credit card rewards calculator uk, amex vs revolut, klarna card vs credit card, compare credit card points uk, lounge access credit card uk';
 const canonicalURL = '/calculators/card-rewards-calculator';
@@ -51,7 +51,7 @@ const relatedCalculators = [
   },
   {
     title: 'Currency Converter',
-    description: 'Convert between world currencies with live exchange rates.',
+    description: 'Convert between world currencies at recent reference rates.',
     href: '/calculators/currency-converter/',
     icon: 'swap' as const,
     color: 'green' as const,
@@ -72,33 +72,37 @@ const relatedCalculators = [
   },
 ];
 
-const loungeCards = CARDS.filter((c) => c.lounge !== null).map((c) => c.name);
+const freeLoungeCards = CARDS.filter((c) => c.lounge?.pricePerVisit === 0).map((c) => c.name);
+const paidLoungeCards = CARDS.filter((c) => c.lounge && c.lounge.pricePerVisit > 0).map(
+  (c) => `${c.name} (£${c.lounge?.pricePerVisit})`
+);
 const noFxCards = CARDS.filter((c) => c.fxFeePct === 0).map((c) => c.name);
+const allowanceCards = CARDS.filter((c) => c.fxFreeAllowance !== undefined).map((c) => c.name);
 const listOrFallback = (names: string[]): string =>
   names.length > 0 ? names.join(', ') : 'None of the cards compared here';
 
 const faqs = [
   {
     question: 'Which cards here have lounge access?',
-    answer: `${listOrFallback(loungeCards)}. Lounge value in the calculator only counts the visits you set, priced at the lounge visit value in "Change the assumptions", minus any price the card itself charges per visit.`,
+    answer: `With no price per visit: ${listOrFallback(freeLoungeCards)}. With a price for each visit: ${listOrFallback(paidLoungeCards)}. Lounge value in the calculator only counts the visits you set, priced at the lounge visit value in "Change the assumptions", minus any price the card itself charges per visit.`,
   },
   {
     question: 'Which cards have no foreign exchange fee?',
-    answer: `${listOrFallback(noFxCards)}. FX fees only affect the "Spend abroad" figure you enter; domestic spend is unaffected either way.`,
+    answer: `${listOrFallback(noFxCards)}. FX fees only affect the "Spend abroad" figure you enter; domestic spend is unaffected either way. ${allowanceCards.join(', ')} charge a fee only above a monthly allowance, which the estimate takes off once, as if all your spend abroad falls in one month.`,
   },
   {
     question: 'What does Section 75 cover?',
     answer:
-      'Section 75 of the Consumer Credit Act 1974 makes a UK credit or charge card issuer jointly liable with the retailer for purchases between £100 and £30,000, if something goes wrong. It only applies to credit and charge cards, never to debit cards, BNPL products, or paid account plans, which is why the Section 75 column reads "No" for those types.',
+      'Section 75 of the Consumer Credit Act 1974 makes a UK credit card issuer jointly liable with the retailer when an item priced over £100 and up to £30,000 goes wrong. It does not cover debit cards, paid account plans, or charge cards that you must clear every month. Since 15 July 2026 the FCA says it also covers interest-free buy now, pay later agreements from a lender other than the shop. The table still reads "No" for the Klarna card, because it is a debit card that pays from your balance unless you split a purchase.',
   },
   {
     question: "Why aren't Klarna and Revolut credit cards?",
     answer:
-      'Klarna and similar buy-now-pay-later products are regulated differently to credit cards under UK consumer credit law, and Revolut-style current-account cards spend directly from your balance rather than a credit line. Neither carries a representative APR or Section 75 protection, which is why those products appear here as separate card types rather than credit cards. Check the Type column in the table below for every product compared.',
+      'The Klarna card is a debit card that lets you split bigger purchases, and Revolut-style current-account cards spend directly from your balance rather than a credit line. Neither carries a representative APR, which is why those products appear here as separate card types rather than credit cards. The FCA has regulated interest-free buy now, pay later credit since 15 July 2026. Check the Type column in the table below for every product compared.',
   },
   {
     question: 'How do I value Avios or other points?',
-    answer: `This calculator prices Avios at ${DEFAULT_POINT_VALUE_PENCE.avios}p each by default (${POINT_VALUE_SOURCES.avios.note}), and uses the same figure for Membership Rewards and Virgin Points since Avios is the common transfer partner. Open "Change the assumptions" and move the slider to test a different valuation if you redeem for a specific flight rather than a ballpark cash-out rate.`,
+    answer: `This calculator prices Avios at ${DEFAULT_POINT_VALUE_PENCE.avios}p each by default (${POINT_VALUE_SOURCES.avios.note}), and uses the same figure for Membership Rewards, RevPoints and Virgin Points. The first two can be moved to Avios; the Virgin figure is an assumption. Open "Change the assumptions" and move the slider to test a different valuation if you redeem for a specific flight rather than a ballpark cash-out rate.`,
   },
 ];
 ---
@@ -118,30 +122,11 @@ const faqs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter your spend',
-        text: 'Type in your yearly spend by category, spend abroad, and lounge visits.',
-      },
-      {
-        name: 'Set travel and balance',
-        text: 'Choose whether you clear your balance in full, and adjust the assumptions if you want.',
-      },
-      {
-        name: 'Read the ranked table',
-        text: 'Cards are ranked by estimated net value; expand any row for the full breakdown.',
-      },
-      {
-        name: "Check the issuer's terms",
-        text: "Confirm the current offer, fees, and eligibility on the card issuer's own page before applying.",
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection
     title="Card Rewards & Perks Calculator"
-    description="Compare UK credit, charge, debit and BNPL cards by estimated net value for the spend you enter."
+    description="Compare UK credit, debit and BNPL cards by estimated net value for the spend you enter."
     faqs={faqs}
   />
 
@@ -159,16 +144,14 @@ const faqs = [
     <p>
       Default point values used until you change them:{' '}
       {
-        POINT_CURRENCIES.filter((c) => c !== 'none').map((currency, i, all) => (
-          <>
-            {i > 0 && ', '}
-            {POINT_CURRENCY_LABELS[currency]} at {DEFAULT_POINT_VALUE_PENCE[currency]}p
-          </>
-        ))
+        POINT_CURRENCIES.filter((c) => c !== 'none')
+          .map((c) => `${POINT_CURRENCY_LABELS[c]} at ${DEFAULT_POINT_VALUE_PENCE[c]}p`)
+          .join(', ')
       }. Lounge visits default to £{DEFAULT_LOUNGE_VISIT_VALUE} each, comprehensive travel insurance to
-      £{DEFAULT_INSURANCE_VALUE} a year, and a companion voucher to £{DEFAULT_VOUCHER_VALUE}, based
-      on a {VOUCHER_BENCHMARK.city} economy return, off-peak, from the Avios finder. Every one of these
-      is adjustable in "Change the assumptions" above.
+      £{DEFAULT_INSURANCE_VALUE} a year, and a BA companion voucher to £{DEFAULT_VOUCHER_VALUE},
+      based on a {VOUCHER_BENCHMARK.city} economy return, off-peak, from the Avios finder. Every one of
+      these is adjustable in "Change the assumptions" above. The Barclaycard voucher counts as the 7,000
+      Avios you can take in its place, and the Virgin Atlantic voucher is not priced.
     </p>
   </ContentSection>
 
@@ -186,12 +169,17 @@ const faqs = [
 
   <ContentSection title="What This Calculator Leaves Out">
     <p>
-      This is an estimate, not a full comparison. It does not model merchant acceptance of Amex,
-      which some UK retailers do not take; credit checks, since approval always depends on your own
-      credit file and is never guaranteed; the exact eligibility windows and card-holding-history
-      rules behind welcome bonuses and companion vouchers; lounge guest fees, which vary by network
-      and visit; the excesses and exclusions inside a comprehensive travel insurance policy; or any
-      EU or US-issued cards, since every product compared here is issued in the UK.
+      This is an estimate, not a full comparison. Perks other than lounge visits, travel insurance
+      and vouchers count as £0: dining and shopping credits, railcards, subscriptions, partner
+      offers and bonus points for high spend. The supermarket rate on the Partnership, Nectar and
+      Tesco cards is the rate at their own or partner shop, so it is too high if you shop elsewhere.
+      The insurance on the HSBC card comes with the Premier account you must already hold. It does
+      not model merchant acceptance of Amex, which some UK retailers do not take; credit checks,
+      since approval always depends on your own credit file and is never guaranteed; the exact
+      eligibility windows and card-holding-history rules behind welcome bonuses and companion
+      vouchers; lounge guest fees, which vary by network and visit; the excesses and exclusions
+      inside a comprehensive travel insurance policy; or any EU or US-issued cards, since every
+      product compared here is issued in the UK.
     </p>
   </ContentSection>
 

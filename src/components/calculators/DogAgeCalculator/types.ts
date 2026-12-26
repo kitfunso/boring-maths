@@ -18,6 +18,7 @@ export interface DogAgeResult {
   lifeStage: string;
   stageDescription: string;
   averageLifespan: { min: number; max: number };
+  lifeProgress: number; // Percent of the middle lifespan for the size
   remainingYears: { min: number; max: number };
   healthTips: string[];
 }
@@ -49,12 +50,18 @@ export const DOG_SIZES: { value: DogSize; label: string; weight: string; example
   },
 ];
 
-export const LIFE_STAGES = [
-  { name: 'Puppy', maxHumanAge: 15, description: 'Rapid growth and development' },
-  { name: 'Adolescent', maxHumanAge: 25, description: 'Maturing physically and mentally' },
-  { name: 'Adult', maxHumanAge: 50, description: 'Prime of life, fully mature' },
-  { name: 'Mature', maxHumanAge: 70, description: 'Middle-aged, may slow down' },
-  { name: 'Senior', maxHumanAge: 100, description: 'Elderly, needs extra care' },
+/** The last age in years of each stage, from the middle of the lifespan for the dog's size. */
+export const LIFE_STAGES: {
+  name: string;
+  description: string;
+  endsAt: (middleLifespan: number) => number;
+}[] = [
+  { name: 'Puppy', description: 'Rapid growth and development', endsAt: () => 1 },
+  { name: 'Adolescent', description: 'Maturing physically and mentally', endsAt: () => 2 },
+  { name: 'Adult', description: 'Prime of life, fully mature', endsAt: (m) => (m * 7) / 12 },
+  // The AAHA guidelines call the last 25% of the lifespan senior
+  { name: 'Mature', description: 'Middle-aged, may slow down', endsAt: (m) => m * 0.75 },
+  { name: 'Senior', description: 'Elderly, needs extra care', endsAt: () => Infinity },
 ];
 
 export function getDefaultInputs(): DogAgeInputs {

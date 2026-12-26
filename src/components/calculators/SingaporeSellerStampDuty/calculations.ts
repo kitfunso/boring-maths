@@ -1,5 +1,7 @@
 /** Singapore Seller Stamp Duty. Table A (purchased on/after 4 Jul 2025) vs Table B (11 Mar 2017-3 Jul 2025). */
 
+import { localToday, toIsoDate } from '../../../lib/calendarDate';
+
 export type SsdTable = 'A' | 'B' | 'out-of-scope';
 
 const TABLE_A_STARTS = '2025-07-04';
@@ -13,19 +15,19 @@ export interface SsdBand {
 
 // Holding period, purchased on or after 4 Jul 2025.
 export const SSD_TABLE_A: SsdBand[] = [
-  { maxMonths: 12, rate: 0.16, label: 'Held up to 1 year' },
-  { maxMonths: 24, rate: 0.12, label: 'Held more than 1, up to 2 years' },
-  { maxMonths: 36, rate: 0.08, label: 'Held more than 2, up to 3 years' },
-  { maxMonths: 48, rate: 0.04, label: 'Held more than 3, up to 4 years' },
-  { maxMonths: Infinity, rate: 0, label: 'Held more than 4 years' },
+  { maxMonths: 12, rate: 0.16, label: 'Held less than 1 year' },
+  { maxMonths: 24, rate: 0.12, label: 'Held 1 year or more, but less than 2' },
+  { maxMonths: 36, rate: 0.08, label: 'Held 2 years or more, but less than 3' },
+  { maxMonths: 48, rate: 0.04, label: 'Held 3 years or more, but less than 4' },
+  { maxMonths: Infinity, rate: 0, label: 'Held 4 years or more' },
 ];
 
 // Holding period, purchased 11 Mar 2017 to 3 Jul 2025 inclusive.
 export const SSD_TABLE_B: SsdBand[] = [
-  { maxMonths: 12, rate: 0.12, label: 'Held up to 1 year' },
-  { maxMonths: 24, rate: 0.08, label: 'Held more than 1, up to 2 years' },
-  { maxMonths: 36, rate: 0.04, label: 'Held more than 2, up to 3 years' },
-  { maxMonths: Infinity, rate: 0, label: 'Held more than 3 years' },
+  { maxMonths: 12, rate: 0.12, label: 'Held less than 1 year' },
+  { maxMonths: 24, rate: 0.08, label: 'Held 1 year or more, but less than 2' },
+  { maxMonths: 36, rate: 0.04, label: 'Held 2 years or more, but less than 3' },
+  { maxMonths: Infinity, rate: 0, label: 'Held 3 years or more' },
 ];
 
 export interface SingaporeSellerStampDutyInputs {
@@ -50,7 +52,7 @@ export function getDefaultInputs(): SingaporeSellerStampDutyInputs {
   return {
     salePrice: 1_000_000,
     purchaseDate: '2023-01-01',
-    saleDate: new Date().toISOString().slice(0, 10),
+    saleDate: toIsoDate(localToday()),
   };
 }
 
@@ -93,7 +95,7 @@ export function calculateSingaporeSellerStampDuty(
   }
 
   const purchase = parseIsoDate(inputs.purchaseDate);
-  const sale = parseIsoDate(inputs.saleDate || new Date().toISOString().slice(0, 10));
+  const sale = parseIsoDate(inputs.saleDate || toIsoDate(localToday()));
   const totalMonthsHeld = monthsBetween(purchase, sale);
   const invalidDateRange = totalMonthsHeld < 0;
 
@@ -112,9 +114,11 @@ export function calculateSingaporeSellerStampDuty(
   }
 
   const bands = table === 'A' ? SSD_TABLE_A : SSD_TABLE_B;
-  const band = bands.find((b) => totalMonthsHeld <= b.maxMonths) ?? bands[bands.length - 1];
+  // IRAS counts a sale on the anniversary itself as past the year, so the edge month is excluded
+  const band = bands.find((b) => totalMonthsHeld < b.maxMonths) ?? bands[bands.length - 1];
 
-  const ssdPayable = salePrice * band.rate;
+  // IRAS: "SSD payable to be rounded down to the nearest dollar"; toFixed clears float noise
+  const ssdPayable = Math.floor(Number((salePrice * band.rate).toFixed(4)));
 
   return {
     salePrice: round2(salePrice),
@@ -124,7 +128,7 @@ export function calculateSingaporeSellerStampDuty(
     totalMonthsHeld,
     rate: band.rate,
     bandLabel: band.label,
-    ssdPayable: round2(ssdPayable),
+    ssdPayable,
     invalidDateRange: false,
   };
 }

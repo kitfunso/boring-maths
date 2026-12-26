@@ -14,7 +14,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import LeftoversCalculator from '../../components/calculators/LeftoversCalculator/LeftoversCalculator';
 
 // SEO Configuration
-const title = 'How Long Do Leftovers Last? | Food Safety Calculator | Boring Math';
+const title = 'How Long Do Leftovers Last? | Food Safety Calculator';
 const description =
   'Find out how long your leftovers are safe to eat. USDA-based food safety data for 15 food types with fridge, freezer, and counter storage times. Free calculator.';
 const keywords =
@@ -47,14 +47,14 @@ const relatedCalculators = [
   },
   {
     title: 'Baking Conversion Calculator',
-    description: 'Convert cups to grams, ounces to ml, and more.',
+    description: 'Convert cups to grams, fluid ounces to ml, and more.',
     href: '/calculators/baking-conversion-calculator/',
     icon: 'swap' as const,
     color: 'amber' as const,
   },
   {
     title: 'Catering Calculator',
-    description: 'Calculate food quantities and costs for events.',
+    description: 'Calculate food quantities for events.',
     href: '/calculators/catering-calculator/',
     icon: 'glass' as const,
     color: 'coral' as const,
@@ -78,7 +78,7 @@ const faqs = [
   {
     question: 'Can you eat leftovers after 5 days?',
     answer:
-      'For most cooked foods (meat, poultry, fish, pasta, rice, soups), the USDA recommends eating leftovers within 4 days. After 5 days, the risk of foodborne illness increases significantly. Some foods like deli meats (5 days) and hard-boiled eggs (7 days) have slightly longer windows. When in doubt, throw it out.',
+      'For most cooked foods (meat, poultry, pasta, rice, soups), the USDA recommends eating leftovers within 4 days. This calculator counts 3 days for cooked fish. After 5 days, the risk of foodborne illness increases significantly. Some foods like deli meats (5 days) and hard-boiled eggs (7 days) have slightly longer windows. When in doubt, throw it out. UK advice is stricter: the Food Standards Agency says to eat leftovers within 48 hours, and cooked rice within 24 hours, or freeze them.',
   },
   {
     question: 'How long can leftovers sit out at room temperature?',
@@ -103,7 +103,7 @@ const faqs = [
   {
     question: 'What is the USDA 2-hour rule?',
     answer:
-      'The USDA 2-hour rule states that perishable food should not remain at room temperature (between 40\u00B0F and 140\u00B0F / 4\u00B0C and 60\u00B0C) for more than 2 hours total. This includes cooking time, serving time, and cooling time. In temperatures above 90\u00B0F (32\u00B0C), the safe window is only 1 hour. Food left out longer should be discarded.',
+      'The USDA 2-hour rule states that perishable food should not remain at room temperature (between 40\u00B0F and 140\u00B0F / 4\u00B0C and 60\u00B0C) for more than 2 hours total. Count from when the food leaves the oven, stove, or fridge: serving time and cooling time both count, cooking time does not. In temperatures above 90\u00B0F (32\u00B0C), the safe window is only 1 hour. Food left out longer should be discarded.',
   },
 ];
 
@@ -157,8 +157,8 @@ const schemaBreadcrumbs = [
       At room temperature, the safe window drops sharply: <strong>2 hours</strong> for most food types,
       just <strong>1 hour for cooked rice</strong> because of Bacillus cereus spores, and up to
       <strong>48 hours</strong> for bread. Freezer life is measured in months rather than days and varies
-      by food, from 1 month for dairy up to 6 months for cooked rice, while most meats and mains reheat
-      safely to <strong>165&#xB0;F (74&#xB0;C)</strong>.
+      by food, from 1 month for dairy up to 6 months for cooked rice, while most meats, fish, and mains
+      reheat safely to <strong>165&#xB0;F (74&#xB0;C)</strong>.
     </p>
   </ContentSection>
 
@@ -173,8 +173,10 @@ const schemaBreadcrumbs = [
       different safe storage windows based on USDA guidelines.
     </p>
     <p>
-      Enter the <strong>date the food was prepared</strong> or first stored. The calculator determines
-      how many days remain before the food should be discarded.
+      Enter the <strong>date the food was prepared</strong>, or the date you froze it. The
+      calculator determines how many days remain before you should discard it or, for frozen food,
+      before its quality drops. For the counter, enter the <strong>hours at room temperature</strong
+      > instead.
     </p>
     <p>
       Review the <strong>spoilage signs</strong> specific to your food type. Even within safe time windows,

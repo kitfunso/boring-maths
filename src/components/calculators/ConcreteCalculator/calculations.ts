@@ -6,9 +6,7 @@
 
 import type { ConcreteCalculatorInputs, ConcreteCalculatorResult } from './types';
 import { FEET_TO_METRES, M3_TO_CUBIC_YARDS } from './types';
-
-/** Clamp any numeric input to a finite, non-negative value. */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+import { safe } from '../../../lib/nonNegative';
 
 export function calculateConcreteCalculator(
   inputs: ConcreteCalculatorInputs
@@ -45,11 +43,10 @@ export function calculateConcreteCalculator(
   const volumeWithWasteM3 = volumeM3 * (1 + wastePct / 100);
   const cubicYards = volumeWithWasteM3 * M3_TO_CUBIC_YARDS;
 
-  // Round the quotient to 6 dp before ceiling so IEEE-754 noise (e.g.
-  // 1.32 / 0.011 = 120.00000000000001) does not add a phantom extra bag.
+  // Round to 2 dp before the ceiling, so float noise and a change of units add no extra bag.
   const bags =
     volumeM3 > 0 && bagYield > 0
-      ? Math.ceil(Math.round((volumeWithWasteM3 / bagYield) * 1e6) / 1e6)
+      ? Math.ceil(Math.round((volumeWithWasteM3 / bagYield) * 100) / 100)
       : 0;
   const cost = bags * bagPrice;
 

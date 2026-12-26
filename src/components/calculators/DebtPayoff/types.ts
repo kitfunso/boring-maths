@@ -13,7 +13,7 @@ export interface Debt {
   id: string;
   name: string;
   balance: number;
-  interestRate: number; // Annual rate as percentage (e.g., 18 for 18%)
+  interestRate: number; // Percent, e.g. 18: yearly interest rate in USD, APR in GBP and EUR
   minimumPayment: number;
 }
 
@@ -63,6 +63,8 @@ export interface MonthlySnapshot {
 export interface StrategyResult {
   strategy: PayoffStrategy;
   months: number;
+  /** False when money is still owed after 30 years */
+  cleared: boolean;
   totalPaid: number;
   totalInterest: number;
   payoffOrder: string[];

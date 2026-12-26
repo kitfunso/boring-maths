@@ -22,6 +22,7 @@ import {
   ResultCard,
   MetricCard,
   Alert,
+  NumberField,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
@@ -99,6 +100,8 @@ export default function NetWorthCalculator() {
     other: 'bg-gray-500',
   };
 
+  const onlyDebts = result.totalAssets <= 0 && result.totalLiabilities > 0;
+
   return (
     <ThemeProvider defaultColor="green">
       <Card variant="elevated">
@@ -124,19 +127,21 @@ export default function NetWorthCalculator() {
               {inputs.assets.map((asset) => (
                 <div
                   key={asset.id}
-                  className="flex gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
+                  className="flex flex-wrap gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
                 >
                   <input
                     type="text"
                     placeholder="Asset name"
+                    aria-label="Asset name"
                     value={asset.name}
                     onChange={(e) =>
                       updateAsset(asset.id, 'name', (e.target as HTMLInputElement).value)
                     }
-                    className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-[var(--color-cream)] text-sm"
+                    className="flex-1 min-w-[10rem] px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-[var(--color-cream)] text-sm"
                   />
                   <select
                     value={asset.category}
+                    aria-label={`Type of ${asset.name || 'asset'}`}
                     onChange={(e) =>
                       updateAsset(asset.id, 'category', (e.target as HTMLSelectElement).value)
                     }
@@ -149,12 +154,12 @@ export default function NetWorthCalculator() {
                     ))}
                   </select>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       $
                     </span>
-                    <input
-                      type="number"
+                    <NumberField
                       value={asset.value}
+                      aria-label={`Amount for ${asset.name || 'asset'}`}
                       onChange={(e) =>
                         updateAsset(asset.id, 'value', Number((e.target as HTMLInputElement).value))
                       }
@@ -162,6 +167,7 @@ export default function NetWorthCalculator() {
                     />
                   </div>
                   <button
+                    aria-label={`Remove ${asset.name || 'asset'}`}
                     onClick={() => removeAsset(asset.id)}
                     className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg transition-colors"
                   >
@@ -199,19 +205,21 @@ export default function NetWorthCalculator() {
               {inputs.liabilities.map((liability) => (
                 <div
                   key={liability.id}
-                  className="flex gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
+                  className="flex flex-wrap gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
                 >
                   <input
                     type="text"
                     placeholder="Liability name"
+                    aria-label="Liability name"
                     value={liability.name}
                     onChange={(e) =>
                       updateLiability(liability.id, 'name', (e.target as HTMLInputElement).value)
                     }
-                    className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-[var(--color-cream)] text-sm"
+                    className="flex-1 min-w-[10rem] px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-[var(--color-cream)] text-sm"
                   />
                   <select
                     value={liability.category}
+                    aria-label={`Type of ${liability.name || 'liability'}`}
                     onChange={(e) =>
                       updateLiability(
                         liability.id,
@@ -228,12 +236,12 @@ export default function NetWorthCalculator() {
                     ))}
                   </select>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       $
                     </span>
-                    <input
-                      type="number"
+                    <NumberField
                       value={liability.value}
+                      aria-label={`Amount for ${liability.name || 'liability'}`}
                       onChange={(e) =>
                         updateLiability(
                           liability.id,
@@ -245,6 +253,7 @@ export default function NetWorthCalculator() {
                     />
                   </div>
                   <button
+                    aria-label={`Remove ${liability.name || 'liability'}`}
                     onClick={() => removeLiability(liability.id)}
                     className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg transition-colors"
                   >
@@ -300,9 +309,9 @@ export default function NetWorthCalculator() {
               />
               <MetricCard
                 label="Debt-to-Asset"
-                value={formatPercent(result.debtToAssetRatio)}
-                sublabel={result.debtToAssetRatio < 50 ? 'healthy' : 'high'}
-                valueColor={result.debtToAssetRatio < 50 ? 'success' : 'error'}
+                value={onlyDebts ? 'No assets' : formatPercent(result.debtToAssetRatio)}
+                sublabel={!onlyDebts && result.debtToAssetRatio < 50 ? 'healthy' : 'high'}
+                valueColor={!onlyDebts && result.debtToAssetRatio < 50 ? 'success' : 'error'}
               />
             </Grid>
 
@@ -375,8 +384,9 @@ export default function NetWorthCalculator() {
             {/* Tips */}
             <Alert variant="tip" title="Building Net Worth:">
               Focus on increasing assets (saving, investing) while decreasing liabilities (paying
-              off debt). The average American household has a net worth around $120,000, but median
-              is much lower due to wealth inequality. Track your net worth monthly to see progress.
+              off debt). The typical (median) US family had a net worth of $215,900 in 2025, and the
+              average was $1,241,500 because a few families own so much (Federal Reserve survey).
+              Track your net worth monthly to see progress.
             </Alert>
 
             {/* Share */}

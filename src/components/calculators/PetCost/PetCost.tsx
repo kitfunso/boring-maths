@@ -5,6 +5,7 @@
  */
 import { calculatePetCost } from './calculations';
 import {
+  BASE_COSTS,
   getDefaultInputs,
   PET_LIFESPANS,
   type PetCostInputs,
@@ -30,6 +31,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 const PET_ICONS: Record<PetType, string> = {
   dog: '🐕',
   cat: '🐈',
@@ -62,6 +64,9 @@ const HEALTH_OPTIONS = [
   { value: 'poor', label: 'Poor' },
 ];
 
+/** Many pets outlive the average, so the age goes five years past it. */
+const maxAge = (petType: PetType): number => PET_LIFESPANS[petType] + 5;
+
 export default function PetCost() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     PetCostInputs,
@@ -74,6 +79,12 @@ export default function PetCost() {
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
+
+  const handlePetTypeChange = (petType: PetType) => {
+    setInputs((prev) => ({ ...prev, petType, age: Math.min(prev.age, maxAge(petType)) }));
+  };
+
+  const baseCosts = BASE_COSTS[inputs.currency][inputs.petType];
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
@@ -100,7 +111,7 @@ export default function PetCost() {
                 <ButtonGroup
                   options={PET_OPTIONS}
                   value={inputs.petType}
-                  onChange={(value) => updateInput('petType', value as PetType)}
+                  onChange={(value) => handlePetTypeChange(value as PetType)}
                 />
               </div>
 
@@ -125,12 +136,12 @@ export default function PetCost() {
                 value={inputs.age}
                 onChange={(value) => updateInput('age', value)}
                 min={0}
-                max={PET_LIFESPANS[inputs.petType]}
+                max={maxAge(inputs.petType)}
                 showValue
                 labels={{
                   min: '0 yrs',
-                  max: `${PET_LIFESPANS[inputs.petType]} yrs`,
-                  current: (v) => `${v} years`,
+                  max: `${maxAge(inputs.petType)} yrs`,
+                  current: (v) => plural(v, 'year'),
                 }}
               />
 
@@ -152,11 +163,13 @@ export default function PetCost() {
               />
 
               {/* Pet Insurance */}
-              <Toggle
-                checked={inputs.hasPetInsurance}
-                onChange={(checked) => updateInput('hasPetInsurance', checked)}
-                label="Pet Insurance"
-              />
+              {baseCosts.insurance > 0 && (
+                <Toggle
+                  checked={inputs.hasPetInsurance}
+                  onChange={(checked) => updateInput('hasPetInsurance', checked)}
+                  label="Pet Insurance"
+                />
+              )}
 
               <Divider />
 
@@ -165,7 +178,7 @@ export default function PetCost() {
               </div>
 
               {/* Grooming */}
-              {inputs.petType !== 'fish' && inputs.petType !== 'reptile' && (
+              {baseCosts.grooming > 0 && (
                 <Slider
                   label="Professional Grooming"
                   value={inputs.groomingFrequency}
@@ -245,14 +258,17 @@ export default function PetCost() {
 
               <Grid responsive={{ sm: 2 }} gap="md">
                 <MetricCard label="Monthly Cost" value={fmt(result.monthlyCost)} />
-                <MetricCard label="Cost per Day" value={fmt(result.costPerDay)} />
+                <MetricCard
+                  label="Cost per Day"
+                  value={formatCurrency(result.costPerDay, inputs.currency, 2)}
+                />
               </Grid>
 
               <Grid responsive={{ sm: 2 }} gap="md">
                 <MetricCard
                   label="Remaining Lifetime Cost"
                   value={fmt(result.lifetimeCost)}
-                  sublabel={`~${result.expectedLifespan - inputs.age} years remaining`}
+                  sublabel={`Running costs for about ${result.remainingYears} more ${result.remainingYears === 1 ? 'year' : 'years'} (average lifespan ${result.expectedLifespan})`}
                 />
                 <MetricCard
                   label="Emergency Fund"
@@ -306,15 +322,16 @@ export default function PetCost() {
                       ? 'above average'
                       : 'about average'}
                 </strong>{' '}
-                for {inputs.petType} owners.
+                for a healthy adult {inputs.petType}.
                 {result.comparisonToAverage === 'above' &&
+                  result.daycareCost + result.boardingCost > 0 &&
                   ' Consider if daycare/boarding costs can be reduced with alternative arrangements.'}
               </Alert>
 
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Pet Cost: ${fmt(result.annualCost)}/year for my ${inputs.petType}. Lifetime cost: ${fmt(result.lifetimeCost)}`}
+                  result={`Pet Cost: ${fmt(result.annualCost)}/year for my ${inputs.petType}. Remaining lifetime cost: ${fmt(result.lifetimeCost)}`}
                   calculatorName="Pet Cost Calculator"
                 />
               </div>

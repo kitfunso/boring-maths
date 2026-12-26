@@ -12,7 +12,7 @@ import TDEECalculator from '../../components/calculators/TDEECalculator/TDEECalc
 
 const title = 'Free TDEE Calculator: Know Your Daily Calories | Boring Math';
 const description =
-  'Calculate your Total Daily Energy Expenditure (TDEE) using the Mifflin-St Jeor formula. Get BMR, activity-adjusted calories, and macro splits. Instant results, no signup.';
+  'Calculate your Total Daily Energy Expenditure (TDEE) using the Mifflin-St Jeor formula. Get BMR, activity-adjusted calories, and macro splits.';
 const keywords =
   'TDEE calculator, total daily energy expenditure, BMR calculator, basal metabolic rate, calorie calculator, Mifflin-St Jeor, macro calculator, weight loss calories, bulking calories';
 const canonicalURL = '/calculators/tdee-calculator';
@@ -84,7 +84,7 @@ const faqs = [
   {
     question: 'How many calories should I eat to lose weight?',
     answer:
-      'A safe and sustainable deficit is 500 calories below your TDEE, which equates to roughly 1 pound (0.45 kg) of fat loss per week. Never go below 1,200 calories (women) or 1,500 calories (men) without medical supervision.',
+      'A safe and sustainable deficit is 500 calories below your TDEE, which equates to roughly 1 pound (0.45 kg) of fat loss per week. Never go below 1,200 calories (women) or 1,500 calories (men) without medical supervision. The calculator stops at those numbers. If you are under 18, talk to a doctor before you cut calories.',
   },
   {
     question: 'What are macro splits?',
@@ -124,16 +124,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Enter your details', text: 'Input your age, sex, height, and weight.' },
-      { name: 'Select activity level', text: 'Choose how active you are during a typical week.' },
-      {
-        name: 'View your TDEE',
-        text: 'See your daily calorie needs, BMR, and weight goal targets.',
-      },
-      { name: 'Check macro splits', text: 'Review suggested protein, carb, and fat breakdowns.' },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection

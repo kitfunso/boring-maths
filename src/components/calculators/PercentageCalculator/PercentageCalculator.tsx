@@ -232,13 +232,7 @@ export default function PercentageCalculator() {
             <ResultCard
               label={result.primaryLabel}
               value={result.formattedPrimary}
-              subtitle={
-                result.mode === 'percentChange'
-                  ? result.primaryResult >= 0
-                    ? 'Increase'
-                    : 'Decrease'
-                  : undefined
-              }
+              subtitle={result.mode === 'percentChange' ? result.secondaryLabel : undefined}
             />
 
             {/* Secondary Metrics */}
@@ -256,10 +250,10 @@ export default function PercentageCalculator() {
                     sublabel="of whole"
                   />
                 )}
-                {result.mode === 'percentChange' && (
+                {result.multiplier !== undefined && (
                   <MetricCard
                     label="Multiplier"
-                    value={`${result.primaryResult >= 0 ? '' : ''}${formatNumber(1 + result.primaryResult / 100, 3)}x`}
+                    value={`${formatNumber(result.multiplier, 3)}x`}
                     sublabel="factor"
                   />
                 )}
@@ -302,7 +296,7 @@ export default function PercentageCalculator() {
               {inputs.mode === 'percentChange' &&
                 'A positive result means an increase, negative means a decrease.'}
               {inputs.mode === 'increaseDecrease' &&
-                "Tip: To reverse a percentage change, you need a different percentage. A 20% decrease followed by 20% increase doesn't return to the original."}
+                "To reverse a percentage change, you need a different percentage. A 20% decrease followed by 20% increase doesn't return to the original."}
             </Alert>
 
             {/* Share Results */}

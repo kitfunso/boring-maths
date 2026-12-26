@@ -7,10 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title = 'Best Freelance and Contractor Calculators UK: Day Rate, W2 to 1099, IR35';
+const title = 'Best Freelance Calculators: UK Day Rate, W2 to 1099';
 const description =
-  'The best free freelance and contractor calculators - UK day rate, contractor vs employee, W2 to 1099 conversion, side hustle profitability, and consulting rates. No signup required.';
+  'The best free freelance and contractor calculators - UK day rate, contractor vs employee, W2 to 1099 conversion, side hustle profitability, and consulting rates.';
 const canonicalURL = '/guides/best-freelance-calculators-uk';
 
 const calculators = [
@@ -19,7 +20,7 @@ const calculators = [
     name: 'Freelance Day Rate Calculator',
     href: '/calculators/freelance-day-rate-calculator/',
     description:
-      'Calculates what you need to charge per day as a freelancer to match a target annual salary, accounting for unpaid holidays, sick days, tax, and business expenses.',
+      'Calculates what you need to charge per day as a freelancer to match a target annual salary, after tax, unpaid days off, and the benefits you must pay for yourself.',
     bestFor:
       'UK freelancers and contractors setting their rates for the first time or reviewing existing rates.',
   },
@@ -36,15 +37,16 @@ const calculators = [
     name: 'Contractor vs Employee Calculator',
     href: '/calculators/contractor-vs-employee-calculator/',
     description:
-      'Compares the true financial difference between contracting and employment, including tax treatment, benefits, pension, and day rate vs salary.',
-    bestFor: 'UK workers deciding whether to go limited company, umbrella, or stay employed.',
+      'Compares contractor pay with a salary, including tax, health insurance, 401k or pension payments, and paid time off. The UK contractor side is a sole trader, not a limited company or umbrella.',
+    bestFor:
+      'US workers comparing a contract with a salaried job, and UK workers deciding whether to become a sole trader or stay employed.',
   },
   {
     rank: 4,
     name: 'Go Full-Time Calculator',
     href: '/calculators/go-full-time-calculator/',
     description:
-      'Calculates whether your side hustle earns enough to replace your salary, accounting for tax, loss of employment benefits, and income variability.',
+      'Shows when your savings and after-tax side income can cover your living costs, and when that income matches your salary and benefits.',
     bestFor: 'Anyone considering quitting their job to run their business full-time.',
   },
   {
@@ -69,7 +71,7 @@ const faqs = [
   {
     question: 'How do I calculate my freelance day rate in the UK?',
     answer:
-      'Start with your target annual income, then add employer National Insurance, pension contributions, insurance, accounting fees, and any other business costs. Divide the total by the number of billable days you expect to work (typically 220 days minus holidays, sick days, and gaps between contracts). Most UK freelancers find they need to charge 40-60% more than their equivalent salary to break even.',
+      'Start with the yearly income you want before tax, then add the costs you must cover yourself: pension contributions, insurance, accounting fees, and any other business costs. Divide the total by the days you expect to bill. A year has about 260 weekdays. After holidays, bank holidays, sick days, admin and gaps between contracts, that leaves about 170 to 200 days.',
   },
   {
     question: 'What is the difference between W2 and 1099 in the US?',
@@ -79,7 +81,7 @@ const faqs = [
   {
     question: 'How much more should a 1099 contractor charge versus a W2 employee?',
     answer:
-      'A common rule of thumb is to charge 25-40% more as a 1099 contractor than the equivalent W2 hourly rate. This covers the additional 7.65% self-employment tax, health insurance (which can cost $500-$1,500/month), retirement contributions, paid time off, and business expenses. The exact multiplier depends on your benefits package and tax bracket.',
+      'About 1.3x the W2 hourly rate with no benefits to replace, and about 1.5x to 1.7x with a full benefits package. This covers the extra self-employment tax, health insurance, retirement contributions, paid time off, business expenses, and hours you cannot bill. The W2 to 1099 Calculator works out the figure for your own benefits.',
   },
   {
     question: 'Is it financially better to be a contractor or employee in the UK?',
@@ -89,7 +91,7 @@ const faqs = [
   {
     question: 'When is the right time to go full-time on a side hustle?',
     answer:
-      'A reasonable benchmark is when your side hustle consistently earns at least 75% of your current take-home pay for six months or more. You also need an emergency fund covering 3-6 months of personal expenses, since freelance income is irregular. Factor in the cost of losing employer benefits like pension contributions, health insurance, and paid leave before making the jump.',
+      'A common rule of thumb is to wait until your side income, after tax, steadily covers at least 75% of your living costs and you have 6 months of living costs saved. That is the moderate level in the Go Full-Time Calculator. Factor in the cost of losing employer benefits like pension contributions, health insurance, and paid leave before making the jump.',
   },
   {
     question: 'How do I know if my side hustle is actually profitable?',
@@ -132,7 +134,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -149,7 +151,8 @@ const schemaData = {
         <p>
           For freelancers and contractors in 2026, the most important calculation is your true day
           rate: what you need to charge to cover tax, gaps between contracts, holidays, and
-          expenses. Boring Math's Freelance Day Rate Calculator handles this for UK contractors. For
+          expenses. Boring Math's Freelance Day Rate Calculator works out the rate from your salary,
+          tax and days off. Count sick days and gaps as days off, and add your expenses on top. For
           US workers moving from W2 employment to 1099 contracting, the W2 to 1099 Calculator shows
           how much more you need to charge to break even. All calculators are free with no account
           required.
@@ -181,7 +184,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -223,10 +226,11 @@ const schemaData = {
             > to see the true equivalent rate.
           </li>
           <li>
-            If you're deciding between going limited company or staying employed in the UK, the <a
+            If you're deciding between working as a sole trader or staying employed in the UK, the <a
               href="/calculators/contractor-vs-employee-calculator/"
               >Contractor vs Employee Calculator</a
-            > breaks down the full financial picture.
+            > compares the two. It does not cover a limited company, an umbrella company or a contract
+            inside IR35.
           </li>
           <li>
             If you're thinking about quitting your job for your side hustle, run the numbers through
@@ -250,12 +254,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -280,7 +284,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -438,7 +442,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -484,7 +488,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

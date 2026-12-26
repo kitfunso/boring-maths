@@ -10,16 +10,10 @@ import {
   WATER_TIER_1_LIMIT,
   type SingaporeUtilityBillInputs,
 } from './calculations';
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 2,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+const formatCurrency = (value: number): string => formatSgd(value);
 
 export default function SingaporeUtilityBill() {
   const [inputs, setInputs] = useState<SingaporeUtilityBillInputs>(getDefaultInputs());
@@ -43,9 +37,8 @@ export default function SingaporeUtilityBill() {
               Electricity usage
             </label>
             <div class="relative">
-              <input
+              <NumberField
                 id="electricityKWh"
-                type="number"
                 min={0}
                 step={10}
                 value={inputs.electricityKWh}
@@ -65,9 +58,8 @@ export default function SingaporeUtilityBill() {
               Water usage
             </label>
             <div class="relative">
-              <input
+              <NumberField
                 id="waterM3"
-                type="number"
                 min={0}
                 step={1}
                 value={inputs.waterM3}
@@ -85,7 +77,10 @@ export default function SingaporeUtilityBill() {
 
         {/* Results */}
         <div class="space-y-6">
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">Estimated monthly bill (incl. GST)</p>
             <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
               {formatCurrency(result.combinedWithGST)}
@@ -96,9 +91,9 @@ export default function SingaporeUtilityBill() {
           </div>
 
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">
               Electricity (SP Group, {TARIFF_PERIOD})
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Before GST</span>
@@ -116,9 +111,9 @@ export default function SingaporeUtilityBill() {
           </div>
 
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">
               Water (PUB, from {WATER_TARIFF_EFFECTIVE_DATE})
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">

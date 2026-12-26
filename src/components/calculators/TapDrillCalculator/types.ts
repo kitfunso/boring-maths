@@ -18,6 +18,10 @@ export interface TapDrillResults {
   minorDiameter: number;
   pitchDiameter: number;
   threadPercentage: number;
+  /** Thread that the closest drill gives, in whole percent. */
+  actualThreadPercentage: number;
+  /** The hole is smaller than the basic minor diameter, so the tap can jam. */
+  isHoleTooSmall: boolean;
   tpi?: number;
   pitch?: number;
 }

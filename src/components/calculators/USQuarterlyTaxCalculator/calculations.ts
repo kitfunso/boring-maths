@@ -7,34 +7,42 @@
 import type { USQuarterlyTaxInputs, USQuarterlyTaxResult, QuarterPayment } from './types';
 import { HIGH_INCOME_THRESHOLDS } from './types';
 import {
-  ESTIMATED_TAX_DUE_DATES_2026,
-  STANDARD_DEDUCTION_2026,
+  ESTIMATED_TAX_DUE_DATES,
+  STANDARD_DEDUCTION,
   federalIncomeTax,
   qbiDeduction,
   selfEmploymentTax,
-} from '../../../lib/us-tax-2026';
+} from '../../../lib/us-tax';
+import { rateYear, type RateYear } from '../../../lib/rateYear';
+import { safe } from '../../../lib/nonNegative';
 
-export function calculateQuarterlyTax(inputs: USQuarterlyTaxInputs): USQuarterlyTaxResult {
-  const {
-    filingStatus,
-    expectedAnnualIncome,
-    selfEmploymentIncome,
-    w2Wages,
-    withholdingsFromW2,
-    priorYearTax,
-    priorYearAGI,
-  } = inputs;
+export function calculateQuarterlyTax(
+  inputs: USQuarterlyTaxInputs,
+  year: RateYear = rateYear()
+): USQuarterlyTaxResult {
+  const { filingStatus } = inputs;
+  const selfEmploymentIncome = Number.isFinite(inputs.selfEmploymentIncome)
+    ? inputs.selfEmploymentIncome
+    : 0;
+  const w2Wages = safe(inputs.w2Wages);
+  const spouseWages = filingStatus === 'married_jointly' ? safe(inputs.spouseWages) : 0;
+  const withholdingsFromW2 = safe(inputs.withholdingsFromW2);
+  const priorYearTax = safe(inputs.priorYearTax);
+  const priorYearAGI = safe(inputs.priorYearAGI);
+  const expectedAnnualIncome =
+    selfEmploymentIncome + w2Wages + spouseWages + safe(inputs.otherIncome);
 
-  const se = selfEmploymentTax(selfEmploymentIncome, w2Wages, filingStatus);
+  const se = selfEmploymentTax(selfEmploymentIncome, w2Wages, filingStatus, spouseWages, year);
 
   const agi = expectedAnnualIncome - se.deductibleHalf;
-  const taxableBeforeQbi = Math.max(0, agi - STANDARD_DEDUCTION_2026[filingStatus]);
+  const taxableBeforeQbi = Math.max(0, agi - STANDARD_DEDUCTION[year][filingStatus]);
   const qbi = qbiDeduction(
     selfEmploymentIncome - se.deductibleHalf,
     taxableBeforeQbi,
-    filingStatus
+    filingStatus,
+    year
   );
-  const federalTax = federalIncomeTax(Math.max(0, taxableBeforeQbi - qbi), filingStatus);
+  const federalTax = federalIncomeTax(Math.max(0, taxableBeforeQbi - qbi), filingStatus, year);
 
   const estimatedTotalTax = se.total + federalTax;
 
@@ -53,12 +61,15 @@ export function calculateQuarterlyTax(inputs: USQuarterlyTaxInputs): USQuarterly
   const priorYearSafeHarborPercent = priorYearAGI > highIncomeThreshold ? 1.1 : 1.0;
   const priorYearSafeHarbor = priorYearTax * priorYearSafeHarborPercent;
 
-  // Use the lower safe harbor amount
-  const safeHarborAmount = Math.min(currentYearSafeHarbor, priorYearSafeHarbor);
+  // Use the lower safe harbor amount; a blank prior year must not read as a $0 target
+  const priorYearKnown = priorYearTax > 0;
+  const safeHarborAmount = priorYearKnown
+    ? Math.min(currentYearSafeHarbor, priorYearSafeHarbor)
+    : currentYearSafeHarbor;
 
   // Judge withholding alone: counting the suggested payments would always pass
   const meetsCurrentYearSafeHarbor = withholdingsFromW2 >= currentYearSafeHarbor;
-  const meetsPriorYearSafeHarbor = withholdingsFromW2 >= priorYearSafeHarbor;
+  const meetsPriorYearSafeHarbor = priorYearKnown && withholdingsFromW2 >= priorYearSafeHarbor;
 
   // Penalty risk if no estimated payments are made
   let penaltyRisk: 'none' | 'low' | 'high' = 'none';
@@ -73,7 +84,7 @@ export function calculateQuarterlyTax(inputs: USQuarterlyTaxInputs): USQuarterly
   }
 
   // Generate quarterly payment schedule
-  const quarterPayments: QuarterPayment[] = ESTIMATED_TAX_DUE_DATES_2026.map((q, index) => ({
+  const quarterPayments: QuarterPayment[] = ESTIMATED_TAX_DUE_DATES[year].map((q, index) => ({
     quarter: q.quarter,
     dueDate: q.date,
     amount: quarterlyPayment,
@@ -94,6 +105,7 @@ export function calculateQuarterlyTax(inputs: USQuarterlyTaxInputs): USQuarterly
   }
 
   return {
+    expectedAnnualIncome: Math.round(expectedAnnualIncome),
     estimatedTotalTax: Math.round(estimatedTotalTax),
     selfEmploymentTax: Math.round(se.total),
     qbiDeduction: Math.round(qbi),
@@ -106,6 +118,7 @@ export function calculateQuarterlyTax(inputs: USQuarterlyTaxInputs): USQuarterly
     currentYearSafeHarbor: Math.round(currentYearSafeHarbor),
     priorYearSafeHarbor: Math.round(priorYearSafeHarbor),
     safeHarborRule,
+    priorYearKnown,
     meetsCurrentYearSafeHarbor,
     meetsPriorYearSafeHarbor,
     penaltyRisk,

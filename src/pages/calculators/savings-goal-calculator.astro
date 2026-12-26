@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SavingsGoalCalculator from '../../components/calculators/SavingsGoal/SavingsGoalCalculator';
 
 // SEO Configuration
-const title = 'Free Savings Goal Calculator: Time to Reach Target | Boring Math';
+const title = 'Free Savings Goal Calculator: How Much to Save | Boring Math';
 const description =
-  'Calculate how long to reach your savings goal with monthly contributions. Factor in interest and inflation. See your timeline instantly. No signup required.';
+  'Calculate how much to save each month to reach your goal by the date you choose. Factor in interest and inflation. See the amount instantly. No signup required.';
 const keywords =
   'savings goal calculator, savings calculator with inflation, compound interest calculator, monthly savings calculator, investment goal planner';
 const canonicalURL = '/calculators/savings-goal-calculator';
@@ -68,12 +68,12 @@ const faqs = [
   {
     question: "What's a good expected return rate for savings?",
     answer:
-      'High-yield savings accounts offer 4-5% (2024). Stock market index funds historically average 7-10% annually. A balanced portfolio might expect 5-7%. Use lower estimates for conservative planning. Our default of 7% represents a moderate investment portfolio.',
+      'The average US savings account paid 0.43% in December 2026 (FDIC national rate). High-yield accounts pay more, so enter the rate that your bank quotes. Stock market index funds historically average 7-10% annually. A balanced portfolio might expect 5-7%. Use lower estimates for conservative planning. Our default of 7% represents a moderate investment portfolio.',
   },
   {
     question: 'Should I contribute weekly, bi-weekly, or monthly?',
     answer:
-      'More frequent contributions slightly increase returns due to earlier investment. However, the difference is minimal - about 0.2% more annually for weekly vs monthly. Choose the frequency that matches your pay schedule for easier budgeting.',
+      'More frequent contributions slightly increase returns due to earlier investment. However, the difference is minimal: for $50,000 in 5 years at 7%, you pay in about $110 less in total by saving weekly instead of monthly. Choose the frequency that matches your pay schedule for easier budgeting.',
   },
   {
     question: 'How do I reach my savings goal faster?',
@@ -123,7 +123,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter any <strong>current savings</strong> you've already set aside toward this goal. Your existing
-      balance will grow with compound interest, reducing the amount you need to contribute monthly.
+      balance will grow with compound interest, reducing the amount you need to contribute monthly. Growth
+      compounds each time you save, so a 7% return with monthly saving adds about 7.2% in a year.
     </p>
     <p>
       Set your <strong>timeline</strong> realistically. Longer timeframes mean smaller monthly contributions
@@ -131,9 +132,10 @@ const schemaBreadcrumbs = [
       more certainty.
     </p>
     <p>
-      Adjust the <strong>expected return</strong> based on your investment strategy. Savings accounts
-      yield 4-5%, bonds 3-5%, and diversified stock portfolios historically average 7-10%. Use conservative
-      estimates for critical goals.
+      Adjust the <strong>expected return</strong> based on your investment strategy. For a savings account,
+      enter the rate that your bank quotes. The 10-year US Treasury yielded about 5% in December 2026,
+      and diversified stock portfolios historically average 7-10%. Use conservative estimates for critical
+      goals.
     </p>
   </ContentSection>
 
@@ -153,7 +155,7 @@ const schemaBreadcrumbs = [
       inflation. This is the true measure of wealth building, not the nominal return rate.
     </p>
     <p>
-      The <strong>inflation note</strong> reveals what your goal amount will be worth in today's dollars.
+      The <strong>inflation note</strong> reveals what your goal amount will be worth in today's money.
       Use this to decide if you should increase your target to maintain the same purchasing power.
     </p>
   </ContentSection>

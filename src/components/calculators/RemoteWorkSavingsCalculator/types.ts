@@ -1,6 +1,7 @@
 /** Remote Work Savings Calculator types: savings from working remotely vs commuting, covering gas, car wear, parking, food, clothing, and time value. */
 
 import { type Currency } from '../../../lib/regions';
+import { petrolPerGallon } from '../../../lib/energyPrices';
 
 export type WorkArrangement = 'full-remote' | 'hybrid' | 'office';
 
@@ -97,7 +98,6 @@ export interface RemoteWorkSavingsResult {
 export function getDefaultInputs(currency: Currency): RemoteWorkSavingsInputs {
   const defaults = {
     USD: {
-      gasPricePerGallon: 3.5,
       parkingCostDaily: 15,
       transitCostDaily: 8,
       workLunchCostDaily: 15,
@@ -107,7 +107,6 @@ export function getDefaultInputs(currency: Currency): RemoteWorkSavingsInputs {
       hourlyRate: 35,
     },
     GBP: {
-      gasPricePerGallon: 6.5, // UK petrol is expensive
       parkingCostDaily: 12,
       transitCostDaily: 10,
       workLunchCostDaily: 10,
@@ -117,7 +116,6 @@ export function getDefaultInputs(currency: Currency): RemoteWorkSavingsInputs {
       hourlyRate: 25,
     },
     EUR: {
-      gasPricePerGallon: 5.5,
       parkingCostDaily: 10,
       transitCostDaily: 6,
       workLunchCostDaily: 12,
@@ -137,7 +135,7 @@ export function getDefaultInputs(currency: Currency): RemoteWorkSavingsInputs {
     officeDaysPerWeek: 5,
     weeksPerYear: 48,
 
-    gasPricePerGallon: d.gasPricePerGallon,
+    gasPricePerGallon: petrolPerGallon(currency),
     vehicleMpg: 28,
     maintenanceCostPerMile: 0.08,
     parkingCostDaily: d.parkingCostDaily,

@@ -2,9 +2,17 @@
  * HsaCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { calculateHSA } from '../../src/components/calculators/HSACalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/HSACalculator/types';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('HsaCalculator', () => {
   describe('calculateHSA', () => {
@@ -50,6 +58,36 @@ describe('HsaCalculator', () => {
 
       expect(result.totalAnnualTaxSavings).toBe(0);
       expect(result.effectiveDiscount).toBe(0);
+    });
+
+    it('takes the projection to age 65 from the age, with growth counted before medical spending', () => {
+      // 5000 x 1.07^30 = 38061; 3000 a year x 94.46079 = 283382; growth = 321444 + 15000 spent - 110000 paid in
+      const at35 = calculateHSA(getDefaultInputs());
+      expect(at35.projectedBalance).toBe(321444);
+      expect(at35.totalGrowth).toBe(226444);
+
+      // 5000 x 1.07^20 = 19348; 3000 x 40.99549 = 122986
+      const at45 = calculateHSA({ ...getDefaultInputs(), age: 45 });
+      expect(at45.projectedBalance).toBe(142335);
+      expect(at45.projections.at(-1)?.age).toBe(65);
+
+      // 5000 x 1.07^45 = 105012; 3000 x 285.74931 = 857248
+      expect(calculateHSA({ ...getDefaultInputs(), age: 20 }).projectedBalance).toBe(962260);
+      expect(calculateHSA({ ...getDefaultInputs(), age: 65 }).projectedBalance).toBe(5000);
+    });
+
+    it('never takes the balance below zero when medical spending passes the deposits', () => {
+      const result = calculateHSA({ ...getDefaultInputs(), annualMedicalExpenses: 8000 });
+      expect(Math.min(...result.projections.map((p) => p.balance))).toBe(0);
+      expect(result.totalGrowth).toBeGreaterThan(0);
+    });
+
+    it.each([
+      [24, 229.5],
+      [32, 43.5], // pay above the wage base saves only the 1.45% Medicare tax: 3000 x 1.45%
+    ])('payroll tax saving on 3,000 in the %i%% bracket', (federalTaxRate, saving) => {
+      const result = calculateHSA({ ...getDefaultInputs(), federalTaxRate });
+      expect(result.ficaTaxSavings).toBe(Math.round(saving));
     });
 
     it('should handle edge case: zero values', () => {

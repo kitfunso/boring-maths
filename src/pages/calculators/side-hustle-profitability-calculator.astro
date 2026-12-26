@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SideHustleCalculator from '../../components/calculators/SideHustle/SideHustleCalculator';
 
 // SEO Configuration
-const title = 'Free Side Hustle Calculator: Is Your Gig Profitable? | Boring Math';
+const title = 'Free Side Hustle Calculator: Is Your Gig Profitable?';
 const description =
   'Free side hustle profitability calculator. See your real net profit, effective hourly rate, and whether your gig actually beats the opportunity cost of your time.';
 const keywords =
@@ -70,7 +70,7 @@ const faqs = [
   {
     question: 'What is opportunity cost for a side hustle?',
     answer:
-      "Opportunity cost is what you give up by choosing one option over another. For side hustles, it's the money you could have earned working extra hours at your main job or another activity. If your side hustle pays $15/hour but overtime pays $30/hour, your opportunity cost is $15/hour.",
+      "Opportunity cost is what you give up by choosing one option over another. For side hustles, it's the money you could have earned working extra hours at your main job or another activity. If your side hustle pays $15/hour but overtime pays $30/hour, your opportunity cost is $30/hour, so you are $15/hour worse off.",
   },
   {
     question: 'What expenses should I include in my calculation?',
@@ -165,8 +165,9 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Opportunity cost</strong> represents what you'd earn working those same hours at your main
-      job (or another opportunity). If this exceeds your side hustle earnings, you're effectively paying
-      to work.
+      job (or another opportunity). The same tax rate is taken off both sides. US self-employment tax
+      is not in the comparison, and it lowers what a side hustle pays you. If this exceeds your side hustle
+      earnings, you're effectively paying to work.
     </p>
     <p>
       The <strong>verdict</strong> summarizes whether your side hustle beats your opportunity cost. Even

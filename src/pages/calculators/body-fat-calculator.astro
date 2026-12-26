@@ -58,7 +58,7 @@ const faqs = [
   {
     question: 'What is the U.S. Navy body fat method?',
     answer:
-      'The U.S. Navy method estimates body fat percentage using circumference measurements (waist, neck, and hips for women) along with height. It was developed by the Naval Health Research Center and is used by the U.S. military for fitness assessments. It is reasonably accurate (within 3-4% of DEXA scans for most people).',
+      'The U.S. Navy method estimates body fat percentage using circumference measurements (waist, neck, and hips for women) along with height. It was developed by the Naval Health Research Center and was the U.S. Navy tape test for decades, until the services moved to a waist-to-height ratio in 2026. It is reasonably accurate (within 3-4% of DEXA scans for most people).',
   },
   {
     question: 'How accurate is this body fat calculator?',
@@ -108,18 +108,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Select your sex', text: 'Choose male or female as the formula differs.' },
-      {
-        name: 'Enter measurements',
-        text: 'Measure and input your height, waist, neck, and hip (women) circumferences.',
-      },
-      {
-        name: 'View results',
-        text: 'See your estimated body fat percentage and fitness category.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection

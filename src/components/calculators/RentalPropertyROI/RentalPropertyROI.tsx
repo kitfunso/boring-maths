@@ -10,6 +10,7 @@ import {
   getCurrencySymbol,
   getInitialCurrency,
   formatCurrency,
+  less,
 } from '../../../lib/regions';
 import {
   ThemeProvider,
@@ -42,6 +43,7 @@ export default function RentalPropertyROI() {
     setInputs(getDefaultInputs(newCurrency));
   };
 
+  const hasRent = result.grossMonthlyRent > 0;
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
   return (
@@ -170,6 +172,11 @@ export default function RentalPropertyROI() {
                     value={inputs.propertyTaxes}
                     onChange={(e) => updateInput('propertyTaxes', Number(e.currentTarget.value))}
                   />
+                  {inputs.currency === 'GBP' && (
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Tenants usually pay council tax. Add it only if the rent includes it.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -264,166 +271,199 @@ export default function RentalPropertyROI() {
 
             {/* Right Column - Results */}
             <div className="space-y-6">
-              <ResultCard
-                label="Monthly Cash Flow"
-                value={fmt(result.monthlyCashFlow)}
-                subtitle={`${result.cashOnCashReturn}% cash-on-cash return`}
-              />
-
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <MetricCard label="Cap Rate" value={`${result.capRate}%`} />
-                <MetricCard label="Cash-on-Cash" value={`${result.cashOnCashReturn}%`} />
-                <MetricCard label="Cash Investment" value={fmt(result.totalCashInvestment)} />
-                <MetricCard label="Annual Cash Flow" value={fmt(result.annualCashFlow)} />
-              </Grid>
-
-              {/* Monthly Breakdown */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Monthly Cash Flow Breakdown
-                </h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between py-2">
-                    <span className="text-[var(--color-cream)]">Gross Rent</span>
-                    <span className="text-emerald-400 font-semibold">
-                      +{fmt(result.grossMonthlyRent)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm text-[var(--color-muted)]">
-                    <span>Less Vacancy ({inputs.vacancyRate}%)</span>
-                    <span>-{fmt(result.grossMonthlyRent - result.effectiveGrossIncome)}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-t border-white/10">
-                    <span className="text-[var(--color-cream)]">Effective Income</span>
-                    <span className="text-emerald-400">{fmt(result.effectiveGrossIncome)}</span>
-                  </div>
-
-                  {result.expenseBreakdown.map((expense) => (
-                    <div
-                      key={expense.category}
-                      className="flex justify-between py-1 text-sm text-[var(--color-muted)]"
-                    >
-                      <span>{expense.category}</span>
-                      <span>-{fmt(expense.monthly)}</span>
-                    </div>
-                  ))}
-
-                  <div className="flex justify-between py-2 border-t border-white/10">
-                    <span className="text-[var(--color-cream)]">Net Operating Income (NOI)</span>
-                    <span className="text-emerald-400 font-semibold">{fmt(result.monthlyNOI)}</span>
-                  </div>
-
-                  <div className="flex justify-between py-2 text-red-400">
-                    <span>Mortgage Payment</span>
-                    <span>-{fmt(result.monthlyMortgagePayment)}</span>
-                  </div>
-
-                  <div className="flex justify-between py-3 border-t border-white/20">
-                    <span className="text-[var(--color-cream)] font-bold">Cash Flow</span>
-                    <span
-                      className={`font-bold text-lg ${result.monthlyCashFlow >= 0 ? 'text-emerald-400' : 'text-red-400'}`}
-                    >
-                      {result.monthlyCashFlow >= 0 ? '+' : ''}
-                      {fmt(result.monthlyCashFlow)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Key Metrics */}
-              <div className="bg-emerald-900/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-emerald-400 uppercase tracking-wider mb-4">
-                  Investment Analysis
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="text-xs text-[var(--color-muted)]">Down Payment</div>
-                    <div className="text-lg font-semibold text-[var(--color-cream)]">
-                      {fmt(result.downPayment)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[var(--color-muted)]">Closing Costs</div>
-                    <div className="text-lg font-semibold text-[var(--color-cream)]">
-                      {fmt(result.closingCosts)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[var(--color-muted)]">Loan Amount</div>
-                    <div className="text-lg font-semibold text-[var(--color-cream)]">
-                      {fmt(result.loanAmount)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[var(--color-muted)]">Break-Even Occupancy</div>
-                    <div
-                      className={`text-lg font-semibold ${result.breakEvenOccupancy > 90 ? 'text-red-400' : 'text-emerald-400'}`}
-                    >
-                      {result.breakEvenOccupancy}%
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 5-Year Projection */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  5-Year Projection
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
-                        <th className="text-left py-2">Year</th>
-                        <th className="text-right py-2">Value</th>
-                        <th className="text-right py-2">Equity</th>
-                        <th className="text-right py-2">Cash Flow</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {result.fiveYearProjection.map((year) => (
-                        <tr key={year.year}>
-                          <td className="py-2 text-[var(--color-cream)]">Year {year.year}</td>
-                          <td className="text-right py-2 tabular-nums">
-                            {fmt(year.propertyValue)}
-                          </td>
-                          <td className="text-right py-2 tabular-nums">{fmt(year.equity)}</td>
-                          <td
-                            className={`text-right py-2 tabular-nums ${year.cashFlow >= 0 ? 'text-emerald-400' : 'text-red-400'}`}
-                          >
-                            {fmt(year.cashFlow)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Insights */}
-              {result.insights.length > 0 && (
-                <Alert
-                  variant={result.annualCashFlow < 0 ? 'warning' : 'tip'}
-                  title="Investment Insights"
-                >
-                  <ul className="space-y-2 mt-2">
-                    {result.insights.map((insight, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className="text-emerald-400 mt-0.5">*</span>
-                        <span>{insight}</span>
-                      </li>
-                    ))}
-                  </ul>
+              {!(inputs.purchasePrice > 0) ? (
+                <Alert variant="info" title="Enter a purchase price">
+                  We need the price to work out your loan and your return.
                 </Alert>
-              )}
+              ) : (
+                <>
+                  <ResultCard
+                    label="Monthly Cash Flow"
+                    value={fmt(result.monthlyCashFlow)}
+                    subtitle={`${result.cashOnCashReturn}% cash-on-cash return`}
+                  />
 
-              {/* Share Results */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Rental Property Analysis: ${fmt(result.monthlyCashFlow)}/mo cash flow | ${result.cashOnCashReturn}% CoC | ${result.capRate}% cap rate`}
-                  calculatorName="Rental Property ROI Calculator"
-                />
-              </div>
+                  <Grid responsive={{ sm: 2 }} gap="md">
+                    <MetricCard label="Cap Rate" value={`${result.capRate}%`} />
+                    <MetricCard label="Cash-on-Cash" value={`${result.cashOnCashReturn}%`} />
+                    <MetricCard label="Cash Investment" value={fmt(result.totalCashInvestment)} />
+                    <MetricCard label="Annual Cash Flow" value={fmt(result.annualCashFlow)} />
+                  </Grid>
+
+                  {/* Monthly Breakdown */}
+                  <div className="bg-[var(--color-night)] rounded-xl p-6">
+                    <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                      Monthly Cash Flow Breakdown
+                    </h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between py-2">
+                        <span className="text-[var(--color-cream)]">Gross Rent</span>
+                        <span className="text-emerald-400 font-semibold">
+                          +{fmt(result.grossMonthlyRent)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-2 text-sm text-[var(--color-muted)]">
+                        <span>Less Vacancy ({inputs.vacancyRate}%)</span>
+                        <span>
+                          {less(fmt(result.grossMonthlyRent - result.effectiveGrossIncome))}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-2 border-t border-white/10">
+                        <span className="text-[var(--color-cream)]">Effective Income</span>
+                        <span className="text-emerald-400">{fmt(result.effectiveGrossIncome)}</span>
+                      </div>
+
+                      {result.expenseBreakdown.map((expense) => (
+                        <div
+                          key={expense.category}
+                          className="flex justify-between py-1 text-sm text-[var(--color-muted)]"
+                        >
+                          <span>{expense.category}</span>
+                          <span>{less(fmt(expense.monthly))}</span>
+                        </div>
+                      ))}
+
+                      <div className="flex justify-between py-2 border-t border-white/10">
+                        <span className="text-[var(--color-cream)]">
+                          Net Operating Income (NOI)
+                        </span>
+                        <span className="text-emerald-400 font-semibold">
+                          {fmt(result.monthlyNOI)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between py-2 text-red-400">
+                        <span>Mortgage Payment</span>
+                        <span>{less(fmt(result.monthlyMortgagePayment))}</span>
+                      </div>
+
+                      <div className="flex justify-between py-3 border-t border-white/20">
+                        <span className="text-[var(--color-cream)] font-bold">Cash Flow</span>
+                        <span
+                          className={`font-bold text-lg ${result.monthlyCashFlow >= 0 ? 'text-emerald-400' : 'text-red-400'}`}
+                        >
+                          {result.monthlyCashFlow >= 0 ? '+' : ''}
+                          {fmt(result.monthlyCashFlow)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Key Metrics */}
+                  <div className="bg-emerald-900/30 rounded-xl p-6">
+                    <h3 className="text-sm font-semibold text-emerald-400 uppercase tracking-wider mb-4">
+                      Investment Analysis
+                    </h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-xs text-[var(--color-muted)]">Down Payment</div>
+                        <div className="text-lg font-semibold text-[var(--color-cream)]">
+                          {fmt(result.downPayment)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-[var(--color-muted)]">Closing Costs</div>
+                        <div className="text-lg font-semibold text-[var(--color-cream)]">
+                          {fmt(result.closingCosts)}
+                        </div>
+                        <div className="text-xs text-[var(--color-muted)]">
+                          {inputs.closingCostsPercent}% of the price
+                          {result.stampDuty > 0 &&
+                            ` plus ${fmt(result.stampDuty)} stamp duty for an additional property in England or Northern Ireland`}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-[var(--color-muted)]">Loan Amount</div>
+                        <div className="text-lg font-semibold text-[var(--color-cream)]">
+                          {fmt(result.loanAmount)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-[var(--color-muted)]">
+                          Break-Even Occupancy
+                        </div>
+                        <div
+                          className={`text-lg font-semibold ${!hasRent ? '' : result.breakEvenOccupancy > 90 ? 'text-red-400' : 'text-emerald-400'}`}
+                        >
+                          {hasRent ? `${result.breakEvenOccupancy}%` : 'n/a'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 5-Year Projection */}
+                  <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6">
+                    <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                      5-Year Projection
+                    </h3>
+                    <div
+                      className="overflow-x-auto"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Table, scrolls sideways"
+                    >
+                      <table className="w-full text-xs sm:text-sm">
+                        <thead>
+                          <tr className="text-[var(--color-muted)] text-xs uppercase sm:tracking-wider border-b border-white/10">
+                            <th className="text-left py-2">Year</th>
+                            <th className="text-right py-2 pl-3">Value</th>
+                            <th className="text-right py-2 pl-3">Equity</th>
+                            <th className="text-right py-2 pl-3">Cash Flow</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {result.fiveYearProjection.map((year) => (
+                            <tr key={year.year}>
+                              <td className="py-2 text-[var(--color-cream)]">Year {year.year}</td>
+                              <td className="text-right py-2 pl-3 tabular-nums">
+                                {fmt(year.propertyValue)}
+                              </td>
+                              <td className="text-right py-2 pl-3 tabular-nums">
+                                {fmt(year.equity)}
+                              </td>
+                              <td
+                                className={`text-right py-2 pl-3 tabular-nums ${year.cashFlow >= 0 ? 'text-emerald-400' : 'text-red-400'}`}
+                              >
+                                {fmt(year.cashFlow)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-xs text-[var(--color-muted)] mt-3">
+                      Assumes the price and the rent rise {inputs.appreciationRate}% a year and
+                      costs rise 2% a year. This is a guess, not a forecast. Cash flow is before
+                      income tax.
+                    </p>
+                  </div>
+
+                  {/* Insights */}
+                  {result.insights.length > 0 && (
+                    <Alert
+                      variant={result.annualCashFlow < 0 ? 'warning' : 'tip'}
+                      title="Investment Insights"
+                    >
+                      <ul className="space-y-2 mt-2">
+                        {result.insights.map((insight, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm">
+                            <span className="text-emerald-400 mt-0.5">*</span>
+                            <span>{insight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Alert>
+                  )}
+
+                  {/* Share Results */}
+                  <div className="flex justify-center pt-4">
+                    <ShareResults
+                      result={`Rental Property Analysis: ${fmt(result.monthlyCashFlow)}/mo cash flow | ${result.cashOnCashReturn}% CoC | ${result.capRate}% cap rate`}
+                      calculatorName="Rental Property ROI Calculator"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </Grid>
         </div>

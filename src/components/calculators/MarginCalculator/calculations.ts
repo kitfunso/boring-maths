@@ -28,50 +28,33 @@ export function calculateMargin(inputs: MarginCalculatorInputs): MarginCalculato
   let calcCost = cost;
   let calcRevenue = revenue;
   let grossProfit: number;
-  let calcMargin: number;
-  let calcMarkup: number;
 
   switch (mode) {
     case 'cost-revenue': {
-      // Both cost and revenue given
       grossProfit = calcRevenue - calcCost;
-      calcMargin = calcRevenue > 0 ? (grossProfit / calcRevenue) * 100 : 0;
-      calcMarkup = calcCost > 0 ? (grossProfit / calcCost) * 100 : 0;
       break;
     }
     case 'cost-margin': {
-      // Cost and margin% given, derive revenue
-      calcMargin = marginPercent;
-      if (marginPercent >= 100) {
-        // 100% margin is impossible (would need infinite revenue)
-        calcRevenue = 0;
-        grossProfit = 0;
-        calcMarkup = 0;
-      } else {
-        calcRevenue = calcCost / (1 - marginPercent / 100);
-        grossProfit = calcRevenue - calcCost;
-        calcMarkup = calcCost > 0 ? (grossProfit / calcCost) * 100 : 0;
-      }
+      // No price gives a margin of 100% on a real cost.
+      calcRevenue = marginPercent < 100 ? calcCost / (1 - marginPercent / 100) : 0;
+      grossProfit = marginPercent < 100 ? calcRevenue - calcCost : 0;
       break;
     }
     case 'revenue-margin': {
-      // Revenue and margin% given, derive cost
-      calcMargin = marginPercent;
-      calcRevenue = revenue;
       grossProfit = calcRevenue * (marginPercent / 100);
       calcCost = calcRevenue - grossProfit;
-      calcMarkup = calcCost > 0 ? (grossProfit / calcCost) * 100 : 0;
       break;
     }
   }
 
   return {
     currency,
-    cost: round(calcCost),
+    // The cost is what the rounded profit leaves, so the two add up to the revenue.
+    cost: mode === 'revenue-margin' ? round(calcRevenue - round(grossProfit)) : round(calcCost),
     revenue: round(calcRevenue),
     grossProfit: round(grossProfit),
-    marginPercent: round(calcMargin),
-    markupPercent: round(calcMarkup),
+    marginPercent: calcRevenue > 0 ? round((grossProfit / calcRevenue) * 100) : null,
+    markupPercent: calcCost > 0 ? round((grossProfit / calcCost) * 100) : null,
   };
 }
 
@@ -79,11 +62,16 @@ export function calculateMargin(inputs: MarginCalculatorInputs): MarginCalculato
  * Generate margin vs markup reference table
  */
 export function getMarginMarkupTable(): MarginMarkupRow[] {
-  const margins = [10, 15, 20, 25, 30, 33.3, 40, 50, 60, 75];
+  const margins = [10, 15, 20, 25, 30, 100 / 3, 40, 50, 60, 75];
   return margins.map((m) => ({
     marginPercent: m,
     markupPercent: round((m / (100 - m)) * 100),
   }));
+}
+
+/** "40%", or "n/a" where the base is zero */
+export function formatPercent(value: number | null): string {
+  return value === null ? 'n/a' : `${value.toLocaleString('en-GB')}%`;
 }
 
 /**

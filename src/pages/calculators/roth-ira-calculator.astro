@@ -11,12 +11,19 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { RothIRACalculator } from '../../components/calculators/RothIRACalculator';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Roth IRA Calculator: Project Tax-Free Retirement Growth | Boring Math';
+const year = rateYear();
+// Notice 2025-67 and Notice 2026-66: the contribution limits did not move, the income ranges did
+const phaseOut = {
+  2026: { notice: '2025-67', single: '$153,000 to $168,000', joint: '$242,000 to $252,000' },
+  2027: { notice: '2026-66', single: '$158,000 to $173,000', joint: '$250,000 to $260,000' },
+}[year];
+
+const title = 'Roth IRA Calculator: Project Tax-Free Retirement Growth';
 const description =
-  'Free Roth IRA calculator. Enter your age, balance, annual contribution and expected return to project your tax-free retirement balance. 2026 contribution limit is $7,500, or $8,600 if age 50+.';
-const keywords =
-  'roth ira calculator, roth ira growth calculator, roth ira contribution limit 2026, retirement calculator, tax-free retirement, ira compound growth, roth ira projection';
+  'Free Roth IRA calculator. Enter your age, balance, annual contribution and expected return to project your tax-free retirement balance.';
+const keywords = `roth ira calculator, roth ira growth calculator, roth ira contribution limit ${year}, retirement calculator, tax-free retirement, ira compound growth, roth ira projection`;
 const canonicalURL = '/calculators/roth-ira-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -58,9 +65,8 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What is the Roth IRA contribution limit for 2026?',
-    answer:
-      'For tax year 2026, the IRS limit on annual contributions to a Roth IRA is $7,500 if you are under age 50. Savers age 50 and over can add a catch-up contribution of $1,100, for a total of $8,600. These figures come from IRS Notice 2025-67 and apply to the 2026 tax year. The calculator warns you if your entered contribution is above the limit for your age.',
+    question: `What is the Roth IRA contribution limit for ${year}?`,
+    answer: `For tax year ${year}, the IRS limit on annual contributions to a Roth IRA is $7,500 if you are under age 50. Savers age 50 and over can add a catch-up contribution of $1,100, for a total of $8,600. These figures come from IRS Notice ${phaseOut.notice} and apply to the ${year} tax year. The calculator warns you if your entered contribution is above the limit for your age.`,
   },
   {
     question: 'How is the Roth IRA balance calculated?',
@@ -79,8 +85,7 @@ const faqs = [
   },
   {
     question: 'Is there an income limit to contribute to a Roth IRA?',
-    answer:
-      'Yes. Roth IRA eligibility phases out at higher incomes based on modified adjusted gross income (MAGI). For 2026 the phase-out is roughly $153,000 to $168,000 for single filers and $242,000 to $252,000 for married filing jointly. This calculator does not model the phase-out; it assumes you are eligible to contribute the amount you enter. Check your MAGI against the current IRS thresholds.',
+    answer: `Yes. Roth IRA eligibility phases out at higher incomes based on modified adjusted gross income (MAGI). For ${year} the phase-out is roughly ${phaseOut.single} for single filers and ${phaseOut.joint} for married filing jointly. This calculator does not model the phase-out; it assumes you are eligible to contribute the amount you enter. Check your MAGI against the current IRS thresholds.`,
   },
   {
     question: 'What rate of return should I use?',
@@ -142,13 +147,13 @@ const schemaBreadcrumbs = [
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Enter your current Roth IRA balance.</strong> This is
-        the amount already in the account today. If you are starting from scratch, leave it at zero and
+        the amount already in the account today. If you are starting from scratch, set it to zero and
         let the contributions build the balance.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Enter your annual contribution.</strong> For tax year
-        2026 the IRS limit is $7,500 under age 50, or $8,600 with the age 50 and over catch-up. The calculator
-        flags any amount above the limit for your age so you can adjust it.
+        {year} the IRS limit is $7,500 under age 50, or $8,600 with the age 50 and over catch-up. The
+        calculator flags any amount above the limit for your age so you can adjust it.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Enter your expected annual return.</strong> Try a few
@@ -186,8 +191,8 @@ const schemaBreadcrumbs = [
         > apply any income tax to the result. The total contributed figure is your annual contribution
         times the number of years, and the investment growth figure is the projected balance minus your
         contributions minus your starting balance. The IRS contribution limit used for the over-limit
-        warning is the 2026 figure: $7,500 under age 50 and $8,600 for age 50 and over, per IRS Notice
-        2025-67.
+        warning is the {year} figure: $7,500 under age 50 and $8,600 for age 50 and over, per IRS Notice
+        {phaseOut.notice}.
       </p>
     </div>
   </ContentSection>
@@ -231,6 +236,10 @@ const schemaBreadcrumbs = [
       {
         label: 'IRS: 401(k) limit increases to $24,500 for 2026, IRA limit increases to $7,500',
         href: 'https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500',
+      },
+      {
+        label: 'IRS: Notice 2026-66, 2027 retirement plan limits',
+        href: 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf',
       },
     ]}
   />

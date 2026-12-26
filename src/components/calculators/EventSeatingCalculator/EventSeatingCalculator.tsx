@@ -4,12 +4,7 @@
  * Calculate table and room requirements for events.
  */
 import { calculateEventSeating } from './calculations';
-import {
-  getDefaultInputs,
-  type EventSeatingInputs,
-  type TableShape,
-  type EventType,
-} from './types';
+import { getDefaultInputs, type EventSeatingInputs, type TableShape } from './types';
 import {
   ThemeProvider,
   Card,
@@ -25,6 +20,7 @@ import {
   Toggle,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 const TABLE_SHAPE_OPTIONS = [
   { value: 'round', label: 'Round' },
@@ -33,20 +29,12 @@ const TABLE_SHAPE_OPTIONS = [
   { value: 'cocktail', label: 'Cocktail' },
 ];
 
-const EVENT_TYPE_OPTIONS = [
-  { value: 'wedding', label: 'Wedding' },
-  { value: 'corporate', label: 'Corporate' },
-  { value: 'banquet', label: 'Banquet' },
-  { value: 'conference', label: 'Conference' },
-  { value: 'party', label: 'Party' },
-];
-
 const TABLE_SIZE_OPTIONS: Record<TableShape, { value: number; label: string }[]> = {
   round: [
     { value: 4, label: '4ft (4 seats)' },
-    { value: 5, label: '5ft (6 seats)' },
-    { value: 6, label: '6ft (8 seats)' },
-    { value: 7, label: '7ft (10 seats)' },
+    { value: 5, label: '5ft (8 seats)' },
+    { value: 6, label: '6ft (10 seats)' },
+    { value: 7, label: '7ft (11 seats)' },
     { value: 8, label: '8ft (12 seats)' },
   ],
   rectangular: [
@@ -84,6 +72,8 @@ export default function EventSeatingCalculator() {
     }));
   };
 
+  const maxHeadTable = Math.min(20, inputs.guestCount);
+
   return (
     <ThemeProvider defaultColor="purple">
       <Card variant="elevated">
@@ -106,7 +96,6 @@ export default function EventSeatingCalculator() {
                 onChange={(value) => updateInput('guestCount', value)}
                 min={10}
                 max={500}
-                step={5}
                 showValue
                 labels={{
                   min: '10',
@@ -114,16 +103,6 @@ export default function EventSeatingCalculator() {
                   current: (v) => `${v} guests`,
                 }}
               />
-
-              {/* Event Type */}
-              <div>
-                <Label>Event Type</Label>
-                <ButtonGroup
-                  options={EVENT_TYPE_OPTIONS}
-                  value={inputs.eventType}
-                  onChange={(value) => updateInput('eventType', value as EventType)}
-                />
-              </div>
 
               {/* Table Shape */}
               <div>
@@ -162,7 +141,7 @@ export default function EventSeatingCalculator() {
                 labels={{
                   min: '0%',
                   max: '40%',
-                  current: (v) => `${v}% of space`,
+                  current: (v) => `${v}% of guests dancing`,
                 }}
               />
 
@@ -183,14 +162,14 @@ export default function EventSeatingCalculator() {
               {inputs.includeHeadTable && (
                 <Slider
                   label="Head Table Guests"
-                  value={inputs.headTableGuests}
+                  value={Math.min(inputs.headTableGuests, maxHeadTable)}
                   onChange={(value) => updateInput('headTableGuests', value)}
                   min={4}
-                  max={20}
+                  max={maxHeadTable}
                   showValue
                   labels={{
                     min: '4',
-                    max: '20',
+                    max: `${maxHeadTable}`,
                     current: (v) => `${v} guests`,
                   }}
                 />
@@ -279,18 +258,20 @@ export default function EventSeatingCalculator() {
               </div>
 
               {/* Table Configuration */}
-              <div className="bg-purple-50 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-purple-700 uppercase tracking-wider mb-4">
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Table Configuration
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center p-3 bg-white rounded-lg">
-                    <p className="text-sm text-purple-600">Table Type</p>
-                    <p className="text-lg font-bold text-purple-800">{result.tableConfig.type}</p>
+                  <div className="text-center p-3 bg-white/5 rounded-lg">
+                    <p className="text-sm text-[var(--color-muted)]">Table Type</p>
+                    <p className="text-lg font-bold text-[var(--color-cream)]">
+                      {result.tableConfig.type}
+                    </p>
                   </div>
-                  <div className="text-center p-3 bg-white rounded-lg">
-                    <p className="text-sm text-purple-600">Space per Table</p>
-                    <p className="text-lg font-bold text-purple-800">
+                  <div className="text-center p-3 bg-white/5 rounded-lg">
+                    <p className="text-sm text-[var(--color-muted)]">Space per Table</p>
+                    <p className="text-lg font-bold text-[var(--color-cream)]">
                       {result.tableConfig.tableFootprint} sq ft
                     </p>
                   </div>
@@ -330,7 +311,7 @@ export default function EventSeatingCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Event Seating: ${inputs.guestCount} guests need ${result.tablesNeeded} ${inputs.tableShape} tables in ${result.totalRoomSqFt.toLocaleString()} sq ft (${result.minimumRoomLength}' x ${result.minimumRoomWidth}')`}
+                  result={`Event Seating: ${inputs.guestCount} guests need ${plural(result.tablesNeeded, `${inputs.tableShape} table`)} in ${result.totalRoomSqFt.toLocaleString()} sq ft (${result.minimumRoomLength}' x ${result.minimumRoomWidth}')`}
                   calculatorName="Event Seating Calculator"
                 />
               </div>

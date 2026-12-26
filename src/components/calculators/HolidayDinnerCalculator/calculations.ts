@@ -8,8 +8,17 @@ import {
   TURKEY_LBS_PER_CHILD,
   LEFTOVER_MULTIPLIER,
   COOK_TIME_PER_LB,
+  MAX_BIRD_LBS,
+  OVEN_COOK_MINUTES,
   THAW_HOURS_PER_LB,
 } from './types';
+
+const REST_MINUTES = 30;
+
+function formatMinutes(total: number): string {
+  const hours = Math.floor(total / 60);
+  return hours > 0 ? `${hours}h ${total % 60}m` : `${total}m`;
+}
 
 export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinnerResult {
   const {
@@ -19,7 +28,6 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     leftoverPreference,
     turkeyType,
     cookingMethod,
-    vegetarianCount,
     glutenFreeCount,
     includeGravy,
     includeStuffing,
@@ -32,38 +40,43 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
   } = inputs;
 
   // Calculate turkey size
-  const meatEaters = adultCount + childCount - vegetarianCount;
+  const vegetarianCount = Math.min(adultCount + childCount, inputs.vegetarianCount);
+  const meatAdults = Math.max(0, adultCount - vegetarianCount);
+  const meatEaters = Math.max(0, adultCount + childCount - vegetarianCount);
   const baseTurkeyWeight =
-    (adultCount - vegetarianCount) * TURKEY_LBS_PER_ADULT +
-    Math.max(0, childCount) * TURKEY_LBS_PER_CHILD;
+    meatAdults * TURKEY_LBS_PER_ADULT + (meatEaters - meatAdults) * TURKEY_LBS_PER_CHILD;
   const leftoverMultiplier = LEFTOVER_MULTIPLIER[leftoverPreference];
   const turkeyWeight = Math.ceil(baseTurkeyWeight * leftoverMultiplier);
 
-  // Round to common turkey sizes (10, 12, 14, 16, 18, 20, 22, 24 lbs)
-  const roundedWeight = Math.ceil(turkeyWeight / 2) * 2;
-  const finalWeight = Math.max(10, Math.min(24, roundedWeight));
+  // Round each bird to a common size (even pounds) and split what one bird cannot cover
+  const birdCount = Math.ceil(turkeyWeight / MAX_BIRD_LBS[cookingMethod]);
+  const smallestBird = birdCount > 1 ? 8 : 10;
+  const finalWeight =
+    birdCount > 0 ? Math.max(smallestBird, Math.ceil(turkeyWeight / birdCount / 2) * 2) : 0;
 
-  // Calculate cooking time
-  const cookTimePerLb = COOK_TIME_PER_LB[cookingMethod];
-  const totalCookTime = Math.round(finalWeight * cookTimePerLb);
-  const hours = Math.floor(totalCookTime / 60);
-  const minutes = totalCookTime % 60;
-  const cookTimeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  // Calculate cooking time for each bird
+  const totalCookTime =
+    cookingMethod === 'oven'
+      ? birdCount > 0
+        ? (OVEN_COOK_MINUTES.find(([maxLbs]) => finalWeight <= maxLbs)?.[1] ?? 0)
+        : 0
+      : Math.round(finalWeight * COOK_TIME_PER_LB[cookingMethod]);
 
   // Calculate thaw time (only for frozen)
   const thawDays = turkeyType === 'frozen' ? Math.ceil((finalWeight * THAW_HOURS_PER_LB) / 24) : 0;
 
   const turkey: TurkeyInfo = {
+    birdCount,
     weightPounds: finalWeight,
     servings: meatEaters,
     thawDays,
     cookTimeMinutes: totalCookTime,
-    cookTimeFormatted,
-    restTime: 30,
-    internalTemp: cookingMethod === 'deep_fried' ? 165 : 165,
+    cookTimeFormatted: formatMinutes(totalCookTime),
+    restTime: REST_MINUTES,
+    internalTemp: 165,
     notes:
       cookingMethod === 'oven'
-        ? 'Cook at 325°F, uncovered. Tent with foil if browning too quickly.'
+        ? 'Cook at 325°F, uncovered and unstuffed. A stuffed bird takes 15-30 minutes more. Start to check the temperature 30 minutes early. Tent with foil if browning too quickly.'
         : cookingMethod === 'deep_fried'
           ? 'Heat oil to 350°F. Ensure turkey is completely thawed and dry.'
           : 'Maintain smoker at 225-250°F. Use a meat thermometer.',
@@ -81,7 +94,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
       unit: 'cups',
       servings: guestCount,
       prepTime: '15 min',
-      notes: 'Make from turkey drippings',
+      notes: birdCount > 0 ? 'Make from turkey drippings' : 'Make from vegetable stock',
     });
   }
 
@@ -126,7 +139,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     sides.push({
       item: 'Green Bean Casserole',
       quantity: greenBeanPounds,
-      unit: 'lbs green beans',
+      unit: greenBeanPounds === 1 ? 'lb green beans' : 'lbs green beans',
       servings: guestCount,
       prepTime: '30 min',
       notes: 'Fresh or frozen both work well',
@@ -135,18 +148,20 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
 
   if (includeCranberrySauce) {
     const cranberryOz = Math.ceil(guestCount * 2 * servingMultiplier);
+    const cranberryCups = Math.ceil(cranberryOz / 8);
     sides.push({
       item: 'Cranberry Sauce',
-      quantity: Math.ceil(cranberryOz / 8),
-      unit: 'cups',
+      quantity: cranberryCups,
+      unit: cranberryCups === 1 ? 'cup' : 'cups',
       servings: guestCount,
       prepTime: '15 min',
       notes: 'Make fresh or use canned',
     });
   }
 
+  const rollCount = Math.ceil(guestCount * 2 * servingMultiplier);
+  const glutenFreeRolls = Math.ceil(glutenFreeCount * 2 * servingMultiplier);
   if (includeRolls) {
-    const rollCount = Math.ceil(guestCount * 2 * servingMultiplier);
     sides.push({
       item: 'Dinner Rolls',
       quantity: rollCount,
@@ -154,7 +169,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
       servings: guestCount,
       prepTime: '5 min',
       notes:
-        glutenFreeCount > 0 ? `Include ${glutenFreeCount} GF rolls` : 'Store-bought or homemade',
+        glutenFreeCount > 0 ? `Include ${glutenFreeRolls} GF rolls` : 'Store-bought or homemade',
     });
   }
 
@@ -163,7 +178,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     sides.push({
       item: 'Pies',
       quantity: pieCount,
-      unit: 'pies (9")',
+      unit: pieCount === 1 ? 'pie (9")' : 'pies (9")',
       servings: guestCount,
       prepTime: '1 hour',
       notes: 'Pumpkin, apple, and pecan are classics',
@@ -173,7 +188,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
   const totalSideServings = sides.reduce((sum, s) => sum + s.servings, 0);
 
   // Dietary accommodations
-  const vegetarianMains = vegetarianCount > 0 ? Math.ceil(vegetarianCount * 0.75) : 0;
+  const vegetarianMains = vegetarianCount;
 
   const glutenFreeAccommodations: string[] = [];
   if (glutenFreeCount > 0) {
@@ -182,7 +197,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
       glutenFreeAccommodations.push('Make separate GF stuffing with GF bread');
     }
     if (includeRolls) {
-      glutenFreeAccommodations.push(`Have ${glutenFreeCount} gluten-free rolls available`);
+      glutenFreeAccommodations.push(`Have ${glutenFreeRolls} gluten-free rolls available`);
     }
     glutenFreeAccommodations.push('Check all packaged items for hidden gluten');
   }
@@ -210,49 +225,69 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     notes: 'Refrigerate unbaked',
   });
 
-  const turkeyStartHours = Math.ceil(totalCookTime / 60) + 1; // +1 for rest and prep
-  timeline.push({
-    time: `${turkeyStartHours + 1} hours before dinner`,
-    task: 'Remove turkey from fridge, prep for cooking',
-    notes: 'Let come to room temp for 1 hour',
-  });
+  // One batch after the other would leave raw and cooked birds out for over 2 hours
+  const inTurns = cookingMethod === 'deep_fried' && birdCount > 1;
 
-  timeline.push({
-    time: `${turkeyStartHours} hours before dinner`,
-    task: `Put turkey in ${cookingMethod === 'oven' ? 'oven' : cookingMethod === 'deep_fried' ? 'fryer' : 'smoker'}`,
-    notes: `Cook at ${cookingMethod === 'oven' ? '325°F' : cookingMethod === 'deep_fried' ? '350°F oil' : '225-250°F'}`,
-  });
+  // Birds go in a fryer one after the other, but roast or smoke side by side
+  const cookMinutes = totalCookTime * (inTurns ? birdCount : 1);
+  const startMinutes = cookMinutes + REST_MINUTES;
+  const dayOf = [
+    {
+      minutes: startMinutes + 60,
+      task: 'Remove turkey from fridge, prep for cooking',
+      notes: inTurns
+        ? 'Start with one bird. Take out each of the others 1 hour before its turn'
+        : 'Let come to room temp for 1 hour',
+    },
+    {
+      minutes: startMinutes,
+      task: `Put turkey in ${cookingMethod === 'oven' ? 'oven' : cookingMethod === 'deep_fried' ? 'fryer' : 'smoker'}`,
+      notes: `Cook at ${cookingMethod === 'oven' ? '325°F' : cookingMethod === 'deep_fried' ? '350°F oil' : '225-250°F'}${inTurns ? '. Keep each finished bird above 140°F in a warm oven until dinner' : ''}`,
+    },
+    {
+      minutes: REST_MINUTES,
+      task: 'Remove turkey, let rest. Make gravy.',
+      notes: 'Tent with foil while resting',
+    },
+  ];
 
-  timeline.push({
-    time: '2 hours before',
-    task: 'Start side dishes, bake casseroles',
-    notes: 'Coordinate oven space',
-  });
-
-  timeline.push({
-    time: '30 min before',
-    task: 'Remove turkey, let rest. Make gravy.',
-    notes: 'Tent with foil while resting',
-  });
+  [
+    ...(birdCount > 0 ? dayOf : []),
+    {
+      minutes: 120,
+      task: 'Start side dishes, bake casseroles',
+      notes: 'Coordinate oven space',
+    },
+  ]
+    .sort((a, b) => b.minutes - a.minutes)
+    .forEach(({ minutes, task, notes }) => {
+      timeline.push({ time: `${formatMinutes(minutes)} before dinner`, task, notes });
+    });
 
   timeline.push({
     time: 'Dinner time',
-    task: 'Carve turkey and serve',
-    notes: 'Have carving board and sharp knife ready',
+    task: birdCount > 0 ? 'Carve turkey and serve' : 'Serve',
+    notes: birdCount > 0 ? 'Have carving board and sharp knife ready' : 'Bring all dishes out hot',
   });
 
   // Tips
   const tips: string[] = [];
-  tips.push('Use a meat thermometer - internal temp should reach 165°F in the thickest part');
-  tips.push('Let the turkey rest 20-30 minutes before carving for juicier meat');
-
-  if (guestCount > 12) {
-    tips.push('Consider two smaller turkeys instead of one large one for faster cooking');
+  if (birdCount > 0 && cookingMethod === 'deep_fried') {
+    tips.push('NEVER fry a frozen turkey - it must be completely thawed and dry');
+    tips.push(
+      'Set up fryer outdoors, away from structures. Fry unstuffed turkeys of 12 lbs or less'
+    );
+  }
+  if (cookingMethod === 'smoked') {
+    tips.push('Do not stuff a smoked turkey. Smoke birds of 12 lbs or less');
+  }
+  if (birdCount > 0) {
+    tips.push('Use a meat thermometer - internal temp should reach 165°F in the thickest part');
+    tips.push('Let the turkey rest 20-30 minutes before carving for juicier meat');
   }
 
-  if (cookingMethod === 'deep_fried') {
-    tips.push('NEVER fry a frozen turkey - it must be completely thawed and dry');
-    tips.push('Set up fryer outdoors, away from structures');
+  if (guestCount > 12 && birdCount === 1) {
+    tips.push('Consider two smaller turkeys instead of one large one for faster cooking');
   }
 
   tips.push('Prep and measure ingredients the day before to reduce stress');
@@ -263,8 +298,10 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     {
       category: 'Meat',
       items: [
-        `${finalWeight} lb turkey`,
-        ...(vegetarianMains > 0 ? ['Vegetarian roast or main'] : []),
+        ...(birdCount > 0
+          ? [`${birdCount > 1 ? `${birdCount} x ` : ''}${finalWeight} lb turkey`]
+          : []),
+        ...(vegetarianMains > 0 ? [`Vegetarian roast or main for ${vegetarianMains}`] : []),
       ],
     },
     {
@@ -293,7 +330,7 @@ export function calculateHolidayDinner(inputs: HolidayDinnerInputs): HolidayDinn
     {
       category: 'Bakery',
       items: [
-        ...(includeRolls ? [`${Math.ceil(guestCount * 2)} dinner rolls`] : []),
+        ...(includeRolls ? [`${rollCount} dinner rolls`] : []),
         ...(includePie ? ['Pie crusts or ingredients'] : []),
       ],
     },

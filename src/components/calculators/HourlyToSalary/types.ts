@@ -79,6 +79,13 @@ export interface HourlyToSalaryResult {
 }
 
 /**
+ * Income and payroll tax for an employee on the default pay. regions.ts holds freelancer rates.
+ * USD: IRS 2026, single, 5% state. GBP: 20% tax and 8% NI above 12,570,
+ * the same in 2026/27 and 2027/28.
+ */
+const EMPLOYEE_TAX_RATE: Partial<Record<Currency, number>> = { USD: 0.23, GBP: 0.21 };
+
+/**
  * Get default input values for a given currency/region
  */
 export function getDefaultInputs(currency: Currency = 'USD'): HourlyToSalaryInputs {
@@ -93,7 +100,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): HourlyToSalaryInpu
     hourlyRate: defaultHourlyRate,
     hoursPerWeek: 40,
     weeksPerYear: 52,
-    taxRate: regionDefaults.typicalTaxRate,
+    taxRate: EMPLOYEE_TAX_RATE[currency] ?? regionDefaults.typicalTaxRate,
     includeOvertime: false,
     overtimeHours: 0,
     overtimeMultiplier: 1.5,

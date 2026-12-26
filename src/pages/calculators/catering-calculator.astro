@@ -10,7 +10,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import CateringCalculator from '../../components/calculators/CateringCalculator/CateringCalculator';
 
-const title = 'Free Catering Calculator: Food Quantity Planner for Events | Boring Math';
+const title = 'Free Catering Calculator: Food Quantity Planner for Events';
 const description =
   'Calculate how much food to order for your catered event. Get accurate quantities for protein, sides, appetizers, and desserts based on guest count and meal type.';
 const keywords =
@@ -73,17 +73,17 @@ const faqs = [
   {
     question: 'How much food per person for a buffet?',
     answer:
-      'Plan for 1 to 1.25 pounds of food per adult for a full meal buffet. This includes about 6oz of protein, 4-5oz of starch, 4oz of vegetables, and 2-3oz of salad. Add 15% extra for buffet-style service to account for waste and presentation.',
+      'Plan for about 1 pound of food per adult for a full meal buffet. This is 14oz on the plate: about 6oz of cooked protein, 3oz of starch, 3oz of vegetables, and 2oz of salad. The calculator adds 15% extra for buffet-style service to account for waste and presentation.',
   },
   {
     question: 'How many appetizers per person before dinner?',
     answer:
-      'For a cocktail hour before a meal, plan 6-8 appetizer pieces per person for the first hour. For an appetizers-only event, plan 12-15 pieces per person per hour. Variety is key - offer 4-6 different types.',
+      'For a cocktail hour before a meal, plan 6-8 appetizer pieces per person for the first hour. For an appetizers-only event, plan 6 pieces per person per hour, up to about 20 pieces per person in total. Most guests eat 12-20 pieces when appetizers replace dinner. Variety is key - offer 4-6 different types.',
   },
   {
     question: 'What is the 50/25/25 catering rule?',
     answer:
-      'A common catering guideline: 50% of your food should be starches and grains, 25% protein, and 25% vegetables. This creates balanced portions and helps control costs since starches are typically less expensive than proteins.',
+      'A guideline some caterers use: 50% of your food should be starches and grains, 25% protein, and 25% vegetables. This creates balanced portions and helps control costs since starches are typically less expensive than proteins. This calculator does not use it: a full meal here is about 43% protein, 20% starch, and 37% vegetables and salad.',
   },
   {
     question: 'How do I calculate food for dietary restrictions?',
@@ -93,12 +93,12 @@ const faqs = [
   {
     question: 'How much dessert should I order?',
     answer:
-      'Plan 1 dessert serving per person plus 10% extra. If offering multiple dessert options, total portions should still equal guest count plus buffer. Mini desserts allow guests to sample multiple options.',
+      'Plan 1 dessert serving per person plus 5-20% extra, depending on the service style. If offering multiple dessert options, total portions should still equal guest count plus that extra. Mini desserts allow guests to sample multiple options.',
   },
   {
     question: 'What is the difference between plated and buffet quantities?',
     answer:
-      'Plated service requires about 5% extra food for kitchen mistakes. Buffet requires 15-20% extra for presentation, seconds, and waste. Plated gives you portion control while buffet offers more flexibility.',
+      'Plated service requires about 5% extra food for kitchen mistakes. Buffet requires about 15% extra for presentation, seconds, and waste, and food stations about 20%. Plated gives you portion control while buffet offers more flexibility.',
   },
   {
     question: 'How far in advance should I order catering?',
@@ -108,7 +108,7 @@ const faqs = [
   {
     question: 'How much bread/rolls should I order?',
     answer:
-      'Plan 1.5 rolls per person for a seated dinner. For a buffet with bread station, plan 2 rolls per person. Include butter portions - about 1 tablespoon (1 pat) per person.',
+      'Plan 1.5 rolls per person, plus the extra for your service style. For a buffet that is about 1.7 rolls per person. Include butter portions - about 1 tablespoon (1 pat) per person.',
   },
 ];
 
@@ -147,8 +147,8 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="How to Use This Calculator">
     <p>
-      Enter your <strong>guest count</strong> and <strong>event duration</strong>. Longer events may
-      need additional snacks or refreshments.
+      Enter your <strong>guest count</strong> and <strong>event duration</strong>. The duration sets
+      the number of appetizers for an appetizers-only event. It does not change the meal amounts.
     </p>
     <p>
       Select your <strong>meal type</strong> based on the occasion. Appetizers-only is great for cocktail
@@ -166,12 +166,13 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="Understanding Your Results">
     <p>
-      The <strong>per-person amounts</strong> show recommended portions based on industry standards. These
-      account for typical appetite levels and service style waste.
+      The <strong>per-person amounts</strong> show the portion on the plate, by cooked weight. The pounds
+      to order also include the extra for your service style.
     </p>
     <p>
       The <strong>caterer order guide</strong> provides rounded quantities suitable for ordering from
-      caterers or grocery stores. It includes buffer amounts for your service style.
+      caterers or grocery stores. The main protein is given as raw weight, because meat loses about a
+      quarter of its weight in cooking. The amounts already include the extra for your service style.
     </p>
     <p>
       <strong>Dietary counts</strong> help you plan separate dishes for guests with restrictions. Some

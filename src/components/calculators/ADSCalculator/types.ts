@@ -72,7 +72,7 @@ export const BUYER_TYPE_LABELS: Record<BuyerType, string> = {
 export function getDefaultInputs(): ADSCalculatorInputs {
   return {
     propertyPrice: 250000,
-    isAdditionalProperty: false,
-    buyerType: 'first-time',
+    isAdditionalProperty: true,
+    buyerType: 'additional',
   };
 }

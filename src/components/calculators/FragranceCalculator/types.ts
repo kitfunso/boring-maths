@@ -16,6 +16,7 @@ export interface FragranceResults {
   totalWeight: number;
   fragrancePerCandle: number;
   waxPerCandle: number;
+  perCandleUnit: 'ounces' | 'grams';
   costEstimate: number;
   isWithinLimit: boolean;
   maxAllowed: number;
@@ -94,16 +95,16 @@ export const WAX_TYPES: {
   },
 ];
 
-// Common container sizes (in oz of wax they hold)
-export const CONTAINER_SIZES: { label: string; waxOz: number }[] = [
-  { label: '4 oz Tin', waxOz: 3 },
-  { label: '6 oz Tin', waxOz: 5 },
-  { label: '8 oz Jar', waxOz: 6.5 },
-  { label: '9 oz Jar', waxOz: 7 },
-  { label: '10 oz Jar', waxOz: 8 },
-  { label: '12 oz Jar', waxOz: 10 },
-  { label: '16 oz (1 lb) Jar', waxOz: 12.5 },
-  { label: '3-wick 14 oz', waxOz: 11 },
+// Filled weight, wax plus fragrance: the soy fill at 85% that the candle wax tool and page give
+export const CONTAINER_SIZES: { label: string; fillOz: number }[] = [
+  { label: '4 oz Tin', fillOz: 3.2 },
+  { label: '6 oz Tin', fillOz: 4.4 },
+  { label: '8 oz Jar', fillOz: 6.8 },
+  { label: '9 oz Tumbler', fillOz: 8.7 },
+  { label: '10 oz Jar', fillOz: 7.3 },
+  { label: '12 oz Jar', fillOz: 9.2 },
+  { label: '16 oz (1 lb) Jar', fillOz: 12 },
+  { label: '3-wick 14 oz', fillOz: 10.3 },
 ];
 
 // Fragrance notes for reference

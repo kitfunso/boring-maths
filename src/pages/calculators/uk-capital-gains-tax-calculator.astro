@@ -10,12 +10,14 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { UKCapitalGainsTaxCalculator } from '../../components/calculators/UKCapitalGainsTaxCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'UK Capital Gains Tax Calculator 2026/27: Property, Shares & Crypto CGT';
-const description =
-  'Free UK capital gains tax calculator for 2026/27. Work out CGT on property, shares, and crypto at the 18% and 24% rates. Same across England, Scotland, Wales and NI.';
-const keywords =
-  'capital gains tax calculator uk, cgt calculator, capital gains tax property uk, capital gains tax shares, cgt rates 2026, annual cgt exemption, capital gains tax allowance';
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+
+const title = `UK Capital Gains Tax Calculator ${taxYear}: Property, Shares, Crypto`;
+const description = `Free UK capital gains tax calculator for ${taxYear}. Work out CGT on property, shares, and crypto at the 18% and 24% rates. Same across England, Scotland, Wales and NI.`;
+const keywords = `capital gains tax calculator uk, cgt calculator, capital gains tax property uk, capital gains tax shares, cgt rates ${year}, annual cgt exemption, capital gains tax allowance`;
 const canonicalURL = '/calculators/uk-capital-gains-tax-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -57,14 +59,12 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What are the UK CGT rates for 2026/27?',
-    answer:
-      'For 2026/27, CGT rates are 18% (basic rate) and 24% (higher rate) for all chargeable assets, including residential property, shares, and crypto. Rates on shares and other assets rose from 10%/20% to 18%/24% for disposals on or after 30 October 2024. The rate you pay depends on your total taxable income and gains.',
+    question: `What are the UK CGT rates for ${taxYear}?`,
+    answer: `For ${taxYear}, CGT rates are 18% (basic rate) and 24% (higher rate) for all chargeable assets, including residential property, shares, and crypto. Rates on shares and other assets rose from 10%/20% to 18%/24% for disposals on or after 30 October 2024. The rate you pay depends on your total taxable income and gains.`,
   },
   {
     question: 'What is the annual CGT exemption?',
-    answer:
-      'The annual exempt amount for 2026/27 is £3,000 (reduced from £6,000 in 2023/24 and £12,300 before that). This means the first £3,000 of capital gains each tax year is tax-free. Each individual has their own exemption.',
+    answer: `The annual exempt amount for ${taxYear} is £3,000 (reduced from £6,000 in 2023/24 and £12,300 before that). This means the first £3,000 of capital gains each tax year is tax-free. Each individual has their own exemption.`,
   },
   {
     question: 'How is CGT calculated on property?',
@@ -89,7 +89,7 @@ const faqs = [
   {
     question: 'Can I offset capital losses against gains?',
     answer:
-      'Yes, capital losses can be offset against gains in the same tax year. If losses exceed gains, you can carry them forward indefinitely to use against future gains. You must report losses to HMRC within 4 years of the end of the tax year to carry them forward.',
+      'Yes, capital losses can be offset against gains in the same tax year. If losses exceed gains, you can carry them forward indefinitely to use against future gains. You must report losses to HMRC within 4 years of the end of the tax year to carry them forward. This calculator has no box for losses: add the losses you use to the allowable costs.',
   },
   {
     question: 'What are allowable costs for CGT?',
@@ -123,7 +123,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="UK Capital Gains Tax Calculator"
-    description="Calculate capital gains tax on property, shares, and other assets. Includes 2026/27 rates with different rates for residential property vs other assets."
+    description={`Calculate capital gains tax on property, shares, and other assets. Uses the ${taxYear} rates of 18% and 24%, which are the same for every type of asset.`}
     faqs={faqs}
   />
 
@@ -142,8 +142,8 @@ const schemaBreadcrumbs = [
         and stamp duty paid.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Select asset type</strong> – Residential property has
-        higher CGT rates than shares and other assets.
+        <strong class="text-[var(--color-cream)]">Select asset type</strong> – Residential property, shares
+        and other assets have the same CGT rates.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Choose your tax band</strong> – Your income tax band
@@ -166,13 +166,14 @@ const schemaBreadcrumbs = [
       <p>
         <strong class="text-emerald-400">Shares and other assets:</strong> also 18% and 24%, raised from
         10%/20% for disposals on or after 30 October 2024. These rates apply to shares, crypto, personal
-        possessions worth over £6,000, and business assets.
+        possessions worth over £6,000, and business assets. Business Asset Disposal Relief (18% on qualifying
+        business sales from 6 April 2026) is not included in this calculator.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Capital Gains Tax rates',
@@ -185,6 +186,10 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: Income Tax rates and Personal Allowances',
         href: 'https://www.gov.uk/income-tax-rates',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
       },
     ]}
   />

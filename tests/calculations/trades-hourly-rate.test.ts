@@ -7,7 +7,11 @@ import {
   calculateTradesHourlyRate,
   sumMonthlyOverheads,
 } from '../../src/components/calculators/TradesHourlyRateCalculator/calculations';
-import { getDefaultInputs } from '../../src/components/calculators/TradesHourlyRateCalculator/types';
+import {
+  getDefaultInputs,
+  UK_TAX_SHARE,
+} from '../../src/components/calculators/TradesHourlyRateCalculator/types';
+import { contractorTax } from '../../src/components/calculators/ContractorVsEmployeeCalculator/taxModels';
 import type { TradesHourlyRateInputs } from '../../src/components/calculators/TradesHourlyRateCalculator/types';
 
 describe('TradesHourlyRateCalculator', () => {
@@ -153,6 +157,43 @@ describe('TradesHourlyRateCalculator', () => {
 
       expect(result.requiredHourlyRate).toBe(50);
       expect(result.requiredDayRate).toBe(400);
+    });
+
+    // Overheads are a business cost, so tax falls on the profit only: 60,000 / 0.7 + 12,360 = 98,074
+    it.each([
+      ['USD', 68.11],
+      // 40,000 / 0.8 + 9,240 = 59,240, over 1,440 hours
+      ['GBP', 41.14],
+      ['EUR', 53.46],
+    ] as const)('taxes the profit and not the overheads (%s)', (currency, rate) => {
+      const inputs = getDefaultInputs(currency);
+      const result = calculateTradesHourlyRate(inputs);
+      expect(result.requiredHourlyRate).toBe(rate);
+
+      const profit = rate * result.billableHoursPerYear - result.totalOverheadsYearly;
+      const takeHome = profit * (1 - inputs.taxRate / 100);
+      expect(Math.abs(takeHome - inputs.desiredAnnualIncome)).toBeLessThan(10);
+    });
+
+    it('starts UK users on a tax rate that leaves about the take-home they asked for', () => {
+      const inputs = getDefaultInputs('GBP');
+      const profit = inputs.desiredAnnualIncome / (1 - inputs.taxRate / 100);
+      const { socialTax, incomeTax } = contractorTax(profit, 0, 0, {
+        currency: 'GBP',
+        filingStatus: 'single',
+        stateTaxRate: 0,
+        euCountry: 'DE',
+        selfEmployedSocialRate: 0,
+        year: 2026,
+      });
+      expect(Math.abs(profit - incomeTax - socialTax - inputs.desiredAnnualIncome)).toBeLessThan(
+        500
+      );
+    });
+
+    it('never shows non-billable time below zero', () => {
+      const result = calculateTradesHourlyRate({ ...getDefaultInputs(), billableHoursPerWeek: 50 });
+      expect(result.nonBillablePercent).toBe(0);
     });
 
     it('should compute correct per-hour breakdown', () => {

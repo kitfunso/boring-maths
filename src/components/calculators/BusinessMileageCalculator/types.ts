@@ -18,11 +18,15 @@ export interface BusinessMileageInputs {
   readonly weeksPerYear: number;
   readonly vehicleType: VehicleType;
   readonly isElectric: boolean;
+  /** UK only: what an employer already pays, in pence per mile */
+  readonly employerPencePerMile?: number;
 }
 
 export interface BusinessMileageResult {
   readonly annualMiles: number;
   readonly taxDeduction: number;
+  /** Taken off the UK approved amount to reach the deduction */
+  readonly employerPayment: number;
   readonly ukRateFirst10k: number;
   readonly ukRateOver10k: number;
   readonly usIRSRate: number;
@@ -41,7 +45,7 @@ export interface RateBreakdownLine {
 }
 
 // ---------------------------------------------------------------------------
-// UK HMRC AMAP Rates (2026/27 tax year; cars and vans were 45p from 2011 to 2026)
+// UK HMRC AMAP Rates (from 6 April 2026 with no end date; cars and vans were 45p from 2011)
 // ---------------------------------------------------------------------------
 
 /** Pence per mile for first 10,000 business miles (car) */

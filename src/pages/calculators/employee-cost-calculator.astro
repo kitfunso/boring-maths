@@ -11,6 +11,10 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import EmployeeCost from '../../components/calculators/EmployeeCost/EmployeeCost';
+import { SOCIAL_SECURITY_WAGE_BASE } from '../../lib/us-tax';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
+
+const year = rateYear();
 
 // SEO Configuration
 const title = 'Employee Cost Calculator: Labor Burden & True Cost of Hiring';
@@ -88,12 +92,11 @@ const faqs = [
   {
     question: 'How do I calculate billable rate from employee cost?',
     answer:
-      'Divide true hourly cost by (1 - profit margin). For a $45/hour true cost and 30% profit margin: $45 / 0.70 = $64/hour billable rate. This ensures you cover costs and make profit on billable work.',
+      'Divide true hourly cost by (1 - profit margin). For a $45/hour true cost and 30% profit margin: $45 / 0.70 = $64/hour billable rate. This holds only if every working hour is billed. If 75% of the hours are billable, divide by 0.75 as well: $64 / 0.75 = about $86/hour.',
   },
   {
     question: 'What payroll taxes do employers pay?',
-    answer:
-      'In the US, employers pay 6.2% Social Security and 1.45% Medicare (7.65% total FICA), plus federal and state unemployment taxes (FUTA/SUTA). In the UK, employers pay National Insurance. Total typically ranges 7-15% of salary.',
+    answer: `In the US, employers pay 6.2% Social Security and 1.45% Medicare (7.65% total FICA), plus federal and state unemployment taxes (FUTA/SUTA). Social Security stops at $${SOCIAL_SECURITY_WAGE_BASE[year].toLocaleString('en-US')} of pay in ${year}. FUTA is usually $42 a year per employee, and the state rate varies. The calculator starts with FICA only, so raise the rate to add them. In the UK, employers pay 15% National Insurance on pay above £5,000 a year (${ukTaxYearLabel(ukTaxYear())}). Eligible employers can take up to £10,500 a year off that bill with the Employment Allowance, which this calculator leaves out.`,
   },
 ];
 
@@ -158,11 +161,12 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>True hourly cost</strong> is what each hour of employee time actually costs when you factor
-      in all expenses and actual working hours (after PTO).
+      in all expenses and actual working hours (after PTO and public holidays, on a 40-hour week).
     </p>
     <p>
       The <strong>billable rate</strong> tells you what to charge clients for this employee's time to
-      achieve your target profit margin.
+      achieve your target profit margin, if every working hour is billed. Divide it by the share of hours
+      that you can bill.
     </p>
   </ContentSection>
 

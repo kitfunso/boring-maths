@@ -6,23 +6,19 @@
  *   front-end: 28 percent of gross monthly income
  *   back-end:  36 percent of gross monthly income minus existing monthly debts
  *
- * Property tax and homeowners insurance are charged as a percentage of the
- * home price, which itself depends on the loan, which depends on how much of
- * the housing budget is left after tax and insurance. That mild circularity is
- * resolved by fixed-point iteration: start from the down payment, recompute
- * tax and insurance, recompute the loan, recompute the price, and repeat until
- * the price stops moving. It converges in a handful of passes.
+ * Tax and insurance are a share of the home price and PMI is a share of the
+ * loan, so the budget is one linear equation in the price and is solved directly.
  *
  * The 28/36 figures are lender conventions, not statutory limits, so there are
  * no statutory constants in this file. They are widely used by US lenders.
  */
 
+import { DEFAULT_PMI_RATE, PMI_DOWN_PAYMENT_THRESHOLD } from '../USMortgageCalculator/calculations';
+
 // Conventional front-end debt-to-income ratio (housing payment vs gross income).
 export const FRONT_END_RATIO = 0.28;
 // Conventional back-end debt-to-income ratio (all debt vs gross income).
 export const BACK_END_RATIO = 0.36;
-// Number of fixed-point iterations used to resolve price vs tax/insurance.
-export const ITERATIONS = 30;
 // Months in a year, used to convert annual rates and amounts to monthly.
 export const MONTHS_PER_YEAR = 12;
 
@@ -37,10 +33,12 @@ export interface HomeAffordabilityInputs {
   interestRate: number;
   // Mortgage term in years.
   termYears: number;
-  // Annual property tax as a percentage of home price, for example 1.1.
+  // Annual property tax as a percentage of home price, for example 0.9.
   propertyTaxRate: number;
   // Annual homeowners insurance as a percentage of home price, for example 0.5.
   insuranceRate: number;
+  // Annual PMI as a percentage of the loan, charged when less than 20 percent is put down.
+  pmiRate: number;
 }
 
 export interface HomeAffordabilityResult {
@@ -60,7 +58,9 @@ export interface HomeAffordabilityResult {
   monthlyPrincipalInterest: number;
   // Estimated monthly property tax plus insurance.
   monthlyTaxInsurance: number;
-  // Estimated total monthly housing payment (P&I plus tax and insurance).
+  // Estimated monthly PMI, zero when the down payment is 20 percent or more.
+  monthlyPmi: number;
+  // Estimated total monthly housing payment (P&I plus tax, insurance and PMI).
   totalMonthlyPayment: number;
 }
 
@@ -107,12 +107,14 @@ export function calculateHomeAffordability(
   const insuranceRate = Number.isFinite(inputs.insuranceRate)
     ? Math.max(0, inputs.insuranceRate)
     : 0;
+  const pmiRate = Number.isFinite(inputs.pmiRate) ? Math.max(0, inputs.pmiRate) : 0;
 
   const grossMonthly = annualIncome / MONTHS_PER_YEAR;
   const frontEndLimit = FRONT_END_RATIO * grossMonthly;
   const backEndLimit = BACK_END_RATIO * grossMonthly - monthlyDebts;
   const maxHousingPayment = Math.max(0, Math.min(frontEndLimit, backEndLimit));
-  const bindingRule: 'front' | 'back' = frontEndLimit <= backEndLimit ? 'front' : 'back';
+  const bindingRule: 'front' | 'back' =
+    frontEndLimit <= Math.max(0, backEndLimit) ? 'front' : 'back';
 
   // No housing budget means no affordable home.
   if (maxHousingPayment <= 0) {
@@ -125,24 +127,36 @@ export function calculateHomeAffordability(
       maxLoan: 0,
       monthlyPrincipalInterest: 0,
       monthlyTaxInsurance: 0,
+      monthlyPmi: 0,
       totalMonthlyPayment: 0,
     };
   }
 
-  // Fixed-point iteration: price depends on tax/insurance, which depend on price.
-  const taxInsAnnualRate = (propertyTaxRate + insuranceRate) / 100;
-  let price = downPayment;
-  let loan = 0;
-  let monthlyPrincipalInterest = 0;
+  const taxInsPerDollar = (propertyTaxRate + insuranceRate) / 100 / MONTHS_PER_YEAR;
+  const pmiPerDollar = pmiRate / 100 / MONTHS_PER_YEAR;
+  const loanPerDollar = loanFromPayment(1, interestRate, termYears);
+  // From budget = loan / loanPerDollar + price * taxInsPerDollar, with loan = price - downPayment.
+  const priceFor = (loanFactor: number): number =>
+    (downPayment + loanFactor * maxHousingPayment) / (1 + loanFactor * taxInsPerDollar);
 
-  for (let k = 0; k < ITERATIONS; k++) {
-    const monthlyTaxIns = (price * taxInsAnnualRate) / MONTHS_PER_YEAR;
-    monthlyPrincipalInterest = Math.max(0, maxHousingPayment - monthlyTaxIns);
-    loan = loanFromPayment(monthlyPrincipalInterest, interestRate, termYears);
-    price = loan + downPayment;
+  let price = priceFor(loanPerDollar);
+  let hasPmi = false;
+  if (downPayment < price * PMI_DOWN_PAYMENT_THRESHOLD) {
+    // PMI joins the cost of the loan, unless stopping at exactly 20 percent down reaches further.
+    const priceWithPmi = priceFor(loanPerDollar / (1 + loanPerDollar * pmiPerDollar));
+    const priceAtThreshold = downPayment / PMI_DOWN_PAYMENT_THRESHOLD;
+    hasPmi = priceWithPmi > priceAtThreshold;
+    price = Math.max(priceWithPmi, priceAtThreshold);
+  }
+  if (downPayment * taxInsPerDollar > maxHousingPayment) {
+    // Tax and insurance alone use the budget before the down payment is spent.
+    price = maxHousingPayment / taxInsPerDollar;
   }
 
-  const monthlyTaxInsurance = (price * taxInsAnnualRate) / MONTHS_PER_YEAR;
+  const loan = Math.max(0, price - downPayment);
+  const monthlyPrincipalInterest = loan > 0 ? loan / loanPerDollar : 0;
+  const monthlyTaxInsurance = price * taxInsPerDollar;
+  const monthlyPmi = hasPmi ? loan * pmiPerDollar : 0;
 
   return {
     maxHousingPayment: round2(maxHousingPayment),
@@ -153,7 +167,8 @@ export function calculateHomeAffordability(
     maxLoan: Math.round(loan),
     monthlyPrincipalInterest: round2(monthlyPrincipalInterest),
     monthlyTaxInsurance: round2(monthlyTaxInsurance),
-    totalMonthlyPayment: round2(monthlyPrincipalInterest + monthlyTaxInsurance),
+    monthlyPmi: round2(monthlyPmi),
+    totalMonthlyPayment: round2(monthlyPrincipalInterest + monthlyTaxInsurance + monthlyPmi),
   };
 }
 
@@ -164,8 +179,9 @@ export function getDefaultInputs(): HomeAffordabilityInputs {
     downPayment: 60000,
     interestRate: 6.5,
     termYears: 30,
-    propertyTaxRate: 1.1,
+    propertyTaxRate: 0.9, // US average, Census ACS 2024
     insuranceRate: 0.5,
+    pmiRate: DEFAULT_PMI_RATE,
   };
 }
 

@@ -216,7 +216,7 @@ export default function FlooringCalculator() {
                     value={inputs.stairSteps}
                     onChange={(e) => updateInput('stairSteps', Number(e.currentTarget.value))}
                   />
-                  <p className="text-sm text-[var(--color-muted)] mt-1">~3.5 sq ft each</p>
+                  <p className="text-sm text-[var(--color-muted)] mt-1">~4.4 sq ft each</p>
                 </div>
               </Grid>
             </div>
@@ -238,6 +238,7 @@ export default function FlooringCalculator() {
                   <div className="flex items-center gap-2 ml-6 sm:ml-0">
                     <Input
                       id="transitionCount"
+                      aria-label="Number of doorways"
                       type="number"
                       min={1}
                       max={20}
@@ -258,81 +259,90 @@ export default function FlooringCalculator() {
 
           {/* Results Section */}
           <div className="space-y-6">
-            {/* Primary Result */}
-            <ResultCard
-              label="Flooring Needed"
-              value={`${result.boxesNeeded} box${result.boxesNeeded !== 1 ? 'es' : ''}`}
-              subtitle={`${formatArea(result.actualCoverage)} coverage (includes ${formatWastePercentage(result.wastePercentage)} waste for ${PATTERN_NAMES[inputs.pattern].toLowerCase()} pattern)`}
-              footer={
-                <>
-                  Estimated cost:{' '}
-                  <span className="font-semibold">
-                    {formatCurrency(result.totalCost, result.currency)}
-                  </span>
-                </>
-              }
-            />
-
-            {/* Key Metrics */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Room Area"
-                value={formatArea(result.baseArea)}
-                sublabel="main floor"
-              />
-              <MetricCard
-                label="Total Area"
-                value={formatArea(result.totalArea)}
-                sublabel={
-                  result.closetArea + result.stairArea > 0
-                    ? `+${result.closetArea + result.stairArea} sq ft extras`
-                    : 'no extras'
-                }
-              />
-              <MetricCard
-                label="With Waste"
-                value={formatArea(result.areaWithWaste)}
-                sublabel={`+${formatWastePercentage(result.wastePercentage)} waste factor`}
-              />
-              <MetricCard
-                label="Total Cost"
-                value={formatCurrency(result.totalCost, result.currency)}
-                sublabel="estimated"
-              />
-            </Grid>
-
-            {/* Shopping List */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Shopping List
-              </h3>
-              <div className="space-y-3">
-                {result.shoppingList.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between py-2 border-b border-white/10 last:border-0"
-                  >
-                    <div>
-                      <span className="font-medium text-[var(--color-cream)]">{item.item}</span>
-                      <span className="text-[var(--color-muted)] ml-2">
-                        {item.quantity} {item.unit}
+            {result.boxesNeeded > 0 ? (
+              <>
+                {/* Primary Result */}
+                <ResultCard
+                  label="Flooring Needed"
+                  value={`${result.boxesNeeded} box${result.boxesNeeded !== 1 ? 'es' : ''}`}
+                  subtitle={`${formatArea(result.actualCoverage)} coverage (includes ${formatWastePercentage(result.wastePercentage)} waste for ${PATTERN_NAMES[inputs.pattern].toLowerCase()} pattern)`}
+                  footer={
+                    <>
+                      Estimated cost:{' '}
+                      <span className="font-semibold">
+                        {formatCurrency(result.totalCost, result.currency)}
                       </span>
-                    </div>
-                    <span className="font-medium text-[var(--color-cream)]">
-                      ~{formatCurrency(item.estimatedPrice, result.currency)}
+                    </>
+                  }
+                />
+
+                {/* Key Metrics */}
+                <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                  <MetricCard
+                    label="Room Area"
+                    value={formatArea(result.baseArea)}
+                    sublabel="main floor"
+                  />
+                  <MetricCard
+                    label="Total Area"
+                    value={formatArea(result.totalArea)}
+                    sublabel={
+                      result.closetArea + result.stairArea > 0
+                        ? `+${result.closetArea + result.stairArea} sq ft extras`
+                        : 'no extras'
+                    }
+                  />
+                  <MetricCard
+                    label="With Waste"
+                    value={formatArea(result.areaWithWaste)}
+                    sublabel={`+${formatWastePercentage(result.wastePercentage)} waste factor`}
+                  />
+                  <MetricCard
+                    label="Total Cost"
+                    value={formatCurrency(result.totalCost, result.currency)}
+                    sublabel="estimated"
+                  />
+                </Grid>
+
+                {/* Shopping List */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Shopping List
+                  </h3>
+                  <div className="space-y-3">
+                    {result.shoppingList.map((item, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between py-2 border-b border-white/10 last:border-0"
+                      >
+                        <div>
+                          <span className="font-medium text-[var(--color-cream)]">{item.item}</span>
+                          <span className="text-[var(--color-muted)] ml-2">
+                            {item.quantity} {item.unit}
+                          </span>
+                        </div>
+                        <span className="font-medium text-[var(--color-cream)]">
+                          ~{formatCurrency(item.estimatedPrice, result.currency)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-white/20 flex justify-between">
+                    <span className="font-semibold text-[var(--color-cream)]">
+                      Total Estimated Cost
+                    </span>
+                    <span className="font-bold text-emerald-400">
+                      {formatCurrency(result.totalCost, result.currency)}
                     </span>
                   </div>
-                ))}
-              </div>
-              <div className="mt-4 pt-4 border-t border-white/20 flex justify-between">
-                <span className="font-semibold text-[var(--color-cream)]">
-                  Total Estimated Cost
-                </span>
-                <span className="font-bold text-emerald-400">
-                  {formatCurrency(result.totalCost, result.currency)}
-                </span>
-              </div>
-            </div>
+                </div>
+              </>
+            ) : (
+              <Alert variant="info" title="Enter your room and box size">
+                Add the room length, the room width and the sq ft per box to see the boxes and the
+                cost.
+              </Alert>
+            )}
 
             {/* Pattern Waste Comparison */}
             <div className="bg-emerald-950/30 rounded-xl p-6">
@@ -396,12 +406,14 @@ export default function FlooringCalculator() {
             </Alert>
 
             {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`Flooring needed: ${result.boxesNeeded} box${result.boxesNeeded !== 1 ? 'es' : ''} (${formatArea(result.actualCoverage)}) for ${formatArea(result.totalArea)} room with ${PATTERN_NAMES[inputs.pattern].toLowerCase()} pattern - Est. cost: ${formatCurrency(result.totalCost, result.currency)}`}
-                calculatorName="Flooring Calculator"
-              />
-            </div>
+            {result.boxesNeeded > 0 && (
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`Flooring needed: ${result.boxesNeeded} box${result.boxesNeeded !== 1 ? 'es' : ''} (${formatArea(result.actualCoverage)}) for ${formatArea(result.totalArea)} room with ${PATTERN_NAMES[inputs.pattern].toLowerCase()} pattern - Est. cost: ${formatCurrency(result.totalCost, result.currency)}`}
+                  calculatorName="Flooring Calculator"
+                />
+              </div>
+            )}
           </div>
         </div>
       </Card>

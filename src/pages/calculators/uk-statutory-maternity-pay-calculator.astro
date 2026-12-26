@@ -1,12 +1,6 @@
 ---
 /**
  * UK Statutory Maternity Pay Calculator Page
- * Current SMP rules (GOV.UK, checked 2026-08-08): SMP is paid for up to 39
- * weeks. The first 6 weeks are paid at 90% of average weekly earnings (AWE),
- * uncapped. The remaining 33 weeks are paid at the lower of £194.32 and 90%
- * of AWE. Eligibility needs AWE of at least £129/week and continuous
- * employment of at least 26 weeks continuing into the qualifying week (the
- * 15th week before the expected week of childbirth).
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -16,10 +10,24 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { UKStatutoryMaternityPayCalculator } from '../../components/calculators/UKStatutoryMaternityPayCalculator';
+import {
+  calculateStatutoryMaternityPay,
+  formatCurrency,
+  SMP_RATES,
+} from '../../components/calculators/UKStatutoryMaternityPayCalculator/calculations';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'UK Statutory Maternity Pay Calculator 2026/27: How Much SMP You Get';
-const description =
-  'Free SMP calculator, no signup. Work out Statutory Maternity Pay: 90% of your earnings for the first 6 weeks, then the lower of £194.32 and 90% of your earnings for up to 33 more weeks, up to 39 weeks in total.';
+const year = ukTaxYear();
+const gbp = (amount: number) => formatCurrency(amount).replace('.00', '');
+const rate = gbp(SMP_RATES[year].standardWeeklyRate);
+const minimum = gbp(SMP_RATES[year].minWeeklyEarnings);
+const example = calculateStatutoryMaternityPay({
+  averageWeeklyEarnings: 600,
+  weeksOfLeaveTaken: 39,
+});
+
+const title = `UK Statutory Maternity Pay (SMP) Calculator ${ukTaxYearLabel(year)}`;
+const description = `Work out Statutory Maternity Pay: 90% of your earnings for 6 weeks, then the lower of ${rate} and 90% of your earnings, for up to 39 weeks in total.`;
 const keywords =
   'statutory maternity pay calculator, smp calculator, smp calculator uk, how much is statutory maternity pay, maternity pay calculator uk, smp weekly rate, smp 39 weeks, statutory maternity pay eligibility';
 const canonicalURL = '/calculators/uk-statutory-maternity-pay-calculator';
@@ -71,13 +79,11 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'How is Statutory Maternity Pay calculated?',
-    answer:
-      'Your SMP has two parts. For the first 6 weeks you get 90% of your average weekly earnings (AWE) before tax, with no upper limit. For the remaining 33 weeks (39 weeks in total) you get whichever is lower: £194.32 per week, or 90% of your AWE. Your employer works out your AWE from your pay in the run-up to the qualifying week.',
+    answer: `Your SMP has two parts. For the first 6 weeks you get 90% of your average weekly earnings (AWE) before tax, with no upper limit. For the remaining 33 weeks (39 weeks in total) you get whichever is lower: ${rate} per week, or 90% of your AWE. Your employer works out your AWE from your pay over about 8 weeks, up to your last payday in or before the qualifying week.`,
   },
   {
     question: 'How much is SMP per week?',
-    answer:
-      'For the first 6 weeks, 90% of your average weekly earnings, uncapped. For weeks 7 to 39, whichever is lower: £194.32 per week, or 90% of your average weekly earnings. For example, on average weekly earnings of £600, the first 6 weeks pay £540 per week, and the remaining 33 weeks pay the capped rate of £194.32 per week.',
+    answer: `For the first 6 weeks, 90% of your average weekly earnings, uncapped. For weeks 7 to 39, whichever is lower: ${rate} per week, or 90% of your average weekly earnings. For example, on average weekly earnings of £600, the first 6 weeks pay ${gbp(example.higherRateWeeklyAmount)} per week, and the remaining 33 weeks pay the capped rate of ${rate} per week. A new rate can start a few days before the tax year: in 2026 it started on Sunday 5 April.`,
   },
   {
     question: 'When does SMP start?',
@@ -86,13 +92,11 @@ const faqs = [
   },
   {
     question: 'Why is the first 6 weeks paid differently? What is the 90% rule?',
-    answer:
-      'For the first 6 weeks of your maternity pay period, SMP is set at 90% of your average weekly earnings with no upper limit, so higher earners are not capped during this initial period. From week 7 onward the rate switches to whichever is lower: 90% of earnings, or the standard weekly rate of £194.32, which caps SMP for higher earners for the rest of the 39 weeks.',
+    answer: `For the first 6 weeks of your maternity pay period, SMP is set at 90% of your average weekly earnings with no upper limit, so higher earners are not capped during this initial period. From week 7 onward the rate switches to whichever is lower: 90% of earnings, or the standard weekly rate of ${rate}, which caps SMP for higher earners for the rest of the 39 weeks.`,
   },
   {
     question: 'Who qualifies for SMP? What is the qualifying week?',
-    answer:
-      'To qualify for SMP you need average weekly earnings of at least £129, and continuous employment with your employer of at least 26 weeks continuing into the qualifying week: the 15th week before your expected week of childbirth. If you do not meet both conditions you are not entitled to SMP, though you may be able to claim Maternity Allowance instead.',
+    answer: `To qualify for SMP you need average weekly earnings of at least ${minimum}, and continuous employment with your employer of at least 26 weeks continuing into the qualifying week: the 15th week before your expected week of childbirth. If you do not meet both conditions you are not entitled to SMP, though you may be able to claim Maternity Allowance instead.`,
   },
   {
     question: 'What is the difference between SMP and Maternity Allowance?',
@@ -101,8 +105,7 @@ const faqs = [
   },
   {
     question: 'How long is SMP paid for?',
-    answer:
-      'SMP is payable for up to 39 weeks: 6 weeks at 90% of your average weekly earnings, then up to 33 more weeks at the lower of £194.32 per week and 90% of your earnings. Maternity leave itself can run for up to 52 weeks, but SMP only covers the first 39.',
+    answer: `SMP is payable for up to 39 weeks: 6 weeks at 90% of your average weekly earnings, then up to 33 more weeks at the lower of ${rate} per week and 90% of your earnings. Maternity leave itself can run for up to 52 weeks, but SMP only covers the first 39.`,
   },
 ];
 
@@ -131,7 +134,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="UK Statutory Maternity Pay Calculator"
-    description="Work out the SMP you are due: 90% of your earnings for the first 6 weeks, then the lower of £194.32 and 90% of your earnings for up to 33 more weeks."
+    description={`Work out the SMP you are due: 90% of your earnings for the first 6 weeks, then the lower of ${rate} and 90% of your earnings for up to 33 more weeks.`}
     faqs={faqs}
   />
 
@@ -166,20 +169,21 @@ const schemaBreadcrumbs = [
         >. For the remaining
         <strong class="text-[var(--color-cream)]">33 weeks (39 weeks in total)</strong> you get
         <strong class="text-[var(--color-cream)]"
-          >whichever is lower: £194.32 per week, or 90% of your average weekly earnings</strong
+          >whichever is lower: {rate} per week, or 90% of your average weekly earnings</strong
         >. Higher earners are capped from week 7 onward; lower earners continue to get 90% of their
         earnings throughout.
       </p>
       <p>
-        To qualify, your average weekly earnings need to be at least £129, and you need continuous
-        employment with your employer of at least 26 weeks continuing into the qualifying week: the
-        15th week before your expected week of childbirth. Both conditions must be met.
+        To qualify, your average weekly earnings need to be at least {minimum}, and you need
+        continuous employment with your employer of at least 26 weeks continuing into the qualifying
+        week: the 15th week before your expected week of childbirth. Both conditions must be met.
       </p>
       <p>
         Worked example: on average weekly earnings of £600, the first 6 weeks pay 90% of £600, which
-        is £540 per week (£3,240 in total). 90% of £600 is above the £194.32 standard rate, so the
-        remaining 33 weeks pay the capped rate of £194.32 per week (£6,412.56 in total). The full
-        39-week entitlement is £9,652.56.
+        is {gbp(example.higherRateWeeklyAmount)} per week ({gbp(example.higherRateWeeklyAmount * 6)} in
+        total). 90% of £600 is above the {rate} standard rate, so the remaining 33 weeks pay the capped
+        rate of {rate} per week ({gbp(example.standardRateWeeklyAmount * 33)} in total). The full 39-week
+        entitlement is {gbp(example.totalSMP)}.
       </p>
       <p>
         This calculator shows the statutory figures only; it is a tool, not financial or legal
@@ -189,11 +193,15 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-11-03"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Maternity pay and leave: Pay',
         href: 'https://www.gov.uk/maternity-pay-leave/pay',
+      },
+      {
+        label: 'GOV.UK: Benefit and pension rates 2027 to 2028 (proposed)',
+        href: 'https://www.gov.uk/government/publications/benefit-and-pension-rates-2027-to-2028/proposed-benefit-and-pension-rates-2027-to-2028',
       },
       {
         label: 'GOV.UK: Maternity pay and leave: Eligibility',

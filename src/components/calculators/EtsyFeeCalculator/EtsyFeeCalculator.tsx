@@ -13,6 +13,7 @@ import {
   type Platform,
   type EbayCategory,
 } from './types';
+import { PLATFORM_FEES } from '../MarketplaceFees/types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
@@ -59,11 +60,11 @@ function FeeRow({
   return (
     <div className={`flex justify-between items-center py-1 ${baseClass}`}>
       <span className="text-sm">{label}</span>
-      <div className="flex gap-8">
-        <span className="text-sm tabular-nums w-24 text-right">
+      <div className="flex gap-2 sm:gap-8 shrink-0">
+        <span className="text-sm tabular-nums w-16 sm:w-24 text-right">
           {formatCurrency(etsyValue, currency)}
         </span>
-        <span className="text-sm tabular-nums w-24 text-right">
+        <span className="text-sm tabular-nums w-16 sm:w-24 text-right">
           {formatCurrency(ebayValue, currency)}
         </span>
       </div>
@@ -159,10 +160,19 @@ export default function EtsyFeeCalculator() {
   ];
 
   // eBay category options for select
-  const ebayCategoryOptions = EBAY_CATEGORIES.map((cat) => ({
+  const ebayCategoryOptions = EBAY_CATEGORIES.filter(
+    (cat) => cat.feeRates[inputs.currency] !== undefined
+  ).map((cat) => ({
     value: cat.id,
     label: cat.label,
   }));
+
+  const etsyFees = PLATFORM_FEES[inputs.currency].etsy.fees;
+  const ebayFees = PLATFORM_FEES[inputs.currency].ebay.fees;
+  const ebayRate =
+    EBAY_CATEGORIES.find((c) => c.id === inputs.ebayCategory)?.feeRates[inputs.currency] ?? 0;
+  const money = (value: number) => formatCurrency(value, inputs.currency);
+  const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 
   const showEtsy = inputs.platform === 'both' || inputs.platform === 'etsy';
   const showEbay = inputs.platform === 'both' || inputs.platform === 'ebay';
@@ -194,7 +204,7 @@ export default function EtsyFeeCalculator() {
             <Grid responsive={{ sm: 1, md: 2 }} gap="lg">
               <div>
                 <Label htmlFor="salePrice" required>
-                  Sale Price
+                  Sale Price (per item)
                 </Label>
                 <Input
                   id="salePrice"
@@ -244,7 +254,7 @@ export default function EtsyFeeCalculator() {
               </div>
 
               <div>
-                <Label htmlFor="itemCost">Item Cost (COGS)</Label>
+                <Label htmlFor="itemCost">Item Cost (per item)</Label>
                 <Input
                   id="itemCost"
                   variant="currency"
@@ -275,24 +285,22 @@ export default function EtsyFeeCalculator() {
                 </div>
               )}
 
-              {showEtsy && (
-                <div>
-                  <Label htmlFor="quantity">Quantity</Label>
-                  <Input
-                    id="quantity"
-                    type="number"
-                    min={1}
-                    max={99}
-                    value={inputs.quantity}
-                    onChange={(e) =>
-                      updateInput('quantity', Math.max(1, Number(e.currentTarget.value)))
-                    }
-                  />
-                  <p className="text-sm text-[var(--color-muted)] mt-1">
-                    Items in this order (for listing fees)
-                  </p>
-                </div>
-              )}
+              <div>
+                <Label htmlFor="quantity">Quantity</Label>
+                <Input
+                  id="quantity"
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={inputs.quantity}
+                  onChange={(e) =>
+                    updateInput('quantity', Math.max(1, Number(e.currentTarget.value)))
+                  }
+                />
+                <p className="text-sm text-[var(--color-muted)] mt-1">
+                  Items in this order, each at the price and cost above
+                </p>
+              </div>
             </Grid>
 
             {/* Etsy Offsite Ads */}
@@ -305,7 +313,9 @@ export default function EtsyFeeCalculator() {
                   label="Sale from Etsy Offsite Ads"
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1 ml-8">
-                  Adds 15% fee if the sale came from an offsite ad
+                  Adds 15% of the item price plus shipping, up to{' '}
+                  {money(etsyFees.offsiteAdsCap ?? 0)} an order. Shops that have made $10,000 or
+                  more in a year pay 12%.
                 </p>
               </div>
             )}
@@ -369,14 +379,14 @@ export default function EtsyFeeCalculator() {
                 <span className="text-xs text-[var(--color-muted)] uppercase tracking-wide">
                   Fee Type
                 </span>
-                <div className="flex gap-8">
+                <div className="flex gap-2 sm:gap-8 shrink-0">
                   {showEtsy && (
-                    <span className="text-xs text-[var(--color-muted)] uppercase tracking-wide w-24 text-right">
+                    <span className="text-xs text-[var(--color-muted)] uppercase tracking-wide w-16 sm:w-24 text-right">
                       Etsy
                     </span>
                   )}
                   {showEbay && (
-                    <span className="text-xs text-[var(--color-muted)] uppercase tracking-wide w-24 text-right">
+                    <span className="text-xs text-[var(--color-muted)] uppercase tracking-wide w-16 sm:w-24 text-right">
                       eBay
                     </span>
                   )}
@@ -392,7 +402,7 @@ export default function EtsyFeeCalculator() {
                   showZero
                 />
                 <FeeRow
-                  label="Transaction/Final Value Fee"
+                  label="Transaction / Final Value Fee"
                   etsyValue={showEtsy ? result.etsy.transactionFee : 0}
                   ebayValue={showEbay ? result.ebay.transactionFee : 0}
                   currency={result.currency}
@@ -418,6 +428,12 @@ export default function EtsyFeeCalculator() {
                   currency={result.currency}
                 />
                 <FeeRow
+                  label="Regulatory Fee"
+                  etsyValue={showEtsy ? result.etsy.regulatoryFee : 0}
+                  ebayValue={showEbay ? result.ebay.regulatoryFee : 0}
+                  currency={result.currency}
+                />
+                <FeeRow
                   label="Total Fees"
                   etsyValue={showEtsy ? result.etsy.totalFees : 0}
                   ebayValue={showEbay ? result.ebay.totalFees : 0}
@@ -436,7 +452,10 @@ export default function EtsyFeeCalculator() {
               />
               <MetricCard
                 label="Item + Shipping Cost"
-                value={formatCurrency(inputs.itemCost + inputs.shippingCost, result.currency)}
+                value={formatCurrency(
+                  result.etsy.totalCosts - result.etsy.totalFees,
+                  result.currency
+                )}
                 sublabel="your costs"
               />
               <MetricCard
@@ -458,16 +477,30 @@ export default function EtsyFeeCalculator() {
             {/* Fee Structure Info */}
             <div className="bg-green-950/30 rounded-xl p-6 border border-green-500/20">
               <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-3">
-                2024 Fee Structures
+                Fees Used (December 2026)
               </h3>
               <div className="grid md:grid-cols-2 gap-6 text-sm">
                 {showEtsy && (
                   <div className="space-y-2 text-[var(--color-muted)]">
                     <p className="font-medium text-[var(--color-cream)]">Etsy Fees:</p>
                     <ul className="space-y-1 list-disc list-inside">
-                      <li>Listing fee: $0.20 per item</li>
-                      <li>Transaction fee: 6.5% of sale + shipping</li>
-                      <li>Payment processing: 3% + $0.25</li>
+                      <li>Listing fee: {money(etsyFees.listingFee)} per item</li>
+                      <li>
+                        Transaction fee: {percent(etsyFees.transactionFeeRate)} of sale + shipping
+                      </li>
+                      <li>
+                        Payment processing: {percent(etsyFees.paymentProcessingRate)} +{' '}
+                        {money(etsyFees.paymentProcessingFixed)}
+                      </li>
+                      {etsyFees.regulatoryRate && (
+                        <li>Regulatory fee: {percent(etsyFees.regulatoryRate)}</li>
+                      )}
+                      {inputs.currency === 'EUR' && (
+                        <li>
+                          Not included: regulatory fee in France (1.14%), Italy (0.8%) and Spain
+                          (0.88%)
+                        </li>
+                      )}
                       <li>Offsite ads: 15% (if applicable)</li>
                     </ul>
                   </div>
@@ -476,24 +509,59 @@ export default function EtsyFeeCalculator() {
                   <div className="space-y-2 text-[var(--color-muted)]">
                     <p className="font-medium text-[var(--color-cream)]">eBay Fees:</p>
                     <ul className="space-y-1 list-disc list-inside">
-                      <li>Final value fee: 13.25% (most categories)</li>
-                      <li>Payment processing: included</li>
-                      <li>Per-order fee: $0.30</li>
-                      <li>First 250 listings/month: free</li>
+                      {inputs.ebayCategory === 'uk_private_seller' ? (
+                        <li>UK private sellers pay no selling fees</li>
+                      ) : (
+                        <>
+                          <li>Final value fee: {percent(ebayRate)} (your category)</li>
+                          {inputs.currency === 'GBP' && (
+                            <li>
+                              Not in the list above: jewellery 14.9%, crafts 12.9%, phones, laptops
+                              and tablets 6.9%
+                            </li>
+                          )}
+                          {inputs.currency === 'USD' && (
+                            <li>Not in the list above: jewelry and women's handbags 15%</li>
+                          )}
+                          <li>Payment processing: included</li>
+                          <li>
+                            Per-order fee: {money(ebayFees.perOrderFee)}
+                            {ebayFees.smallOrderFee &&
+                              ` (${money(ebayFees.smallOrderFee)} for orders of ${money(10)} or less)`}
+                          </li>
+                          {ebayFees.regulatoryRate && (
+                            <li>Regulatory fee: {percent(ebayFees.regulatoryRate)}</li>
+                          )}
+                          {inputs.currency === 'USD' && <li>First 250 listings/month: free</li>}
+                          {inputs.currency === 'GBP' && (
+                            <li>
+                              Business seller without a Shop: {money(ebayFees.listingFee)} per
+                              listing
+                            </li>
+                          )}
+                          {inputs.currency === 'EUR' && (
+                            <li>Euro rates differ by country and category: check your eBay site</li>
+                          )}
+                        </>
+                      )}
                     </ul>
                   </div>
                 )}
               </div>
+              <p className="text-xs text-[var(--color-muted)] mt-3">
+                {inputs.currency === 'USD'
+                  ? 'Fees are shown before sales tax.'
+                  : 'Fees and profit are shown before VAT. If you have no VAT number, you usually pay VAT on top of these fees (20% in the UK), so your profit is lower.'}
+              </p>
             </div>
 
             {/* Tips */}
             <Alert variant="tip" title="Seller Tips">
               {inputs.platform === 'both' ? (
                 <>
-                  For items under ~$15, eBay typically has lower fees due to Etsy's fixed listing
-                  and payment processing fees. For higher-priced items, Etsy often wins with its
-                  lower percentage-based fees. Consider your target market and where your buyers
-                  shop.
+                  Which site is cheaper depends on the price, the category and whether an offsite ad
+                  brought the sale, so try your own numbers above. Consider your target market and
+                  where your buyers shop.
                 </>
               ) : inputs.platform === 'etsy' ? (
                 <>

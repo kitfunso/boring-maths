@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { BTUCalculator } from '../../components/calculators/BTUCalculator';
 
 // SEO Configuration
-const title = 'BTU Calculator: Size a Room Air Conditioner or Heater (sq ft to BTU)';
+const title = 'BTU Calculator: Size a Room Air Conditioner or Heater';
 const description =
-  'Free BTU calculator for room air conditioning and heating. Enter room dimensions to get the recommended BTU/hr capacity, kW, cooling tons, and running cost.';
+  'Free BTU calculator for room air conditioning and heating. Enter room dimensions to get the recommended BTU/hr capacity, kW and cooling tons.';
 const keywords =
   'btu calculator, how many btu do I need, air conditioner sizing, room ac calculator, heating btu calculator, btu per square foot, ac tonnage calculator';
 const canonicalURL = '/calculators/btu-calculator';
@@ -55,7 +55,7 @@ const faqs = [
   {
     question: 'How many BTUs do I need per square foot?',
     answer:
-      'A common rule of thumb is about 20 BTU per square foot for cooling and 25 BTU per square foot for heating. For a 180 square foot room that is roughly 3,600 BTU/hr for an air conditioner or 4,500 BTU/hr for a heater, before adjusting for sun, ceiling height, and occupants.',
+      'A common rule of thumb is about 20 BTU per square foot for cooling and 25 BTU per square foot for heating. For a 180 square foot room that is roughly 3,600 BTU/hr for an air conditioner or 4,500 BTU/hr for a heater, before adjusting for sun, ceiling height, and occupants. Room air conditioners for small rooms are sold larger than that: the ENERGY STAR chart lists 5,000 BTU/hr for 100 to 150 sq ft, 6,000 for 150 to 250 and 7,000 for 250 to 300.',
   },
   {
     question: 'How do I convert BTU to kW or tons?',
@@ -70,17 +70,12 @@ const faqs = [
   {
     question: 'Do kitchens and extra people need more BTUs?',
     answer:
-      'Yes. Kitchens add appliance and cooking heat, so this calculator adds roughly 4,000 BTU/hr. Each regular occupant beyond the first two adds about 600 BTU/hr because people give off heat. A busy, sunny kitchen needs noticeably more capacity than a quiet shaded bedroom of the same size.',
+      'Yes, for cooling. Kitchens add appliance and cooking heat, so this calculator adds 4,000 BTU/hr. Each regular occupant beyond the first two adds about 600 BTU/hr because people give off heat. In heating mode it adds nothing, because that heat helps to warm the room.',
   },
   {
     question: 'Is a bigger air conditioner always better?',
     answer:
       'No. An oversized unit cools the room quickly then shuts off, a pattern called short-cycling. That leaves humidity behind, creates uneven temperatures, and wastes energy. Sizing close to the calculated figure gives steadier comfort and lower running costs.',
-  },
-  {
-    question: 'How is the running cost estimated?',
-    answer:
-      'The calculator multiplies the recommended capacity in kilowatts by the hours you run the unit each day and by your electricity rate. Enter the rate in pence per kilowatt-hour and the result is shown in your chosen currency. This is an indicative figure, since real consumption depends on efficiency rating, weather, and thermostat settings.',
   },
 ];
 
@@ -112,7 +107,7 @@ const schemaBreadcrumbs = [
   <!-- Hero Section -->
   <HeroSection
     title="BTU Calculator"
-    description="Work out the cooling or heating capacity your room needs. Enter the dimensions and a few room details to get the recommended BTU/hr, kilowatts, cooling tons, and an estimated running cost."
+    description="Work out the cooling or heating capacity your room needs. Enter the dimensions and a few room details to get the recommended BTU/hr, kilowatts and cooling tons."
     faqs={faqs}
   />
 
@@ -129,22 +124,16 @@ const schemaBreadcrumbs = [
       generally needs more capacity per square foot than cooling it.
     </p>
     <p>
-      Enter the <strong>room length and width</strong> in feet. The calculator multiplies these to get
-      the floor area, then applies the base rate. Set the <strong>ceiling height</strong> as well: most
-      rooms are 8 feet, and anything taller increases the volume of air you have to condition.
+      Enter the <strong>room length and width</strong> in feet or metres. The calculator multiplies these
+      to get the floor area, then applies the base rate. Set the <strong>ceiling height</strong> as well:
+      most rooms are 8 feet, and anything taller increases the volume of air you have to condition.
     </p>
     <p>
       Adjust the <strong>room conditions</strong> to match reality. In cooling mode, pick the sun exposure:
       a south-facing room in full sun runs hotter than a shaded north-facing one. In heating mode, pick
-      the insulation quality, because a draughty, poorly insulated room loses heat faster. Choose the
-      room type (a kitchen adds appliance heat) and the number of regular occupants, since each person
-      gives off body heat.
-    </p>
-    <p>
-      The <strong>running cost</strong> fields are optional. Enter your electricity rate in pence per
-      kilowatt-hour and the hours per day you expect the unit to run, and the calculator estimates the
-      daily and monthly cost in your chosen currency. Everything updates live as you type, so there is
-      no submit button to press.
+      the insulation quality, because a draughty, poorly insulated room loses heat faster. For cooling,
+      also choose the room type (a kitchen adds appliance heat) and the number of regular occupants, since
+      each person gives off body heat.
     </p>
   </ContentSection>
 
@@ -163,11 +152,10 @@ const schemaBreadcrumbs = [
       about 20 percent while good insulation subtracts about 10 percent.
     </p>
     <p>
-      Two additive loads come next. A kitchen adds roughly 4,000 BTU/hr for cooking and appliance
-      heat, and every occupant beyond the first two adds about 600 BTU/hr. The final figure is
-      rounded to a sensible step so it lines up with real product capacities. The result is also
-      converted to kilowatts (multiply BTU/hr by 0.000293) and, for cooling, to tons (divide BTU/hr
-      by 12,000).
+      In cooling mode, two additive loads come next. A kitchen adds roughly 4,000 BTU/hr for cooking
+      and appliance heat, and every occupant beyond the first two adds about 600 BTU/hr. The final
+      figure is rounded to the nearest 100 BTU/hr. The result is also converted to kilowatts
+      (multiply BTU/hr by 0.000293) and, for cooling, to tons (divide BTU/hr by 12,000).
     </p>
   </ContentSection>
 
@@ -185,12 +173,6 @@ const schemaBreadcrumbs = [
         >cooling tons</strong
       >
       value helps when products are listed by tonnage rather than BTU.
-    </p>
-    <p>
-      The <strong>running cost</strong> is an indicative estimate based on the capacity, your run time,
-      and your electricity rate. Real consumption depends on the efficiency rating of the unit, outdoor
-      weather, and how you set the thermostat, so treat it as a guide for comparing options rather than
-      an exact bill. A more efficient unit with the same capacity will cost less to run.
     </p>
   </ContentSection>
 

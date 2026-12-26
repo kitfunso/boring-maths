@@ -5,34 +5,52 @@
  */
 
 import type { BBQCalculatorInputs, BBQCalculatorResult, MeatPreference } from './types';
+import { plural } from '../../../lib/plural';
 import { MEAT_PER_PERSON, CHILD_MULTIPLIER } from './types';
+
+type Bun = 'Hamburger Buns' | 'Hot Dog Buns';
+
+interface MeatShare {
+  type: string;
+  ratio: number;
+  /** Buns for each raw pound, for meats served in a bun */
+  bun?: Bun;
+  bunsPerPound?: number;
+}
 
 /**
  * Meat type distributions by preference
  */
-const MEAT_DISTRIBUTIONS: Record<MeatPreference, { type: string; ratio: number }[]> = {
+const MEAT_DISTRIBUTIONS: Record<MeatPreference, MeatShare[]> = {
   beef: [
-    { type: 'Burgers (1/4 lb patties)', ratio: 0.5 },
+    { type: 'Burgers (1/4 lb patties)', ratio: 0.5, bun: 'Hamburger Buns', bunsPerPound: 4 },
     { type: 'Steaks', ratio: 0.3 },
-    { type: 'Hot Dogs', ratio: 0.2 },
+    { type: 'Hot Dogs', ratio: 0.2, bun: 'Hot Dog Buns', bunsPerPound: 8 },
   ],
   mixed: [
-    { type: 'Burgers (1/4 lb patties)', ratio: 0.3 },
+    { type: 'Burgers (1/4 lb patties)', ratio: 0.3, bun: 'Hamburger Buns', bunsPerPound: 4 },
     { type: 'Chicken (pieces)', ratio: 0.25 },
     { type: 'Ribs', ratio: 0.2 },
-    { type: 'Hot Dogs/Sausages', ratio: 0.15 },
-    { type: 'Pulled Pork', ratio: 0.1 },
+    { type: 'Hot Dogs/Sausages', ratio: 0.15, bun: 'Hot Dog Buns', bunsPerPound: 8 },
+    { type: 'Pulled Pork', ratio: 0.1, bun: 'Hamburger Buns', bunsPerPound: 2 },
   ],
   pork: [
     { type: 'Ribs', ratio: 0.4 },
-    { type: 'Pulled Pork', ratio: 0.35 },
-    { type: 'Sausages/Brats', ratio: 0.25 },
+    { type: 'Pulled Pork', ratio: 0.35, bun: 'Hamburger Buns', bunsPerPound: 2 },
+    { type: 'Sausages/Brats', ratio: 0.25, bun: 'Hot Dog Buns', bunsPerPound: 4 },
   ],
   chicken: [
     { type: 'Chicken Breasts', ratio: 0.4 },
     { type: 'Chicken Thighs/Drumsticks', ratio: 0.35 },
     { type: 'Chicken Wings', ratio: 0.25 },
   ],
+};
+
+const GRILL_TIME_NOTES: Record<MeatPreference, string> = {
+  beef: '',
+  mixed: ' (ribs 3-4 hours, pulled pork 8-10 hours)',
+  pork: ' for sausages (ribs 3-4 hours, pulled pork 8-10 hours)',
+  chicken: '',
 };
 
 /**
@@ -51,23 +69,19 @@ const SIDE_DISHES = [
  * Calculate BBQ quantities
  */
 export function calculateBBQ(inputs: BBQCalculatorInputs): BBQCalculatorResult {
-  const {
-    guestCount,
-    childrenCount,
-    appetiteLevel,
-    meatPreference,
-    sideCount,
-    eventDuration,
-    includeVegetarian,
-  } = inputs;
+  const { appetiteLevel, meatPreference, sideCount, includeVegetarian } = inputs;
 
   // Calculate effective guest count (adults + half for children)
+  const guestCount = Math.max(0, inputs.guestCount || 0);
+  const childrenCount = Math.min(guestCount, Math.max(0, inputs.childrenCount || 0));
   const adultCount = guestCount - childrenCount;
   const effectiveGuests = adultCount + childrenCount * CHILD_MULTIPLIER;
 
-  // Calculate total meat needed
+  // Calculate total meat needed. About 15% of guests eat veggie burgers instead.
+  const veggieBurgers = includeVegetarian ? Math.ceil(guestCount * 0.15) : 0;
+  const meatEaters = effectiveGuests - Math.min(adultCount, veggieBurgers);
   const meatPerPerson = MEAT_PER_PERSON[appetiteLevel];
-  let totalMeatPounds = effectiveGuests * meatPerPerson;
+  let totalMeatPounds = meatEaters * meatPerPerson;
 
   // Add 10% buffer
   totalMeatPounds *= 1.1;
@@ -76,8 +90,8 @@ export function calculateBBQ(inputs: BBQCalculatorInputs): BBQCalculatorResult {
   const distribution = MEAT_DISTRIBUTIONS[meatPreference];
   const meatBreakdown = distribution.map((item) => {
     const pounds = Math.ceil(totalMeatPounds * item.ratio * 10) / 10;
-    // Estimate servings (roughly 2 servings per pound for most meats)
-    const servings = Math.round(pounds * 2);
+    // One bun is one serving; other meats give about 2 servings per pound
+    const servings = Math.round(pounds * (item.bunsPerPound ?? 2));
     return {
       type: item.type,
       pounds,
@@ -94,9 +108,9 @@ export function calculateBBQ(inputs: BBQCalculatorInputs): BBQCalculatorResult {
 
     let amount: string;
     if (side.item === 'Corn on the Cob') {
-      amount = `${Math.ceil(effectiveGuests * 1.2)} ears`;
+      amount = plural(Math.ceil(effectiveGuests * 1.2), 'ear');
     } else if (totalPounds < 3) {
-      amount = `${Math.ceil(totalPounds * 2)} lbs`;
+      amount = plural(Math.ceil(totalPounds * 2) / 2, 'lb');
     } else {
       amount = `${Math.ceil(totalPounds)} lbs`;
     }
@@ -108,38 +122,44 @@ export function calculateBBQ(inputs: BBQCalculatorInputs): BBQCalculatorResult {
     };
   });
 
+  // Buns follow the meats that go in a bun, plus the veggie burgers
+  const buns: Record<Bun, number> = { 'Hamburger Buns': veggieBurgers, 'Hot Dog Buns': 0 };
+  distribution.forEach(({ bun, bunsPerPound = 0, ratio }) => {
+    if (bun) buns[bun] += totalMeatPounds * ratio * bunsPerPound;
+  });
+
   // Calculate supplies
   const supplies: BBQCalculatorResult['supplies'] = [
-    { item: 'Hamburger Buns', quantity: `${Math.ceil((guestCount * 1.5) / 8)} packs (8ct)` },
-    { item: 'Hot Dog Buns', quantity: `${Math.ceil((guestCount * 0.5) / 8)} packs (8ct)` },
+    ...Object.entries(buns)
+      .filter(([, count]) => count > 0)
+      .map(([item, count]) => ({
+        item,
+        quantity: `${plural(Math.ceil(count / 8), 'pack')} (8ct)`,
+      })),
     { item: 'Plates', quantity: `${Math.ceil(guestCount * 1.5)} plates` },
     { item: 'Napkins', quantity: `${Math.ceil(guestCount * 3)} napkins` },
     { item: 'Cups', quantity: `${Math.ceil(guestCount * 2)} cups` },
     { item: 'Utensil Sets', quantity: `${Math.ceil(guestCount * 1.2)} sets` },
   ];
 
-  if (includeVegetarian) {
-    const veggieBurgers = Math.ceil(guestCount * 0.15); // 15% vegetarian
-    supplies.unshift({ item: 'Veggie Burgers', quantity: `${veggieBurgers} patties` });
+  if (veggieBurgers > 0) {
+    supplies.unshift({
+      item: 'Veggie Burgers',
+      quantity: `${veggieBurgers} ${veggieBurgers === 1 ? 'patty' : 'patties'}`,
+    });
   }
 
   // Calculate grilling info
   // Charcoal: ~1 lb per pound of meat + base amount
-  const charcoalPounds = Math.ceil(totalMeatPounds + 5);
-  // Propane: one 20lb tank does about 18-20 hours of grilling
-  const propaneTanks = Math.ceil(eventDuration / 10);
+  const charcoalPounds = totalMeatPounds > 0 ? Math.ceil(totalMeatPounds + 5) : 0;
 
   // Estimate grill time
-  let grillTime: string;
-  if (meatPreference === 'pork' && meatBreakdown.some((m) => m.type.includes('Ribs'))) {
-    grillTime = '3-4 hours (low and slow for ribs)';
-  } else if (totalMeatPounds > 20) {
-    grillTime = '2-3 hours (batch cooking)';
-  } else {
-    grillTime = '1-2 hours';
-  }
+  const grillTime =
+    (totalMeatPounds > 20 ? '2-3 hours in batches' : '1-2 hours') +
+    GRILL_TIME_NOTES[meatPreference];
 
   return {
+    guests: { adults: adultCount, children: childrenCount },
     totalMeatPounds: Math.ceil(totalMeatPounds * 10) / 10,
     meatBreakdown,
     sideQuantities,
@@ -150,7 +170,6 @@ export function calculateBBQ(inputs: BBQCalculatorInputs): BBQCalculatorResult {
     },
     grillingInfo: {
       charcoalPounds,
-      propaneTanks,
       grillTime,
     },
   };

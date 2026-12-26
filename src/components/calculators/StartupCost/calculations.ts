@@ -2,7 +2,7 @@
  * Startup Cost Calculator - Calculation Logic
  */
 
-import type { Currency } from '../../../lib/regions';
+import { formatCurrency } from '../../../lib/regions';
 import type { StartupCostInputs, StartupCostResult, CostBreakdownItem } from './types';
 import { BUSINESS_TYPES, AVG_EMPLOYEE_SALARY } from './types';
 
@@ -24,8 +24,14 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
   const oneTimeBreakdown: CostBreakdownItem[] = [];
   const monthlyBreakdown: CostBreakdownItem[] = [];
 
+  // The space switch alone decides rent, deposit and buildout, whatever the business type.
+  const officeRent = currency === 'USD' ? 1500 : currency === 'GBP' ? 1200 : 1350;
+  const rentCost = needsOffice ? config.monthlyCosts.rent || officeRent : 0;
+  // No preset deposit for an office: three months of rent, the ratio of the shop presets.
+  const depositCost = needsOffice ? config.baseCosts.deposit || rentCost * 3 : 0;
+
   // Calculate one-time costs
-  const equipmentCost = customEquipment > 0 ? customEquipment : config.baseCosts.equipment;
+  const equipmentCost = customEquipment ?? config.baseCosts.equipment;
   if (equipmentCost > 0) {
     oneTimeBreakdown.push({
       category: 'Equipment & Technology',
@@ -62,7 +68,7 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
     });
   }
 
-  const inventoryCost = customInventory > 0 ? customInventory : config.baseCosts.inventory;
+  const inventoryCost = customInventory ?? config.baseCosts.inventory;
   if (inventoryCost > 0) {
     oneTimeBreakdown.push({
       category: 'Initial Inventory',
@@ -72,16 +78,16 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
     });
   }
 
-  if (config.baseCosts.deposit > 0 && (needsOffice || config.monthlyCosts.rent > 0)) {
+  if (depositCost > 0) {
     oneTimeBreakdown.push({
       category: 'Security Deposit',
-      amount: config.baseCosts.deposit,
+      amount: depositCost,
       type: 'one-time',
       description: 'Lease deposit (typically 2-3 months rent)',
     });
   }
 
-  if (config.baseCosts.renovation > 0) {
+  if (needsOffice && config.baseCosts.renovation > 0) {
     oneTimeBreakdown.push({
       category: 'Renovation & Buildout',
       amount: config.baseCosts.renovation,
@@ -91,15 +97,6 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
   }
 
   // Calculate monthly costs
-  const rentCost =
-    needsOffice && config.monthlyCosts.rent === 0
-      ? currency === 'USD'
-        ? 1500
-        : currency === 'GBP'
-          ? 1200
-          : 1350
-      : config.monthlyCosts.rent;
-
   if (rentCost > 0) {
     monthlyBreakdown.push({
       category: 'Rent / Lease',
@@ -176,7 +173,7 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
       category: 'Employee Costs',
       amount: totalEmployeeCost,
       type: 'monthly',
-      description: `${employees} employee(s) with benefits and taxes`,
+      description: `${employees} x ${formatCurrency(AVG_EMPLOYEE_SALARY[currency], currency)} a year, plus 30% for taxes and benefits`,
     });
   }
 
@@ -243,7 +240,7 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
     'Keep 3-6 months of runway in reserve beyond your plan - unexpected costs always arise'
   );
   tips.push(
-    `Your monthly burn is ${formatCurrencySimple(monthlyBurnRate, currency)} - every month of runway costs this much`
+    `Your monthly burn is ${formatCurrency(monthlyBurnRate, currency)} - every month of runway costs this much`
   );
 
   return {
@@ -261,9 +258,4 @@ export function calculateStartupCost(inputs: StartupCostInputs): StartupCostResu
     breakdownByMonth,
     tips,
   };
-}
-
-function formatCurrencySimple(value: number, currency: Currency): string {
-  const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€';
-  return `${symbol}${value.toLocaleString()}`;
 }

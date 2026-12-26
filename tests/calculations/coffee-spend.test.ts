@@ -58,8 +58,8 @@ describe('CoffeeSpendCalculator', () => {
 
       const result = calculateCoffeeSpend(inputs);
 
-      // 1 * $5 * 7 * 52 = $1820
-      expect(result.yearlySpend).toBe(1820);
+      // 1 * $5 * 365 = $1825
+      expect(result.yearlySpend).toBe(1825);
     });
 
     it('should compute compound growth for invested savings', () => {
@@ -153,6 +153,12 @@ describe('CoffeeSpendCalculator', () => {
       const inputs = getDefaultInputs();
 
       expect(inputs.currency).toBe('USD');
+    });
+
+    it('counts Netflix subscriptions at the current list price', () => {
+      // $2,340 a year / ($19.99 x 12), netflix.com read 2026-12-24
+      const { funEquivalents } = calculateCoffeeSpend(getDefaultInputs('USD'));
+      expect(funEquivalents.find((e) => e.label === 'Netflix subscriptions')?.count).toBe(9);
     });
   });
 });

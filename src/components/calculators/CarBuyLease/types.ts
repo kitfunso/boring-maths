@@ -26,10 +26,6 @@ export interface CarBuyLeaseInputs {
   // Usage
   expectedAnnualMiles: number;
   yearsToOwn: number;
-
-  // Costs
-  insuranceDifference: number; // extra insurance cost for leased vehicle per month
-  maintenanceSavings: number; // monthly savings on maintenance for leased (under warranty)
 }
 
 export interface YearComparison {
@@ -50,12 +46,14 @@ export interface CarBuyLeaseResult {
   buyMonthlyPayment: number;
   buyTotalCost: number;
   buyResidualValue: number;
-  buyNetCost: number; // total cost - residual value
+  buyLoanBalance: number; // still owed when the car is sold
+  buyNetCost: number; // total cost + loan balance - residual value
 
   // Lease summary
   leaseMonthlyPayment: number;
   leaseTotalCost: number;
   leaseExcessMileageFees: number;
+  leaseMonthsLeft: number;
 
   // Comparison
   yearByYear: YearComparison[];
@@ -87,8 +85,6 @@ export function getDefaultInputs(currency: Currency = 'USD'): CarBuyLeaseInputs 
     excessMileageCost: currency === 'GBP' ? 0.1 : currency === 'EUR' ? 0.12 : 0.15,
     expectedAnnualMiles: 12000,
     yearsToOwn: 5,
-    insuranceDifference: currency === 'GBP' ? 20 : currency === 'EUR' ? 25 : 30,
-    maintenanceSavings: currency === 'GBP' ? 40 : currency === 'EUR' ? 50 : 50,
   };
 }
 

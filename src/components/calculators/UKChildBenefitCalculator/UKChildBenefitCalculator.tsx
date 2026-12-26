@@ -3,7 +3,9 @@ import { getDefaultInputs, HICBC_THRESHOLDS, type UKChildBenefitInputs } from '.
 import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
 export default function UKChildBenefitCalculator() {
+  const taxYear = ukTaxYearLabel(ukTaxYear());
   const { inputs, result, updateInput } = useCalculatorBase<
     UKChildBenefitInputs,
     ReturnType<typeof calculateChildBenefit>
@@ -26,7 +28,7 @@ export default function UKChildBenefitCalculator() {
       <Card variant="elevated">
         <CalculatorHeader
           title="UK Child Benefit Calculator"
-          subtitle="Calculate Child Benefit and High Income Child Benefit Charge"
+          subtitle={`Calculate Child Benefit and High Income Child Benefit Charge (${taxYear})`}
         />
 
         <div className="p-6 md:p-8">
@@ -43,6 +45,7 @@ export default function UKChildBenefitCalculator() {
                   onClick={() =>
                     updateInput('numberOfChildren', Math.max(1, inputs.numberOfChildren - 1))
                   }
+                  aria-label="One child fewer"
                   className="w-12 h-12 rounded-xl bg-white/10 text-[var(--color-cream)] font-bold text-xl hover:bg-white/20 transition-colors"
                 >
                   −
@@ -53,6 +56,7 @@ export default function UKChildBenefitCalculator() {
                 <button
                   type="button"
                   onClick={() => updateInput('numberOfChildren', inputs.numberOfChildren + 1)}
+                  aria-label="One child more"
                   className="w-12 h-12 rounded-xl bg-white/10 text-[var(--color-cream)] font-bold text-xl hover:bg-white/20 transition-colors"
                 >
                   +
@@ -66,7 +70,7 @@ export default function UKChildBenefitCalculator() {
                 Your Annual Income
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -80,7 +84,10 @@ export default function UKChildBenefitCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                HICBC applies to the higher earner in the household
+                Use adjusted net income: all taxable income (pay, interest, dividends, rent) before
+                tax, less your pension payments and Gift Aid. Take off £1.25 for each £1 that you
+                give through Gift Aid or pay into a pension from money already taxed. HICBC applies
+                to the higher earner in the household.
               </p>
             </div>
 
@@ -88,7 +95,7 @@ export default function UKChildBenefitCalculator() {
             <div>
               <Label htmlFor="partnerIncome">Partner's Annual Income (optional)</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -124,7 +131,7 @@ export default function UKChildBenefitCalculator() {
                       : 'rgba(245, 158, 11, 0.3)',
               }}
             >
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Net Annual Benefit</p>
                 <p
                   className={`text-4xl md:text-5xl font-display font-bold`}
@@ -158,7 +165,7 @@ export default function UKChildBenefitCalculator() {
                 </p>
               </div>
               <div className="bg-white/5 rounded-xl p-4">
-                <p className="text-xs text-[var(--color-muted)]">Annual Benefit (Gross)</p>
+                <p className="text-xs text-[var(--color-muted)]">Benefit for 52 Weeks (Gross)</p>
                 <p className="text-2xl font-semibold text-[var(--color-cream)]">
                   {formatCurrency(result.annualBenefit)}
                 </p>
@@ -168,9 +175,9 @@ export default function UKChildBenefitCalculator() {
             {/* HICBC Details */}
             {result.hicbcCharge > 0 && (
               <div className="bg-amber-950/30 rounded-xl p-4 border border-amber-500/30">
-                <h4 className="text-amber-400 font-medium mb-3">
+                <h3 className="text-amber-400 font-medium mb-3">
                   High Income Child Benefit Charge
-                </h4>
+                </h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-[var(--color-subtle)]">Tax charge rate</span>
@@ -191,7 +198,7 @@ export default function UKChildBenefitCalculator() {
             )}
 
             {/* Pension Escape Route */}
-            {result.pensionToAvoid > 0 && result.clawbackPercentage < 100 && (
+            {result.hicbcCharge > 0 && (
               <div className="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/30">
                 <div className="flex items-start gap-3">
                   <svg
@@ -210,14 +217,24 @@ export default function UKChildBenefitCalculator() {
                   <div>
                     <p className="text-emerald-400 font-medium">Pension Sacrifice Strategy</p>
                     <p className="text-sm text-[var(--color-subtle)] mt-1">
-                      Contribute{' '}
+                      Pension payments via salary sacrifice that bring income down to £
+                      {HICBC_THRESHOLDS.start.toLocaleString()} and avoid HICBC entirely:{' '}
                       <span className="text-emerald-400 font-medium">
-                        {formatCurrency(result.pensionToAvoid)}
+                        {[
+                          result.pensionToAvoid > 0 &&
+                            `You: ${formatCurrency(result.pensionToAvoid)}.`,
+                          result.partnerPensionToAvoid > 0 &&
+                            `Your partner: ${formatCurrency(result.partnerPensionToAvoid)}.`,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                       </span>{' '}
-                      to your pension via salary sacrifice to bring income below £
-                      {HICBC_THRESHOLDS.start.toLocaleString()} and avoid HICBC entirely. You'd save{' '}
-                      {formatCurrency(result.hicbcCharge)} in tax charges plus get tax relief on
-                      contributions.
+                      {result.pensionToAvoid > 0 &&
+                        result.partnerPensionToAvoid > 0 &&
+                        'You both have to do this, because the charge follows the higher earner. '}
+                      This saves {formatCurrency(result.hicbcCharge)} in tax charges, plus tax
+                      relief on contributions. Most people pay tax on pension savings above £60,000
+                      a year.
                     </p>
                   </div>
                 </div>
@@ -226,13 +243,13 @@ export default function UKChildBenefitCalculator() {
 
             {/* Recommendation */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
                 Should You Claim?
-              </h4>
+              </h3>
               {result.isWorthClaiming ? (
                 <div className="flex items-start gap-2">
                   <svg
-                    className="w-5 h-5 text-emerald-400 mt-0.5"
+                    className="w-5 h-5 text-emerald-400 mt-0.5 flex-shrink-0"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -245,16 +262,16 @@ export default function UKChildBenefitCalculator() {
                     />
                   </svg>
                   <p className="text-[var(--color-subtle)]">
-                    <strong className="text-emerald-400">Yes, claim Child Benefit.</strong> Even
-                    with HICBC, you'll receive {formatCurrency(result.netBenefit)} per year. Plus,
-                    claiming protects National Insurance credits for the parent at home (important
-                    for State Pension).
+                    <strong className="text-emerald-400">Yes, claim Child Benefit.</strong>{' '}
+                    {result.hicbcCharge > 0 ? "Even with HICBC, you'll" : "You'll"} receive{' '}
+                    {formatCurrency(result.netBenefit)} per year. Plus, claiming protects National
+                    Insurance credits for the parent at home (important for State Pension).
                   </p>
                 </div>
               ) : (
                 <div className="flex items-start gap-2">
                   <svg
-                    className="w-5 h-5 text-amber-400 mt-0.5"
+                    className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -278,9 +295,9 @@ export default function UKChildBenefitCalculator() {
 
             {/* HICBC Thresholds Info */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
-                2026/27 HICBC Thresholds
-              </h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+                {taxYear} HICBC Thresholds
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
                   <span>HICBC starts at</span>

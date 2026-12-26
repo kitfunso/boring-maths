@@ -15,7 +15,7 @@ import { EVChargingCostCalculator } from '../../components/calculators/EVChargin
 // SEO Configuration
 const title = 'EV Charging Cost Calculator: Home and Public Charging Cost (UK)';
 const description =
-  'Free EV charging cost calculator. Enter your battery size, charge levels, and electricity rate in pence per kWh to see the cost to charge, cost per mile, and full-charge cost in pounds.';
+  'Free EV charging cost calculator. Enter battery size, charge levels, and pence per kWh to see the cost to charge, cost per mile, and full-charge cost.';
 const keywords =
   'ev charging cost calculator, electric car charging cost, cost to charge ev, ev cost per mile, home charging cost, ev charging calculator uk, electric vehicle running cost';
 const canonicalURL = '/calculators/ev-charging-cost-calculator';
@@ -32,14 +32,14 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'Electricity Cost Calculator',
-    description: 'Work out the running cost of any appliance from its wattage.',
+    description: 'Work out what common home appliances cost to run.',
     href: '/calculators/electricity-cost-calculator/',
     icon: 'calculator' as const,
     color: 'yellow' as const,
   },
   {
     title: 'Currency Converter',
-    description: 'Convert between currencies at live exchange rates.',
+    description: 'Convert between currencies at recent reference rates.',
     href: '/calculators/currency-converter/',
     icon: 'calculator' as const,
     color: 'green' as const,
@@ -72,12 +72,12 @@ const faqs = [
   {
     question: 'How do I calculate the cost to charge my EV?',
     answer:
-      'Multiply the energy you add to the battery by your electricity rate. Energy added equals battery size times the change in charge percentage. For example, a 60 kWh battery charged from 20% to 80% adds 36 kWh. At a 90% charging efficiency you draw about 40 kWh from the grid, and at 28p per kWh that costs 40 x 0.28 = 11.20 pounds.',
+      'Multiply the energy you add to the battery by your electricity rate. Energy added equals battery size times the change in charge percentage. For example, a 60 kWh battery charged from 20% to 80% adds 36 kWh. At a 90% charging efficiency you draw about 40 kWh from the grid, and at 30p per kWh that costs 40 x 0.30 = 12.00 pounds.',
   },
   {
     question: 'Why is the rate entered in pence per kWh?',
     answer:
-      'UK electricity tariffs are quoted in pence per kilowatt hour (kWh), so the calculator takes the rate in pence and converts to pounds by dividing by 100. A rate of 28p per kWh becomes 0.28 pounds per kWh in the cost calculation.',
+      'UK electricity tariffs are quoted in pence per kilowatt hour (kWh), so the calculator takes the rate in pence and converts to pounds by dividing by 100. A rate of 30p per kWh becomes 0.30 pounds per kWh in the cost calculation.',
   },
   {
     question: 'What is the difference between home and public charging cost?',
@@ -92,12 +92,12 @@ const faqs = [
   {
     question: 'How is cost per mile calculated?',
     answer:
-      'Cost per mile uses the electricity you actually draw from the grid, including charging losses: your rate divided by your charging efficiency, then divided by your miles per kWh. At 28p per kWh, 90% efficiency, and 3.5 miles per kWh, that is (0.28 / 0.9) / 3.5 = about 0.089 pounds per mile, or roughly 9 pence per mile.',
+      'Cost per mile uses the electricity you actually draw from the grid, including charging losses: your rate divided by your charging efficiency, then divided by your miles per kWh. At 30p per kWh, 90% efficiency, and 3.5 miles per kWh, that is (0.30 / 0.9) / 3.5 = about 0.095 pounds per mile, or 9.5 pence per mile.',
   },
   {
     question: 'Are the default values accurate for my car?',
     answer:
-      'The defaults are illustrative. A 60 kWh battery, 28p per kWh rate, 90% efficiency, and 3.5 miles per kWh are reasonable mid-range figures, but every car and tariff differs. Enter your own battery size, real-world efficiency, and current tariff for an accurate estimate.',
+      'The defaults are illustrative. A 60 kWh battery, 30p per kWh rate, 90% efficiency, and 3.5 miles per kWh are reasonable mid-range figures, but every car and tariff differs. Enter your own battery size, real-world efficiency, and current tariff for an accurate estimate.',
   },
   {
     question: 'Should I charge to 100% every time?',
@@ -157,7 +157,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter your <strong>electricity rate in pence per kWh</strong>. This is how UK tariffs are
-      quoted. The 28p default is illustrative, so replace it with your own home, off-peak, or public
+      quoted. The 30p default is illustrative, so replace it with your own home, off-peak, or public
       charger rate for an accurate figure.
     </p>
     <p>
@@ -182,12 +182,12 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The <strong>cost for this charge</strong> is the energy drawn multiplied by the rate in pounds.
-      The rate is entered in pence, so it is divided by 100 first. At 28p per kWh, 40 kWh costs 40 times
-      0.28 which is 11.20 pounds, not 1,120.
+      The rate is entered in pence, so it is divided by 100 first. At 30p per kWh, 40 kWh costs 40 times
+      0.30 which is 12.00 pounds, not 1,200.
     </p>
     <p>
       <strong>Cost per mile</strong> reflects the grid energy you pay for: the rate divided by your charging
-      efficiency, then by your miles per kWh, so (0.28 / 0.9) / 3.5 is about 9 pence per mile. The <strong
+      efficiency, then by your miles per kWh, so (0.30 / 0.9) / 3.5 is about 9.5 pence per mile. The <strong
         >full charge cost</strong
       > applies the same method to a complete 0 to 100% charge, including charging losses.
     </p>

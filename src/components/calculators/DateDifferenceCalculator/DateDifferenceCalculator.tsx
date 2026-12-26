@@ -22,6 +22,7 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 export default function DateDifferenceCalculator() {
   const { inputs, result, updateInput } = useCalculatorBase<
     DateDifferenceInputs,
@@ -35,7 +36,6 @@ export default function DateDifferenceCalculator() {
   // Calculate results reactively
 
   const breakdownText = formatBreakdown(result.breakdown);
-  const sign = result.isNegative ? '-' : '';
 
   return (
     <ThemeProvider defaultColor="purple">
@@ -94,8 +94,10 @@ export default function DateDifferenceCalculator() {
 
           <Divider />
 
+          {!result.valid && <Alert variant="info">Enter a start date and an end date.</Alert>}
+
           {/* Results Section */}
-          <div className="space-y-6">
+          <div className="space-y-6" hidden={!result.valid}>
             {/* Negative range warning */}
             {result.isNegative && (
               <Alert variant="warning" title="Dates are reversed">
@@ -106,7 +108,7 @@ export default function DateDifferenceCalculator() {
             {/* Primary Result */}
             <ResultCard
               label="Total Days"
-              value={`${sign}${formatNumber(result.totalDays)}`}
+              value={formatNumber(result.totalDays)}
               subtitle={breakdownText}
               footer={inputs.includeEndDate ? <span>Including end date</span> : undefined}
             />
@@ -171,7 +173,12 @@ export default function DateDifferenceCalculator() {
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 Conversion Reference
               </h3>
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
                 <table className="w-full text-sm" aria-label="Date difference in various units">
                   <thead>
                     <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider">
@@ -237,7 +244,7 @@ export default function DateDifferenceCalculator() {
             {/* Share & Print */}
             <div className="flex justify-center gap-3 pt-4">
               <ShareResults
-                result={`${formatNumber(result.totalDays)} days between dates (${breakdownText}). Business days: ${formatNumber(result.businessDays)}`}
+                result={`${formatNumber(result.totalDays)} ${result.totalDays === 1 ? 'day' : 'days'} between dates (${breakdownText}). Business days: ${formatNumber(result.businessDays)}`}
                 calculatorName="Date Difference Calculator"
               />
               <PrintResults
@@ -249,7 +256,7 @@ export default function DateDifferenceCalculator() {
                   { label: 'Breakdown', value: breakdownText },
                   {
                     label: 'Weeks',
-                    value: `${formatNumber(result.totalWeeks)} weeks, ${result.remainingDaysAfterWeeks} days`,
+                    value: `${formatNumber(result.totalWeeks)} ${result.totalWeeks === 1 ? 'week' : 'weeks'}, ${plural(result.remainingDaysAfterWeeks, 'day')}`,
                   },
                   { label: 'Business Days', value: formatNumber(result.businessDays) },
                   { label: 'Weekend Days', value: formatNumber(result.weekendDays) },

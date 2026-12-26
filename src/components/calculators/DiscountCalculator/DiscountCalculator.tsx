@@ -6,6 +6,7 @@ import { useMemo } from 'preact/hooks';
 import {
   calculateDiscount,
   calculateDiscountScenarios,
+  findImpossibleInput,
   formatCurrency,
   formatPercent,
 } from './calculations';
@@ -50,6 +51,8 @@ export default function DiscountCalculator() {
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
+
+  const problem = findImpossibleInput(inputs);
 
   const applyQuickDiscount = (percent: number) => {
     setInputs((prev) => ({
@@ -184,7 +187,11 @@ export default function DiscountCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.originalPrice > 0 ? (
+            {problem && inputs.originalPrice > 0 ? (
+              <Alert variant="error" title="Check your numbers">
+                {problem}
+              </Alert>
+            ) : inputs.originalPrice > 0 ? (
               <>
                 {/* Primary Result */}
                 <ResultCard
@@ -281,7 +288,7 @@ export default function DiscountCalculator() {
             )}
 
             {/* Share Results */}
-            {inputs.originalPrice > 0 && (
+            {!problem && inputs.originalPrice > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
                   result={`${formatPercent(result.discountPercent)} off! Original: ${formatCurrency(result.originalPrice, inputs.currency)} → Sale: ${formatCurrency(result.finalPrice, inputs.currency)} (Save ${formatCurrency(result.discountAmount, inputs.currency)})`}

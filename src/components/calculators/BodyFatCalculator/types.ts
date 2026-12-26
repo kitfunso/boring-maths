@@ -22,9 +22,8 @@ export interface BodyFatInputs {
 }
 
 export interface BodyFatResult {
+  valid: boolean; // false while a size is missing or the neck is not smaller than the waist
   bodyFatPct: number;
-  fatMass: number; // kg or lbs
-  leanMass: number;
   category: string;
   categoryColor: 'blue' | 'green' | 'yellow' | 'red';
 }

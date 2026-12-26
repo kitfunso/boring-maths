@@ -5,7 +5,8 @@
  */
 
 import type { Currency } from '../../../lib/regions';
-import { FEDERAL_BRACKETS_2026 } from '../../../lib/us-tax-2026';
+import { FEDERAL_BRACKETS } from '../../../lib/us-tax';
+import type { RateYear } from '../../../lib/rateYear';
 
 /**
  * Tax bracket information
@@ -73,6 +74,7 @@ export interface OvertimeCalculatorResult {
 
   /** Effective hourly rate after taxes */
   effectiveHourlyRate: number;
+  regularHourNet: number; // after tax value of one more hour at the regular rate
 
   /** Annual overtime earnings (gross) */
   annualGrossOT: number;
@@ -97,35 +99,33 @@ export interface OvertimeCalculatorResult {
 
   /** Break-even analysis: how many hours for various goals */
   breakEven: {
-    hours100: number; // hours for $100 extra
-    hours500: number; // hours for $500 extra
-    hours1000: number; // hours for $1000 extra
+    /** Null when the net rate is 0 or less */
+    hours100: number | null; // hours for $100 extra
+    hours500: number | null; // hours for $500 extra
+    hours1000: number | null; // hours for $1000 extra
   };
 }
 
-/**
- * US Federal Tax Brackets 2026, derived from the shared table (decimal rates)
- */
 export const OVERTIME_STATUS_MAP = {
   single: 'single',
   married: 'married_jointly',
   head_of_household: 'head_of_household',
 } as const;
 
-export const US_TAX_BRACKETS: Record<string, TaxBracket[]> = Object.fromEntries(
-  Object.entries(OVERTIME_STATUS_MAP).map(([key, status]) => [
-    key,
-    FEDERAL_BRACKETS_2026[status].map((b) => ({
-      rate: b.rate / 100,
-      min: b.min,
-      max: b.max,
-      label: `${b.rate}%`,
-    })),
-  ])
-);
+/** US federal brackets from the shared table, as decimal rates */
+export const usTaxBrackets = (
+  status: OvertimeCalculatorInputs['filingStatus'],
+  year: RateYear
+): TaxBracket[] =>
+  FEDERAL_BRACKETS[year][OVERTIME_STATUS_MAP[status]].map((b) => ({
+    rate: b.rate / 100,
+    min: b.min,
+    max: b.max,
+    label: `${b.rate}%`,
+  }));
 
 /**
- * UK Tax Brackets 2026/27 (rUK); bands only, the UK calculator does the tax
+ * UK Tax Brackets (rUK), the same in 2026/27 and 2027/28; bands only, the UK calculator does the tax
  */
 export const UK_TAX_BRACKETS: TaxBracket[] = [
   { rate: 0.0, min: 0, max: 12570, label: '0% (Personal Allowance)' },

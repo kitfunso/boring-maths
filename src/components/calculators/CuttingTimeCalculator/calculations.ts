@@ -3,6 +3,8 @@
  */
 
 import type { CuttingTimeInputs, CuttingTimeResults } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
+import { roundSig } from '../../../lib/roundSig';
 
 /**
  * Calculate cutting time for milling operations
@@ -26,31 +28,23 @@ function calculateMillingTime(inputs: CuttingTimeInputs): number {
 
 /**
  * Calculate cutting time for turning operations
- * Time = (π × D × L) / (Feed × RPM) but simplified using feed rate in ipm
+ * Time = Length / Feed Rate × Number of Passes
  */
 function calculateTurningTime(inputs: CuttingTimeInputs): number {
   let partLength = inputs.partLength;
-  const partDiameter = inputs.partDiameter;
-  let depthOfCut = inputs.depthOfCut;
   let feedRate = inputs.feedRate;
 
   // Convert to inches if needed
   if (inputs.pathUnit === 'mm') {
     partLength = partLength / 25.4;
-    void (partDiameter / 25.4); // Unused but kept for future enhancement
-    depthOfCut = depthOfCut / 25.4;
   }
   if (inputs.feedUnit === 'mmpm') {
     feedRate = feedRate / 25.4;
   }
 
-  // Number of passes based on material removal
-  void depthOfCut; // stockToRemove - unused but kept for future enhancement
-  const passesNeeded = Math.max(1, inputs.numberOfPasses);
-
   // Cutting time per pass = Length / Feed Rate
   const timePerPass = partLength / feedRate;
-  const cuttingTime = timePerPass * passesNeeded;
+  const cuttingTime = timePerPass * inputs.numberOfPasses;
 
   return cuttingTime; // in minutes
 }
@@ -72,14 +66,12 @@ function calculateDrillingTime(inputs: CuttingTimeInputs): number {
     feedRate = feedRate / 25.4;
   }
 
-  // Calculate pecks needed (value used for peck overhead calculation)
-  void (peckDepth > 0 ? Math.ceil(holeDepth / peckDepth) : 1);
+  const pecks = peckDepth > 0 ? Math.max(1, Math.ceil(roundSig(holeDepth / peckDepth))) : 1;
 
-  // Time per hole = (Depth / Feed) + retract time
-  // Retract adds about 50% overhead for peck drilling
-  const drillTime = holeDepth / feedRate;
-  const peckOverhead = peckDepth > 0 ? drillTime * 0.5 : 0;
-  const timePerHole = drillTime + peckOverhead;
+  // Out of the hole and back after each peck but the last: 2 × (1 + 2 + ... + (n - 1)) pecks deep
+  const returnDistance = peckDepth * pecks * (pecks - 1);
+  const returnTime = returnDistance > 0 ? returnDistance / inputs.rapidRate : 0;
+  const timePerHole = holeDepth / feedRate + returnTime;
 
   const totalTime = timePerHole * inputs.numberOfHoles;
   return totalTime; // in minutes
@@ -88,7 +80,31 @@ function calculateDrillingTime(inputs: CuttingTimeInputs): number {
 /**
  * Main calculation function
  */
-export function calculateCuttingTime(inputs: CuttingTimeInputs): CuttingTimeResults {
+export function calculateCuttingTime(rawInputs: CuttingTimeInputs): CuttingTimeResults {
+  const inputs = nonNegative(rawInputs);
+  const isPecking = inputs.operationType === 'drilling' && inputs.peckDepth > 0;
+  const needsRapidRate = inputs.rapidDistance > 0 || isPecking;
+  const repeats =
+    inputs.operationType === 'drilling' ? inputs.numberOfHoles : inputs.numberOfPasses;
+  if (
+    inputs.feedRate === 0 ||
+    inputs.quantity < 1 ||
+    repeats < 1 ||
+    (needsRapidRate && inputs.rapidRate === 0)
+  ) {
+    return {
+      isValid: false,
+      cuttingTime: 0,
+      rapidTime: 0,
+      toolChangeTime: 0,
+      totalCycleTime: 0,
+      timePerPart: 0,
+      totalJobTime: 0,
+      partsPerHour: 0,
+      costEstimate: 0,
+    };
+  }
+
   // Calculate cutting time based on operation type
   let cuttingTime: number;
   switch (inputs.operationType) {
@@ -107,7 +123,7 @@ export function calculateCuttingTime(inputs: CuttingTimeInputs): CuttingTimeResu
   if (inputs.pathUnit === 'mm') {
     rapidDistance = rapidDistance / 25.4;
   }
-  const rapidTime = rapidDistance / inputs.rapidRate;
+  const rapidTime = rapidDistance > 0 ? rapidDistance / inputs.rapidRate : 0;
 
   // Tool change time
   const toolChangeTime = inputs.toolChangeTime * inputs.numberOfToolChanges;
@@ -129,6 +145,7 @@ export function calculateCuttingTime(inputs: CuttingTimeInputs): CuttingTimeResu
   const costEstimate = (totalJobTime / 60) * 75;
 
   return {
+    isValid: true,
     cuttingTime: Math.round(cuttingTime * 100) / 100,
     rapidTime: Math.round(rapidTime * 100) / 100,
     toolChangeTime: Math.round(toolChangeTime * 100) / 100,
@@ -144,13 +161,15 @@ export function calculateCuttingTime(inputs: CuttingTimeInputs): CuttingTimeResu
  * Format time in minutes to readable string
  */
 export function formatTime(minutes: number): string {
-  if (minutes < 1) {
-    return `${Math.round(minutes * 60)} sec`;
+  const seconds = Math.round(minutes * 60);
+  if (seconds < 60) {
+    return `${seconds} sec`;
   }
-  if (minutes < 60) {
+  if (Number(minutes.toFixed(1)) < 60) {
     return `${minutes.toFixed(1)} min`;
   }
-  const hours = Math.floor(minutes / 60);
-  const mins = Math.round(minutes % 60);
+  const wholeMinutes = Math.round(minutes);
+  const hours = Math.floor(wholeMinutes / 60);
+  const mins = wholeMinutes % 60;
   return `${hours}h ${mins}m`;
 }

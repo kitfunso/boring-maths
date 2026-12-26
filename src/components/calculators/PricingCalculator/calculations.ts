@@ -2,7 +2,10 @@
  * Pricing Calculator - Calculation Logic
  */
 
+import { formatCurrency } from '../../../lib/regions';
 import type { PricingInputs, PricingResult, PricingAnalysis } from './types';
+
+const toCents = (value: number): number => Math.round(value * 100) / 100;
 
 export function calculatePricing(inputs: PricingInputs): PricingResult {
   const {
@@ -19,14 +22,19 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
 
   const totalUnitCost = productCost + overheadPerUnit;
 
+  // Overhead per unit is a share of the fixed costs, so it sets the price but is not taken off profit again.
+  const fixedCosts =
+    monthlyFixedCosts > 0 ? monthlyFixedCosts : overheadPerUnit * expectedUnitSales;
+  const profitAt = (price: number) => (price - productCost) * expectedUnitSales - fixedCosts;
+
   // Cost-Plus Pricing: Cost / (1 - margin)
-  const costPlusPrice = totalUnitCost / (1 - desiredMargin);
+  const costPlusPrice = toCents(totalUnitCost / (1 - desiredMargin));
   const costPlusMargin = costPlusPrice - totalUnitCost;
-  const costPlusProfit = costPlusMargin * expectedUnitSales - monthlyFixedCosts;
+  const costPlusProfit = profitAt(costPlusPrice);
 
   const costPlusAnalysis: PricingAnalysis = {
     strategy: 'Cost-Plus',
-    price: Math.round(costPlusPrice * 100) / 100,
+    price: costPlusPrice,
     margin: Math.round(costPlusMargin * 100) / 100,
     marginPercent: Math.round(desiredMargin * 100),
     monthlyProfit: Math.round(costPlusProfit),
@@ -43,14 +51,14 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
   };
 
   // Value-Based Pricing: Based on perceived value
-  const valueBasedPrice = perceivedValue * 0.7; // Typically 60-80% of perceived value
+  const valueBasedPrice = toCents(perceivedValue * 0.7); // Typically 60-80% of perceived value
   const valueBasedMargin = valueBasedPrice - totalUnitCost;
   const valueBasedMarginPercent = valueBasedPrice > 0 ? valueBasedMargin / valueBasedPrice : 0;
-  const valueBasedProfit = valueBasedMargin * expectedUnitSales - monthlyFixedCosts;
+  const valueBasedProfit = profitAt(valueBasedPrice);
 
   const valueBasedAnalysis: PricingAnalysis = {
     strategy: 'Value-Based',
-    price: Math.round(valueBasedPrice * 100) / 100,
+    price: valueBasedPrice,
     margin: Math.round(valueBasedMargin * 100) / 100,
     marginPercent: Math.round(valueBasedMarginPercent * 100),
     monthlyProfit: Math.round(valueBasedProfit),
@@ -67,14 +75,14 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
   };
 
   // Competitive Pricing: Match or undercut competition
-  const competitivePrice = competitorPrice * 0.95; // 5% below competition
+  const competitivePrice = toCents(competitorPrice * 0.95); // 5% below competition
   const competitiveMargin = competitivePrice - totalUnitCost;
   const competitiveMarginPercent = competitivePrice > 0 ? competitiveMargin / competitivePrice : 0;
-  const competitiveProfit = competitiveMargin * expectedUnitSales - monthlyFixedCosts;
+  const competitiveProfit = profitAt(competitivePrice);
 
   const competitiveAnalysis: PricingAnalysis = {
     strategy: 'Competitive',
-    price: Math.round(competitivePrice * 100) / 100,
+    price: competitivePrice,
     margin: Math.round(competitiveMargin * 100) / 100,
     marginPercent: Math.round(competitiveMarginPercent * 100),
     monthlyProfit: Math.round(competitiveProfit),
@@ -105,8 +113,12 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
   }
 
   // Ensure price covers costs
-  const floorPrice = totalUnitCost * 1.1; // 10% minimum margin
+  const floorPrice = toCents(totalUnitCost * 1.1); // 10% minimum margin
+  const insights: string[] = [];
   if (recommendedPrice < floorPrice) {
+    insights.push(
+      `Your ${strategy.replace('_', '-')} strategy gives ${formatCurrency(recommendedPrice, currency, 2)}. That is under your floor of 10% above cost, so the price shown is the floor of ${formatCurrency(floorPrice, currency, 2)}`
+    );
     recommendedPrice = floorPrice;
   }
 
@@ -115,32 +127,37 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
     recommendedPrice > 0 ? (recommendedMargin / recommendedPrice) * 100 : 0;
 
   // Break-even analysis
-  const contributionMargin = recommendedMargin;
-  const breakEvenUnits =
-    contributionMargin > 0 ? Math.ceil(monthlyFixedCosts / contributionMargin) : 0;
+  const contributionMargin = recommendedPrice - productCost;
+  // toFixed drops float dust, so a whole answer is not rounded up to one more unit.
+  const unitsToCover = (amount: number) =>
+    Math.ceil(Number((amount / contributionMargin).toFixed(6)));
+  const breakEvenUnits = contributionMargin > 0 ? unitsToCover(fixedCosts) : 0;
   const breakEvenRevenue = breakEvenUnits * recommendedPrice;
 
   // Profitability projections
   const monthlyRevenue = recommendedPrice * expectedUnitSales;
-  const monthlyProfit = recommendedMargin * expectedUnitSales - monthlyFixedCosts;
+  const monthlyProfit = profitAt(recommendedPrice);
   const annualProfit = monthlyProfit * 12;
 
   // Units needed for target profit (assume target = fixed costs)
-  const targetProfit = monthlyFixedCosts; // Double the fixed costs as target
-  const unitsForTargetProfit =
-    contributionMargin > 0 ? Math.ceil((monthlyFixedCosts + targetProfit) / contributionMargin) : 0;
+  const targetProfit = fixedCosts; // Double the fixed costs as target
+  const unitsForTargetProfit = contributionMargin > 0 ? unitsToCover(fixedCosts + targetProfit) : 0;
 
   // Price range
   const priceRange = {
-    floor: Math.round(totalUnitCost * 1.1 * 100) / 100,
+    floor: floorPrice,
     target: Math.round(recommendedPrice * 100) / 100,
     ceiling: Math.round(perceivedValue * 0.85 * 100) / 100,
   };
 
   // Generate insights
-  const insights: string[] = [];
+  if (perceivedValue > 0 && recommendedPrice > perceivedValue) {
+    insights.push(
+      `This price is above the ${formatCurrency(perceivedValue, currency, 2)} that you say customers would pay`
+    );
+  }
 
-  if (recommendedPrice > competitorPrice * 1.2) {
+  if (competitorPrice > 0 && recommendedPrice > competitorPrice * 1.2) {
     insights.push(
       'Your price is 20%+ above competitors - ensure you communicate unique value clearly'
     );
@@ -162,7 +179,7 @@ export function calculatePricing(inputs: PricingInputs): PricingResult {
     insights.push(
       `You need ${breakEvenUnits - expectedUnitSales} more sales to break even at this price`
     );
-  } else {
+  } else if (breakEvenUnits > 0) {
     const safetyMargin = ((expectedUnitSales - breakEvenUnits) / breakEvenUnits) * 100;
     insights.push(`You have a ${Math.round(safetyMargin)}% safety margin above break-even`);
   }

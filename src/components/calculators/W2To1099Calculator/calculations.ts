@@ -3,8 +3,7 @@
  *
  * Converts W2 employee compensation to equivalent 1099 contractor rate.
  * Accounts for:
- * - Self-employment tax (15.3% on 92.35% of income)
- * - Loss of employer FICA (7.65%)
+ * - Self-employment tax on the profit, less the FICA an employee already pays
  * - Health insurance costs
  * - Retirement match loss
  * - PTO value
@@ -14,9 +13,6 @@
 import type { Currency } from '../../../lib/regions';
 import type { W2To1099CalculatorInputs, W2To1099CalculatorResult, CostBreakdown } from './types';
 import {
-  SOCIAL_SECURITY_SE_RATE,
-  MEDICARE_SE_RATE,
-  SE_TAX_BASE_MULTIPLIER,
   EMPLOYER_FICA_RATE,
   STANDARD_ANNUAL_HOURS,
   WORKING_DAYS_PER_YEAR,
@@ -26,22 +22,34 @@ import {
 import {
   EMPLOYEE_MEDICARE_RATE,
   EMPLOYEE_SOCIAL_SECURITY_RATE,
-  SOCIAL_SECURITY_WAGE_BASE_2026,
-} from '../../../lib/us-tax-2026';
+  SOCIAL_SECURITY_WAGE_BASE,
+  employeeFica,
+  selfEmploymentTax as seTax,
+} from '../../../lib/us-tax';
+import { rateYear, type RateYear } from '../../../lib/rateYear';
+import { safe } from '../../../lib/nonNegative';
+
+/** Profit that leaves `target` after self-employment tax. Each pass closes 85% of the gap. */
+function profitForTakeHome(target: number, year: RateYear): number {
+  let profit = target;
+  for (let i = 0; i < 40; i++) profit = target + seTax(profit, 0, 'single', 0, year).total;
+  return profit;
+}
 
 /**
  * Calculate the equivalent 1099 rate from W2 compensation
  */
-export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099CalculatorResult {
-  const {
-    inputMode,
-    w2HourlyRate,
-    w2AnnualSalary,
-    healthInsuranceMonthly,
-    retirement401kMatch,
-    ptoDays,
-    otherBenefitsAnnual,
-  } = inputs;
+export function calculateW2To1099(
+  inputs: W2To1099CalculatorInputs,
+  year: RateYear = rateYear()
+): W2To1099CalculatorResult {
+  const { inputMode } = inputs;
+  const w2HourlyRate = safe(inputs.w2HourlyRate);
+  const w2AnnualSalary = safe(inputs.w2AnnualSalary);
+  const healthInsuranceMonthly = safe(inputs.healthInsuranceMonthly);
+  const retirement401kMatch = safe(inputs.retirement401kMatch);
+  const ptoDays = safe(inputs.ptoDays);
+  const otherBenefitsAnnual = safe(inputs.otherBenefitsAnnual);
 
   // Calculate base salary from input mode
   const baseSalary = inputMode === 'hourly' ? w2HourlyRate * STANDARD_ANNUAL_HOURS : w2AnnualSalary;
@@ -54,18 +62,11 @@ export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099Cal
 
   // Calculate employer FICA (what employer pays for W2 employee)
   // 7.65% up to SS wage base, then 1.45% Medicare only above
+  const wageBase = SOCIAL_SECURITY_WAGE_BASE[year];
   const employerFicaLoss =
-    baseSalary <= SOCIAL_SECURITY_WAGE_BASE_2026
+    baseSalary <= wageBase
       ? baseSalary * EMPLOYER_FICA_RATE
-      : SOCIAL_SECURITY_WAGE_BASE_2026 * EMPLOYEE_SOCIAL_SECURITY_RATE +
-        baseSalary * EMPLOYEE_MEDICARE_RATE;
-
-  // Calculate self-employment tax (what contractor pays)
-  // Social Security stops at the wage base; Medicare applies to all 92.35% of net income
-  const seIncome = baseSalary * SE_TAX_BASE_MULTIPLIER;
-  const selfEmploymentTax =
-    Math.min(seIncome, SOCIAL_SECURITY_WAGE_BASE_2026) * SOCIAL_SECURITY_SE_RATE +
-    seIncome * MEDICARE_SE_RATE;
+      : wageBase * EMPLOYEE_SOCIAL_SECURITY_RATE + baseSalary * EMPLOYEE_MEDICARE_RATE;
 
   // Health insurance cost (annual)
   const healthInsuranceCost = healthInsuranceMonthly * 12;
@@ -73,7 +74,7 @@ export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099Cal
   // Retirement match loss (employer contribution)
   const retirementMatchLoss = baseSalary * (retirement401kMatch / 100);
 
-  // PTO value (paid time off as compensation)
+  // Days off a contractor pays for: the billable hours below are not reduced for them
   const dailyRate = baseSalary / WORKING_DAYS_PER_YEAR;
   const ptoValue = dailyRate * ptoDays;
 
@@ -83,32 +84,27 @@ export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099Cal
   // Business expenses (annual)
   const businessExpenses = MONTHLY_BUSINESS_EXPENSES * 12;
 
-  // Total W2 value (salary + benefits)
-  const totalW2Value =
-    baseSalary +
-    employerFicaLoss +
-    healthInsuranceCost +
-    retirementMatchLoss +
-    ptoValue +
-    otherBenefitsLoss;
+  // An employee takes home the salary less their own FICA, so only the rest of SE tax is extra
+  const ownFica = employeeFica(baseSalary, 'single', 0, year);
+  const profit = profitForTakeHome(
+    baseSalary - ownFica + healthInsuranceCost + retirementMatchLoss + ptoValue + otherBenefitsLoss,
+    year
+  );
+  const selfEmploymentTax = seTax(profit, 0, 'single', 0, year).total;
 
-  // Total additional costs as contractor
-  const totalAdditionalCosts =
-    selfEmploymentTax +
-    healthInsuranceCost +
-    retirementMatchLoss +
-    ptoValue +
-    otherBenefitsLoss +
-    businessExpenses;
+  // Total W2 value (salary + benefits); the salary already pays the days off
+  const totalW2Value =
+    baseSalary + employerFicaLoss + healthInsuranceCost + retirementMatchLoss + otherBenefitsLoss;
+
+  // The yearly revenue a contractor needs, and how far it sits above the salary
+  const equivalent1099Annual = profit + businessExpenses;
+  const totalAdditionalCosts = equivalent1099Annual - baseSalary;
 
   // Billable hours (accounting for non-billable time)
   const annualBillableHours = STANDARD_ANNUAL_HOURS * BILLABLE_HOURS_RATIO;
 
-  // Calculate equivalent 1099 rate
-  // Contractor needs to cover: base salary + all additional costs
-  // Divided by billable hours ratio to account for non-billable time
-  const equivalent1099Annual = (baseSalary + totalAdditionalCosts) / BILLABLE_HOURS_RATIO;
-  const equivalent1099Hourly = equivalent1099Annual / STANDARD_ANNUAL_HOURS;
+  // Unbilled time raises the hourly rate, not the yearly revenue
+  const equivalent1099Hourly = equivalent1099Annual / annualBillableHours;
 
   // Calculate multiplier
   const multiplier = equivalent1099Hourly / baseHourly;
@@ -122,16 +118,16 @@ export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099Cal
       note: 'Your base compensation',
     },
     {
-      label: 'Self-Employment Tax',
+      label: 'Extra Self-Employment Tax',
       w2Value: 0,
-      contractorCost: selfEmploymentTax,
-      note: '15.3% on 92.35% of income (SS + Medicare)',
+      contractorCost: selfEmploymentTax - ownFica,
+      note: `${formatCurrency(selfEmploymentTax)} on your profit, less the ${formatCurrency(ownFica)} FICA you pay now`,
     },
     {
       label: 'Employer FICA (lost)',
       w2Value: employerFicaLoss,
       contractorCost: 0,
-      note: '7.65% employer pays for W2 employees',
+      note: `7.65% up to ${formatCurrency(wageBase)}, then 1.45%`,
     },
     {
       label: 'Health Insurance',
@@ -147,9 +143,9 @@ export function calculateW2To1099(inputs: W2To1099CalculatorInputs): W2To1099Cal
     },
     {
       label: 'PTO Value',
-      w2Value: ptoValue,
+      w2Value: 0,
       contractorCost: ptoValue,
-      note: `${ptoDays} days paid time off`,
+      note: `${ptoDays} days: already in your W2 salary, unpaid on a 1099`,
     },
     {
       label: 'Other Benefits',

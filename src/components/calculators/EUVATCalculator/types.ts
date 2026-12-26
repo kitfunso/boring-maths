@@ -12,14 +12,14 @@ export interface EUCountry {
 }
 
 export const EU_COUNTRIES: EUCountry[] = [
-  { code: 'AT', name: 'Austria', standardRate: 20, reducedRates: [10, 13] },
+  { code: 'AT', name: 'Austria', standardRate: 20, reducedRates: [10, 13], superReducedRate: 4.9 },
   { code: 'BE', name: 'Belgium', standardRate: 21, reducedRates: [6, 12], parkingRate: 12 },
   { code: 'BG', name: 'Bulgaria', standardRate: 20, reducedRates: [9] },
   { code: 'HR', name: 'Croatia', standardRate: 25, reducedRates: [5, 13] },
-  { code: 'CY', name: 'Cyprus', standardRate: 19, reducedRates: [5, 9] },
+  { code: 'CY', name: 'Cyprus', standardRate: 19, reducedRates: [5, 9], superReducedRate: 3 },
   { code: 'CZ', name: 'Czechia', standardRate: 21, reducedRates: [12] },
   { code: 'DK', name: 'Denmark', standardRate: 25, reducedRates: [] },
-  { code: 'EE', name: 'Estonia', standardRate: 24, reducedRates: [9] },
+  { code: 'EE', name: 'Estonia', standardRate: 24, reducedRates: [9, 13] },
   { code: 'FI', name: 'Finland', standardRate: 25.5, reducedRates: [10, 13.5] },
   { code: 'FR', name: 'France', standardRate: 20, reducedRates: [5.5, 10], superReducedRate: 2.1 },
   { code: 'DE', name: 'Germany', standardRate: 19, reducedRates: [7] },
@@ -44,7 +44,7 @@ export const EU_COUNTRIES: EUCountry[] = [
     superReducedRate: 3,
     parkingRate: 14,
   },
-  { code: 'MT', name: 'Malta', standardRate: 18, reducedRates: [5, 7] },
+  { code: 'MT', name: 'Malta', standardRate: 18, reducedRates: [5, 7], parkingRate: 12 },
   { code: 'NL', name: 'Netherlands', standardRate: 21, reducedRates: [9] },
   { code: 'PL', name: 'Poland', standardRate: 23, reducedRates: [5, 8] },
   { code: 'PT', name: 'Portugal', standardRate: 23, reducedRates: [6, 13], parkingRate: 13 },

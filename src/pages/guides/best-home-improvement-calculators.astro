@@ -7,11 +7,14 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { ofgemPriceCap } from '../../lib/ofgemPriceCap';
 
-const title =
-  'Best Free Home Improvement Calculators 2026: Paint, Tile, Flooring, Fencing and More';
+const cap = ofgemPriceCap();
+
+const title = 'Best Free Home Improvement Calculators 2026: Paint, Tile, Fence';
 const description =
-  'The best free home improvement calculators - how much paint, tile, flooring, mulch, and fencing you need, plus solar panel savings and electricity costs. No signup required.';
+  'The best free home improvement calculators - how much paint, tile, flooring, mulch, and fencing you need, plus solar panel savings and electricity costs.';
 const canonicalURL = '/guides/best-home-improvement-calculators';
 
 const calculators = [
@@ -20,7 +23,7 @@ const calculators = [
     name: 'Paint Calculator',
     href: '/calculators/paint-calculator/',
     description:
-      'Calculates how many litres or gallons of paint you need based on room dimensions, number of coats, and door/window exclusions.',
+      'Calculates how many US gallons of paint you need based on room dimensions, number of coats, and door/window exclusions.',
     bestFor: 'Anyone painting a room and wanting to buy the right amount.',
   },
   {
@@ -60,7 +63,7 @@ const calculators = [
     name: 'Fence Calculator',
     href: '/calculators/fence-calculator/',
     description:
-      'Calculates how many posts, panels, rails, and concrete bags you need for a fence based on total length and panel width.',
+      'Calculates how many posts, panels, and concrete bags you need for a fence based on total length and post spacing.',
     bestFor: 'Anyone building or replacing a garden fence.',
   },
   {
@@ -68,7 +71,7 @@ const calculators = [
     name: 'Solar Panel Calculator',
     href: '/calculators/solar-panel-calculator/',
     description:
-      'Estimates how many solar panels you need, annual energy generation, savings on electricity bills, and payback period.',
+      'Estimates annual production, savings on your electricity bill, and payback period for a system size you choose.',
     bestFor: 'Homeowners considering solar installation.',
   },
   {
@@ -76,7 +79,7 @@ const calculators = [
     name: 'Electricity Cost Calculator',
     href: '/calculators/electricity-cost-calculator/',
     description:
-      'Calculates the running cost of any appliance based on wattage, usage hours, and your electricity rate.',
+      'Calculates the running cost of 23 common appliances from your usage hours and your electricity rate.',
     bestFor: 'Anyone wanting to understand which appliances cost the most to run.',
   },
 ];
@@ -85,7 +88,7 @@ const faqs = [
   {
     question: 'How much paint do I need for a room?',
     answer:
-      'It depends on the room dimensions, number of coats, and the coverage rate of your paint. A typical room (4m x 3m with 2.4m ceilings) needs about 5-6 litres for two coats after subtracting doors and windows. Use the Paint Calculator with your exact measurements to get a precise figure and avoid buying too much or too little.',
+      'It depends on the room dimensions, number of coats, and the coverage rate of your paint. A typical room (4m x 3m with 2.4m ceilings) needs about 7 litres (1.8 US gallons) for two coats after subtracting a door and a window and adding 10% for waste. The Paint Calculator works in feet and US gallons; multiply its gallons by 3.8 for litres.',
   },
   {
     question: 'How many tiles do I need with wastage?',
@@ -105,12 +108,11 @@ const faqs = [
   {
     question: 'Are solar panels worth it in the UK?',
     answer:
-      'For most UK homeowners, solar panels pay for themselves in 8-12 years and last 25-30 years. A typical 4kW system costs around £6,000-£8,000 and generates about 3,400 kWh per year, saving £500-£700 annually on electricity bills. The Solar Panel Calculator estimates your specific payback period based on roof size, location, and energy usage.',
+      'For most UK homeowners, solar panels pay for themselves in 9-12 years if you are paid for the power you export, and last 25 years or more. The Energy Saving Trust puts an average 4.5 kW system at around £7,600, saving £180-£440 a year on bills before any export payments. The Solar Panel Calculator estimates your specific payback period based on system size, sun hours, and your electricity bill.',
   },
   {
     question: 'How much does it cost to run an appliance?',
-    answer:
-      'Multiply the appliance wattage by the hours you use it, divide by 1,000 to get kWh, then multiply by your electricity rate. For example, a 2kW heater running 4 hours a day at 24.5p/kWh costs about £1.96 per day. The Electricity Cost Calculator does this instantly for any appliance and shows daily, weekly, monthly, and annual costs.',
+    answer: `Multiply the appliance wattage by the hours you use it, divide by 1,000 to get kWh, then multiply by your electricity rate. For example, a 2kW heater running 4 hours a day uses 8 kWh. At the ${cap.electricityPence}p/kWh price cap rate for ${cap.period}, that costs about £${((8 * cap.electricityPence) / 100).toFixed(2)} per day. The Electricity Cost Calculator does this instantly for 23 common appliances and shows monthly and yearly costs.`,
   },
 ];
 
@@ -148,7 +150,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -163,11 +165,11 @@ const schemaData = {
       <section class="tldr-block" aria-label="Quick summary">
         <h2>TL;DR</h2>
         <p>
-          For home improvement projects in 2026, the most useful calculators are paint (how many
-          litres for your room), tile (how many tiles with wastage), and square footage (measuring
-          any space). Boring Math covers all of these free with no account. For outdoor projects,
-          the Mulch Calculator and Fence Calculator handle garden quantities. For energy savings,
-          the Solar Panel Calculator estimates payback period and annual savings.
+          For home improvement projects in 2026, the most useful calculators are paint (how much for
+          your room), tile (how many tiles with wastage), and square footage (measuring any space).
+          Boring Math covers all of these free with no account. For outdoor projects, the Mulch
+          Calculator and Fence Calculator handle garden quantities. For energy savings, the Solar
+          Panel Calculator estimates payback period and annual savings.
         </p>
       </section>
 
@@ -196,7 +198,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -232,7 +234,7 @@ const schemaData = {
           <li>
             If you're painting a room, use the <a href="/calculators/paint-calculator/"
               >Paint Calculator</a
-            > to buy the right number of litres and avoid waste or return trips.
+            > to buy the right amount and avoid waste or return trips.
           </li>
           <li>
             If you're tiling or laying flooring, the <a href="/calculators/tile-calculator/"
@@ -271,12 +273,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering home improvement, DIY, energy, finance, and
-          everyday maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering home improvement, DIY, energy, finance,
+          and everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -301,7 +303,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -459,7 +461,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -505,7 +507,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

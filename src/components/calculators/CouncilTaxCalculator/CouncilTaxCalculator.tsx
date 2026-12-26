@@ -1,4 +1,4 @@
-import { calculateCouncilTax, formatCurrency } from './calculations';
+import { calculateCouncilTax, COUNCIL_TAX_RATES, formatCurrency } from './calculations';
 import {
   getDefaultInputs,
   PROPERTY_BAND_LABELS,
@@ -11,7 +11,10 @@ import {
 import { ThemeProvider, Card, CalculatorHeader, Label, Select, Grid, Toggle } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { rateYear, ukTaxYearLabel } from '../../../lib/rateYear';
 export default function CouncilTaxCalculator() {
+  const year = rateYear('04-01');
+  const ratesYear = COUNCIL_TAX_RATES[year].year;
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     CouncilTaxInputs,
     ReturnType<typeof calculateCouncilTax>
@@ -88,14 +91,19 @@ export default function CouncilTaxCalculator() {
             <Toggle
               checked={inputs.isSecondHome}
               onChange={(val) => updateInput('isSecondHome', val)}
-              label="Second home (100% premium; up to 300% in Wales)"
+              label="Second home (100% premium; Scottish and Welsh councils can charge more)"
             />
+            {inputs.singlePersonDiscount && inputs.isSecondHome && (
+              <p className="text-sm text-[var(--color-muted)]">
+                The single person discount does not apply to a second home.
+              </p>
+            )}
           </div>
 
           {/* Results */}
           <div className="space-y-6">
             <div className="rounded-2xl p-6 border-2 bg-blue-950/50 border-blue-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">
                   Estimated Annual Council Tax
                 </p>
@@ -103,7 +111,8 @@ export default function CouncilTaxCalculator() {
                   {formatCurrency(result.annualTax)}
                 </p>
                 <p className="text-sm text-[var(--color-muted)] mt-2">
-                  {formatCurrency(result.monthlyTax)} per month
+                  {formatCurrency(result.monthlyTax)} a month over 12 months, or 10 payments of{' '}
+                  {formatCurrency(Math.round(result.annualTax / 10))}
                 </p>
               </div>
             </div>
@@ -126,10 +135,12 @@ export default function CouncilTaxCalculator() {
 
             {/* Reference Info */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">Reference</h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">Reference</h3>
               <Grid responsive={{ sm: 2, md: 3 }} gap="sm">
                 <div>
-                  <p className="text-xs text-[var(--color-muted)]">Band D Rate</p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    Band D Rate {ukTaxYearLabel(ratesYear)}
+                  </p>
                   <p className="text-lg font-semibold text-[var(--color-cream)]">
                     {formatCurrency(result.bandDRate)}
                   </p>
@@ -147,11 +158,17 @@ export default function CouncilTaxCalculator() {
                   </p>
                 </div>
               </Grid>
+              {ratesYear !== year && (
+                <p className="text-sm text-amber-400 mt-3">
+                  The average rates for {ukTaxYearLabel(year)} are not in this calculator yet. Your
+                  new bill is probably higher.
+                </p>
+              )}
             </div>
 
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`Council Tax estimate: ${formatCurrency(result.annualTax)}/year (${formatCurrency(result.monthlyTax)}/month) for Band ${inputs.propertyBand} in ${REGION_LABELS[inputs.region]}.`}
+                result={`Council Tax estimate: ${formatCurrency(result.annualTax)}/year (${formatCurrency(result.monthlyTax)}/month) for Band ${inputs.propertyBand} in ${REGION_LABELS[inputs.region]}.${result.discountReason && ` ${result.discountReason}.`}`}
                 calculatorName="Council Tax Calculator"
               />
             </div>

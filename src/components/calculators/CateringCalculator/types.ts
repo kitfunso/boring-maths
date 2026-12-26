@@ -96,6 +96,12 @@ export const TOTAL_FOOD_PER_PERSON: Record<MealType, number> = {
 // Appetizer pieces per person per hour
 export const APPETIZERS_PER_HOUR = 6;
 
+// Caterers plan 12-20 pieces per person when appetizers replace the meal
+export const MAX_APPETIZERS_PER_PERSON = 20;
+
+// Cooked weight / raw weight. USDA ARS cooking yields: chicken breast 72%, pork loin 77%, beef roast 81%
+export const MEAT_COOKING_YIELD = 0.75;
+
 // Service style waste multipliers
 export const SERVICE_WASTE: Record<ServiceStyle, number> = {
   buffet: 1.15, // 15% extra for buffet

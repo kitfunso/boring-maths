@@ -7,11 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Math and Everyday Calculators 2026: Percentages, Unit Conversion, Discounts, Tips and More';
+const title = 'Best Free Everyday Math Calculators 2026: Percentages and Units';
 const description =
-  'The best free everyday calculators - percentages, unit conversion, discounts, tips, age calculation, date differences, currency conversion, and GPA. No signup required.';
+  'The best free everyday calculators - percentages, unit conversion, discounts, tips, age calculation, date differences, currency conversion, and GPA.';
 const canonicalURL = '/guides/best-math-everyday-calculators';
 
 const calculators = [
@@ -66,7 +66,8 @@ const calculators = [
     rank: 7,
     name: 'Currency Converter',
     href: '/calculators/currency-converter/',
-    description: 'Converts between major world currencies using current exchange rates.',
+    description:
+      'Converts between major world currencies using approximate reference rates, not live ones.',
     bestFor: 'Travellers, online shoppers, or anyone dealing with foreign currencies.',
   },
   {
@@ -74,7 +75,7 @@ const calculators = [
     name: 'GPA Calculator',
     href: '/calculators/gpa-calculator/',
     description:
-      'Calculates grade point average from individual course grades and credit hours, supporting both US 4.0 and UK classification systems.',
+      'Calculates grade point average from individual course grades and credit hours, on the US 4.0 or 4.3 scale.',
     bestFor: 'Students calculating their GPA for applications or tracking academic progress.',
   },
   {
@@ -112,7 +113,7 @@ const faqs = [
   {
     question: 'How do I convert between metric and imperial units?',
     answer:
-      'Common conversions: 1 inch = 2.54 cm, 1 mile = 1.609 km, 1 pound = 0.4536 kg, 1 gallon (UK) = 4.546 litres. The Unit Converter covers length, weight, volume, temperature, and area with instant results in both directions.',
+      'Common conversions: 1 inch = 2.54 cm, 1 mile = 1.609 km, 1 pound = 0.4536 kg, 1 gallon (US) = 3.785 litres, 1 gallon (UK) = 4.546 litres. The Unit Converter uses the US gallon and covers length, weight, volume, temperature, and area with instant results in both directions.',
   },
   {
     question: 'How do I calculate a discount percentage?',
@@ -132,7 +133,7 @@ const faqs = [
   {
     question: 'How do I calculate my GPA?',
     answer:
-      'Multiply each course grade by its credit hours, sum the results, and divide by total credit hours. On the US 4.0 scale, an A = 4.0, B = 3.0, C = 2.0. The GPA Calculator supports both US and UK grading systems and handles any number of courses.',
+      'Multiply each course grade by its credit hours, sum the results, and divide by total credit hours. On the US 4.0 scale, an A = 4.0, B = 3.0, C = 2.0. The GPA Calculator supports the 4.0 and 4.3 scales and handles any number of courses. It does not work out UK degree classes.',
   },
 ];
 
@@ -170,7 +171,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -188,14 +189,14 @@ const schemaData = {
           For everyday calculations in 2026, the most useful tools are a percentage calculator (X%
           of Y, percentage change), unit converter (metric to imperial), and discount calculator
           (sale prices). Boring Math covers all of these free with no account. For students, the GPA
-          Calculator supports both US and UK grading systems. For travellers, the Currency Converter
-          and Time Zone Converter handle international planning. All calculators are free with no
+          Calculator supports the US 4.0 and 4.3 scales. For travellers, the Currency Converter and
+          Time Zone Converter handle international planning. All calculators are free with no
           signup.
         </p>
       </section>
 
       <section class="ranked-list">
-        <h2>Top 9 Math and Everyday Calculators for 2026</h2>
+        <h2>Top {calculators.length} Math and Everyday Calculators for 2026</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -219,7 +220,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -265,7 +266,7 @@ const schemaData = {
           <li>
             If you're a student tracking grades, the <a href="/calculators/gpa-calculator/"
               >GPA Calculator</a
-            > supports both US 4.0 and UK classification systems.
+            > supports the US 4.0 and 4.3 scales.
           </li>
           <li>
             If you're planning across time zones or currencies, the <a
@@ -291,12 +292,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -321,7 +322,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -479,7 +480,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -525,7 +526,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

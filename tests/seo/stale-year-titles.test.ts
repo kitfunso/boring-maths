@@ -45,3 +45,31 @@ describe('page titles carry no stale years', () => {
     expect(offenders, offenders.join('\n')).toEqual([]);
   });
 });
+
+// Google cuts a title after about 60 to 65 characters and a description after about 165.
+describe('search results show the whole text', () => {
+  const texts = walk(PAGES_DIR).map((file) => {
+    const source = fs.readFileSync(file, 'utf8');
+    const text = (name: string): string =>
+      source
+        .match(new RegExp(`const ${name} =\\s*(['"\`])(.*?)\\1;`, 's'))?.[2]
+        .replace(/\\/g, '')
+        // A counted number such as the 181 calculators is 3 characters on the page.
+        .replace(/\$\{[^}]*\}/g, '000') ?? '';
+    return {
+      page: path.relative(PAGES_DIR, file),
+      title: text('title'),
+      about: text('description'),
+    };
+  });
+
+  it('no title is longer than 65 characters', () => {
+    expect(texts.filter((t) => t.title).length).toBeGreaterThan(200);
+    expect(texts.filter((t) => t.title.length > 65)).toEqual([]);
+  });
+
+  it('no description is longer than 165 characters', () => {
+    expect(texts.filter((t) => t.about).length).toBeGreaterThan(200);
+    expect(texts.filter((t) => t.about.length > 165)).toEqual([]);
+  });
+});

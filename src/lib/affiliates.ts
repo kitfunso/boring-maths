@@ -239,10 +239,12 @@ const affiliateRegistry: Readonly<Record<string, AffiliateConfig>> = {
 
 /**
  * Get affiliate recommendations for a calculator page.
- * Returns null if no affiliates are configured for this calculator.
+ * Returns null if no partner of this calculator has a real link yet ('#...' is a placeholder).
  */
 export function getAffiliatesForCalculator(slug: string): AffiliateConfig | null {
-  return affiliateRegistry[slug] ?? null;
+  const config = affiliateRegistry[slug];
+  const partners = config?.partners.filter(({ url }) => !url.startsWith('#')) ?? [];
+  return config && partners.length > 0 ? { ...config, partners } : null;
 }
 
 /** Get all calculator slugs that have affiliate config */

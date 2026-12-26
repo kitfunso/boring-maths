@@ -34,6 +34,7 @@ export interface MacroCalculatorResult {
   proteinPercent: number;
   carbsPercent: number;
   fatPercent: number;
+  note: string | null; // Why the targets are not the plain sum
 }
 
 export const activityMultipliers: Record<ActivityLevel, number> = {
@@ -45,11 +46,11 @@ export const activityMultipliers: Record<ActivityLevel, number> = {
 };
 
 export const activityLabels: Record<ActivityLevel, string> = {
-  sedentary: 'Sedentary (little or no exercise)',
-  light: 'Lightly Active (1-3 days/week)',
-  moderate: 'Moderately Active (3-5 days/week)',
+  sedentary: 'Sedentary (little exercise)',
+  light: 'Light (1-3 days/week)',
+  moderate: 'Moderate (3-5 days/week)',
   active: 'Very Active (6-7 days/week)',
-  very_active: 'Extra Active (physical job + training)',
+  very_active: 'Extra Active (physical job)',
 };
 
 export const goalLabels: Record<Goal, string> = {
@@ -63,6 +64,22 @@ export const goalCalorieAdjustment: Record<Goal, number> = {
   maintain: 0,
   gain: 300, // 300 calorie surplus for lean gains
 };
+
+export const MIN_AGE = 15;
+
+/** Limits of the boxes: lb, ft and g/lb, or kg, cm and g/kg. */
+export const BODY_LIMITS = {
+  imperial: {
+    weight: { min: 50, max: 500 },
+    height: { min: 3, max: 8 },
+    protein: { min: 0.5, max: 2 },
+  },
+  metric: {
+    weight: { min: 23, max: 227 },
+    height: { min: 100, max: 250 },
+    protein: { min: 1, max: 4.4 },
+  },
+} as const;
 
 export function getDefaultInputs(): MacroCalculatorInputs {
   return {

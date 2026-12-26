@@ -33,11 +33,17 @@ function fromOunces(weightOz: number, unit: string): number {
   }
 }
 
+export const convertWeight = (weight: number, from: string, to: string): number =>
+  fromOunces(toOunces(weight, from), to);
+
 /**
  * Calculate fragrance amounts
  */
 export function calculateFragrance(inputs: FragranceInputs): FragranceResults {
-  const { waxWeight, weightUnit, fragranceLoad, waxType, numberOfCandles } = inputs;
+  const { weightUnit, fragranceLoad, waxType } = inputs;
+  // The number boxes accept a minus sign
+  const waxWeight = Math.max(0, inputs.waxWeight);
+  const numberOfCandles = Math.max(1, inputs.numberOfCandles);
 
   // Get wax type info
   const wax = WAX_TYPES.find((w) => w.value === waxType);
@@ -66,14 +72,18 @@ export function calculateFragrance(inputs: FragranceInputs): FragranceResults {
   // Convert results back to original unit
   const fragranceAmount = fromOunces(fragranceOz, weightUnit);
   const totalWeight = fromOunces(totalWeightOz, weightUnit);
-  const fragrancePerCandle = fromOunces(fragrancePerCandleOz, weightUnit);
-  const waxPerCandle = fromOunces(waxPerCandleOz, weightUnit);
+  // A hundredth of a pound is 0.16 oz, up to a third of the oil in one candle
+  const perCandleUnit = weightUnit === 'pounds' ? 'ounces' : weightUnit;
+  const fragrancePerCandle = fromOunces(fragrancePerCandleOz, perCandleUnit);
+  const waxPerCandle = fromOunces(waxPerCandleOz, perCandleUnit);
+  const steps = weightUnit === 'pounds' ? 1000 : 100;
 
   return {
-    fragranceAmount: Math.round(fragranceAmount * 100) / 100,
-    totalWeight: Math.round(totalWeight * 100) / 100,
+    fragranceAmount: Math.round(fragranceAmount * steps) / steps,
+    totalWeight: Math.round(totalWeight * steps) / steps,
     fragrancePerCandle: Math.round(fragrancePerCandle * 100) / 100,
     waxPerCandle: Math.round(waxPerCandle * 100) / 100,
+    perCandleUnit,
     costEstimate: Math.round(costEstimate * 100) / 100,
     isWithinLimit,
     maxAllowed,

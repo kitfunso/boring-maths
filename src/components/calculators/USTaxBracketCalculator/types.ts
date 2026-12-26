@@ -4,6 +4,9 @@
  * Calculate federal income tax, show tax brackets, and effective rates.
  */
 
+import { FEDERAL_BRACKETS, STANDARD_DEDUCTION } from '../../../lib/us-tax';
+import { rateYear } from '../../../lib/rateYear';
+
 export type FilingStatus =
   | 'single'
   | 'married_jointly'
@@ -37,15 +40,8 @@ export interface USTaxBracketResult {
   marginalBracketLabel: string;
 }
 
-export const TAX_YEARS = [2025, 2026] as const;
+export const TAX_YEARS = [2025, 2026, 2027] as const;
 export type TaxYear = (typeof TAX_YEARS)[number];
-export const DEFAULT_TAX_YEAR: TaxYear = 2026;
-
-import {
-  FEDERAL_BRACKETS_2026,
-  STANDARD_DEDUCTION_2026,
-  type FederalFilingStatus,
-} from '../../../lib/us-tax-2026';
 
 export interface TaxBracket {
   min: number;
@@ -53,16 +49,8 @@ export interface TaxBracket {
   rate: number;
 }
 
-function sharedBrackets(): Record<FilingStatus, TaxBracket[]> {
-  const out = {} as Record<FilingStatus, TaxBracket[]>;
-  for (const status of Object.keys(FEDERAL_BRACKETS_2026) as FederalFilingStatus[]) {
-    out[status] = FEDERAL_BRACKETS_2026[status].map((b) => ({ ...b }));
-  }
-  return out;
-}
-
-// 2025: IRS rates and brackets page; 2026: Rev. Proc. 2025-32 section 4.01
-export const TAX_BRACKETS: Record<TaxYear, Record<FilingStatus, TaxBracket[]>> = {
+// 2025: IRS rates and brackets page; 2026: Rev. Proc. 2025-32; 2027: Rev. Proc. 2026-35
+export const TAX_BRACKETS: Record<TaxYear, Record<FilingStatus, readonly TaxBracket[]>> = {
   2025: {
     single: [
       { min: 0, max: 11925, rate: 10 },
@@ -101,10 +89,10 @@ export const TAX_BRACKETS: Record<TaxYear, Record<FilingStatus, TaxBracket[]>> =
       { min: 626350, max: Infinity, rate: 37 },
     ],
   },
-  2026: sharedBrackets(),
+  ...FEDERAL_BRACKETS,
 };
 
-// Standard deductions: Rev. Proc. 2025-32 section 3.01 (2025, post-OBBBA), 4.14 (2026)
+// Standard deductions: Rev. Proc. 2025-32 section 3.01 (2025, post-OBBBA), 4.14 (2026); Rev. Proc. 2026-35 (2027)
 export const STANDARD_DEDUCTIONS: Record<TaxYear, Record<FilingStatus, number>> = {
   2025: {
     single: 15750,
@@ -112,7 +100,7 @@ export const STANDARD_DEDUCTIONS: Record<TaxYear, Record<FilingStatus, number>> 
     married_separately: 15750,
     head_of_household: 23625,
   },
-  2026: STANDARD_DEDUCTION_2026,
+  ...STANDARD_DEDUCTION,
 };
 
 export const FILING_STATUS_LABELS: Record<FilingStatus, string> = {
@@ -124,7 +112,7 @@ export const FILING_STATUS_LABELS: Record<FilingStatus, string> = {
 
 export function getDefaultInputs(): USTaxBracketInputs {
   return {
-    taxYear: DEFAULT_TAX_YEAR,
+    taxYear: rateYear(),
     filingStatus: 'single',
     grossIncome: 75000,
     deductionType: 'standard',

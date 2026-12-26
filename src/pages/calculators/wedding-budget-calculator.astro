@@ -10,9 +10,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import WeddingBudget from '../../components/calculators/WeddingBudget/WeddingBudget';
 
-const title = 'Free Wedding Budget Calculator: Plan Your Perfect Day | Boring Math';
+const title = 'Free Wedding Budget Calculator: Plan Your Perfect Day';
 const description =
-  'Plan your wedding budget with our free calculator. Get recommended allocations for venue, catering, photography, and more based on your total budget and guest count.';
+  'Plan your wedding budget with our free calculator. Get recommended amounts for venue, catering, photography, and more, plus the cost per guest.';
 const keywords =
   'wedding budget calculator, how much should I spend on wedding, wedding cost breakdown, wedding planning budget, average wedding cost';
 const canonicalURL = '/calculators/wedding-budget-calculator';
@@ -66,7 +66,7 @@ const faqs = [
   {
     question: 'How much should I spend on a wedding?',
     answer:
-      'There\'s no "should" - spend what you can comfortably afford. The average US wedding costs around $30,000 (2024), but weddings range from $5,000 to $100,000+. Focus on what matters most to you and your partner rather than hitting an arbitrary number.',
+      'There\'s no "should" - spend what you can comfortably afford. The average US wedding cost $34,000 in 2025 (The Knot 2026 Real Weddings Study), but weddings range from $5,000 to $100,000+. Focus on what matters most to you and your partner rather than hitting an arbitrary number.',
   },
   {
     question: 'What percentage should go to the venue?',
@@ -76,7 +76,7 @@ const faqs = [
   {
     question: 'How much per guest is reasonable?',
     answer:
-      'Budget-conscious weddings run $100-150 per guest. Moderate weddings are $200-300 per guest. Upscale weddings are $350-500+ per guest. Guest count is the biggest budget driver - cutting 20 guests can save $4,000-10,000.',
+      'The US average was $292 per guest in 2025. The calculator calls a budget under about $175 per guest budget-conscious, up to about $380 moderate, up to about $585 upscale, and anything above that luxury. Guest count is the biggest budget driver, but only catering, invites and favors get cheaper with each guest less; the venue, band and photographer cost the same.',
   },
   {
     question: 'What do couples regret spending on?',
@@ -145,7 +145,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Set your <strong>guest count</strong>. This is the biggest cost driver. Each additional guest
-      adds catering, seating, favors, and more. Be ruthless with your list if budget is tight.
+      adds catering, seating, favors, and more. The recommended shares do not change with the guest
+      count, so check the per-guest catering figure when your list is long.
     </p>
     <p>
       Use the <strong>priority buttons</strong> to tell us what matters most. "Splurge" on what you'll

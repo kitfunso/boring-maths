@@ -66,7 +66,7 @@ export interface SaaSMetricsResult {
   /** CAC Payback in months */
   cacPaybackMonths: number;
 
-  /** Net Revenue Retention (simplified) */
+  /** Revenue kept from one month to the next, before expansion */
   netRevenueRetention: number;
 
   /** Quick Ratio */
@@ -74,9 +74,6 @@ export interface SaaSMetricsResult {
 
   /** Burn Rate */
   burnRate: number;
-
-  /** Runway in months */
-  runwayMonths: number;
 
   /** Magic Number */
   magicNumber: number;
@@ -112,7 +109,7 @@ export const BENCHMARKS = {
     poor: 24,
   },
   churnRate: {
-    excellent: 2,
+    excellent: 3,
     good: 5,
     warning: 7,
     poor: 10,

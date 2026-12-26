@@ -1,8 +1,8 @@
 /**
  * UK Statutory Sick Pay (SSP) Calculations
  *
- * Current rules (GOV.UK "Statutory Sick Pay", checked 2026-07-28):
- *   - Weekly SSP is the LOWER of the flat weekly rate (GBP 123.25) and 80% of
+ * Rules (GOV.UK "Statutory Sick Pay"):
+ *   - Weekly SSP is the LOWER of the flat weekly rate and 80% of
  *     normal weekly earnings. Employers average earnings over an 8-week period.
  *   - SSP is paid for all the full days off sick that the employee would
  *     normally have worked (from the first such day; no waiting days under
@@ -12,19 +12,22 @@
  *     of linked periods lasting more than 3 years ends entitlement.
  */
 
-// Current statutory figures (GOV.UK, checked 2026-07-28).
-export const SSP_WEEKLY_RATE = 123.25;
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
+
+/** Flat weekly rate by tax year; 2027/28 is the rate DWP proposed on 11 November 2026. */
+export const SSP_WEEKLY_RATE: Record<RateYear, number> = { 2026: 123.25, 2027: 127.55 };
 export const EARNINGS_FRACTION = 0.8;
 export const MAX_WEEKS = 28;
 export const AWE_REFERENCE_WEEKS = 8;
 
 /** AWE below this gets the 80%-of-earnings rate instead of the flat rate. */
-export const EIGHTY_PERCENT_THRESHOLD = SSP_WEEKLY_RATE / EARNINGS_FRACTION;
+export const eightyPercentThreshold = (year: RateYear): number =>
+  SSP_WEEKLY_RATE[year] / EARNINGS_FRACTION;
 
 export interface UKStatutorySickPayInputs {
   /** Average gross weekly earnings in GBP (employers average over 8 weeks). */
   averageWeeklyEarnings: number;
-  /** Days per week the employee normally works (1-7). */
+  /** Days per week the employee normally works (1-7); a nine-day fortnight is 4.5. */
   workingDaysPerWeek: number;
   /** Full working days off sick. */
   sickDays: number;
@@ -54,21 +57,23 @@ function round2(value: number): number {
 }
 
 export function calculateStatutorySickPay(
-  inputs: UKStatutorySickPayInputs
+  inputs: UKStatutorySickPayInputs,
+  year: RateYear = ukTaxYear()
 ): UKStatutorySickPayResult {
+  const flatRate = SSP_WEEKLY_RATE[year];
   const awe = Number.isFinite(inputs.averageWeeklyEarnings)
     ? Math.max(0, inputs.averageWeeklyEarnings)
     : 0;
   const workingDaysPerWeek = Number.isFinite(inputs.workingDaysPerWeek)
-    ? Math.min(7, Math.max(1, Math.floor(inputs.workingDaysPerWeek)))
+    ? Math.min(7, Math.max(1, inputs.workingDaysPerWeek))
     : 5;
   const sickDays = Number.isFinite(inputs.sickDays) ? Math.max(0, Math.floor(inputs.sickDays)) : 0;
 
   const earningsBasedRate = EARNINGS_FRACTION * awe;
-  const isEightyPercentApplied = earningsBasedRate < SSP_WEEKLY_RATE;
-  const weeklyRate = round2(Math.min(SSP_WEEKLY_RATE, earningsBasedRate));
+  const isEightyPercentApplied = earningsBasedRate < flatRate;
+  const weeklyRate = round2(Math.min(flatRate, earningsBasedRate));
 
-  const maxDays = MAX_WEEKS * workingDaysPerWeek;
+  const maxDays = round2(MAX_WEEKS * workingDaysPerWeek);
   const cappedAtMaxWeeks = sickDays > maxDays;
   const countedDays = Math.min(sickDays, maxDays);
 

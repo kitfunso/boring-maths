@@ -120,19 +120,21 @@ describe('RecipeScalerCalculator', () => {
       expect(smartRound(2.33, 'whole', true)).toBe(2);
       expect(smartRound(2.67, 'whole', true)).toBe(3);
       expect(smartRound(1.5, 'pieces', true)).toBe(2);
-      expect(smartRound(0.4, 'whole', true)).toBe(0);
+      // Never 0: a third of an egg is still an egg to measure
+      expect(smartRound(0.4, 'whole', true)).toBe(0.4);
     });
 
-    it('rounds cups to nearest quarter in baking mode', () => {
-      expect(smartRound(1.33, 'cups', true)).toBe(1.25);
-      expect(smartRound(1.67, 'cups', true)).toBe(1.75);
-      expect(smartRound(0.6, 'cups', true)).toBe(0.5);
-      expect(smartRound(0.9, 'cups', true)).toBe(1);
+    it('rounds cups to the nearest eighth or third in baking mode', () => {
+      expect(smartRound(1.33, 'cups', true)).toBeCloseTo(4 / 3);
+      expect(smartRound(1.67, 'cups', true)).toBeCloseTo(5 / 3);
+      expect(smartRound(0.6, 'cups', true)).toBe(0.625);
+      expect(smartRound(0.9, 'cups', true)).toBe(0.875);
+      expect(smartRound(0.98, 'cups', true)).toBe(1);
     });
 
-    it('rounds tbsp to nearest quarter in baking mode', () => {
+    it('rounds tbsp to the nearest quarter or third in baking mode', () => {
       expect(smartRound(1.1, 'tbsp', true)).toBe(1);
-      expect(smartRound(1.4, 'tbsp', true)).toBe(1.5);
+      expect(smartRound(1.45, 'tbsp', true)).toBe(1.5);
     });
 
     it('keeps 2 decimal precision in cooking mode for cups', () => {
@@ -184,6 +186,78 @@ describe('RecipeScalerCalculator', () => {
     it('strips trailing zeros from decimals', () => {
       expect(formatAmount(2.0, 'g', false)).toBe('2');
       expect(formatAmount(1.5, 'g', false)).toBe('1.5');
+    });
+  });
+
+  describe('small amounts and counts', () => {
+    const scaleOne = (amount: number, unit: string, factor: number, isBakingMode = true) => {
+      const [scaled] = calculateRecipeScaler({
+        originalServings: 12,
+        desiredServings: 12 * factor,
+        isBakingMode,
+        ingredients: [{ name: 'X', amount, unit }],
+      }).scaledIngredients;
+      return `${scaled.displayAmount} ${scaled.scaledUnit}`;
+    };
+
+    it.each([
+      [0.75, 'cups', 1 / 2, '\u215C cups'],
+      [2.25, 'cups', 1 / 2, '1 \u215B cups'],
+      [0.33, 'cups', 1, '\u2153 cups'],
+      [0.33, 'cups', 2, '\u2154 cups'],
+      [1, 'cups', 1 / 3, '\u2153 cups'],
+      [0.25, 'cups', 1 / 3, '1 \u2153 tbsp'],
+      [0.25, 'tsp', 1 / 2, '\u215B tsp'],
+      [0.25, 'tsp', 1 / 3, '\u215B tsp'],
+      [0.75, 'tsp', 1 / 2, '\u215C tsp'],
+      [1, 'tbsp', 1 / 2, '1 \u00BD tsp'],
+    ])('scales %f %s by %f in baking mode', (amount, unit, factor, expected) => {
+      expect(scaleOne(amount, unit, factor)).toBe(expected);
+    });
+
+    it.each([
+      [1 / 24, 'a pinch ', '0.042 tsp'],
+      [1 / 6, '\u215B tsp', '0.17 tsp'],
+      [1 / 2, '\u00BD tsp', undefined],
+    ])('says how much 1 tsp scaled by %f really is', (factor, shown, exact) => {
+      const [salt] = calculateRecipeScaler({
+        originalServings: 1,
+        desiredServings: factor,
+        isBakingMode: true,
+        ingredients: [{ name: 'Salt', amount: 1, unit: 'tsp' }],
+      }).scaledIngredients;
+      expect(`${salt.displayAmount} ${salt.scaledUnit}`).toBe(shown);
+      expect(salt.exactAmount).toBe(exact);
+    });
+
+    it('stays within 17% of the exact amount from a quarter cup up', () => {
+      for (let cups = 0.25; cups <= 5; cups += 0.01) {
+        expect(Math.abs(smartRound(cups, 'cups', true) / cups - 1)).toBeLessThan(0.17);
+      }
+    });
+
+    it('keeps half a can in cooking mode, and shows the exact count in baking mode', () => {
+      expect(scaleOne(1, 'cans', 1 / 2, false)).toBe('0.5 cans');
+      const { scaledIngredients } = calculateRecipeScaler({
+        ...getDefaultInputs(),
+        desiredServings: 6,
+      });
+      const eggs = scaledIngredients.find((i) => i.name === 'Eggs');
+      expect(eggs?.displayAmount).toBe('1');
+      expect(eggs?.exactAmount).toBe('0.5');
+    });
+
+    it('gives pan advice by area and does not lengthen the bake of a second tray', () => {
+      const quarter = calculateRecipeScaler({ ...getDefaultInputs(), desiredServings: 6 });
+      expect(quarter.panSizeAdjustment).toContain('25% of the area');
+      const double = calculateRecipeScaler(getDefaultInputs());
+      expect(double.cookingTimeAdjustment).toContain('The same if you use more pans');
+    });
+
+    it('gives no negative or endless amounts', () => {
+      const r = calculateRecipeScaler({ ...getDefaultInputs(), desiredServings: -4 });
+      expect(r.scaleFactor).toBe(0);
+      expect(scaleOne(-2, 'cups', 1)).toBe('0 cups');
     });
   });
 

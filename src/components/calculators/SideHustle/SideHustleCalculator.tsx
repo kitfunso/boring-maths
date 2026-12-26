@@ -23,6 +23,7 @@ import {
   Divider,
   MetricCard,
   Alert,
+  NumberField,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
@@ -37,6 +38,9 @@ export default function SideHustleCalculator() {
 
   const currencySymbol = getCurrencySymbol(inputs.currency);
   const region = getRegionFromCurrency(inputs.currency);
+
+  const hasHours = inputs.hoursPerWeek > 0;
+  const taxTooHigh = inputs.taxRate > 1;
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: Currency) => {
@@ -102,17 +106,16 @@ export default function SideHustleCalculator() {
                     Materials/Supplies
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)] text-sm">
                       {currencySymbol}
                     </span>
-                    <input
+                    <NumberField
                       id="monthlyExpenses"
-                      type="number"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       min="0"
                       value={inputs.monthlyExpenses}
                       onChange={(e) =>
-                        updateInput('monthlyExpenses', Number(e.currentTarget.value))
+                        updateInput('monthlyExpenses', Math.max(0, Number(e.currentTarget.value)))
                       }
                       className="w-full pl-7 pr-3 py-2 text-sm bg-[var(--color-night)] border border-white/10 rounded-lg
                                  text-[var(--color-cream)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 tabular-nums"
@@ -128,16 +131,17 @@ export default function SideHustleCalculator() {
                     Marketing/Ads
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)] text-sm">
                       {currencySymbol}
                     </span>
-                    <input
+                    <NumberField
                       id="marketingSpend"
-                      type="number"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       min="0"
                       value={inputs.marketingSpend}
-                      onChange={(e) => updateInput('marketingSpend', Number(e.currentTarget.value))}
+                      onChange={(e) =>
+                        updateInput('marketingSpend', Math.max(0, Number(e.currentTarget.value)))
+                      }
                       className="w-full pl-7 pr-3 py-2 text-sm bg-[var(--color-night)] border border-white/10 rounded-lg
                                  text-[var(--color-cream)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 tabular-nums"
                     />
@@ -152,16 +156,17 @@ export default function SideHustleCalculator() {
                     Software/Tools
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)] text-sm">
                       {currencySymbol}
                     </span>
-                    <input
+                    <NumberField
                       id="toolsCost"
-                      type="number"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       min="0"
                       value={inputs.toolsCost}
-                      onChange={(e) => updateInput('toolsCost', Number(e.currentTarget.value))}
+                      onChange={(e) =>
+                        updateInput('toolsCost', Math.max(0, Number(e.currentTarget.value)))
+                      }
                       className="w-full pl-7 pr-3 py-2 text-sm bg-[var(--color-night)] border border-white/10 rounded-lg
                                  text-[var(--color-cream)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 tabular-nums"
                     />
@@ -176,16 +181,17 @@ export default function SideHustleCalculator() {
                     Other Costs
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)] text-sm">
                       {currencySymbol}
                     </span>
-                    <input
+                    <NumberField
                       id="otherCosts"
-                      type="number"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       min="0"
                       value={inputs.otherCosts}
-                      onChange={(e) => updateInput('otherCosts', Number(e.currentTarget.value))}
+                      onChange={(e) =>
+                        updateInput('otherCosts', Math.max(0, Number(e.currentTarget.value)))
+                      }
                       className="w-full pl-7 pr-3 py-2 text-sm bg-[var(--color-night)] border border-white/10 rounded-lg
                                  text-[var(--color-cream)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 tabular-nums"
                     />
@@ -211,7 +217,7 @@ export default function SideHustleCalculator() {
                   onChange={(e) => updateInput('mainJobHourlyRate', Number(e.currentTarget.value))}
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  For opportunity cost comparison
+                  Before tax. We take the same tax rate off both.
                 </p>
               </div>
 
@@ -223,14 +229,19 @@ export default function SideHustleCalculator() {
                   min={0}
                   max={60}
                   step={1}
-                  value={Math.round(inputs.taxRate * 100)}
+                  value={Math.round(inputs.taxRate * 10000) / 100}
                   onChange={(e) => updateInput('taxRate', Number(e.currentTarget.value) / 100)}
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  {region === 'US' && 'Include self-employment tax (15.3%)'}
-                  {region === 'UK' && 'Include National Insurance'}
+                  {region === 'US' &&
+                    'Your income tax rate. Self-employment tax (15.3%) is not in this comparison. It lowers what a side hustle pays you.'}
+                  {region === 'UK' &&
+                    '20% while your total income stays under £50,270, 40% above it. Class 4 National Insurance starts only at £12,570 of side profit.'}
                   {region === 'EU' && 'Include social contributions'}
                 </p>
+                {inputs.taxRate > 0.6 && (
+                  <p className="text-sm text-amber-400 mt-1">Enter a rate from 0 to 60%.</p>
+                )}
               </div>
             </Grid>
           </div>
@@ -238,128 +249,149 @@ export default function SideHustleCalculator() {
           <Divider />
 
           {/* Results Section */}
-          <div className="space-y-6">
-            {/* Verdict Banner */}
-            <div
-              className={`rounded-2xl p-6 text-center ${
-                result.beatsMainJob
-                  ? 'bg-gradient-to-br from-green-950/50 to-green-900/30 border-2 border-green-500/30'
-                  : result.isProfitable
-                    ? 'bg-gradient-to-br from-yellow-950/50 to-yellow-900/30 border-2 border-yellow-500/30'
-                    : 'bg-gradient-to-br from-red-950/50 to-red-900/30 border-2 border-red-500/30'
-              }`}
-            >
-              <div className="text-4xl mb-2">
-                {result.beatsMainJob ? '🎉' : result.isProfitable ? '🤔' : '⚠️'}
-              </div>
-              <p
-                className={`text-lg font-semibold ${
-                  result.beatsMainJob
-                    ? 'text-green-400'
-                    : result.isProfitable
-                      ? 'text-yellow-400'
-                      : 'text-red-400'
-                }`}
-              >
-                {result.beatsMainJob
-                  ? 'Your side hustle beats your main job rate!'
-                  : result.isProfitable
-                    ? 'Profitable, but lower than your main job rate'
-                    : 'Currently not profitable'}
-              </p>
-            </div>
-
-            {/* Key Metrics */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Effective Hourly Rate"
-                value={formatCurrency(result.effectiveHourlyRate, result.currency)}
-                sublabel={`vs ${formatCurrency(inputs.mainJobHourlyRate, inputs.currency)} main job`}
-                valueColor={
-                  result.effectiveHourlyRate >= inputs.mainJobHourlyRate ? 'success' : 'default'
-                }
-              />
-              <MetricCard
-                label="Monthly Net Profit"
-                value={formatCurrency(result.monthlyNetProfit, result.currency)}
-                sublabel="after taxes"
-                valueColor={result.monthlyNetProfit >= 0 ? 'success' : 'error'}
-              />
-              <MetricCard
-                label="Annual Net Profit"
-                value={formatCurrency(result.annualNetProfit, result.currency)}
-                sublabel="projected"
-                valueColor={result.annualNetProfit >= 0 ? 'success' : 'error'}
-              />
-              <MetricCard
-                label="Profit Margin"
-                value={`${result.profitMargin.toFixed(1)}%`}
-                sublabel="gross margin"
-                valueColor={
-                  result.profitMargin >= 20
-                    ? 'success'
-                    : result.profitMargin >= 0
-                      ? 'warning'
-                      : 'error'
-                }
-              />
-            </Grid>
-
-            {/* Opportunity Cost Analysis */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Opportunity Cost Analysis
-              </h3>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="text-center sm:text-left">
-                  <p className="text-xs text-[var(--color-muted)] uppercase tracking-wide">
-                    If you worked these hours at main job
-                  </p>
-                  <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatCurrency(result.opportunityCost, result.currency)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">
-                    {result.hoursPerMonth} hours/month
-                  </p>
-                </div>
-
-                <div className="text-center">
-                  <p
-                    className={`text-xl font-bold ${result.netVsMainJob >= 0 ? 'text-green-400' : 'text-red-400'}`}
-                  >
-                    {result.netVsMainJob >= 0 ? '+' : ''}
-                    {formatCurrency(result.netVsMainJob, result.currency)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">vs main job</p>
-                </div>
-
-                <div className="text-center sm:text-right">
-                  <p className="text-xs text-[var(--color-muted)] uppercase tracking-wide">
-                    Break-even revenue
-                  </p>
-                  <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatCurrency(result.breakEvenRevenue, result.currency)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">minimum needed</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Tips */}
-            <Alert variant="warning" title="Remember:">
-              Don't forget hidden costs like shipping supplies, transaction fees (2-3%), returns,
-              and your time spent on admin tasks. Consider if this side hustle could scale or is
-              trading time for money.
+          {taxTooHigh ? (
+            <Alert variant="info" title="Enter your tax rate">
+              It cannot be over 100%.
             </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Verdict Banner */}
+              {hasHours ? (
+                <div
+                  role="status"
+                  className={`rounded-2xl p-6 text-center ${
+                    result.beatsMainJob
+                      ? 'bg-gradient-to-br from-green-950/50 to-green-900/30 border-2 border-green-500/30'
+                      : result.isProfitable
+                        ? 'bg-gradient-to-br from-yellow-950/50 to-yellow-900/30 border-2 border-yellow-500/30'
+                        : 'bg-gradient-to-br from-red-950/50 to-red-900/30 border-2 border-red-500/30'
+                  }`}
+                >
+                  <div className="text-4xl mb-2">
+                    {result.beatsMainJob ? '🎉' : result.isProfitable ? '🤔' : '⚠️'}
+                  </div>
+                  <p
+                    className={`text-lg font-semibold ${
+                      result.beatsMainJob
+                        ? 'text-green-400'
+                        : result.isProfitable
+                          ? 'text-yellow-400'
+                          : 'text-red-400'
+                    }`}
+                  >
+                    {result.beatsMainJob
+                      ? 'Your side hustle beats your main job rate!'
+                      : result.isProfitable
+                        ? 'Profitable, but lower than your main job rate'
+                        : 'Currently not profitable'}
+                  </p>
+                </div>
+              ) : (
+                <Alert variant="info" title="Enter your hours per week">
+                  We need them to compare your side hustle with your main job.
+                </Alert>
+              )}
 
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`Side hustle: ${formatCurrency(result.effectiveHourlyRate, result.currency)}/hr effective rate (${formatCurrency(result.monthlyNetProfit, result.currency)}/month net profit) - ${result.beatsMainJob ? 'Beats my main job!' : 'Working on it!'}`}
-                calculatorName="Side Hustle Calculator"
-              />
+              {/* Key Metrics */}
+              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                {hasHours && (
+                  <MetricCard
+                    label="Effective Hourly Rate"
+                    value={formatCurrency(result.effectiveHourlyRate, result.currency)}
+                    sublabel={`vs ${formatCurrency(result.mainJobNetHourlyRate, inputs.currency)} main job after tax`}
+                    valueColor={
+                      result.effectiveHourlyRate >= result.mainJobNetHourlyRate
+                        ? 'success'
+                        : 'default'
+                    }
+                  />
+                )}
+                <MetricCard
+                  label="Monthly Net Profit"
+                  value={formatCurrency(result.monthlyNetProfit, result.currency)}
+                  sublabel="after taxes"
+                  valueColor={result.monthlyNetProfit >= 0 ? 'success' : 'error'}
+                />
+                <MetricCard
+                  label="Annual Net Profit"
+                  value={formatCurrency(result.annualNetProfit, result.currency)}
+                  sublabel="projected"
+                  valueColor={result.annualNetProfit >= 0 ? 'success' : 'error'}
+                />
+                <MetricCard
+                  label="Profit Margin"
+                  value={`${result.profitMargin.toFixed(1)}%`}
+                  sublabel="gross margin"
+                  valueColor={
+                    result.profitMargin >= 20
+                      ? 'success'
+                      : result.profitMargin >= 0
+                        ? 'warning'
+                        : 'error'
+                  }
+                />
+              </Grid>
+
+              {/* Opportunity Cost Analysis */}
+              {hasHours && (
+                <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Opportunity Cost Analysis
+                  </h3>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="text-center sm:text-left">
+                      <p className="text-xs text-[var(--color-muted)] uppercase tracking-wide">
+                        If you worked these hours at main job
+                      </p>
+                      <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
+                        {formatCurrency(result.opportunityCost, result.currency)}
+                      </p>
+                      <p className="text-xs text-[var(--color-muted)]">
+                        {result.hoursPerMonth} hours/month, after tax
+                      </p>
+                    </div>
+
+                    <div className="text-center">
+                      <p
+                        className={`text-xl font-bold ${result.netVsMainJob >= 0 ? 'text-green-400' : 'text-red-400'}`}
+                      >
+                        {result.netVsMainJob >= 0 ? '+' : ''}
+                        {formatCurrency(result.netVsMainJob, result.currency)}
+                      </p>
+                      <p className="text-xs text-[var(--color-muted)]">vs main job</p>
+                    </div>
+
+                    <div className="text-center sm:text-right">
+                      <p className="text-xs text-[var(--color-muted)] uppercase tracking-wide">
+                        Break-even revenue
+                      </p>
+                      <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
+                        {formatCurrency(result.breakEvenRevenue, result.currency)}
+                      </p>
+                      <p className="text-xs text-[var(--color-muted)]">minimum needed</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Tips */}
+              <Alert variant="warning" title="Remember:">
+                Don't forget hidden costs like shipping supplies, transaction fees (2-3%), returns,
+                and your time spent on admin tasks. Consider if this side hustle could scale or is
+                trading time for money.
+              </Alert>
+
+              {/* Share Results */}
+              {hasHours && (
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`Side hustle: ${formatCurrency(result.effectiveHourlyRate, result.currency)}/hr effective rate (${formatCurrency(result.monthlyNetProfit, result.currency)}/month net profit) - ${result.beatsMainJob ? 'Beats my main job!' : 'Working on it!'}`}
+                    calculatorName="Side Hustle Calculator"
+                  />
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

@@ -6,7 +6,8 @@
 import { calculateVacationBudget } from './calculations';
 import {
   getDefaultInputs,
-  DESTINATION_COSTS,
+  getTypicalPrices,
+  ASSUMED_MONTHLY_INCOME,
   type VacationBudgetInputs,
   type TravelStyle,
   type DestinationType,
@@ -35,6 +36,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 const DESTINATION_OPTIONS = [
   { value: 'domestic', label: 'Domestic' },
   { value: 'international_cheap', label: 'International (Budget)' },
@@ -64,14 +66,18 @@ export default function VacationBudget() {
   };
 
   const handleDestinationChange = (dest: DestinationType) => {
-    const costs = DESTINATION_COSTS[inputs.currency][dest];
     setInputs((prev) => ({
       ...prev,
       destinationType: dest,
-      accommodationPerNight: costs.accommodation,
-      mealsPerDay: costs.meals,
-      activitiesPerDay: costs.activities,
-      localTransportPerDay: costs.transport,
+      ...getTypicalPrices(prev.currency, dest, prev.travelStyle),
+    }));
+  };
+
+  const handleStyleChange = (style: TravelStyle) => {
+    setInputs((prev) => ({
+      ...prev,
+      travelStyle: style,
+      ...getTypicalPrices(prev.currency, prev.destinationType, style),
     }));
   };
 
@@ -118,7 +124,7 @@ export default function VacationBudget() {
                   labels={{
                     min: '1',
                     max: '21',
-                    current: (v) => `${v} nights`,
+                    current: (v) => plural(v, 'night'),
                   }}
                 />
               </Grid>
@@ -139,7 +145,7 @@ export default function VacationBudget() {
                 <ButtonGroup
                   options={TRAVEL_STYLE_OPTIONS}
                   value={inputs.travelStyle}
-                  onChange={(value) => updateInput('travelStyle', value as TravelStyle)}
+                  onChange={(value) => handleStyleChange(value as TravelStyle)}
                 />
               </div>
 
@@ -157,6 +163,9 @@ export default function VacationBudget() {
                     updateInput('flightCost', Number((e.target as HTMLInputElement).value))
                   }
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  A new destination does not change this price. Enter the fare you found.
+                </p>
               </div>
 
               <Divider />
@@ -166,7 +175,7 @@ export default function VacationBudget() {
               </div>
 
               <div>
-                <Label htmlFor="accommodationPerNight">Accommodation per Night</Label>
+                <Label htmlFor="accommodationPerNight">Accommodation per Night (all rooms)</Label>
                 <Input
                   id="accommodationPerNight"
                   variant="currency"
@@ -237,6 +246,26 @@ export default function VacationBudget() {
                 </div>
               )}
 
+              {!inputs.needsCarRental && (
+                <div>
+                  <Label htmlFor="localTransportPerDay">Local Transport per Day (per person)</Label>
+                  <Input
+                    id="localTransportPerDay"
+                    variant="currency"
+                    currencySymbol={currencySymbol}
+                    min={0}
+                    step={5}
+                    value={inputs.localTransportPerDay}
+                    onChange={(e) =>
+                      updateInput(
+                        'localTransportPerDay',
+                        Number((e.target as HTMLInputElement).value)
+                      )
+                    }
+                  />
+                </div>
+              )}
+
               {/* Travel Insurance */}
               <Toggle
                 checked={inputs.travelInsurance}
@@ -266,12 +295,15 @@ export default function VacationBudget() {
               <ResultCard
                 label="Total Trip Budget"
                 value={fmt(result.totalBudget)}
-                subtitle={`${inputs.travelers} travelers, ${inputs.nights} nights`}
+                subtitle={`${plural(inputs.travelers, 'traveler')}, ${plural(inputs.nights, 'night')}`}
               />
 
               <Grid responsive={{ sm: 3 }} gap="md">
                 <MetricCard label="Per Person" value={fmt(result.perPerson)} />
-                <MetricCard label="Per Day" value={fmt(result.perDay)} />
+                <MetricCard
+                  label={`Per Day (${plural(inputs.nights + 1, 'day')})`}
+                  value={fmt(result.perDay)}
+                />
                 <MetricCard label="Per Person/Day" value={fmt(result.perPersonPerDay)} />
               </Grid>
 
@@ -308,15 +340,16 @@ export default function VacationBudget() {
                   Savings Plan
                 </h3>
                 <div className="flex justify-between items-center mb-4">
-                  <span className="text-[var(--color-muted)]">
-                    Weeks to save (at 10% of income)
-                  </span>
+                  <span className="text-[var(--color-muted)]">Weeks to save at this rate</span>
                   <span className="text-[var(--color-cream)] font-semibold">
-                    {result.weeksToSave} weeks
+                    {plural(result.weeksToSave, 'week')}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[var(--color-muted)]">Monthly savings target</span>
+                  <span className="text-[var(--color-muted)]">
+                    Set aside (10% of an assumed {fmt(ASSUMED_MONTHLY_INCOME[inputs.currency])}{' '}
+                    monthly income)
+                  </span>
                   <span className="text-cyan-400 font-semibold">
                     {fmt(result.monthlyTarget)}/mo
                   </span>
@@ -338,7 +371,7 @@ export default function VacationBudget() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Vacation Budget: ${fmt(result.totalBudget)} total for ${inputs.travelers} travelers, ${inputs.nights} nights. Per person per day: ${fmt(result.perPersonPerDay)}`}
+                  result={`Vacation Budget: ${fmt(result.totalBudget)} total for ${plural(inputs.travelers, 'traveler')}, ${plural(inputs.nights, 'night')}. Per person per day: ${fmt(result.perPersonPerDay)}`}
                   calculatorName="Vacation Budget Planner"
                 />
               </div>

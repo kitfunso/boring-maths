@@ -47,7 +47,7 @@ export default function HourlyToSalaryCalculator() {
   };
 
   const overtimeOptions = [
-    { value: '1.25', label: '1.25x (Time and a quarter)' },
+    { value: '1.25', label: '1.25x (Time + 1/4)' },
     { value: '1.5', label: '1.5x (Time and a half)' },
     { value: '2', label: '2x (Double time)' },
   ];
@@ -106,7 +106,7 @@ export default function HourlyToSalaryCalculator() {
                   onChange={(e) => updateInput('weeksPerYear', Number(e.currentTarget.value))}
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  52 weeks minus vacation time
+                  52 weeks minus unpaid weeks. Leave paid vacation in.
                 </p>
               </div>
             </Grid>
@@ -120,12 +120,14 @@ export default function HourlyToSalaryCalculator() {
                 min={0}
                 max={60}
                 step={1}
-                value={Math.round(inputs.taxRate * 100)}
+                value={inputs.taxRate * 100}
                 onChange={(e) => updateInput('taxRate', Number(e.currentTarget.value) / 100)}
               />
               <p className="text-sm text-[var(--color-muted)] mt-1">
-                {region === 'US' && 'Federal + State income tax (typically 20-30%)'}
-                {region === 'UK' && 'Income Tax + National Insurance (typically 20-30%)'}
+                {region === 'US' &&
+                  'Federal + State income tax + Social Security and Medicare. Single, with a 5% state tax: about 18% on $31,000 a year, 23% on $75,000, 29% on $150,000. Change it when you change the pay.'}
+                {region === 'UK' &&
+                  'Income Tax + National Insurance: about 15% on £26,000 a year, 21% on £50,000, 29% on £80,000. Change it when you change the pay.'}
                 {region === 'EU' && 'Income Tax + Social Contributions (typically 25-40%)'}
               </p>
             </div>
@@ -175,12 +177,12 @@ export default function HourlyToSalaryCalculator() {
           <div className="space-y-6">
             {/* Primary Result - Annual Salary */}
             <ResultCard
-              label="Your Annual Salary"
+              label="Your Annual Take-Home Pay"
               value={formatCurrency(result.netAnnual, result.currency)}
-              subtitle={`After ${Math.round(inputs.taxRate * 100)}% tax`}
+              subtitle={`After ${Math.round(inputs.taxRate * 1000) / 10}% tax`}
               footer={
                 <>
-                  Gross (before tax):{' '}
+                  Annual salary before tax:{' '}
                   <span className="font-semibold tabular-nums">
                     {formatCurrency(result.grossAnnual, result.currency)}
                   </span>
@@ -223,7 +225,7 @@ export default function HourlyToSalaryCalculator() {
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`${formatCurrency(inputs.hourlyRate, inputs.currency)}/hr = ${formatCurrency(result.netAnnual, result.currency)}/year (${formatCurrency(result.netMonthly, result.currency)}/month) after ${Math.round(inputs.taxRate * 100)}% tax`}
+                result={`${formatCurrency(inputs.hourlyRate, inputs.currency)}/hr = ${formatCurrency(result.netAnnual, result.currency)}/year (${formatCurrency(result.netMonthly, result.currency)}/month) after ${Math.round(inputs.taxRate * 1000) / 10}% tax`}
                 calculatorName="Hourly to Salary Calculator"
               />
             </div>

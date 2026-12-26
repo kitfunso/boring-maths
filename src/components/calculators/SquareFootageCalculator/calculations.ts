@@ -5,20 +5,17 @@
  * with unit conversions and cost estimation.
  */
 
-import type { SquareFootageCalculatorInputs, SquareFootageCalculatorResult } from './types';
+import type {
+  SquareFootageCalculatorInputs,
+  SquareFootageCalculatorResult,
+  UnitSystem,
+} from './types';
+import { safe } from '../../../lib/nonNegative';
 
 /** Conversion constants */
 const SQ_FT_TO_SQ_M = 0.092903;
 const SQ_FT_PER_SQ_YD = 9;
 const FT_PER_METRE = 1 / 0.3048;
-
-/**
- * Floor a numeric input so a cleared/invalid (non-finite) value becomes 0.
- * Valid non-negative values pass through unchanged.
- */
-function safe(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
 
 /**
  * Round to specified decimal places
@@ -107,6 +104,51 @@ export function calculateSquareFootage(
     costUnitSystem: inputs.unitSystem,
     pricePerUnit: safe(inputs.pricePerUnit),
   };
+}
+
+const DIMENSIONS = [
+  'rectLength',
+  'rectWidth',
+  'circle',
+  'triBase',
+  'triHeight',
+  'lLength1',
+  'lWidth1',
+  'lLength2',
+  'lWidth2',
+] as const;
+
+/** A price per square foot as a price per square metre, or the other way round. */
+export function convertAreaPrice(price: number, to: UnitSystem): number {
+  return round(to === 'metric' ? safe(price) / SQ_FT_TO_SQ_M : safe(price) * SQ_FT_TO_SQ_M);
+}
+
+/** The same room and the same price in the other units. */
+export function convertUnits(
+  inputs: SquareFootageCalculatorInputs,
+  unitSystem: UnitSystem
+): SquareFootageCalculatorInputs {
+  if (unitSystem === inputs.unitSystem) return inputs;
+
+  const converted = {
+    ...inputs,
+    unitSystem,
+    pricePerUnit: convertAreaPrice(inputs.pricePerUnit, unitSystem),
+  };
+  for (const name of DIMENSIONS) {
+    const feet = toFeet(
+      inputs[`${name}Main`],
+      inputs[`${name}Inches`],
+      inputs.unitSystem === 'metric'
+    );
+    // Round the total inches before the split, or 11.99 in shows as 12 in
+    const totalInches = round(feet * 12, 1);
+    const wholeFeet = Math.floor(totalInches / 12);
+    converted[`${name}Main`] = unitSystem === 'metric' ? round(feet / FT_PER_METRE, 3) : wholeFeet;
+    converted[`${name}Inches`] =
+      unitSystem === 'metric' ? 0 : round(totalInches - wholeFeet * 12, 1);
+  }
+  return converted;
 }
 
 /**

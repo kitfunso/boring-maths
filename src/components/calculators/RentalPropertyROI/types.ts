@@ -60,6 +60,8 @@ export interface RentalPropertyResult {
   totalCashInvestment: number;
   downPayment: number;
   closingCosts: number;
+  /** GBP only: SDLT at the higher rates, already inside closingCosts */
+  stampDuty: number;
 
   /** Mortgage details */
   loanAmount: number;
@@ -124,14 +126,15 @@ export function getDefaultInputs(currency: Currency = 'USD'): RentalPropertyInpu
     monthlyRent: Math.round(2000 * priceMultiplier),
     interestRate: 7.0,
     mortgageTerm: 30,
-    propertyTaxes: Math.round(3600 * priceMultiplier),
+    // UK council tax falls on the resident tenant (Local Government Finance Act 1992, s. 6)
+    propertyTaxes: { USD: 2700, GBP: 0, EUR: 3060 }[currency], // US: 0.9%, Census ACS 2024
     insurance: Math.round(1200 * priceMultiplier),
     hoaFees: 0,
     vacancyRate: 5,
     maintenancePercent: 5,
     propertyManagementPercent: 0,
     capExPercent: 5,
-    closingCostsPercent: 3,
+    closingCostsPercent: currency === 'GBP' ? 1 : 3, // GBP adds stamp duty on top
     appreciationRate: 3,
   };
 }

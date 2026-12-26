@@ -4,7 +4,10 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateTip } from '../../src/components/calculators/TipCalculator/calculations';
-import type { TipCalculatorInputs } from '../../src/components/calculators/TipCalculator/types';
+import {
+  getDefaultInputs,
+  type TipCalculatorInputs,
+} from '../../src/components/calculators/TipCalculator/types';
 
 describe('TipCalculator', () => {
   describe('calculateTip', () => {
@@ -40,6 +43,34 @@ describe('TipCalculator', () => {
       expect(result.perPersonTotal).toBe(30);
       expect(result.perPersonTip).toBe(5);
       expect(result.perPersonBill).toBe(25);
+    });
+
+    it.each([
+      [100, 0, 3, 33.34], // 33.33 each would leave the table a cent short
+      [50, 0.18, 7, 8.43],
+      [100, 0.2, 4, 30],
+      [6.66, 0.25, 1, 8.33], // tip 1.67 on screen, so the total cannot be 8.32
+    ])('shares of %f at %f tip between %i cover the bill', (billAmount, tipPercentage, n, each) => {
+      const inputs: TipCalculatorInputs = {
+        currency: 'USD',
+        billAmount,
+        tipPercentage,
+        splitCount: n,
+        useCustomSplit: false,
+      };
+      const result = calculateTip(inputs);
+      expect(result.perPersonTotal).toBe(each);
+      expect(result.perPersonTotal * n).toBeGreaterThanOrEqual(result.totalAmount);
+    });
+
+    it.each([
+      ['USD', 0.18],
+      ['GBP', 0.1],
+      ['EUR', 0.05],
+    ] as const)('starts at the local custom in %s and offers it', (currency, tip) => {
+      const inputs = getDefaultInputs(currency);
+      expect(inputs.tipPercentage).toBe(tip);
+      expect(calculateTip(inputs).suggestions.map((s) => s.percentage)).toContain(tip);
     });
 
     it('handles zero tip correctly', () => {

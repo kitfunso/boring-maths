@@ -35,6 +35,10 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
+/** "packs" gives "pack", "boxes" gives "box". */
+const singular = (unit: string): string => (unit === 'boxes' ? 'box' : unit.slice(0, -1));
+
 export default function PartyDrinkCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     PartyDrinkInputs,
@@ -121,7 +125,7 @@ export default function PartyDrinkCalculator() {
               </div>
 
               <div>
-                <Label htmlFor="childrenCount">Children (under 12)</Label>
+                <Label htmlFor="childrenCount">How many of them are children (under 12)</Label>
                 <Input
                   id="childrenCount"
                   type="number"
@@ -131,8 +135,13 @@ export default function PartyDrinkCalculator() {
                   onChange={(e) => updateInput('childrenCount', Number(e.currentTarget.value))}
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  Kids-friendly drinks will be prioritized
+                  Counted as 0.7 of an adult. Juice boxes are added for 4 or more children
                 </p>
+                {inputs.childrenCount > inputs.guestCount && (
+                  <p className="text-sm text-amber-300 mt-1">
+                    {`This is more than the total guests, and the list is only for ${plural(inputs.guestCount, 'guest')}. Add the children to the total.`}
+                  </p>
+                )}
               </div>
             </Grid>
 
@@ -148,7 +157,7 @@ export default function PartyDrinkCalculator() {
                 labels={{
                   min: '1 hr',
                   max: '8 hrs',
-                  current: (v) => `${v} hours`,
+                  current: (v) => plural(v, 'hour'),
                 }}
               />
             </div>
@@ -222,7 +231,7 @@ export default function PartyDrinkCalculator() {
             <ResultCard
               label="Estimated Total Cost"
               value={formatCurrency(result.totalCost, result.currency)}
-              subtitle={`For ${inputs.guestCount} guests over ${inputs.eventDuration} hours`}
+              subtitle={`For ${plural(inputs.guestCount, 'guest')} over ${plural(inputs.eventDuration, 'hour')}`}
               footer={
                 <>
                   About{' '}
@@ -235,11 +244,11 @@ export default function PartyDrinkCalculator() {
             />
 
             {/* Summary Stats */}
-            <Grid cols={4} gap="md">
+            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
               <MetricCard
-                label="Total Servings"
-                value={formatNumber(result.totalServings)}
-                sublabel="drinks provided"
+                label="Drinks Needed"
+                value={formatNumber(result.neededServings)}
+                sublabel={`${formatNumber(result.totalServings)} in whole packs`}
               />
               <MetricCard
                 label="Per Person"
@@ -249,7 +258,7 @@ export default function PartyDrinkCalculator() {
               <MetricCard
                 label="Ice Needed"
                 value={`${result.ice.poundsNeeded} lbs`}
-                sublabel={`${result.ice.bagsNeeded} bags`}
+                sublabel={plural(result.ice.bagsNeeded, 'bag')}
               />
               <MetricCard
                 label="Weather Factor"
@@ -282,7 +291,8 @@ export default function PartyDrinkCalculator() {
                       </div>
                       <div className="text-right">
                         <span className={`font-bold text-${categoryColors[category]}-700`}>
-                          {drink.quantity} {drink.unit}
+                          {drink.quantity}{' '}
+                          {drink.quantity === 1 ? singular(drink.unit) : drink.unit}
                         </span>
                         <span className={`text-${categoryColors[category]}-500 text-sm ml-2`}>
                           ~{formatCurrency(drink.estimatedCost, result.currency)}
@@ -311,7 +321,7 @@ export default function PartyDrinkCalculator() {
                 </div>
                 <div className="text-right">
                   <span className="font-bold text-blue-400 text-xl">
-                    {result.ice.bagsNeeded} bags
+                    {plural(result.ice.bagsNeeded, 'bag')}
                   </span>
                   <span className="text-blue-500 text-sm block">
                     ({result.ice.poundsNeeded} lbs) ~
@@ -348,7 +358,7 @@ export default function PartyDrinkCalculator() {
                 Cost Breakdown
               </h3>
               <div className="space-y-2">
-                <div className="flex justify-between text-red-800">
+                <div className="flex justify-between text-red-300">
                   <span>Drinks</span>
                   <span className="font-medium">
                     {formatCurrency(
@@ -357,13 +367,13 @@ export default function PartyDrinkCalculator() {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-red-800">
+                <div className="flex justify-between text-red-300">
                   <span>Ice</span>
                   <span className="font-medium">
                     {formatCurrency(result.ice.estimatedCost, result.currency)}
                   </span>
                 </div>
-                <div className="flex justify-between text-red-800">
+                <div className="flex justify-between text-red-300">
                   <span>Supplies</span>
                   <span className="font-medium">
                     {formatCurrency(
@@ -372,7 +382,7 @@ export default function PartyDrinkCalculator() {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-red-900 font-bold pt-2 border-t border-red-200">
+                <div className="flex justify-between text-[var(--color-cream)] font-bold pt-2 border-t border-red-200">
                   <span>Total</span>
                   <span>{formatCurrency(result.totalCost, result.currency)}</span>
                 </div>
@@ -381,23 +391,25 @@ export default function PartyDrinkCalculator() {
 
             {/* Tips */}
             <Alert variant="tip" title="Party planning tip:">
-              Buy 15-20% extra drinks for unexpected guests and refills. In hot weather, have backup
-              ice ready in coolers. Keep drinks cold by pre-chilling before the event. Consider
-              having a dedicated drink station to keep guests from clustering around the main table.
+              The list already has 15% extra and is rounded up to whole packs. In hot weather, have
+              backup ice ready in coolers. Keep drinks cold by pre-chilling before the event.
+              Consider having a dedicated drink station to keep guests from clustering around the
+              main table.
             </Alert>
 
             {inputs.childrenCount > 0 && (
               <Alert variant="info" title="Kid-friendly reminder:">
-                With {inputs.childrenCount} children attending, we've included juice boxes and
-                adjusted portions. Consider setting up a separate kids' drink station at their
-                height level.
+                {result.drinks.some((d) => d.name.startsWith('Juice Boxes')) &&
+                  'We added juice boxes. '}
+                Each child counts as 0.7 of an adult. Consider setting up a separate kids' drink
+                station at their height level.
               </Alert>
             )}
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`Party drinks for ${inputs.guestCount} guests: ${result.totalServings} servings needed. Ice: ${result.ice.bagsNeeded} bags. Estimated cost: ${formatCurrency(result.totalCost, result.currency)} (${formatCurrency(result.costPerPerson, result.currency)}/person)`}
+                result={`Party drinks for ${plural(inputs.guestCount, 'guest')}: ${result.neededServings} servings needed. Ice: ${plural(result.ice.bagsNeeded, 'bag')}. Estimated cost: ${formatCurrency(result.totalCost, result.currency)} (${formatCurrency(result.costPerPerson, result.currency)}/person)`}
                 calculatorName="Party Drink Calculator"
               />
             </div>

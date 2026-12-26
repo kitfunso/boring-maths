@@ -11,7 +11,12 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { USTaxBracketCalculator } from '../../components/calculators/USTaxBracketCalculator';
-import { FEDERAL_BRACKETS_2026, STANDARD_DEDUCTION_2026 } from '../../lib/us-tax-2026';
+import { FEDERAL_BRACKETS, STANDARD_DEDUCTION } from '../../lib/us-tax';
+import {
+  STANDARD_DEDUCTIONS,
+  TAX_YEARS,
+} from '../../components/calculators/USTaxBracketCalculator/types';
+import { rateYear } from '../../lib/rateYear';
 
 const usd = (n: number) =>
   new Intl.NumberFormat('en-US', {
@@ -20,7 +25,16 @@ const usd = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-const single = FEDERAL_BRACKETS_2026.single;
+const year = rateYear();
+const otherYears = TAX_YEARS.filter((y) => y !== year);
+const deductionText = (y: (typeof TAX_YEARS)[number]) => {
+  const d = STANDARD_DEDUCTIONS[y];
+  return `For ${y}, it is ${usd(d.single)}, ${usd(d.married_jointly)}, and ${usd(d.head_of_household)}.`;
+};
+// State and local tax cap and the income where it starts to shrink: Pub. 505 (2026), then 1% more by law
+const saltCap = { 2026: [40400, 505000], 2027: [40804, 510050] }[year];
+
+const single = FEDERAL_BRACKETS[year].single;
 const singleBracketText = single
   .map((b, i) => {
     if (b.max === Infinity) return `and ${b.rate}% above that`;
@@ -33,11 +47,13 @@ const singleBracketText = single
 const exampleIncome = 60000;
 const [band1, band2, band3] = single;
 
-const title = 'US Tax Bracket Calculator (2025, 2026): Federal Income Tax';
+const title = 'US Tax Bracket Calculator (2025 to 2027): Federal Income Tax';
 const description =
-  'Free federal income tax bracket calculator for 2025 and 2026. See your marginal rate, effective rate, and total tax owed across all filing statuses.';
+  'Free federal income tax bracket calculator for 2025, 2026 and 2027. See your marginal rate, effective rate, and total tax owed across all filing statuses.';
 const keywords =
-  'tax bracket calculator, what tax bracket am I in, federal income tax calculator 2026, marginal tax rate calculator, effective tax rate, us tax calculator';
+  'tax bracket calculator, what tax bracket am I in, federal income tax calculator ' +
+  year +
+  ', marginal tax rate calculator, effective tax rate, us tax calculator';
 const canonicalURL = '/calculators/us-tax-bracket-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -72,8 +88,8 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What tax bracket am I in for 2026?',
-    answer: `Your tax bracket depends on your filing status and taxable income. For 2026, single filers are in ${singleBracketText}. Use our calculator to find your exact bracket, or switch it to 2025.`,
+    question: `What tax bracket am I in for ${year}?`,
+    answer: `Your tax bracket depends on your filing status and taxable income. For ${year}, single filers are in ${singleBracketText}. Use our calculator to find your exact bracket, or switch it to ${otherYears.join(' or ')}.`,
   },
   {
     question: "What's the difference between marginal and effective tax rate?",
@@ -86,26 +102,26 @@ const faqs = [
   },
   {
     question: 'Should I take the standard deduction or itemize?',
-    answer: `Take whichever is larger. For 2026, the standard deduction is ${usd(STANDARD_DEDUCTION_2026.single)} (single), ${usd(STANDARD_DEDUCTION_2026.married_jointly)} (married filing jointly), or ${usd(STANDARD_DEDUCTION_2026.head_of_household)} (head of household). Only itemize if your deductions exceed these amounts. Itemized deductions include mortgage interest, charitable donations, and state and local taxes up to $40,400 for 2026 ($40,000 for 2025), a cap that shrinks once income passes $505,000.`,
+    answer: `Take whichever is larger. For ${year}, the standard deduction is ${usd(STANDARD_DEDUCTION[year].single)} (single), ${usd(STANDARD_DEDUCTION[year].married_jointly)} (married filing jointly), or ${usd(STANDARD_DEDUCTION[year].head_of_household)} (head of household). Only itemize if your deductions exceed these amounts. Itemized deductions include mortgage interest, charitable donations, and state and local taxes up to ${usd(saltCap[0])} for ${year}, a cap that shrinks once income passes ${usd(saltCap[1])} and is half as much if you are married filing separately.`,
   },
   {
-    question: 'What are the standard deductions for 2026 and 2025?',
-    answer: `For 2026, the standard deduction is: ${usd(STANDARD_DEDUCTION_2026.single)} for single filers and married filing separately, ${usd(STANDARD_DEDUCTION_2026.married_jointly)} for married filing jointly, and ${usd(STANDARD_DEDUCTION_2026.head_of_household)} for head of household. For 2025, it is $15,750, $31,500, and $23,625 after the One, Big, Beautiful Bill. These amounts are automatically deducted from your gross income before calculating tax.`,
+    question: 'What are the standard deductions for 2025, 2026 and 2027?',
+    answer: `For ${year}, the standard deduction is: ${usd(STANDARD_DEDUCTION[year].single)} for single filers and married filing separately, ${usd(STANDARD_DEDUCTION[year].married_jointly)} for married filing jointly, and ${usd(STANDARD_DEDUCTION[year].head_of_household)} for head of household. ${otherYears.map(deductionText).join(' ')} The 2025 figures include the One, Big, Beautiful Bill. These amounts are automatically deducted from your gross income before calculating tax.`,
   },
   {
     question: 'Does this calculator include state taxes?',
     answer:
-      'This calculator focuses on federal income tax only. State taxes vary widely: seven states have no income tax (Texas, Florida, Nevada, etc.), while others like California can add over 13% on top of federal taxes. Consider your state tax separately.',
+      'This calculator focuses on federal income tax only. State taxes vary widely: nine states have no tax on wages (Texas, Florida, Nevada, etc.), while others like California can add over 13% on top of federal taxes. Consider your state tax separately.',
   },
   {
     question: 'How can I lower my tax bracket?',
     answer:
-      'You can reduce your taxable income by: contributing to a traditional 401(k) or IRA (up to $24,500 for 401(k) in 2026), contributing to an HSA if eligible, maximizing deductions, and timing income if self-employed. These strategies can push you into a lower bracket.',
+      'You can reduce your taxable income by: contributing to a traditional 401(k) or IRA (up to $24,500 for 401(k) in 2026 and $25,500 in 2027), contributing to an HSA if eligible, maximizing deductions, and timing income if self-employed. These strategies can push you into a lower bracket.',
   },
   {
     question: 'What income counts toward my tax bracket?',
     answer:
-      'Your tax bracket is based on taxable income, which includes wages, salaries, tips, interest, dividends, capital gains, business income, and retirement distributions. It excludes tax-free income like municipal bond interest, Roth IRA withdrawals, and some Social Security benefits.',
+      'Your tax bracket is based on taxable income, which includes wages, salaries, tips, interest, dividends, short-term capital gains, business income, and retirement distributions. Long-term capital gains and qualified dividends are part of taxable income too, but they have their own 0%, 15% and 20% rates, so leave them out of this calculator. It excludes tax-free income like municipal bond interest, Roth IRA withdrawals, and some Social Security benefits.',
   },
 ];
 
@@ -134,7 +150,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="US Tax Bracket Calculator"
-    description="Find your 2025 or 2026 federal tax bracket and calculate exactly how much you owe. See the breakdown of how your income is taxed at each rate."
+    description="Find your 2025, 2026 or 2027 federal tax bracket and calculate exactly how much you owe. See the breakdown of how your income is taxed at each rate."
     faqs={faqs}
   />
 
@@ -145,8 +161,9 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
       <li>
-        <strong class="text-[var(--color-cream)]">Select the tax year</strong> – 2026 (the default) or
-        2025.
+        <strong class="text-[var(--color-cream)]">Select the tax year</strong> – {year} (the default),
+        or
+        {otherYears.join(' or ')}. Pick the year in which you earn the pay.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Select your filing status</strong> – Single, Married
@@ -154,7 +171,7 @@ const schemaBreadcrumbs = [
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Enter your gross income</strong> – Your total income
-        before any deductions (W-2 wages, 1099 income, etc.).
+        before any deductions (W-2 wages, 1099 profit, etc.), without long-term capital gains.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Choose your deduction type</strong> – Standard (automatic)
@@ -171,8 +188,8 @@ const schemaBreadcrumbs = [
     <div class="space-y-4 text-[var(--color-subtle)]">
       <p>
         The <strong class="text-blue-400">federal income tax</strong> shown is what you owe the IRS based
-        on the 2025 or 2026 tax brackets you select. This is before any credits (like the Child Tax Credit)
-        which can reduce your final tax bill.
+        on the 2025, 2026 or 2027 tax brackets you select. This is before any credits (like the Child
+        Tax Credit) which can reduce your final tax bill.
       </p>
       <p>
         Your <strong class="text-amber-400">marginal rate</strong> (tax bracket) is the rate on your last
@@ -188,7 +205,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: IRS releases tax inflation adjustments for tax year 2026',
@@ -199,12 +216,29 @@ const schemaBreadcrumbs = [
         href: 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf',
       },
       {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
+      },
+      {
+        label: 'IRS: Notice 2026-66, 2027 retirement plan limits',
+        href: 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf',
+      },
+      {
+        label: 'IRS: Publication 505, state and local tax cap for 2026',
+        href: 'https://www.irs.gov/publications/p505',
+      },
+      {
         label: 'IRS: Federal income tax rates and brackets (2025 tables)',
         href: 'https://www.irs.gov/filing/federal-income-tax-rates-and-brackets',
       },
       {
         label: 'IRS: 401(k) limit increases to $24,500 for 2026, IRA limit increases to $7,500',
         href: 'https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500',
+      },
+      {
+        label:
+          'Public Law 119-21, section 70120: state and local tax cap, 1% more each year to 2029',
+        href: 'https://www.congress.gov/119/plaws/publ21/PLAW-119publ21.htm',
       },
     ]}
   />

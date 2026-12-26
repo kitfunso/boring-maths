@@ -2,12 +2,11 @@
  * UK Card Rewards & Perks Calculator types. Every row is issuer-published; estimates only.
  */
 
-export const CARD_TYPES = ['credit', 'charge', 'debit', 'bnpl', 'plan'] as const;
+export const CARD_TYPES = ['credit', 'debit', 'bnpl', 'plan'] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 export const CARD_TYPE_LABELS: Readonly<Record<CardType, string>> = {
   credit: 'Credit card',
-  charge: 'Charge card',
   debit: 'Debit card',
   bnpl: 'Debit + BNPL',
   plan: 'Paid account plan',
@@ -74,6 +73,8 @@ export interface LoungeAccess {
 export interface CompanionVoucher {
   /** GBP annual card spend that earns the voucher. */
   readonly spendThreshold: number;
+  /** 'companion' takes the voucher value box; a number is the points it can be swapped for (0 = not priced). */
+  readonly worth: 'companion' | number;
   readonly note: string;
 }
 
@@ -103,10 +104,12 @@ export interface CardProduct {
   readonly welcomeBonus: WelcomeBonus | null;
   /** Non-sterling transaction fee, percent. */
   readonly fxFeePct: number;
+  /** GBP a month before the fee starts. Counted once, as if all foreign spend falls in one month. */
+  readonly fxFreeAllowance?: number;
   readonly lounge: LoungeAccess | null;
   readonly travelInsurance: TravelInsurance;
   readonly purchaseProtection: boolean;
-  /** Consumer Credit Act s75 applies (credit and charge cards only). */
+  /** Consumer Credit Act s75 applies (credit rows only). */
   readonly section75: boolean;
   readonly companionVoucher: CompanionVoucher | null;
   /** Free text: BNPL terms, fast track, spend caps, acceptance. Shown in the expanded row. */
@@ -196,6 +199,20 @@ export interface DefaultAssumptions {
   readonly loungeVisitValue: number;
   readonly insuranceValue: number;
   readonly voucherValue: number;
+}
+
+/** One slider prices every airline-type point; RevPoints convert to Avios one to one. */
+export function withAirlinePointValue(
+  values: CardPerksInputs['pointValuePence'],
+  pence: number
+): CardPerksInputs['pointValuePence'] {
+  return {
+    ...values,
+    avios: pence,
+    membershipRewards: pence,
+    virginPoints: pence,
+    revpoints: pence,
+  };
 }
 
 export function buildDefaultInputs(assumptions: DefaultAssumptions): CardPerksInputs {

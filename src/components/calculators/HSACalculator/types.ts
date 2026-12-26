@@ -2,8 +2,10 @@
  * HSA Calculator - Type Definitions
  *
  * Health Savings Account calculator with triple tax advantage analysis.
- * 2026 contribution limits and tax savings calculations.
+ * Contribution limits by year and tax savings calculations.
  */
+
+import type { RateYear } from '../../../lib/rateYear';
 
 export type CoverageType = 'individual' | 'family';
 
@@ -31,9 +33,6 @@ export interface HSAInputs {
 
   /** Expected annual return (%) */
   expectedReturn: number;
-
-  /** Years until retirement/65 */
-  yearsToRetirement: number;
 
   /** Annual medical expenses from HSA */
   annualMedicalExpenses: number;
@@ -64,6 +63,9 @@ export interface HSAResult {
   ficaTaxSavings: number;
   totalAnnualTaxSavings: number;
 
+  /** The part of your own contribution that fits under the limit */
+  deductibleContribution: number;
+
   /** Effective "discount" on contributions */
   effectiveDiscount: number;
 
@@ -72,6 +74,9 @@ export interface HSAResult {
 
   /** Total contributions over time */
   totalContributions: number;
+
+  /** Medical bills paid from the account over time */
+  totalWithdrawals: number;
 
   /** Total investment growth */
   totalGrowth: number;
@@ -89,16 +94,19 @@ export interface HSAResult {
   }[];
 }
 
-/** 2026 HSA Contribution Limits (Rev. Proc. 2025-19; catch-up is fixed by statute) */
-export const HSA_LIMITS_2026 = {
-  individual: 4400,
-  family: 8750,
-  catchUp: 1000, // For age 55+
-  catchUpAge: 55,
+/** HSA limits: Rev. Proc. 2025-19 (2026) and Rev. Proc. 2026-24 (2027); the catch-up is fixed by statute */
+export const HSA_LIMITS: Readonly<
+  Record<RateYear, { individual: number; family: number; catchUp: number; catchUpAge: number }>
+> = {
+  2026: { individual: 4400, family: 8750, catchUp: 1000, catchUpAge: 55 },
+  2027: { individual: 4500, family: 9000, catchUp: 1000, catchUpAge: 55 },
 };
 
-/** FICA tax rate (Social Security + Medicare) */
-export const FICA_RATE = 0.0765;
+/** The projection stops here: after 65, any withdrawal is free of the 20% penalty */
+export const PROJECTION_AGE = 65;
+
+/** Taxable income in the 32% band and above means pay over the Social Security wage base */
+export const MEDICARE_ONLY_FROM_BRACKET = 32;
 
 /** Default federal tax brackets for quick selection */
 export const FEDERAL_TAX_BRACKETS = [
@@ -121,7 +129,6 @@ export function getDefaultInputs(): HSAInputs {
     stateTaxRate: 5,
     currentBalance: 5000,
     expectedReturn: 7,
-    yearsToRetirement: 30,
     annualMedicalExpenses: 500,
   };
 }

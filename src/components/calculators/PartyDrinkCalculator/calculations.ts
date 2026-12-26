@@ -6,6 +6,7 @@
  */
 
 import type { Currency } from '../../../lib/regions';
+import { plural } from '../../../lib/plural';
 import type {
   PartyDrinkInputs,
   PartyDrinkResult,
@@ -135,6 +136,9 @@ const WEATHER_RATIO_ADJUSTMENTS: Record<WeatherCondition, Record<string, number>
   },
 };
 
+/** Smallest share for a drink type the user ticked, so the weather never drops it */
+const MIN_TICKED_SHARE = 0.05;
+
 /**
  * Calculate total drinks needed
  */
@@ -167,7 +171,10 @@ function getAdjustedRatios(
 
   // Apply weather adjustments
   for (const category in baseRatios) {
-    baseRatios[category] = Math.max(0, baseRatios[category] + (adjustments[category] || 0));
+    baseRatios[category] = Math.max(
+      MIN_TICKED_SHARE,
+      baseRatios[category] + (adjustments[category] || 0)
+    );
   }
 
   // Zero out excluded categories
@@ -433,15 +440,12 @@ function calculatePunch(servingsNeeded: number, currency: Currency): DrinkQuanti
  * Calculate ice requirements
  */
 function calculateIce(
-  totalServings: number,
+  coldGuests: number,
   weather: WeatherCondition,
   eventDuration: number,
   currency: Currency
 ): IceRequirements {
   const prices = DRINK_PRICES[currency];
-
-  // Base: 1 lb ice per 2 servings
-  let poundsPerServing = 0.5;
 
   // Adjust for weather
   const weatherMultipliers: Record<WeatherCondition, number> = {
@@ -451,12 +455,14 @@ function calculateIce(
     hot: 1.8,
   };
 
-  poundsPerServing *= weatherMultipliers[weather];
-
   // Longer events need more ice (melting)
   const durationMultiplier = 1 + (eventDuration - 2) * 0.1;
 
-  const poundsNeeded = Math.ceil(totalServings * poundsPerServing * durationMultiplier);
+  // Base: 1 lb per guest. The small subtraction stops float noise adding a pound.
+  const poundsNeeded = Math.max(
+    0,
+    Math.ceil(coldGuests * weatherMultipliers[weather] * durationMultiplier - 1e-9)
+  );
   const bagsNeeded = Math.ceil(poundsNeeded / 10); // 10 lb bags
 
   return {
@@ -469,11 +475,12 @@ function calculateIce(
 /**
  * Calculate party drink quantities
  */
-export function calculatePartyDrinks(inputs: PartyDrinkInputs): PartyDrinkResult {
+export function calculatePartyDrinks(rawInputs: PartyDrinkInputs): PartyDrinkResult {
+  const guestCount = Math.max(0, Math.round(rawInputs.guestCount) || 0);
+  const childrenCount = Math.min(guestCount, Math.max(0, Math.round(rawInputs.childrenCount) || 0));
+  const inputs = { ...rawInputs, guestCount, childrenCount };
   const {
     currency,
-    guestCount,
-    childrenCount,
     eventDuration,
     weather,
     eventType,
@@ -495,7 +502,7 @@ export function calculatePartyDrinks(inputs: PartyDrinkInputs): PartyDrinkResult
   if (includePunch) includedCategories.push('punch');
 
   // Calculate total drinks needed
-  const totalDrinks = calculateTotalDrinks(inputs);
+  const totalDrinks = includedCategories.length > 0 ? calculateTotalDrinks(inputs) : 0;
 
   // Get adjusted ratios
   const ratios = getAdjustedRatios(eventType, weather, includedCategories);
@@ -533,8 +540,9 @@ export function calculatePartyDrinks(inputs: PartyDrinkInputs): PartyDrinkResult
   const totalServings = drinks.reduce((sum, d) => sum + d.servings, 0);
   const drinksCost = drinks.reduce((sum, d) => sum + d.estimatedCost, 0);
 
-  // Calculate ice
-  const ice = calculateIce(totalServings, weather, eventDuration, currency);
+  // Coffee and tea need no ice, so only the cold share of the drinks counts
+  const coldShare = totalDrinks > 0 ? 1 - ratios.hot : 0;
+  const ice = calculateIce(guestCount * coldShare, weather, eventDuration, currency);
 
   // Calculate supplies
   const cupsNeeded = Math.ceil(guestCount * 2.5); // 2.5 cups per person
@@ -549,17 +557,17 @@ export function calculatePartyDrinks(inputs: PartyDrinkInputs): PartyDrinkResult
   const supplies = [
     {
       item: 'Cups (50-pack)',
-      quantity: `${cupPacks} packs`,
+      quantity: plural(cupPacks, 'pack'),
       cost: cupPacks * prices.cups_50pack,
     },
     {
       item: 'Napkins (200-pack)',
-      quantity: `${napkinPacks} packs`,
+      quantity: plural(napkinPacks, 'pack'),
       cost: napkinPacks * prices.napkins_200pack,
     },
     {
       item: 'Straws (100-pack)',
-      quantity: `${strawPacks} packs`,
+      quantity: plural(strawPacks, 'pack'),
       cost: strawPacks * prices.straws_100pack,
     },
   ];
@@ -571,10 +579,11 @@ export function calculatePartyDrinks(inputs: PartyDrinkInputs): PartyDrinkResult
     currency,
     drinks,
     ice,
+    neededServings: totalDrinks,
     totalServings,
-    drinksPerPerson: Math.round((totalServings / guestCount) * 10) / 10,
+    drinksPerPerson: guestCount > 0 ? Math.round((totalDrinks / guestCount) * 10) / 10 : 0,
     totalCost: Math.round(totalCost * 100) / 100,
-    costPerPerson: Math.round((totalCost / guestCount) * 100) / 100,
+    costPerPerson: guestCount > 0 ? Math.round((totalCost / guestCount) * 100) / 100 : 0,
     supplies,
     summary: {
       adultGuests: guestCount - childrenCount,

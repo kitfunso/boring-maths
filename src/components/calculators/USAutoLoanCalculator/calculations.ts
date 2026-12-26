@@ -3,8 +3,9 @@
  *
  * Works out the monthly payment, total of payments, total interest and total
  * cost (including sales tax) for a US car loan. It starts from the vehicle
- * price, adds sales tax on the full price, then subtracts the down payment and
- * any trade in value to get the amount financed. The monthly payment uses the
+ * price, adds sales tax (on the full price, or on the price after the trade in),
+ * then subtracts the down payment and any trade in value, and adds any loan still
+ * owed on the trade in, to get the amount financed. The monthly payment uses the
  * standard amortising loan formula.
  *
  * There is no single national sales tax rate in the US: rates are set by state,
@@ -23,8 +24,12 @@ export interface USAutoLoanInputs {
   downPayment: number;
   // Value of a vehicle traded in, applied against the amount financed.
   tradeInValue: number;
+  // Loan still owed on the trade in, which the dealer pays off out of this deal.
+  tradeInOwed?: number;
   // Combined state plus local sales tax rate as a percentage, e.g. 7.25.
   salesTaxRate: number;
+  // True where the state taxes only the price after the trade in.
+  taxAfterTradeIn?: boolean;
   // Annual percentage rate as a percentage, e.g. 6.5 means 6.5 percent.
   apr: number;
   // Loan term in months, e.g. 60 for a five year loan.
@@ -32,9 +37,9 @@ export interface USAutoLoanInputs {
 }
 
 export interface USAutoLoanResult {
-  // Amount financed: price plus tax, minus down payment and trade in.
+  // Amount financed: price plus tax, minus down payment and trade in, plus what the trade in still owes.
   principal: number;
-  // Sales tax charged on the full vehicle price.
+  // Sales tax charged on the vehicle price, less the trade in where the state allows it.
   salesTaxAmount: number;
   // Level monthly payment of principal and interest.
   monthlyPayment: number;
@@ -57,7 +62,9 @@ export function getDefaultInputs(): USAutoLoanInputs {
     vehiclePrice: 35000,
     downPayment: 5000,
     tradeInValue: 3000,
+    tradeInOwed: 0,
     salesTaxRate: 7.25,
+    taxAfterTradeIn: false,
     apr: 6.5,
     termMonths: 60,
   };
@@ -67,9 +74,7 @@ export function getDefaultInputs(): USAutoLoanInputs {
  * Main pure calculation.
  *
  * Negative inputs are floored at zero so the result stays sensible if a field
- * is cleared. Sales tax is charged on the full vehicle price (some states tax
- * the price after a trade in instead; a user can model that by lowering the
- * entered price). The principal cannot go below zero.
+ * is cleared. The principal cannot go below zero.
  *
  * Monthly payment, where r is the monthly rate and n the number of months:
  *   r === 0  ->  principal / n
@@ -79,15 +84,24 @@ export function calculateAutoLoan(inputs: USAutoLoanInputs): USAutoLoanResult {
   const vehiclePrice = Number.isFinite(inputs.vehiclePrice) ? Math.max(0, inputs.vehiclePrice) : 0;
   const downPayment = Number.isFinite(inputs.downPayment) ? Math.max(0, inputs.downPayment) : 0;
   const tradeInValue = Number.isFinite(inputs.tradeInValue) ? Math.max(0, inputs.tradeInValue) : 0;
+  const owed = inputs.tradeInOwed ?? 0;
+  const tradeInOwed = Number.isFinite(owed) ? Math.max(0, owed) : 0;
   const salesTaxRate = Number.isFinite(inputs.salesTaxRate) ? Math.max(0, inputs.salesTaxRate) : 0;
   const apr = Number.isFinite(inputs.apr) ? Math.max(0, inputs.apr) : 0;
   const termMonths = Number.isFinite(inputs.termMonths)
     ? Math.max(0, Math.round(inputs.termMonths))
     : 0;
 
-  const salesTaxAmount = (vehiclePrice * salesTaxRate) / 100;
+  // The credit is the full trade in value: paying off its loan does not shrink it (e.g. WA, KS).
+  const taxablePrice = inputs.taxAfterTradeIn
+    ? Math.max(0, vehiclePrice - tradeInValue)
+    : vehiclePrice;
+  const salesTaxAmount = (taxablePrice * salesTaxRate) / 100;
 
-  const principal = Math.max(0, vehiclePrice + salesTaxAmount - downPayment - tradeInValue);
+  const principal = Math.max(
+    0,
+    vehiclePrice + salesTaxAmount - downPayment - tradeInValue + tradeInOwed
+  );
 
   const monthlyRate = apr / 100 / MONTHS_PER_YEAR;
 

@@ -324,6 +324,15 @@ test.describe('Responsive layout', () => {
     await expect(grid).toHaveClass(/grid-cols-1/);
   });
 
+  test('fragrance results stay inside their boxes on a tablet', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto('/calculators/fragrance-calculator/');
+    await expect(page.getByText('Total Batch Weight')).toBeVisible();
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(768);
+  });
+
   test('mobile viewport hides desktop search', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');

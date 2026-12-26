@@ -1,12 +1,12 @@
 # Boring Math Calculators - Full Reference
 
-> Free online calculators for UK tax, personal finance, business, health, and everyday maths. All calculators run entirely in-browser with no signup, no data collection, and no cookies required for functionality. Built for UK users but many calculators work internationally.
+> Free online calculators for UK tax, personal finance, business, health, and everyday maths. All calculators run in-browser with no signup. The site uses Google Analytics and shows Google ads, which set cookies. Built for UK users but many calculators work internationally.
 
 ## UK Tax & Finance Calculators
 
 ### UK Tax Calculator
 URL: https://boring-math.com/calculators/uk-tax-calculator/
-Calculate take-home pay after income tax, National Insurance, and student loan deductions for any UK salary. Covers England, Scotland, Wales and Northern Ireland with 2026/27 PAYE rates.
+Calculate take-home pay after income tax, National Insurance, and student loan deductions for any UK salary. Covers England, Scotland, Wales and Northern Ireland with 2026/27 PAYE rates, and 2027/28 rates from 6 April 2027.
 - Personal allowance: £12,570 (tapers above £100k)
 - Basic rate: 20% (£12,571-£50,270)
 - Higher rate: 40% (£50,271-£125,140)
@@ -22,35 +22,35 @@ Shows the 60% effective tax rate between £100,000 and £125,140 where personal 
 
 ### UK Salary Sacrifice Calculator
 URL: https://boring-math.com/calculators/uk-salary-sacrifice-calculator/
-Compare take-home pay with and without salary sacrifice arrangements. Supports pension, cycle-to-work, childcare vouchers, and electric vehicle schemes. Shows income tax saved, employee NIC saved, employer NIC saved, true cost of benefit, and effective discount percentage. Handles personal allowance taper for £100k+ earners.
+Compare take-home pay with and without salary sacrifice arrangements. Supports pension, cycle-to-work, childcare vouchers (closed to new joiners since October 2018), and electric vehicle schemes. Shows income tax saved, employee NIC saved, employer NIC saved, true cost of benefit, and effective discount percentage. Handles personal allowance taper for £100k+ earners.
 
 ### UK Pension Calculator
 URL: https://boring-math.com/calculators/uk-pension-calculator/
-Project pension pot growth with employer and employee contributions. Models investment growth, charges, and retirement income. Shows shortfall analysis against target retirement income.
+Project pension pot growth with employer and employee contributions. Models investment growth, inflation, and retirement income with the 4% rule. Shows the pot in today's money.
 
 ### UK Student Loan Calculator
 URL: https://boring-math.com/calculators/uk-student-loan-calculator/
-Model repayments for Plan 1, 2, 4, and 5 student loans. Shows monthly repayments, total amount repaid, interest accrued, and write-off date. Plan 2 interest is linked to RPI + up to 3% depending on income. Write-off: Plan 1 after 25 years, Plan 2 after 40 years, Plan 4 after 30 years, Plan 5 after 40 years.
+Model repayments for Plan 1, 2, 4, and 5 student loans. Shows monthly repayments, total amount repaid, interest accrued, and write-off date. Plan 2 interest is linked to RPI + up to 3% depending on income, capped at 6%. Write-off counts from the April you were first due to repay: Plan 1 after 25 years, Plan 2 after 30 years, Plan 4 after 30 years, Plan 5 after 40 years.
 
 ### Contractor vs Employee Calculator
 URL: https://boring-math.com/calculators/contractor-vs-employee-calculator/
-Side-by-side comparison of contractor day rates vs equivalent employee salaries. Accounts for employer NIC, pension, holiday, sick pay, and other employment costs. Shows the day rate needed to match an employee salary after accounting for all benefits.
+Side-by-side comparison of a contractor hourly rate and an employee salary, for the US, the UK and nine euro countries. Counts income tax, social contributions, health insurance, retirement match, bonus and other benefits. Shows the hourly rate needed to match the employee's total value. The UK contractor side is a sole trader, not a limited company or umbrella.
 
 ### UK Dividend Tax Calculator
 URL: https://boring-math.com/calculators/uk-dividend-tax-calculator/
-Calculate dividend tax liability for company directors and shareholders. 2026/27 rates: £500 dividend allowance, then 10.75% basic, 35.75% higher, 39.35% additional rate.
+Calculate dividend tax liability for company directors and shareholders. 2026/27 and 2027/28 rates: £500 dividend allowance, then 10.75% basic, 35.75% higher, 39.35% additional rate.
 
 ### UK Capital Gains Tax Calculator
 URL: https://boring-math.com/calculators/uk-capital-gains-tax-calculator/
-Estimate CGT on property, shares, and other assets. 2026/27: £3,000 annual exempt amount. Residential property: 18%/24%. Other assets: 18%/24%.
+Estimate CGT on property, shares, and other assets. 2026/27 and 2027/28: £3,000 annual exempt amount. Residential property: 18%/24%. Other assets: 18%/24%.
 
 ### Inheritance Tax Calculator
 URL: https://boring-math.com/calculators/inheritance-tax-calculator/
-Estimate IHT liability. Nil-rate band: £325,000. Residence nil-rate band: £175,000. Rate: 40% above threshold. Includes taper relief for estates between £2M-£2.35M.
+Estimate IHT liability. Nil-rate band: £325,000. Residence nil-rate band: £175,000. Rate: 40% above threshold. The residence band tapers away for estates above £2M.
 
-### UK Stamp Duty Calculator (England & NI)
+### UK Stamp Duty Calculator (SDLT, LBTT and LTT)
 URL: https://boring-math.com/calculators/uk-stamp-duty-calculator/
-Calculate Stamp Duty Land Tax for residential property purchases. Bands: 0% up to £125,000, 2% £125,001-£250,000, 5% £250,001-£925,000, 10% £925,001-£1.5M, 12% above £1.5M. First-time buyer relief: 0% up to £300,000.
+Calculate property tax for residential purchases in England, Northern Ireland, Scotland and Wales. SDLT bands (England and Northern Ireland): 0% up to £125,000, 2% £125,001-£250,000, 5% £250,001-£925,000, 10% £925,001-£1.5M, 12% above £1.5M. First-time buyer relief: 0% up to £300,000.
 
 ### Stamp Duty Calculator Scotland
 URL: https://boring-math.com/calculators/stamp-duty-calculator-scotland/
@@ -60,17 +60,17 @@ Land and Buildings Transaction Tax (LBTT) for Scottish property. Bands differ fr
 URL: https://boring-math.com/calculators/stamp-duty-calculator-wales/
 Land Transaction Tax (LTT) for Welsh property purchases.
 
-### SDLT Calculator (Additional Dwellings)
+### SDLT Calculator (England and Northern Ireland)
 URL: https://boring-math.com/calculators/sdlt-calculator/
-Stamp duty for additional properties (second homes, buy-to-let). 5% surcharge on top of standard rates.
+Stamp Duty Land Tax for first-time buyers, home movers and additional properties. Additional properties (second homes, buy-to-let) pay a 5% surcharge on top of standard rates.
 
 ### Council Tax Calculator
 URL: https://boring-math.com/calculators/council-tax-calculator/
-Look up council tax bands and amounts by local authority area.
+Estimate council tax by property band and region in England, Scotland and Wales, from 2026/27 average Band D rates.
 
 ### UK Child Benefit Calculator
 URL: https://boring-math.com/calculators/uk-child-benefit-calculator/
-Calculate child benefit payments and High Income Child Benefit Charge. 2026/27: £27.05/week first child, £17.90/week additional children. HICBC applies when higher earner exceeds £60,000.
+Calculate child benefit payments and High Income Child Benefit Charge. 2026/27: £27.05/week first child, £17.90/week additional children. 2027/28 (provisional): £28.00 and £18.55. HICBC applies when higher earner exceeds £60,000.
 
 ### UK Employer Cost Calculator
 URL: https://boring-math.com/calculators/uk-employer-cost-calculator/
@@ -84,11 +84,11 @@ Estimate childcare costs accounting for tax-free childcare (up to £2,000/year p
 
 ### Compound Interest Calculator
 URL: https://boring-math.com/calculators/compound-interest-calculator/
-Model compound growth with regular contributions. Supports daily, monthly, quarterly, and annual compounding. Shows year-by-year breakdown of contributions vs growth.
+Model compound growth with regular contributions. Supports daily, monthly, quarterly, and annual compounding. Shows how contributions and growth build up over the period.
 
 ### Savings Goal Calculator
 URL: https://boring-math.com/calculators/savings-goal-calculator/
-Calculate how much to save monthly to reach a target amount by a target date, accounting for interest rate.
+Calculate how much to save monthly to reach a target amount within a number of years, accounting for interest rate.
 
 ### FIRE Calculator
 URL: https://boring-math.com/calculators/fire-calculator/
@@ -100,7 +100,7 @@ Compare snowball (smallest balance first) and avalanche (highest interest first)
 
 ### Mortgage Calculator
 URL: https://boring-math.com/calculators/mortgage-calculator/
-Calculate monthly mortgage payments, total interest, and full amortisation schedule for repayment mortgages.
+Calculate monthly mortgage payments, total interest, total cost, and loan-to-value for repayment mortgages.
 
 ### Buy vs Rent Calculator
 URL: https://boring-math.com/calculators/buy-vs-rent-calculator/
@@ -130,7 +130,7 @@ Analyse rental property investment returns including rental yield, cash flow, RO
 
 ### Freelance Day Rate Calculator
 URL: https://boring-math.com/calculators/freelance-day-rate-calculator/
-Convert annual salary to equivalent contractor day rate accounting for holidays, sick days, training, admin time, and self-employment costs.
+Convert annual salary to equivalent contractor day rate accounting for tax, holidays and benefits.
 
 ### Consulting Rate Calculator
 URL: https://boring-math.com/calculators/consulting-rate-calculator/
@@ -138,7 +138,7 @@ Calculate consulting hourly and daily rates based on target annual income, billa
 
 ### Contractor vs Employee Calculator
 URL: https://boring-math.com/calculators/contractor-vs-employee-calculator/
-Compare contractor day rates with equivalent employee salaries including all employment benefits and costs.
+Compare a contractor hourly rate with an employee salary, including tax, benefits and retirement savings.
 
 ### Break Even Calculator
 URL: https://boring-math.com/calculators/break-even-calculator/
@@ -170,11 +170,11 @@ Calculate Etsy selling fees including listing fee, transaction fee, payment proc
 
 ### Marketplace Fees Calculator
 URL: https://boring-math.com/calculators/marketplace-fees-calculator/
-Compare fees across Amazon, eBay, Etsy, and other marketplace platforms.
+Compare fees across Amazon, eBay, and Etsy.
 
 ### Go Full Time Calculator
 URL: https://boring-math.com/calculators/go-full-time-calculator/
-Determine if your side business can replace your full-time income accounting for benefits, taxes, and stability.
+Determine if your side business can replace your full-time income accounting for benefits, expenses, savings and risk.
 
 ## US Tax Calculators
 
@@ -218,7 +218,7 @@ Body Mass Index calculation with category classification.
 
 ### Body Fat Calculator
 URL: https://boring-math.com/calculators/body-fat-calculator/
-Estimate body fat percentage using multiple measurement methods.
+Estimate body fat percentage from tape measurements with the US Navy method.
 
 ### Calorie Calculator
 URL: https://boring-math.com/calculators/calorie-calculator/
@@ -246,7 +246,7 @@ Predict fertile window and ovulation date based on cycle length.
 
 ### Dog Age Calculator
 URL: https://boring-math.com/calculators/dog-age-calculator/
-Convert dog years to human years using breed-specific ageing rates.
+Convert dog years to human years using ageing rates by dog size.
 
 ### Age Calculator
 URL: https://boring-math.com/calculators/age-calculator/
@@ -276,7 +276,7 @@ Calculate mulch volume needed for garden beds based on area and desired depth.
 
 ### Solar Panel Calculator
 URL: https://boring-math.com/calculators/solar-panel-calculator/
-Estimate solar panel system size, cost, and savings based on energy usage and location.
+Estimate solar panel cost, payback, and savings from system size, energy usage, and sun hours.
 
 ### Electricity Cost Calculator
 URL: https://boring-math.com/calculators/electricity-cost-calculator/
@@ -302,7 +302,7 @@ Calculate meat and sides needed per person for a barbecue event.
 
 ### Party Drink Calculator
 URL: https://boring-math.com/calculators/party-drink-calculator/
-Estimate drinks needed for any party based on guest count and duration.
+Estimate soft drinks, juice, water, coffee, and ice for a party based on guest count, duration, and weather. No alcohol: use the Wedding Alcohol Calculator for that.
 
 ### Birthday Party Calculator
 URL: https://boring-math.com/calculators/birthday-party-calculator/
@@ -318,11 +318,11 @@ Calculate food quantities for holiday dinners based on guest count.
 
 ### Catering Calculator
 URL: https://boring-math.com/calculators/catering-calculator/
-Estimate catering quantities and costs for events.
+Estimate food quantities for catered events by guest count, meal type, and service style.
 
 ### Event Seating Calculator
 URL: https://boring-math.com/calculators/event-seating-calculator/
-Plan seating arrangements for events based on room dimensions and table types.
+Work out how many tables an event needs and the smallest room that fits them, based on guest count, table type, and extras like a dance floor.
 
 ### Conference Room Calculator
 URL: https://boring-math.com/calculators/conference-room-calculator/
@@ -336,7 +336,7 @@ Calculate percentages, percentage change, and percentage of a number.
 
 ### Discount Calculator
 URL: https://boring-math.com/calculators/discount-calculator/
-Calculate sale prices and savings with single or stacked discounts.
+Calculate sale prices, savings and the percentage off.
 
 ### Tip Calculator
 URL: https://boring-math.com/calculators/tip-calculator/
@@ -348,7 +348,7 @@ Convert between metric and imperial units for length, weight, volume, and temper
 
 ### Currency Converter
 URL: https://boring-math.com/calculators/currency-converter/
-Convert between major world currencies using current exchange rates.
+Convert between 20 world currencies at recent reference rates.
 
 ### Time Zone Converter
 URL: https://boring-math.com/calculators/time-zone-converter/
@@ -386,7 +386,7 @@ Calculate sodium hydroxide needed for cold process soap making.
 
 ### Fragrance Calculator
 URL: https://boring-math.com/calculators/fragrance-calculator/
-Calculate fragrance oil percentages for candles and soap.
+Calculate fragrance oil amounts for candles by wax type.
 
 ### Candle Wax Calculator
 URL: https://boring-math.com/calculators/candle-wax-calculator/
@@ -398,7 +398,7 @@ Calculate ceramic glaze recipe quantities.
 
 ### Clay Shrinkage Calculator
 URL: https://boring-math.com/calculators/clay-shrinkage-calculator/
-Calculate clay shrinkage percentage from wet to fired dimensions.
+Calculate fired size from thrown size, or thrown size from fired size, for a clay body.
 
 ## Engineering Calculators
 
@@ -412,11 +412,11 @@ Calculate Reynolds number for fluid flow to determine laminar vs turbulent flow.
 
 ### Pipe Flow Calculator
 URL: https://boring-math.com/calculators/pipe-flow-calculator/
-Calculate flow rate, velocity, and pressure in pipes.
+Calculate flow rate, velocity, or pipe size for a full round pipe.
 
 ### Pressure Drop Calculator
 URL: https://boring-math.com/calculators/pressure-drop-calculator/
-Calculate pressure drop in piping systems.
+Calculate pressure drop in a straight pipe.
 
 ### LMTD Calculator
 URL: https://boring-math.com/calculators/lmtd-calculator/
@@ -458,13 +458,13 @@ Estimate annual and lifetime costs of pet ownership.
 
 ### Baby Cost Calculator
 URL: https://boring-math.com/calculators/baby-cost-calculator/
-Estimate first-year and ongoing costs of having a baby.
+Estimate the first-year costs of having a baby, including childcare and lost pay.
 
 ## Other Calculators
 
-### CO2 Calculator
+### Aquarium CO2 Calculator
 URL: https://boring-math.com/calculators/co2-calculator/
-Calculate personal carbon footprint from travel, energy, and lifestyle.
+Estimate the dissolved CO2 of a planted aquarium from its pH and carbonate hardness (KH).
 
 ### Vacation Budget Calculator
 URL: https://boring-math.com/calculators/vacation-budget-calculator/
@@ -488,7 +488,7 @@ Compare total compensation packages including salary, benefits, pension, and per
 
 ### Hourly to Salary Calculator
 URL: https://boring-math.com/calculators/hourly-to-salary-calculator/
-Convert hourly wage to annual salary and vice versa.
+Convert an hourly wage to annual, monthly, two-week and weekly pay, before and after tax.
 
 ### Salary to Hourly Calculator
 URL: https://boring-math.com/calculators/salary-to-hourly-calculator/
@@ -504,15 +504,15 @@ Calculate the impact of a pay raise on annual and monthly income.
 
 ### College ROI Calculator
 URL: https://boring-math.com/calculators/college-roi-calculator/
-Compare return on investment of different university degrees.
+Compare return on investment of a degree, community college, trade school, or bootcamp.
 
-### Ads Calculator
+### Scotland ADS Calculator
 URL: https://boring-math.com/calculators/ads-calculator/
-Calculate advertising metrics: CPC, CPM, CTR, ROAS, and conversion rates.
+Calculate the Additional Dwelling Supplement on a second property in Scotland.
 
 ### EU Salary Calculator
 URL: https://boring-math.com/calculators/eu-salary-calculator/
-Compare salaries across European countries accounting for tax and cost of living.
+Compare gross and net pay across 12 European countries after income tax and social contributions. The cost of living is not counted.
 
 ### EU VAT Calculator
 URL: https://boring-math.com/calculators/eu-vat-calculator/
@@ -527,16 +527,16 @@ Calculate per-unit cost for batch production runs.
 ### Avios Destination Finder (Unofficial)
 URL: https://boring-math.com/calculators/avios-destination-finder/
 Independent, unofficial British Airways reward flight guide. Search all 199 BA destinations at once by Avios budget, travel dates, region, and holiday type; results are ranked by Avios cost with off-peak and peak prices and the cash element shown. Not affiliated with British Airways; Avios is a trademark of its owner.
-- Guide prices from BA's published Reward Flight Saver table (post 15 December 2025 update), one-way from London, lowest-cash combination
-- Short-haul economy from 10,000 Avios one-way off-peak plus £1 cash (e.g. Amsterdam); New York 27,500 Avios off-peak plus £60; Sydney 55,000 Avios off-peak plus £160
-- Peak/off-peak resolved from BA's published 2026 calendar
+- Guide prices for BA Reward Flight Saver (Avios amounts from 15 December 2025, cash charges from 27 May 2026), one-way from London, lowest-cash combination
+- Short-haul economy from 10,000 Avios one-way off-peak plus £2.50 cash (e.g. Amsterdam); New York 27,500 Avios off-peak plus £75; Sydney 55,000 Avios off-peak plus £170
+- Peak/off-peak resolved from BA's published 2026 and 2027 calendars
 - Companion voucher support: second seat for no extra Avios on BA, Iberia, and Aer Lingus reward bookings; taxes and fees payable for both passengers
 - Shows guide prices only, NOT live reward seat availability; availability must be checked on ba.com
 - Economy, Premium Economy (long-haul only), and Business cabins; First class not covered
 
 ### UK Card Rewards & Perks Calculator
 URL: https://boring-math.com/calculators/card-rewards-calculator/
-Compares 20+ UK credit, charge, debit, BNPL and paid-account-plan cards (Amex, Barclaycard, Virgin Atlantic, HSBC, NatWest, Revolut, Klarna, Curve and more) by the estimated net annual value of rewards, welcome bonuses, lounge access, travel insurance and companion vouchers against fees, FX cost and interest, for the spend the visitor enters.
+Compares 20+ UK credit, debit, BNPL and paid-account-plan cards (Amex, Barclaycard, Virgin Atlantic, HSBC, NatWest, Revolut, Klarna, Curve and more) by the estimated net annual value of rewards, welcome bonuses, lounge access, travel insurance and companion vouchers against fees, FX cost and interest, for the spend the visitor enters.
 - Every row is issuer-published data with a source URL and a verified date; a row that cannot be verified is dropped, not guessed
 - Estimates only, not advice: no "best card" ranking language, no application or issuer links, and no commission taken from any card issuer
 - Filters by card type and lounge access; sorts by net value, rewards, perks, fees or FX cost
@@ -546,8 +546,8 @@ Compares 20+ UK credit, charge, debit, BNPL and paid-account-plan cards (Amex, B
 
 ## About
 
-Boring Math Calculators (boring-math.com) is a free calculator site focused on making everyday maths accessible. All calculations run client-side in the browser. No data is sent to any server. No account required. The site is built with Astro and Preact, hosted on Cloudflare Pages.
+Boring Math Calculators (boring-math.com) is a free calculator site focused on making everyday maths accessible. All calculations run client-side in the browser. No account required. The site is built with Astro and Preact, hosted on Cloudflare Pages.
 
 ## Contact
 Website: https://boring-math.com
-Contact: https://boring-math.com/contact
+Contact: https://boring-math.com/contact/

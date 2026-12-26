@@ -45,29 +45,32 @@ export const CURRENCIES: CurrencyInfo[] = [
   { code: 'PLN', name: 'Polish Zloty', symbol: 'zł' },
 ];
 
-// Static rates relative to USD (approximate as of early 2026)
-// Good enough for an educational calculator; updated periodically
+/** The day of the rates below; change both together. */
+export const RATES_AS_OF = '23 December 2026';
+
+// ECB euro reference rates of that day divided by its dollar rate (1.0678).
+// AED is the dollar peg published by the Central Bank of the UAE.
 export const USD_RATES: Record<string, number> = {
   USD: 1,
-  EUR: 0.92,
-  GBP: 0.79,
-  JPY: 149.5,
-  AUD: 1.53,
-  CAD: 1.36,
-  CHF: 0.88,
-  CNY: 7.24,
-  INR: 83.4,
-  NZD: 1.63,
-  SEK: 10.45,
-  SGD: 1.34,
-  HKD: 7.82,
-  NOK: 10.55,
-  MXN: 17.15,
-  ZAR: 18.65,
-  KRW: 1320,
-  BRL: 4.97,
-  AED: 3.67,
-  PLN: 4.02,
+  EUR: 0.9365,
+  GBP: 0.78357,
+  JPY: 161.76,
+  AUD: 1.5393,
+  CAD: 1.4381,
+  CHF: 0.86617,
+  CNY: 6.703,
+  INR: 92.85,
+  NZD: 1.8608,
+  SEK: 10.511,
+  SGD: 1.3012,
+  HKD: 7.8371,
+  NOK: 9.9504,
+  MXN: 20.045,
+  ZAR: 17.786,
+  KRW: 1338.7,
+  BRL: 5.652,
+  AED: 3.6725,
+  PLN: 4.1511,
 };
 
 export function getDefaultInputs(): CurrencyConverterInputs {

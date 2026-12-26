@@ -1,7 +1,7 @@
 ---
 /**
  * France Net Salary Calculator Page
- * Net salary before income tax (net avant impot sur le revenu), 2026 rates.
+ * Net salary before income tax (net avant impot sur le revenu).
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -11,12 +11,24 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { FranceSalaryCalculator } from '../../components/calculators/FranceSalaryCalculator';
+import {
+  PMSS_ANNUAL,
+  calculateFranceSalary,
+} from '../../components/calculators/FranceSalaryCalculator/calculations';
+import { calculateSalary } from '../../components/calculators/EUSalaryCalculator/calculations';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'France Salary Calculator 2026: Brut to Net | Boring Math';
-const description =
-  'France net salary calculator for 2026. Convert gross (brut) to net (avant impot) pay, see social contributions for cadre and non-cadre, and your monthly take-home estimate.';
-const keywords =
-  'france salary calculator, france net salary calculator, brut net france, salaire net france, france take home pay, cadre non-cadre salary, french payroll calculator 2026, france gross to net';
+const year = rateYear();
+const pmssYear = PMSS_ANNUAL[year].toLocaleString('en-US');
+const pmssMonth = (PMSS_ANNUAL[year] / 12).toLocaleString('en-US');
+const about = (value: number) => (Math.round(value / 100) * 100).toLocaleString('en-US');
+const example = { grossAnnualSalary: 50000, status: 'non-cadre' as const };
+const netBeforeTax = about(calculateFranceSalary(example, year).netAnnual);
+const netAfterTax = about(calculateSalary({ grossSalary: 50000, countryCode: 'FR' }).netSalary);
+
+const title = `France Salary Calculator ${year}: Brut to Net | Boring Math`;
+const description = `France net salary calculator for ${year}. Convert gross (brut) to net (avant impot) pay, with social contributions for cadre and non-cadre, per month and year.`;
+const keywords = `france salary calculator, france net salary calculator, brut net france, salaire net france, france take home pay, cadre non-cadre salary, french payroll calculator ${year}, france gross to net`;
 const canonicalURL = '/calculators/france-salary-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -71,23 +83,19 @@ const faqs = [
   },
   {
     question: 'Is income tax included in the result?',
-    answer:
-      'No. Since 2019, French income tax is collected at source (prelevement a la source) and the rate depends on your whole household, not just your salary. This calculator stops at net avant impot sur le revenu, which is the figure most French payslips highlight. Your final take-home will be a little lower once your personal income tax rate is applied by your employer.',
+    answer: `No. Since 2019, French income tax is collected at source (prelevement a la source) and the rate depends on your whole household, not just your salary. This calculator stops at net avant impot sur le revenu, which is the figure most French payslips highlight. Your final take-home is lower once your employer applies your personal income tax rate. The higher your pay, the bigger that cut. That is why the EU Salary Calculator shows a lower French net for the same gross: it also takes off income tax for a single person with no children. On 50,000 euros the net is about ${netBeforeTax} euros here and about ${netAfterTax} there.`,
   },
   {
     question: 'What is the difference between cadre and non-cadre?',
-    answer:
-      'Cadre is a managerial or professional status with specific collective-agreement rights; non-cadre covers most other employees. Both pay the same core social contributions in 2026. The main difference in this calculator is that cadres pay an additional APEC contribution of 0.024% of gross up to four times the social security ceiling. The effect on net pay is small, typically a few euros per year.',
+    answer: `Cadre is a managerial or professional status with specific collective-agreement rights; non-cadre covers most other employees. Both pay the same core social contributions in ${year}. The main difference in this calculator is that cadres pay an additional APEC contribution of 0.024% of gross up to four times the social security ceiling. The effect on net pay is small, typically a few euros per year.`,
   },
   {
     question: 'What is the PMSS and why does it matter?',
-    answer:
-      'The PMSS is the monthly social security ceiling (Plafond mensuel de la Securite sociale). For 2026 it is 4,005 euros per month, or 48,060 euros per year. Several contributions, such as the capped old-age pension and the Agirc-Arrco tranches, change once your salary crosses this ceiling. Earnings up to one PMSS are tranche 1; earnings between one and eight PMSS fall into tranche 2, which carries a higher Agirc-Arrco rate.',
+    answer: `The PMSS is the monthly social security ceiling (Plafond mensuel de la Securite sociale). For ${year} it is ${pmssMonth} euros per month, or ${pmssYear} euros per year. Several contributions, such as the capped old-age pension and the Agirc-Arrco tranches, change once your salary crosses this ceiling. Earnings up to one PMSS are tranche 1; earnings between one and eight PMSS fall into tranche 2, which carries a higher Agirc-Arrco rate.`,
   },
   {
-    question: 'Which 2026 rates does the calculator use?',
-    answer:
-      'It uses 2026 employee rates: old-age pension 6.90% on tranche 1 plus 0.40% on full gross, CSG 6.80% deductible plus 2.40% non-deductible and CRDS 0.50% (all on 98.25% of gross up to four PMSS), Agirc-Arrco 3.15% on tranche 1 and 8.64% on tranche 2, CEG 0.86% and 1.08%, CET 0.14% when gross exceeds one PMSS, and APEC 0.024% for cadres. Employee unemployment insurance has been 0% since 2019, so it is not deducted.',
+    question: `Which ${year} rates does the calculator use?`,
+    answer: `It uses ${year} employee rates: old-age pension 6.90% on tranche 1 plus 0.40% on full gross, CSG 6.80% deductible plus 2.40% non-deductible and CRDS 0.50% (all on 98.25% of gross up to four PMSS), Agirc-Arrco 3.15% on tranche 1 and 8.64% on tranche 2, CEG 0.86% and 1.08%, CET 0.14% when gross exceeds one PMSS, and APEC 0.024% for cadres. Employee unemployment insurance has been 0% since 2019, so it is not deducted.`,
   },
   {
     question: 'Why is there no unemployment (chomage) deduction?',
@@ -97,12 +105,11 @@ const faqs = [
   {
     question: 'Roughly what percentage of gross do contributions take?',
     answer:
-      'For a non-cadre earning below the ceiling, employee contributions are around 21% of gross, so net before income tax is about 79% of gross. The effective rate peaks at roughly 21% just above the ceiling, then edges down for higher earners because the CSG and CRDS allowance caps at four times the PMSS, so the rate trends toward about 20% and lower for very high salaries. Your exact figure depends on where your salary sits relative to the PMSS.',
+      'For a non-cadre earning below the ceiling, employee contributions are around 21% of gross, so net before income tax is about 79% of gross. The effective rate peaks at roughly 21% just above the ceiling, then edges down for higher earners because the 6.90% basic pension contribution stops at the PMSS. It is about 20% at four to eight times the PMSS, and lower above that, where the Agirc-Arrco contributions stop too. Your exact figure depends on where your salary sits relative to the PMSS.',
   },
   {
     question: 'How accurate is this estimate?',
-    answer:
-      'It models the standard private-sector employee contributions for 2026 and is a strong planning estimate. It does not include sector-specific or company-specific items such as supplementary health insurance (mutuelle), meal vouchers, profit-sharing, transport reimbursement, or local variations. For an exact figure, check your payslip or ask your employer or an accountant.',
+    answer: `It models the standard private-sector employee contributions for ${year} and is a strong planning estimate. It does not include sector-specific or company-specific items such as supplementary health insurance (mutuelle), meal vouchers, profit-sharing, transport reimbursement, or local variations. For an exact figure, check your payslip or ask your employer or an accountant.`,
   },
 ];
 
@@ -131,7 +138,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="France Net Salary Calculator"
-    description="Convert your gross salary (brut) into net pay before income tax for 2026. See your social contributions and monthly take-home as a cadre or non-cadre."
+    description={`Convert your gross salary (brut) into net pay before income tax for ${year}. See your social contributions and monthly take-home as a cadre or non-cadre.`}
     faqs={faqs}
   />
 
@@ -165,8 +172,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="How It Is Calculated">
     <p>
       French gross-to-net is built from several mandatory employee contributions, each applied to a
-      specific base. The calculator follows the 2026 employee rates and the 2026 social security
-      ceiling (PMSS) of 48,060 euros per year, which is 4,005 euros per month.
+      specific base. The calculator follows the {year} employee rates and the {year} social security ceiling
+      (PMSS) of {pmssYear} euros per year, which is {pmssMonth} euros per month.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">The main contributions</h3>
     <ul class="list-disc list-inside space-y-2 text-[var(--color-subtle)]">
@@ -211,23 +218,23 @@ const schemaBreadcrumbs = [
     <p class="mt-4">
       For a non-cadre earning below the ceiling, expect contributions of roughly 21% of gross,
       leaving about 79% as net before income tax. The effective rate is highest, around 21%, just
-      above the ceiling. For higher earners it edges down rather than up, because the CSG and CRDS
-      allowance caps at four times the PMSS, so the effective rate trends toward about 20% and lower
-      for very high salaries. This is why two people with very different salaries can see noticeably
-      different take-home percentages.
+      above the ceiling. For higher earners it edges down rather than up, because the 6.90% basic
+      pension contribution stops at the PMSS. It is about 20% at four to eight times the PMSS, and
+      lower above that, where the Agirc-Arrco contributions stop too. This is why two people with
+      very different salaries can see noticeably different take-home percentages.
     </p>
     <p class="mt-4">
       Remember the important caveat shown on the result card: this is net before income tax. France
       withholds income tax at source through the prelevement a la source, at a rate set for your
-      household by the tax authority. Your final amount in the bank will be a little below the net
-      figure here once that personal rate is applied. Treat the output as a solid planning estimate,
-      not a payslip-exact number, and check your own payslip for company-specific items such as a
-      mutuelle health top-up or meal vouchers.
+      household by the tax authority. Your final amount in the bank will be below the net figure
+      here once that personal rate is applied, and well below it on high pay. Treat the output as a
+      solid planning estimate, not a payslip-exact number, and check your own payslip for
+      company-specific items such as a mutuelle health top-up or meal vouchers.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-11-03"
+    checked="2026-12-24"
     sources={[
       {
         label: 'URSSAF: Taux de cotisations, secteur prive',
@@ -244,6 +251,14 @@ const schemaBreadcrumbs = [
       {
         label: 'Agirc-Arrco: Le calcul des cotisations de retraite complementaire',
         href: 'https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/le-calcul-des-cotisations-de-retraite-complementaire/',
+      },
+      {
+        label: 'Service-Public: Plafond de la Securite sociale 2027',
+        href: 'https://www.service-public.gouv.fr/entreprendre/actualites/A15386',
+      },
+      {
+        label: 'Agirc-Arrco: contribution rates and ceilings for 2027 (circular, 19 November 2026)',
+        href: 'https://www.agirc-arrco.fr/storage/CirculaireAgircArrco2026-4sg-drj.pdf',
       },
     ]}
   />

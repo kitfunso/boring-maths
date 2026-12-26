@@ -4,6 +4,9 @@
 
 import type { BabyCostInputs, BabyCostResult, CostCategory } from './types';
 import { REGIONAL_COSTS } from './types';
+import { formatCurrency } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
+import { plural } from '../../../lib/plural';
 
 export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
   const {
@@ -22,7 +25,7 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     paidLeavePercent,
     primaryEarnerSalary,
     secondaryEarnerSalary,
-  } = inputs;
+  } = nonNegative(inputs);
 
   const costs = REGIONAL_COSTS[currency];
   const categories: CostCategory[] = [];
@@ -39,10 +42,10 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     categories.push({
       name: 'Childcare',
       amount: childcareCost,
-      description: `${childcareType === 'daycare' ? 'Daycare' : 'Nanny'} for ${childcareMonths} months`,
+      description: `${childcareType === 'daycare' ? 'Daycare' : 'Nanny'} for ${plural(childcareMonths, 'month')}`,
       breakdown: [
         {
-          item: `${childcareType === 'daycare' ? 'Daycare' : 'Full-time nanny'} (${childcareMonths} months)`,
+          item: `${childcareType === 'daycare' ? 'Daycare' : 'Full-time nanny'} (${plural(childcareMonths, 'month')})`,
           cost: childcareCost,
         },
       ],
@@ -121,12 +124,13 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
   if (hasHealthInsurance) {
     if (currency === 'USD') {
       // US healthcare costs
-      const deliveryCost = Math.min(deductible + costs.delivery * copayPercent, costs.delivery);
+      const paidInFull = Math.min(costs.delivery, deductible);
+      const deliveryCost = paidInFull + (costs.delivery - paidInFull) * copayPercent;
       healthcareCost += deliveryCost;
       healthcareBreakdown.push({ item: 'Delivery (out-of-pocket)', cost: deliveryCost });
 
       healthcareCost += costs.pediatricVisits;
-      healthcareBreakdown.push({ item: 'Well-baby visits copays', cost: costs.pediatricVisits });
+      healthcareBreakdown.push({ item: 'Doctor visits and copays', cost: costs.pediatricVisits });
 
       // Insurance premium increase estimate
       const premiumIncrease = 2400; // $200/month average
@@ -141,16 +145,21 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     }
   } else {
     // Uninsured - full cost
-    const uninsuredDelivery = currency === 'USD' ? 15000 : costs.delivery * 3;
-    healthcareCost = uninsuredDelivery;
+    const uninsuredDelivery = currency === 'USD' ? costs.delivery : costs.delivery * 3;
+    healthcareCost = uninsuredDelivery + costs.pediatricVisits;
     healthcareBreakdown.push({ item: 'Delivery (uninsured)', cost: uninsuredDelivery });
+    healthcareBreakdown.push({ item: 'Doctor visits', cost: costs.pediatricVisits });
   }
 
   if (healthcareCost > 0) {
     categories.push({
       name: 'Healthcare',
       amount: healthcareCost,
-      description: hasHealthInsurance ? 'With insurance coverage' : 'Without insurance',
+      description: !hasHealthInsurance
+        ? 'Delivery and doctor visits without insurance'
+        : currency === 'USD'
+          ? 'Your share of delivery, doctor visits and a $2,400 premium increase'
+          : 'With insurance coverage',
       breakdown: healthcareBreakdown,
     });
   }
@@ -202,7 +211,7 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     if (maternityLost > 0) {
       lostIncomeCost += maternityLost;
       lostIncomeBreakdown.push({
-        item: `Maternity leave (${maternityLeaveWeeks} weeks at ${Math.round(paidLeavePercent * 100)}% pay)`,
+        item: `Maternity leave (${plural(maternityLeaveWeeks, 'week')} at ${Math.round(paidLeavePercent * 100)}% pay)`,
         cost: maternityLost,
       });
     }
@@ -213,7 +222,7 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     if (paternityLost > 0) {
       lostIncomeCost += paternityLost;
       lostIncomeBreakdown.push({
-        item: `Paternity leave (${paternityLeaveWeeks} weeks at ${Math.round(paidLeavePercent * 100)}% pay)`,
+        item: `Paternity leave (${plural(paternityLeaveWeeks, 'week')} at ${Math.round(paidLeavePercent * 100)}% pay)`,
         cost: paternityLost,
       });
     }
@@ -223,7 +232,7 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
     categories.push({
       name: 'Lost Income',
       amount: lostIncomeCost,
-      description: 'Unpaid or partially paid leave',
+      description: 'Pay before tax that unpaid or partly paid leave costs',
       breakdown: lostIncomeBreakdown,
     });
   }
@@ -262,9 +271,7 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
 
   if (childcareType === 'nanny') {
     savingsOpportunities.push(
-      'Daycare could save ' +
-        Math.round(((costs.nanny - costs.daycare) / 12) * childcareMonths).toLocaleString() +
-        '/year vs nanny'
+      `Daycare could save ${formatCurrency(((costs.nanny - costs.daycare) / 12) * childcareMonths, currency)} over ${plural(childcareMonths, 'month')} vs a nanny`
     );
   }
   if (feedingMethod === 'formula') {
@@ -272,14 +279,12 @@ export function calculateBabyCost(inputs: BabyCostInputs): BabyCostResult {
   }
   if (diaperPreference === 'disposable') {
     savingsOpportunities.push(
-      'Cloth diapers could save ' +
-        Math.round(costs.disposableDiapers - costs.clothDiapers).toLocaleString() +
-        ' over first year'
+      `Cloth diapers could save ${formatCurrency(costs.disposableDiapers - costs.clothDiapers, currency)} over the first year`
     );
   }
   if (buyNewGear) {
     savingsOpportunities.push(
-      'Used gear could save ' + Math.round(costs.newGear - costs.usedGear).toLocaleString()
+      `Used gear could save ${formatCurrency(costs.newGear - costs.usedGear, currency)}`
     );
   }
   if (savingsOpportunities.length === 0) {

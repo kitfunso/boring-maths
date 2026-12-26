@@ -52,18 +52,22 @@ export default function BusinessMileageCalculator() {
       ...prev,
       currency: newCurrency,
       region,
+      // The IRS rate only covers cars
+      vehicleType: region === 'US' ? 'car' : prev.vehicleType,
     }));
   };
 
   const regionLabel = inputs.region === 'UK' ? 'HMRC' : 'IRS';
-  const currencyCode = inputs.currency;
+  // Rates exist only in pounds and dollars, so the amounts follow the rate, not the site currency
+  const currencyCode: Currency = inputs.region === 'UK' ? 'GBP' : 'USD';
 
   // Compare rates between UK and US for the info panel
-  const comparisonResult = useMemo(() => {
-    if (inputs.region === 'UK') {
-      return calculateBusinessMileage({ ...inputs, region: 'US', currency: 'USD' });
-    }
-    return calculateBusinessMileage({ ...inputs, region: 'UK', currency: 'GBP' });
+  const comparison = useMemo(() => {
+    const allMiles = { ...inputs, employerPencePerMile: 0 };
+    return {
+      uk: calculateBusinessMileage({ ...allMiles, region: 'UK', currency: 'GBP' }),
+      us: calculateBusinessMileage({ ...allMiles, region: 'US', currency: 'USD' }),
+    };
   }, [inputs]);
 
   return (
@@ -81,11 +85,22 @@ export default function BusinessMileageCalculator() {
             <div>
               <Label>Vehicle Type</Label>
               <ButtonGroup
-                options={VEHICLE_TYPE_OPTIONS}
+                options={
+                  inputs.region === 'US'
+                    ? VEHICLE_TYPE_OPTIONS.filter((o) => o.value === 'car')
+                    : VEHICLE_TYPE_OPTIONS
+                }
                 value={inputs.vehicleType}
                 onChange={(v) => updateInput('vehicleType', v)}
                 aria-label="Vehicle type"
               />
+              {inputs.region === 'US' && (
+                <p className="text-sm text-[var(--color-muted)] mt-1">
+                  The IRS mileage rate is only for cars, vans and pickups.
+                  {inputs.currency === 'EUR' &&
+                    ' There is no euro mileage rate here, so this shows US rates in dollars. Pick GBP for UK rates.'}
+                </p>
+              )}
             </div>
 
             {/* Electric Vehicle Toggle */}
@@ -133,6 +148,26 @@ export default function BusinessMileageCalculator() {
                 Typical: 48 weeks (accounting for holidays).
               </p>
             </div>
+
+            {/* Employer payment */}
+            {inputs.region === 'UK' && (
+              <div>
+                <Label htmlFor="employerPencePerMile">Employer Pays You (pence per mile)</Label>
+                <Input
+                  id="employerPencePerMile"
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={inputs.employerPencePerMile ?? 0}
+                  onChange={(e) =>
+                    updateInput('employerPencePerMile', Number(e.currentTarget.value))
+                  }
+                />
+                <p className="text-sm text-[var(--color-muted)] mt-1">
+                  Leave at 0 if you are self-employed or your employer pays nothing.
+                </p>
+              </div>
+            )}
           </div>
 
           <Divider />
@@ -148,11 +183,14 @@ export default function BusinessMileageCalculator() {
                   subtitle={`${formatNumber(result.annualMiles)} business miles at ${regionLabel} rates`}
                   footer={
                     <>
-                      Estimated tax saving:{' '}
+                      Estimated income tax saving:{' '}
                       <span className="font-semibold text-[var(--color-accent)]">
                         {formatCurrency(result.annualTaxSaving, currencyCode)}
                       </span>{' '}
-                      per year (at {Math.round(result.estimatedTaxRate * 100)}% marginal rate)
+                      per year (at {Math.round(result.estimatedTaxRate * 100)}% marginal rate).{' '}
+                      {inputs.region === 'UK'
+                        ? 'If you are self-employed, Class 4 National Insurance falls too.'
+                        : 'If you are self-employed, self-employment tax falls too.'}
                     </>
                   }
                 />
@@ -206,6 +244,14 @@ export default function BusinessMileageCalculator() {
                         </span>
                       </div>
                     ))}
+                    {result.employerPayment > 0 && (
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-[var(--color-cream)]">Paid by your employer</span>
+                        <span className="font-semibold text-[var(--color-cream)]">
+                          -{formatCurrency(result.employerPayment, currencyCode)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between pt-2 border-t border-white/20">
                       <span className="font-semibold text-[var(--color-cream)]">
                         Total Deduction
@@ -228,12 +274,12 @@ export default function BusinessMileageCalculator() {
                     >
                       <div className="text-sm text-[var(--color-muted)] mb-1">UK (HMRC)</div>
                       <div className="text-lg font-bold text-[var(--color-cream)]">
-                        {inputs.region === 'UK'
-                          ? formatCurrency(result.taxDeduction, 'GBP')
-                          : formatCurrency(comparisonResult.taxDeduction, 'GBP')}
+                        {formatCurrency(comparison.uk.taxDeduction, 'GBP')}
                       </div>
                       <div className="text-xs text-[var(--color-muted)] mt-1">
-                        55p/25p per mile (car)
+                        {inputs.vehicleType === 'car'
+                          ? '55p/25p per mile (car)'
+                          : `${formatPenceOrCents(comparison.uk.rateBreakdown[0].rate, 'UK')} per mile (${inputs.vehicleType})`}
                       </div>
                     </div>
                     <div
@@ -241,12 +287,14 @@ export default function BusinessMileageCalculator() {
                     >
                       <div className="text-sm text-[var(--color-muted)] mb-1">US (IRS)</div>
                       <div className="text-lg font-bold text-[var(--color-cream)]">
-                        {inputs.region === 'US'
-                          ? formatCurrency(result.taxDeduction, 'USD')
-                          : formatCurrency(comparisonResult.taxDeduction, 'USD')}
+                        {inputs.vehicleType === 'car'
+                          ? formatCurrency(comparison.us.taxDeduction, 'USD')
+                          : 'No rate'}
                       </div>
                       <div className="text-xs text-[var(--color-muted)] mt-1">
-                        {US_IRS_RATE_LABEL}
+                        {inputs.vehicleType === 'car'
+                          ? US_IRS_RATE_LABEL
+                          : 'IRS rate is for cars only'}
                       </div>
                     </div>
                   </Grid>
@@ -276,7 +324,7 @@ export default function BusinessMileageCalculator() {
             {inputs.milesPerWeek > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`${formatNumber(result.annualMiles)} business miles/year = ${formatCurrency(result.taxDeduction, currencyCode)} deduction (${regionLabel} rates). Estimated tax saving: ${formatCurrency(result.annualTaxSaving, currencyCode)}/year.`}
+                  result={`${formatNumber(result.annualMiles)} business miles/year = ${formatCurrency(result.taxDeduction, currencyCode)} deduction (${regionLabel} rates). Estimated income tax saving: ${formatCurrency(result.annualTaxSaving, currencyCode)}/year.`}
                   calculatorName="Business Mileage Calculator"
                 />
               </div>

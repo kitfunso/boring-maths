@@ -10,9 +10,9 @@ import HeroSection from '../../../components/calculators/shared/HeroSection.astr
 import ContentSection from '../../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../../components/calculators/shared/FAQSection.astro';
 
-const title = 'Candle Making Calculators: Wax, Fragrance & Cost Tools | Boring Math';
+const title = 'Candle Making Calculators: Wax, Fragrance & Cost Tools';
 const description =
-  'Free candle making calculators for wax weight, fragrance load, and batch costing. Plan your candle projects, choose the right wax type, and price your products for profit.';
+  'Free candle making calculators for wax weight, fragrance load, and batch costing. Choose the right wax type and price your candles for profit.';
 const keywords =
   'candle making calculator, candle wax calculator, fragrance load calculator, candle cost calculator, candle making supplies, soy wax calculator, candle business pricing';
 const canonicalURL = '/calculators/hobbies/candle-making';
@@ -52,12 +52,12 @@ const faqs = [
   {
     question: 'How much wax do I need to make a candle?',
     answer:
-      'The amount of wax depends on your container size and wax type. Multiply the container volume (in fluid ounces) by the wax density (0.86 for soy, 0.90 for paraffin or coconut, 0.96 for beeswax) and fill percentage (typically 85%). For example, a 9oz jar needs about 7oz of soy wax. Use our Candle Wax Calculator for exact amounts.',
+      'The amount of wax depends on your container size and wax type. Multiply the container volume (in fluid ounces) by the wax density (0.86 for soy, 0.90 for paraffin or coconut, 0.96 for beeswax) and fill percentage (typically 85%). For example, a jar that holds 9 fl oz needs about 6.6 oz of soy wax. Use our Candle Wax Calculator for exact amounts.',
   },
   {
     question: 'What percentage of fragrance oil should I use?',
     answer:
-      'Fragrance load depends on your wax type. Soy wax typically holds 6-10% fragrance oil, paraffin 6-12%, and coconut wax 6-10%. Start at the lower end and test burn before increasing. Too much fragrance can cause sweating, poor burn, or safety issues. Our Fragrance Calculator provides exact amounts by wax type.',
+      'Fragrance load depends on your wax type. Soy wax typically holds 6-10% fragrance oil, paraffin 6-12%, and coconut wax 6-12%. Start at the lower end and test burn before increasing. Too much fragrance can cause sweating, poor burn, or safety issues. Our Fragrance Calculator provides exact amounts by wax type.',
   },
   {
     question: 'Which wax is best for beginners?',
@@ -67,12 +67,12 @@ const faqs = [
   {
     question: 'How do I price my candles for profit?',
     answer:
-      'Use the formula: (Materials + Labor + Overhead) x Markup = Retail Price. For an 8oz soy candle, typical material costs are $3-5. Add your labor time, packaging, and overhead, then apply a 2-2.5x markup for retail or 1.5x for wholesale. An 8oz candle typically retails for $18-28 depending on branding and market. Use our Batch Cost Calculator for precise pricing.',
+      'Use the formula: (Materials + Labor + Overhead) x Markup = Retail Price. For an 8oz soy candle, typical material costs are $3-5. Add your labor time, packaging, and overhead, then apply a 2-2.5x markup for retail. Shops often pay half of retail, so only the 2.5x price leaves a profit (1.25x your cost) on wholesale. An 8oz candle typically retails for $18-28 depending on branding and market. Use our Batch Cost Calculator for precise pricing.',
   },
   {
     question: 'What wick size should I use for my candle?',
     answer:
-      'Wick size depends on container diameter: 2-inch containers need a small wick (CD 6-8), 3-inch containers need medium (CD 10-14), and 4-inch or larger containers often need multiple wicks. Always test burn your candles: the right wick creates a full melt pool within 1-2 hours without tunneling or excessive soot.',
+      'Wick size depends on container diameter: 2-inch containers need a small wick (CD 6-8), 3-inch containers need medium (CD 10-12), and 4-inch or larger containers often need multiple wicks. Always test burn your candles: the right wick creates a full melt pool within 1-2 hours without tunneling or excessive soot.',
   },
   {
     question: 'How do I avoid sinkholes and wet spots in candles?',
@@ -97,6 +97,7 @@ const schemaBreadcrumbs = [
   relatedCalculators={relatedCalculators}
 >
   <SEOHead
+    isCalculator={false}
     slot="schema"
     name="Candle Making Calculators"
     description={description}
@@ -130,11 +131,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Candle Wax Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate exact wax weight for any container size. Supports soy, coconut, paraffin, and
           beeswax with density adjustments and wick recommendations.
@@ -157,11 +158,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Fragrance Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate the right fragrance oil amount for your wax type and batch size. Includes safe
           maximum load percentages and scent throw tips.
@@ -184,14 +185,14 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Batch Cost Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
-          Price your candles for profit. Factor in materials, labor, overhead, and marketplace fees
-          to find the right retail and wholesale price.
+          Price your candles for profit. Factor in materials, labor, packaging, and overhead to find
+          the right retail and wholesale price.
         </p>
       </a>
     </div>
@@ -215,16 +216,16 @@ const schemaBreadcrumbs = [
   <ContentSection title="Choosing the Right Wax">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="space-y-3">
-        <h4 class="font-semibold text-amber-400">Soy Wax (464/444)</h4>
+        <h3 class="font-semibold text-amber-400">Soy Wax (464/444)</h3>
         <p class="text-sm">
           The most popular choice for container candles. Soy wax is natural, renewable, burns
-          cleanly, and has a density of 0.86 oz/fl oz. It has a lower melting point (120-180°F)
-          making it beginner-friendly. Golden Brands 464 is the industry standard for single-pour
-          containers.
+          cleanly, and has a density of 0.86 oz/fl oz. It has a low melting point (113-119°F for
+          464) making it beginner-friendly. Golden Brands 464 is the industry standard for
+          single-pour containers.
         </p>
       </div>
       <div class="space-y-3">
-        <h4 class="font-semibold text-blue-400">Coconut Wax</h4>
+        <h3 class="font-semibold text-blue-400">Coconut Wax</h3>
         <p class="text-sm">
           Premium option with excellent scent throw and a creamy appearance. Density of 0.90 oz/fl
           oz. More expensive than soy but produces a luxury product. Often blended with other waxes
@@ -232,7 +233,7 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div class="space-y-3">
-        <h4 class="font-semibold text-green-400">Paraffin</h4>
+        <h3 class="font-semibold text-green-400">Paraffin</h3>
         <p class="text-sm">
           The traditional candle wax with the strongest scent throw and best glass adhesion. Density
           of 0.90 oz/fl oz. Easier to achieve smooth tops and bright colors. Petroleum-based, which
@@ -240,7 +241,7 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div class="space-y-3">
-        <h4 class="font-semibold text-yellow-400">Beeswax</h4>
+        <h3 class="font-semibold text-yellow-400">Beeswax</h3>
         <p class="text-sm">
           Natural wax with a subtle honey scent and the highest density at 0.96 oz/fl oz. Burns
           longest of any wax type. Best for pillar candles and natural products. Limited fragrance
@@ -254,23 +255,23 @@ const schemaBreadcrumbs = [
     <p>
       Start with the <a
         href="/calculators/candle-wax-calculator/"
-        class="text-[var(--color-accent)] hover:underline">Candle Wax Calculator</a
+        class="text-[var(--color-accent)] underline">Candle Wax Calculator</a
       > to determine how much wax your containers need. Enter your container dimensions or volume, select
-      your wax type, and get the exact weight including a 10-15% overage for pour pot residue and second
+      your wax type, and get the exact weight, plus a 10% overpour line for pour pot residue and second
       pours.
     </p>
     <p>
       Next, use the <a
         href="/calculators/fragrance-calculator/"
-        class="text-[var(--color-accent)] hover:underline">Fragrance Calculator</a
+        class="text-[var(--color-accent)] underline">Fragrance Calculator</a
       > to find the right amount of fragrance oil. Input your total wax weight and target fragrance load
-      percentage (6-10% for most waxes). The calculator shows both the fragrance weight and the adjusted
-      wax weight after adding fragrance.
+      percentage (6-10% for most waxes). The calculator shows both the fragrance weight and the total
+      batch weight. Fragrance takes up room too, so take it off the container fill first.
     </p>
     <p>
       Finally, plug your material costs into the <a
         href="/calculators/batch-cost-calculator/"
-        class="text-[var(--color-accent)] hover:underline">Batch Cost Calculator</a
+        class="text-[var(--color-accent)] underline">Batch Cost Calculator</a
       > to set profitable retail prices. Include wax, fragrance, wicks, containers, labels, packaging,
       your labor time, and overhead. The calculator suggests retail and wholesale prices at your target
       margin.

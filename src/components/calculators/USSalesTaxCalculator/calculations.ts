@@ -28,7 +28,8 @@ export interface USSalesTaxResult {
 
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
+  // 50 * 0.0725 is stored as 3.62499..., so nudge an exact half cent up
+  return Math.round(value * factor + 1e-7) / factor;
 }
 
 function sanitize(value: number): number {
@@ -36,7 +37,7 @@ function sanitize(value: number): number {
   return value;
 }
 
-/** add: net=amount, tax=amount*rate, total=net+tax. remove: net=amount/(1+rate), tax=amount-net, total=amount. effectiveRate=net>0 ? tax/net*100 : 0. rate=salesTaxRate/100. */
+/** add: net=amount, tax=amount*rate, total=net+tax. remove: net=amount/(1+rate), tax=total-net, total=amount. Each is in whole cents, so the parts add up. effectiveRate=salesTaxRate, 0 without an amount. rate=salesTaxRate/100. */
 export function calculateSalesTax(inputs: USSalesTaxInputs): USSalesTaxResult {
   const amount = sanitize(inputs.amount);
   const salesTaxRate = sanitize(inputs.salesTaxRate);
@@ -49,23 +50,21 @@ export function calculateSalesTax(inputs: USSalesTaxInputs): USSalesTaxResult {
   let totalAmount: number;
 
   if (mode === 'remove') {
-    netAmount = amount / (1 + rate);
-    taxAmount = amount - netAmount;
-    totalAmount = amount;
+    totalAmount = roundTo(amount, 2);
+    netAmount = roundTo(amount / (1 + rate), 2);
+    taxAmount = roundTo(totalAmount - netAmount, 2);
   } else {
-    netAmount = amount;
-    taxAmount = amount * rate;
-    totalAmount = amount + taxAmount;
+    netAmount = roundTo(amount, 2);
+    taxAmount = roundTo(amount * rate, 2);
+    totalAmount = roundTo(netAmount + taxAmount, 2);
   }
-
-  const effectiveRate = netAmount > 0 ? (taxAmount / netAmount) * 100 : 0;
 
   return {
     mode,
-    netAmount: roundTo(netAmount, 2),
-    taxAmount: roundTo(taxAmount, 2),
-    totalAmount: roundTo(totalAmount, 2),
-    effectiveRate: roundTo(effectiveRate, 2),
+    netAmount,
+    taxAmount,
+    totalAmount,
+    effectiveRate: amount > 0 ? roundTo(salesTaxRate, 3) : 0,
   };
 }
 

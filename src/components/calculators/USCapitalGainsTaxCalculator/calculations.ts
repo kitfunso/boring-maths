@@ -5,14 +5,36 @@
  */
 
 import type { USCapitalGainsInputs, USCapitalGainsResult, FilingStatus } from './types';
-import { LTCG_BRACKETS_2026, NIIT_THRESHOLDS, NIIT_RATE } from './types';
-import { FEDERAL_BRACKETS_2026, STANDARD_DEDUCTION_2026 } from '../../../lib/us-tax-2026';
+import {
+  HOME_EXCLUSION,
+  HOME_EXCLUSION_JOINT,
+  HOME_EXCLUSION_MIN_MONTHS,
+  LTCG_BRACKETS,
+  NIIT_THRESHOLDS,
+  NIIT_RATE,
+} from './types';
+import { FEDERAL_BRACKETS, STANDARD_DEDUCTION } from '../../../lib/us-tax';
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 
-export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapitalGainsResult {
-  const { filingStatus, purchasePrice, salePrice, holdingPeriodMonths, otherIncome } = inputs;
+export function calculateCapitalGainsTax(
+  inputs: USCapitalGainsInputs,
+  year: RateYear = rateYear()
+): USCapitalGainsResult {
+  const { filingStatus, holdingPeriodMonths } = inputs;
+  const purchasePrice = Math.max(0, inputs.purchasePrice);
+  const salePrice = Math.max(0, inputs.salePrice);
+  const otherIncome = Math.max(0, inputs.otherIncome);
 
-  // Calculate gain/loss
-  const capitalGain = Math.max(0, salePrice - purchasePrice);
+  const fullGain = Math.max(0, salePrice - purchasePrice);
+  const qualifiesForExclusion =
+    inputs.assetType === 'real_estate' &&
+    inputs.isMainHome === true &&
+    holdingPeriodMonths >= HOME_EXCLUSION_MIN_MONTHS;
+  const homeExclusion = qualifiesForExclusion
+    ? Math.min(fullGain, filingStatus === 'married_jointly' ? HOME_EXCLUSION_JOINT : HOME_EXCLUSION)
+    : 0;
+  // The gain that counts for tax
+  const capitalGain = fullGain - homeExclusion;
 
   // Determine if long-term (held > 12 months)
   const isLongTerm = holdingPeriodMonths > 12;
@@ -33,7 +55,7 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
   }
 
   // Standard deduction
-  const standardDeduction = STANDARD_DEDUCTION_2026[filingStatus];
+  const standardDeduction = STANDARD_DEDUCTION[year][filingStatus];
 
   // Calculate taxable income (simplified); deduction left over after other income shelters the gain
   const taxableOtherIncome = Math.max(0, otherIncome - standardDeduction);
@@ -45,12 +67,12 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
 
   if (isLongTerm) {
     // Long-term capital gains rates
-    const ltcgResult = calculateLongTermTax(taxableGain, taxableOtherIncome, filingStatus);
+    const ltcgResult = calculateLongTermTax(taxableGain, taxableOtherIncome, filingStatus, year);
     capitalGainsTax = ltcgResult.tax;
     taxRate = capitalGain > 0 ? (ltcgResult.tax / capitalGain) * 100 : 0;
   } else {
     // Short-term = ordinary income rates
-    const stcgResult = calculateShortTermTax(taxableGain, taxableOtherIncome, filingStatus);
+    const stcgResult = calculateShortTermTax(taxableGain, taxableOtherIncome, filingStatus, year);
     capitalGainsTax = stcgResult.tax;
     taxRate = taxableGain > 0 ? stcgResult.marginalRate : 0;
   }
@@ -58,7 +80,7 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
   // Calculate NIIT (Net Investment Income Tax)
   const niitThreshold = NIIT_THRESHOLDS[filingStatus];
   const totalIncomeForNIIT = otherIncome + capitalGain;
-  const niitApplies = totalIncomeForNIIT > niitThreshold;
+  const niitApplies = capitalGain > 0 && totalIncomeForNIIT > niitThreshold;
   let niitAmount = 0;
 
   if (niitApplies) {
@@ -68,13 +90,13 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
   }
 
   const totalTax = capitalGainsTax + niitAmount;
-  const effectiveRate = capitalGain > 0 ? (totalTax / capitalGain) * 100 : 0;
+  const effectiveRate = fullGain > 0 ? (totalTax / fullGain) * 100 : 0;
   const netProceeds = salePrice - totalTax;
 
   // Calculate what taxes would be if held long-term (for comparison)
   let longTermComparison = null;
   if (!isLongTerm && capitalGain > 0) {
-    const ltcgResult = calculateLongTermTax(taxableGain, taxableOtherIncome, filingStatus);
+    const ltcgResult = calculateLongTermTax(taxableGain, taxableOtherIncome, filingStatus, year);
     let wouldBeNIIT = 0;
     if (niitApplies) {
       const amountOverThreshold = totalIncomeForNIIT - niitThreshold;
@@ -82,19 +104,19 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
     }
     const wouldBeLongTermTax = ltcgResult.tax + wouldBeNIIT;
     const savings = totalTax - wouldBeLongTermTax;
-    const daysUntilLongTerm = Math.max(0, (12 - holdingPeriodMonths) * 30 + 1);
 
     if (savings > 0) {
       longTermComparison = {
         wouldBeLongTermTax,
         savings,
-        daysUntilLongTerm,
+        monthsUntilLongTerm: 12 - holdingPeriodMonths,
       };
     }
   }
 
   return {
-    capitalGain,
+    capitalGain: fullGain,
+    homeExclusion,
     isLongTerm,
     holdingPeriodLabel,
     taxRate: Math.round(taxRate * 10) / 10,
@@ -111,9 +133,10 @@ export function calculateCapitalGainsTax(inputs: USCapitalGainsInputs): USCapita
 function calculateLongTermTax(
   gain: number,
   taxableOtherIncome: number,
-  filingStatus: FilingStatus
+  filingStatus: FilingStatus,
+  year: RateYear
 ): { tax: number; effectiveRate: number } {
-  const brackets = LTCG_BRACKETS_2026[filingStatus];
+  const brackets = LTCG_BRACKETS[year][filingStatus];
   let tax = 0;
   let remainingGain = gain;
   let incomeUsed = taxableOtherIncome;
@@ -138,9 +161,10 @@ function calculateLongTermTax(
 function calculateShortTermTax(
   gain: number,
   taxableOtherIncome: number,
-  filingStatus: FilingStatus
+  filingStatus: FilingStatus,
+  year: RateYear
 ): { tax: number; marginalRate: number } {
-  const brackets = FEDERAL_BRACKETS_2026[filingStatus];
+  const brackets = FEDERAL_BRACKETS[year][filingStatus];
   let tax = 0;
   let remainingGain = gain;
   let marginalRate = 10;

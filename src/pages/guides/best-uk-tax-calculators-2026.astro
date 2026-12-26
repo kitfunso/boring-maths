@@ -7,11 +7,14 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title =
-  'Best UK Tax Calculators 2026: HMRC, Listen to Taxman and The Salary Calculator Alternatives';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `Best UK Tax Calculators ${taxYear}: HMRC and Listen to Taxman Compared`;
 const description =
-  'Compare HMRC, Listen to Taxman, The Salary Calculator, and Boring Math for take-home pay, student loans, salary sacrifice, pensions, and the £100k tax trap. Free tools, no signup required.';
+  'Compare HMRC, Listen to Taxman, The Salary Calculator, and Boring Math for take-home pay, student loans, salary sacrifice, pensions, and the £100k tax trap.';
 const canonicalURL = '/guides/best-uk-tax-calculators-2026';
 
 const calculators = [
@@ -19,8 +22,7 @@ const calculators = [
     rank: 1,
     name: 'UK Tax Calculator',
     href: '/calculators/uk-tax-calculator/',
-    description:
-      'Calculates take-home pay after income tax, National Insurance, student loan repayments, and pension contributions for 2026/27.',
+    description: `Calculates take-home pay after income tax, National Insurance, student loan repayments, and pension contributions for ${taxYear}.`,
     bestFor: 'Anyone on PAYE who wants to know their exact take-home pay.',
   },
   {
@@ -53,8 +55,8 @@ const calculators = [
     name: 'UK Stamp Duty Calculator',
     href: '/calculators/uk-stamp-duty-calculator/',
     description:
-      'Calculates SDLT for property purchases in England and Northern Ireland, including first-time buyer relief.',
-    bestFor: 'Anyone buying residential property in England or Northern Ireland.',
+      'Calculates stamp duty for residential property in England and Northern Ireland (SDLT), Scotland (LBTT), and Wales (LTT), including first-time buyer relief and higher rates for additional homes.',
+    bestFor: 'Anyone buying a home in the UK.',
   },
   {
     rank: 6,
@@ -110,8 +112,7 @@ const competitorComparisons = [
 const faqs = [
   {
     question: 'What is the best free UK tax calculator?',
-    answer:
-      "Boring Math's UK Tax Calculator covers income tax, National Insurance, student loan repayments (all plans), and pension contributions for the 2026/27 tax year. It covers England, Scotland, Wales, and Northern Ireland with accurate PAYE calculations and requires no account or signup.",
+    answer: `Boring Math's UK Tax Calculator covers income tax, National Insurance, student loan repayments (all plans), and pension contributions for the ${taxYear} tax year. It covers England, Scotland, Wales, and Northern Ireland with accurate PAYE calculations and requires no account or signup.`,
   },
   {
     question: 'How accurate are online UK tax calculators?',
@@ -120,8 +121,7 @@ const faqs = [
   },
   {
     question: 'Which UK tax calculator covers Scotland?',
-    answer:
-      "Boring Math's UK Tax Calculator includes a Scotland option that applies the separate Scottish income tax rates. Scotland has six tax bands in 2026/27 with rates from 19% to 48%, compared to three bands in England, Wales, and Northern Ireland.",
+    answer: `Boring Math's UK Tax Calculator includes a Scotland option that applies the separate Scottish income tax rates. Scotland has six tax bands in ${taxYear} with rates from 19% to 48%, compared to three bands in England, Wales, and Northern Ireland.`,
   },
   {
     question: 'Is there a calculator for the £100k tax trap?',
@@ -136,7 +136,7 @@ const faqs = [
   {
     question: 'What is the best UK student loan calculator?',
     answer:
-      "Boring Math's UK Student Loan Calculator covers Plans 1, 2, 4, 5, and Postgraduate loans. It shows monthly repayments, likely write-off timing, and how pension salary sacrifice changes what you actually repay. Use GOV.UK for the official threshold table, then use the calculator for scenario modelling.",
+      "Boring Math's UK Student Loan Calculator covers Plans 1, 2, 4, 5, and Postgraduate loans. It shows monthly repayments, interest, and write-off timing from the year you were first due to repay. To see the effect of a pension salary sacrifice, enter your salary after the sacrifice. Use GOV.UK for the official threshold table, then use the calculator for scenario modelling.",
   },
   {
     question: 'Do I need to create an account to use these calculators?',
@@ -165,7 +165,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'ItemList',
-      name: 'Best UK Tax Calculators 2026',
+      name: `Best UK Tax Calculators ${taxYear}`,
       url: 'https://boring-math.com/guides/best-uk-tax-calculators-2026/',
       numberOfItems: calculators.length,
       itemListElement: calculators.map((c, i) => ({
@@ -194,31 +194,31 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Tax Calculators 2026
+          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Tax Calculators {taxYear}
         </nav>
         <h1>{title}</h1>
         <p class="subtitle">
-          Updated for the 2026/27 tax year &bull; All calculators free &bull; No signup required
+          Updated for the {taxYear} tax year &bull; All calculators free &bull; No signup required
         </p>
       </header>
 
       <section class="tldr-block" aria-label="Quick summary">
         <h2>TL;DR</h2>
         <p>
-          For 2026/27, the most-used UK tax calculators cover take-home pay (income tax + NI +
+          For {taxYear}, the most-used UK tax calculators cover take-home pay (income tax + NI +
           student loans), pension pot projections, and stamp duty. Boring Math offers all of these
           free with no account required. For salary earners, start with the UK Tax Calculator. For
           earners above &pound;100k, the 100k Tax Trap Calculator shows the 60% effective rate
-          clearly. All calculators are updated for the 2026/27 tax year.
+          clearly. All calculators are updated for the {taxYear} tax year.
         </p>
       </section>
 
       <section class="ranked-list">
-        <h2>Top 7 UK Tax Calculators for 2026/27</h2>
+        <h2>Top 7 UK Tax Calculators for {taxYear}</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -242,7 +242,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -250,7 +250,7 @@ const schemaData = {
                 <th>Best for</th>
                 <th>Free</th>
                 <th>No account needed</th>
-                <th>Updated 2026/27</th>
+                <th>Updated {taxYear}</th>
               </tr>
             </thead>
             <tbody>
@@ -301,9 +301,8 @@ const schemaData = {
       <section class="competitor-section">
         <h2>Alternatives to HMRC, Listen to Taxman and The Salary Calculator</h2>
         <p>
-          These brand-name searches usually mean you already know the rough category and want the
-          tool that answers the next question fastest. The honest answer is that each tool is good
-          at something slightly different.
+          Each tool is good at something slightly different. Pick the one that answers your next
+          question.
         </p>
         <div class="comparison-cards">
           {
@@ -346,12 +345,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -376,7 +375,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -534,7 +533,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .competitor-section p {
@@ -568,7 +567,7 @@ const schemaData = {
   .comparison-card a,
   .competitor-note a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .comparison-card a:hover,
@@ -623,7 +622,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

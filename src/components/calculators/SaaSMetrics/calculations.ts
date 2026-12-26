@@ -2,9 +2,12 @@
  * SaaS Metrics Calculator - Calculation Logic
  */
 
-import type { Currency } from '../../../lib/regions';
+import { formatCurrency } from '../../../lib/regions';
 import type { SaaSMetricsInputs, SaaSMetricsResult, HealthScore, GrowthProjection } from './types';
 import { BENCHMARKS } from './types';
+
+/** Lifetime is counted for 10 years at most, so a lower churn never gives a lower LTV. */
+const MAX_LIFETIME_MONTHS = 120;
 
 export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResult {
   const { currency, customers, arpu, churnRate, growthRate, cac, grossMargin, monthlyOpex } =
@@ -16,7 +19,7 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
 
   // LTV = ARPU * Gross Margin / Churn Rate (monthly)
   const monthlyChurnDecimal = churnRate / 100;
-  const avgCustomerLifetimeMonths = monthlyChurnDecimal > 0 ? 1 / monthlyChurnDecimal : 120;
+  const avgCustomerLifetimeMonths = Math.min(MAX_LIFETIME_MONTHS, 1 / monthlyChurnDecimal);
   const ltv = arpu * (grossMargin / 100) * avgCustomerLifetimeMonths;
 
   // LTV:CAC Ratio
@@ -30,61 +33,58 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
   // NRR = (1 - churn) * 100
   const netRevenueRetention = (1 - monthlyChurnDecimal) * 100;
 
-  // Quick Ratio = New MRR / Churned MRR
+  // Quick Ratio = New MRR / Churned MRR; without churn there is no ratio, and the screen shows n/a
   const newMrr = mrr * (growthRate / 100);
   const churnedMrr = mrr * monthlyChurnDecimal;
-  const quickRatio = churnedMrr > 0 ? newMrr / churnedMrr : growthRate > 0 ? 10 : 0;
+  const quickRatio = churnedMrr > 0 ? newMrr / churnedMrr : 0;
 
-  // Burn Rate and Runway
+  // Burn Rate
   const grossProfit = mrr * (grossMargin / 100);
   const netIncome = grossProfit - monthlyOpex;
   const burnRate = netIncome < 0 ? Math.abs(netIncome) : 0;
 
-  // Assume 6 months cash on hand for runway calculation
-  const cashOnHand = monthlyOpex * 6;
-  const runwayMonths = burnRate > 0 ? Math.round(cashOnHand / burnRate) : 999;
-
-  // Magic Number = Net New ARR / Sales & Marketing Spend
-  // Simplified: (growthRate% of MRR * 12) / (customers * cac / 12)
-  const newArrAdded = newMrr * 12;
-  const quarterSalesSpend = customers * (growthRate / 100) * cac;
-  const magicNumber = quarterSalesSpend > 0 ? newArrAdded / (quarterSalesSpend * 4) : 0;
+  // Magic Number = Net New ARR / Sales & Marketing Spend, both for the same month
+  const netNewArr = (newMrr - churnedMrr) * 12;
+  const salesSpend = customers * (growthRate / 100) * cac;
+  const magicNumber = salesSpend > 0 ? netNewArr / salesSpend : 0;
 
   // Rule of 40 = Growth Rate + Profit Margin
   const profitMargin = mrr > 0 ? (netIncome / mrr) * 100 : 0;
-  const annualGrowthRate = growthRate * 12; // Simplified annual growth
-  const ruleOf40 = annualGrowthRate + profitMargin;
+  const annualGrowthRate = (Math.pow(1 + growthRate / 100 - monthlyChurnDecimal, 12) - 1) * 100; // net of churn, compounded
+  const ruleOf40 = mrr > 0 ? annualGrowthRate + profitMargin : 0;
 
   // Health Scores
   const healthScores: HealthScore[] = [];
 
-  // LTV:CAC Score
-  healthScores.push({
-    metric: 'LTV:CAC Ratio',
-    value: `${ltvCacRatio.toFixed(1)}x`,
-    benchmark: '>3x is healthy',
-    score: getScore(ltvCacRatio, BENCHMARKS.ltvCacRatio, true),
-    insight:
-      ltvCacRatio >= 3
-        ? 'Strong unit economics'
-        : ltvCacRatio >= 2
-          ? 'Acceptable but room for improvement'
-          : 'Acquisition costs too high relative to customer value',
-  });
+  // LTV:CAC Score (no ratio and no payback without an acquisition cost)
+  if (cac > 0) {
+    healthScores.push({
+      metric: 'LTV:CAC Ratio',
+      value: `${ltvCacRatio.toFixed(2)}x`,
+      benchmark: '>3x is healthy',
+      score: getScore(ltvCacRatio, BENCHMARKS.ltvCacRatio, true),
+      insight:
+        ltvCacRatio >= 3
+          ? 'Strong unit economics'
+          : ltvCacRatio >= 2
+            ? 'Acceptable but room for improvement'
+            : 'Acquisition costs too high relative to customer value',
+    });
 
-  // CAC Payback Score
-  healthScores.push({
-    metric: 'CAC Payback',
-    value: `${Math.round(cacPaybackMonths)} months`,
-    benchmark: '<12 months ideal',
-    score: getScore(cacPaybackMonths, BENCHMARKS.cacPaybackMonths, false),
-    insight:
-      cacPaybackMonths <= 12
-        ? 'Efficient customer acquisition'
-        : cacPaybackMonths <= 18
-          ? 'Acceptable payback period'
-          : 'Consider reducing CAC or increasing ARPU',
-  });
+    // CAC Payback Score
+    healthScores.push({
+      metric: 'CAC Payback',
+      value: monthlyGrossProfit > 0 ? `${Math.round(cacPaybackMonths)} months` : 'Never',
+      benchmark: '<12 months ideal',
+      score: getScore(cacPaybackMonths, BENCHMARKS.cacPaybackMonths, false),
+      insight:
+        cacPaybackMonths <= 12
+          ? 'Efficient customer acquisition'
+          : cacPaybackMonths <= 18
+            ? 'Acceptable payback period'
+            : 'Consider reducing CAC or increasing ARPU',
+    });
+  }
 
   // Churn Score
   healthScores.push({
@@ -114,19 +114,29 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
           : 'Margins below typical SaaS - review costs',
   });
 
-  // Quick Ratio Score
-  healthScores.push({
-    metric: 'Quick Ratio',
-    value: `${quickRatio.toFixed(1)}`,
-    benchmark: '>2 is sustainable',
-    score: getScore(quickRatio, BENCHMARKS.quickRatio, true),
-    insight:
-      quickRatio >= 4
-        ? 'Rapid healthy growth'
-        : quickRatio >= 2
-          ? 'Sustainable growth'
-          : 'Growth not outpacing churn enough',
-  });
+  // Quick Ratio Score (new over lost has no value when nothing is lost)
+  if (churnedMrr > 0) {
+    healthScores.push({
+      metric: 'Quick Ratio',
+      value: `${quickRatio.toFixed(1)}`,
+      benchmark: '>2 is sustainable',
+      score: getScore(quickRatio, BENCHMARKS.quickRatio, true),
+      insight:
+        quickRatio >= 4
+          ? 'Rapid healthy growth'
+          : quickRatio >= 2
+            ? 'Sustainable growth'
+            : 'Growth not outpacing churn enough',
+    });
+  } else if (newMrr > 0) {
+    healthScores.push({
+      metric: 'Quick Ratio',
+      value: 'No churn',
+      benchmark: '>2 is sustainable',
+      score: 'excellent',
+      insight: 'You grow and lose no customers',
+    });
+  }
 
   // Rule of 40 Score
   healthScores.push({
@@ -149,16 +159,15 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
 
   for (let month = 1; month <= 12; month++) {
     // Apply growth and churn
-    const newCustomers = Math.floor(projCustomers * (growthRate / 100));
-    const churnedCustomers = Math.floor(projCustomers * monthlyChurnDecimal);
-    projCustomers = projCustomers + newCustomers - churnedCustomers;
+    // Fractions carry over, so a small business still grows or shrinks; only the display is rounded.
+    projCustomers *= 1 + growthRate / 100 - monthlyChurnDecimal;
 
     const projMrr = projCustomers * arpu;
     cumulativeRevenue += projMrr;
 
     projections.push({
       month,
-      customers: projCustomers,
+      customers: Math.round(projCustomers),
       mrr: Math.round(projMrr),
       arr: Math.round(projMrr * 12),
       cumulativeRevenue: Math.round(cumulativeRevenue),
@@ -185,9 +194,9 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
   // Generate insights
   const insights: string[] = [];
 
-  if (ltvCacRatio < 3) {
+  if (cac > 0 && ltvCacRatio < 3) {
     insights.push(
-      `To reach 3x LTV:CAC, either reduce CAC to ${formatSimple(ltv / 3, currency)} or increase LTV to ${formatSimple(cac * 3, currency)}`
+      `To reach 3x LTV:CAC, either reduce CAC to ${formatCurrency(ltv / 3, currency)} or increase LTV to ${formatCurrency(cac * 3, currency)}`
     );
   }
 
@@ -200,18 +209,21 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
 
   if (netIncome < 0) {
     insights.push(
-      `Currently burning ${formatSimple(burnRate, currency)}/month. You need ${Math.ceil(burnRate / arpu)} more customers to break even.`
+      `Currently burning ${formatCurrency(burnRate, currency)}/month.` +
+        (monthlyGrossProfit > 0
+          ? ` You need ${Math.ceil(Number((burnRate / monthlyGrossProfit).toFixed(6)))} more customers to break even.`
+          : ' More customers cannot cover it without a gross profit per customer.')
     );
   } else {
     insights.push(
-      `Profitable! Generating ${formatSimple(netIncome, currency)}/month in net income.`
+      `Profitable! Generating ${formatCurrency(netIncome, currency)}/month in net income.`
     );
   }
 
   const endOfYearMrr = projections[11]?.mrr || mrr;
   const growthMultiple = mrr > 0 ? endOfYearMrr / mrr : 0;
   insights.push(
-    `Projected 12-month MRR: ${formatSimple(endOfYearMrr, currency)} (${growthMultiple.toFixed(1)}x growth)`
+    `Projected 12-month MRR: ${formatCurrency(endOfYearMrr, currency)} (${growthMultiple.toFixed(1)}x today's MRR)`
   );
 
   return {
@@ -219,12 +231,11 @@ export function calculateSaaSMetrics(inputs: SaaSMetricsInputs): SaaSMetricsResu
     mrr: Math.round(mrr),
     arr: Math.round(arr),
     ltv: Math.round(ltv),
-    ltvCacRatio: Math.round(ltvCacRatio * 10) / 10,
+    ltvCacRatio: Math.round(ltvCacRatio * 100) / 100,
     cacPaybackMonths: Math.round(cacPaybackMonths * 10) / 10,
     netRevenueRetention: Math.round(netRevenueRetention * 10) / 10,
     quickRatio: Math.round(quickRatio * 10) / 10,
     burnRate: Math.round(burnRate),
-    runwayMonths: Math.min(runwayMonths, 99),
     magicNumber: Math.round(magicNumber * 100) / 100,
     ruleOf40: Math.round(ruleOf40),
     healthScores,
@@ -250,9 +261,4 @@ function getScore(
     if (value <= benchmarks.warning) return 'warning';
     return 'poor';
   }
-}
-
-function formatSimple(value: number, currency: Currency): string {
-  const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '\u00A3' : '\u20AC';
-  return `${symbol}${Math.round(value).toLocaleString()}`;
 }

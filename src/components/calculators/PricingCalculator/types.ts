@@ -98,7 +98,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): PricingInputs {
     competitorPrice: Math.round(75 * multiplier),
     perceivedValue: Math.round(100 * multiplier),
     expectedUnitSales: 100,
-    monthlyFixedCosts: Math.round(5000 * multiplier),
+    monthlyFixedCosts: Math.round(1000 * multiplier),
     strategy: 'cost_plus',
   };
 }

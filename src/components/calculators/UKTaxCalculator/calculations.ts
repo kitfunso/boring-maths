@@ -1,42 +1,58 @@
 /**
  * UK Tax Calculator - Calculation Logic
- * 2026/27 tax year
  */
 
-import type { UKTaxInputs, UKTaxResult, TaxBandBreakdown } from './types';
-import {
-  PERSONAL_ALLOWANCE,
-  PA_TAPER_THRESHOLD,
-  PA_TAPER_RATE,
-  BLIND_PERSONS_ALLOWANCE,
-  ENGLAND_TAX_BANDS,
-  SCOTLAND_TAX_BANDS,
-  EMPLOYEE_NIC,
-  STUDENT_LOAN_THRESHOLDS,
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
+import type {
+  StudentLoanPlan,
+  TaxBandBreakdown,
+  TaxRegion,
+  UKTaxInputs,
+  UKTaxResult,
 } from './types';
+import { FLAT_RATE_CODES, PA_TAPER_RATE, RELIEF_AT_SOURCE_RATE, UK_TAX_RATES } from './types';
+import { pensionAnnualAllowance } from '../UK100kTaxTrapCalculator/taxData';
 
-/**
- * Parse a tax code to derive personal allowance.
- * Standard codes: 1257L means PA of £12,570.
- * Also handles BR (all basic rate), D0 (all higher), D1 (all additional), 0T (no PA), NT (no tax).
- */
-function parseTaxCode(code: string): { personalAllowance: number; special: string | null } {
-  const trimmed = code.trim().toUpperCase();
+interface TaxCode {
+  allowance: number; // negative for a K code, which adds to taxable pay
+  flat: { name: string; rate: number } | null; // one rate on all pay, such as BR
+  known: boolean;
+  region: TaxRegion | null; // S and C codes fix the rates, whatever the region button says
+}
 
-  if (trimmed === 'BR') return { personalAllowance: 0, special: 'BR' };
-  if (trimmed === 'D0') return { personalAllowance: 0, special: 'D0' };
-  if (trimmed === 'D1') return { personalAllowance: 0, special: 'D1' };
-  if (trimmed === '0T') return { personalAllowance: 0, special: null };
-  if (trimmed === 'NT') return { personalAllowance: 0, special: 'NT' };
+/** Read a tax code. A code we do not know counts as 1257L and is reported as unknown. */
+function parseTaxCode(code: string, year: RateYear): TaxCode {
+  // The emergency endings change the pay period only, and C (Wales) has the England rates
+  const full = code
+    .toUpperCase()
+    .replace(/\s+/g, '')
+    .replace(/(W1|M1|X|NONCUM)$/, '');
+  const trimmed = full.replace(/^C/, '');
+  const region = full.startsWith('S') ? 'scotland' : full.startsWith('C') ? 'england' : null;
 
-  // Extract numeric part (e.g. 1257L -> 1257 -> £12,570)
-  const match = trimmed.match(/^(\d+)[A-Z]?$/);
-  if (match) {
-    return { personalAllowance: parseInt(match[1], 10) * 10, special: null };
+  const flat = FLAT_RATE_CODES[trimmed];
+  if (flat) {
+    return {
+      allowance: 0,
+      flat: { name: `${flat.name} (${trimmed} code)`, rate: flat.rate },
+      known: true,
+      region,
+    };
   }
 
-  // Default fallback
-  return { personalAllowance: PERSONAL_ALLOWANCE, special: null };
+  // 1257L means £12,570 of allowance
+  const match = trimmed.match(/^S?(K?)(\d+)[A-Z]?$/);
+  if (match) {
+    const amount = parseInt(match[2], 10) * 10;
+    return { allowance: match[1] ? -amount : amount, flat: null, known: true, region };
+  }
+
+  return {
+    allowance: UK_TAX_RATES[year].personalAllowance,
+    flat: null,
+    known: false,
+    region: null,
+  };
 }
 
 /**
@@ -45,31 +61,50 @@ function parseTaxCode(code: string): { personalAllowance: number; special: strin
 function calculatePersonalAllowance(
   grossSalary: number,
   blindAllowance: boolean,
-  taxCodeOverride: string
+  taxCodeOverride: string,
+  year: RateYear
 ): number {
-  const { personalAllowance: codePa, special } = parseTaxCode(taxCodeOverride);
+  const { personalAllowance, taperThreshold, blindPersonsAllowance } = UK_TAX_RATES[year];
+  const { allowance, flat } = parseTaxCode(taxCodeOverride, year);
+  if (flat) return 0;
 
-  if (special === 'NT' || special === 'BR' || special === 'D0' || special === 'D1') {
-    return 0;
-  }
+  let pa = allowance;
 
-  // Use default PA logic (with tapering) only if default code
-  const isDefaultCode = taxCodeOverride.trim().toUpperCase() === '1257L';
-
-  let pa = isDefaultCode ? PERSONAL_ALLOWANCE : codePa;
-
-  // Add blind person's allowance
-  if (blindAllowance) {
-    pa += BLIND_PERSONS_ALLOWANCE;
-  }
-
-  // Apply tapering for incomes over £100,000 (only if using default-style code)
-  if (isDefaultCode && grossSalary > PA_TAPER_THRESHOLD) {
-    const reduction = Math.floor((grossSalary - PA_TAPER_THRESHOLD) * PA_TAPER_RATE);
+  // Only the standard allowance tapers here; HMRC has already reduced any other code
+  if (allowance === personalAllowance && grossSalary > taperThreshold) {
+    const reduction = Math.floor((grossSalary - taperThreshold) * PA_TAPER_RATE);
     pa = Math.max(0, pa - reduction);
   }
 
-  return pa;
+  // Added after the taper: Income Tax Act 2007 s.35 reduces the personal allowance only
+  return blindAllowance ? pa + blindPersonsAllowance : pa;
+}
+
+/** The bands for one allowance, each with its width in pounds of pay */
+function buildBands(
+  personalAllowance: number,
+  taxRegion: 'england' | 'scotland',
+  year: RateYear,
+  reliefAtSource: number
+) {
+  const rates = UK_TAX_RATES[year];
+  const rawBands = taxRegion === 'scotland' ? rates.scotlandBands : rates.englandBands;
+
+  // Bands are fixed widths of income after the allowance, so they move with it and never stretch
+  const shift = personalAllowance - rates.personalAllowance;
+  return rawBands.map((band, i) => {
+    // A K code makes this first width negative, which adds the amount to the pay taxed below
+    if (i === 0) return { ...band, to: personalAllowance, width: personalAllowance };
+    if (band.to === Infinity) return { ...band, width: Infinity };
+    const from = band.from + shift;
+    // The top limit is £125,140 of taxable income; the other limits in the table include the allowance
+    if (band.to === rates.allowanceFullyLost) {
+      return { ...band, from, width: rates.allowanceFullyLost - (from - personalAllowance - 1) };
+    }
+    // Finance Act 2004 s.192: relief at source lets this much more income through at the 20% rate
+    const extra = band.rate === RELIEF_AT_SOURCE_RATE ? reliefAtSource : 0;
+    return { ...band, from, to: band.to + shift, width: band.to - band.from + 1 + extra };
+  });
 }
 
 /**
@@ -79,52 +114,21 @@ function calculateIncomeTax(
   taxableIncome: number,
   personalAllowance: number,
   taxRegion: 'england' | 'scotland',
-  taxCodeOverride: string
+  taxCodeOverride: string,
+  year: RateYear,
+  reliefAtSource: number = 0
 ): { totalTax: number; bands: TaxBandBreakdown[] } {
-  const { special } = parseTaxCode(taxCodeOverride);
+  const { flat } = parseTaxCode(taxCodeOverride, year);
 
-  // Special tax codes
-  if (special === 'NT') return { totalTax: 0, bands: [] };
-  if (special === 'BR') {
-    const tax = round(taxableIncome * 0.2);
+  if (flat) {
+    const tax = round(taxableIncome * flat.rate);
+    if (tax === 0) return { totalTax: 0, bands: [] };
     return {
       totalTax: tax,
       bands: [
         {
-          band: 'Basic Rate (BR code)',
-          rate: 20,
-          from: 0,
-          to: taxableIncome,
-          taxableAmount: taxableIncome,
-          tax,
-        },
-      ],
-    };
-  }
-  if (special === 'D0') {
-    const tax = round(taxableIncome * 0.4);
-    return {
-      totalTax: tax,
-      bands: [
-        {
-          band: 'Higher Rate (D0 code)',
-          rate: 40,
-          from: 0,
-          to: taxableIncome,
-          taxableAmount: taxableIncome,
-          tax,
-        },
-      ],
-    };
-  }
-  if (special === 'D1') {
-    const tax = round(taxableIncome * 0.45);
-    return {
-      totalTax: tax,
-      bands: [
-        {
-          band: 'Additional Rate (D1 code)',
-          rate: 45,
+          band: flat.name,
+          rate: round(flat.rate * 100, 0),
           from: 0,
           to: taxableIncome,
           taxableAmount: taxableIncome,
@@ -134,18 +138,7 @@ function calculateIncomeTax(
     };
   }
 
-  const rawBands = taxRegion === 'scotland' ? SCOTLAND_TAX_BANDS : ENGLAND_TAX_BANDS;
-
-  // Build adjusted bands using the calculated personal allowance
-  const bands: typeof rawBands = rawBands.map((band, i) => {
-    if (i === 0) {
-      return { ...band, to: personalAllowance };
-    }
-    if (i === 1) {
-      return { ...band, from: personalAllowance + 1 };
-    }
-    return { ...band };
-  });
+  const bands = buildBands(personalAllowance, taxRegion, year, reliefAtSource);
 
   let totalTax = 0;
   const breakdown: TaxBandBreakdown[] = [];
@@ -154,8 +147,7 @@ function calculateIncomeTax(
   for (const band of bands) {
     if (remaining <= 0) break;
 
-    const bandWidth = band.to === Infinity ? remaining : Math.max(0, band.to - band.from + 1);
-    const amountInBand = Math.min(remaining, bandWidth);
+    const amountInBand = Math.min(remaining, band.width);
 
     if (amountInBand > 0 && band.rate > 0) {
       const tax = round(amountInBand * band.rate);
@@ -173,14 +165,17 @@ function calculateIncomeTax(
     remaining -= amountInBand;
   }
 
+  // GOV.UK: employers "cannot take more than half of your pre-tax wages" with a K code
+  if (personalAllowance < 0) totalTax = Math.min(totalTax, taxableIncome / 2);
+
   return { totalTax: round(totalTax), bands: breakdown };
 }
 
 /**
  * Calculate employee National Insurance contributions
  */
-function calculateEmployeeNIC(grossSalary: number): number {
-  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = EMPLOYEE_NIC;
+function calculateEmployeeNIC(grossSalary: number, year: RateYear): number {
+  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = UK_TAX_RATES[year].nic;
 
   if (grossSalary <= primaryThreshold) return 0;
 
@@ -205,11 +200,12 @@ function calculateEmployeeNIC(grossSalary: number): number {
  */
 function calculateStudentLoan(
   grossSalary: number,
-  plan: 'none' | 'plan1' | 'plan2' | 'plan4' | 'plan5' | 'postgraduate'
+  plan: 'none' | 'plan1' | 'plan2' | 'plan4' | 'plan5' | 'postgraduate',
+  year: RateYear
 ): number {
   if (plan === 'none' || plan === 'postgraduate') return 0;
 
-  const config = STUDENT_LOAN_THRESHOLDS[plan];
+  const config = UK_TAX_RATES[year].studentLoans[plan];
   if (grossSalary <= config.threshold) return 0;
 
   return round((grossSalary - config.threshold) * config.rate);
@@ -218,10 +214,10 @@ function calculateStudentLoan(
 /**
  * Calculate postgraduate loan repayment
  */
-function calculatePostgraduateLoan(grossSalary: number, plan: string): number {
-  if (plan !== 'postgraduate') return 0;
+function calculatePostgraduateLoan(grossSalary: number, hasLoan: boolean, year: RateYear): number {
+  if (!hasLoan) return 0;
 
-  const config = STUDENT_LOAN_THRESHOLDS.postgraduate;
+  const config = UK_TAX_RATES[year].studentLoans.postgraduate;
   if (grossSalary <= config.threshold) return 0;
 
   return round((grossSalary - config.threshold) * config.rate);
@@ -235,162 +231,130 @@ function calculatePension(grossSalary: number, pensionRate: number): number {
   return round(grossSalary * (pensionRate / 100));
 }
 
-/**
- * Calculate the marginal tax rate on the next pound earned
- */
-function calculateMarginalRate(
-  grossSalary: number,
+/** Income tax rate on the next pound of taxed pay */
+function nextPoundTaxRate(
+  pay: number,
+  personalAllowance: number,
   taxRegion: 'england' | 'scotland',
-  studentLoanPlan: string,
-  pensionRate: number,
-  pensionType: string
+  taxCodeOverride: string,
+  inTaper: boolean,
+  year: RateYear,
+  reliefAtSource: number
 ): number {
+  const { flat } = parseTaxCode(taxCodeOverride, year);
+  if (flat) return flat.rate;
+
+  let left = pay;
   let rate = 0;
-
-  // Income tax marginal rate
-  const pa =
-    grossSalary > PA_TAPER_THRESHOLD
-      ? Math.max(
-          0,
-          PERSONAL_ALLOWANCE - Math.floor((grossSalary - PA_TAPER_THRESHOLD) * PA_TAPER_RATE)
-        )
-      : PERSONAL_ALLOWANCE;
-
-  // In the taper zone (£100k-£125,140), effective IT rate is higher
-  const inTaperZone = grossSalary >= PA_TAPER_THRESHOLD && grossSalary < 125140;
-
-  if (taxRegion === 'scotland') {
-    if (grossSalary <= pa) rate = 0;
-    else if (grossSalary <= 16537) rate = 19;
-    else if (grossSalary <= 29526) rate = 20;
-    else if (grossSalary <= 43662) rate = 21;
-    else if (grossSalary <= 75000) rate = 42;
-    else if (grossSalary <= 125140) rate = 45;
-    else rate = 48;
-  } else {
-    if (grossSalary <= pa) rate = 0;
-    else if (grossSalary <= 50270) rate = 20;
-    else if (grossSalary <= 125140) rate = 40;
-    else rate = 45;
+  for (const band of buildBands(personalAllowance, taxRegion, year, reliefAtSource)) {
+    rate = band.rate;
+    if (left < band.width) break;
+    left -= band.width;
   }
 
-  // PA taper adds effective rate: for each £2 over £100k, you lose £1 of PA
-  // That means 40% tax on the lost PA = extra 20% (total 60% in England)
-  if (inTaperZone && pa > 0) {
-    if (taxRegion === 'scotland') {
-      // Scotland: 45% on the income + 45% on the lost PA portion
-      // For £2 extra income: lose £1 PA, that £1 taxed at 45% = 22.5% effective extra
-      // But actually it depends which band the lost PA falls into
-      // Simplified: in the taper zone, marginal rate = rate + (rate at bottom bands)
-      // For Scotland: in taper zone salary is above £100k so rate is 45% +
-      // the lost PA was at starter/basic rate but now taxed at higher rates
-      // The effective rate: for every £2, lose £1 PA. That £1 becomes taxable at the bottom rate.
-      // Scottish taper zone: marginal IT = 45% + 22.5% (half of 45%) = 67.5%...
-      // Actually it's simpler: £2 extra income. £2 taxed at 45% = £0.90.
-      // £1 PA lost means £1 more taxable at the LOWEST applicable rate (which depends on total)
-      // Standard approach: marginal rate is effectively 1.5x the applicable rate in taper zone
-      // England: 40% * 1.5 = 60%. Scotland advanced: 45% * 1.5 = 67.5%
-      rate = Math.round(rate * 1.5);
-    } else {
-      // England: 40% rate + 20% from PA taper = 60%
-      rate = 60;
-    }
-  }
+  // Each pound here also takes away 50p of allowance, taxed at the same rate
+  return inTaper ? rate * (1 + PA_TAPER_RATE) : rate;
+}
 
-  // NIC
-  if (
-    grossSalary > EMPLOYEE_NIC.primaryThreshold &&
-    grossSalary <= EMPLOYEE_NIC.upperEarningsLimit
-  ) {
-    rate += 8;
-  } else if (grossSalary > EMPLOYEE_NIC.upperEarningsLimit) {
-    rate += 2;
-  }
+/** National Insurance and loan rate on the next pound of pay */
+function nextPoundDeductionRate(
+  pay: number,
+  plan: StudentLoanPlan,
+  hasPostgraduate: boolean,
+  year: RateYear
+) {
+  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = UK_TAX_RATES[year].nic;
+  let rate = 0;
+  if (pay >= upperEarningsLimit) rate += upperRate;
+  else if (pay >= primaryThreshold) rate += mainRate;
 
-  // Student loan
-  if (studentLoanPlan !== 'none' && studentLoanPlan !== 'postgraduate') {
-    const config = STUDENT_LOAN_THRESHOLDS[studentLoanPlan as keyof typeof STUDENT_LOAN_THRESHOLDS];
-    if (config && grossSalary > config.threshold) {
-      rate += config.rate * 100;
-    }
+  if (plan !== 'none' && plan !== 'postgraduate') {
+    const loan = UK_TAX_RATES[year].studentLoans[plan];
+    if (pay >= loan.threshold) rate += loan.rate;
   }
-  if (studentLoanPlan === 'postgraduate') {
-    const config = STUDENT_LOAN_THRESHOLDS.postgraduate;
-    if (grossSalary > config.threshold) {
-      rate += config.rate * 100;
-    }
-  }
-
-  // Pension (relief at source doesn't change marginal rate, salary sacrifice does)
-  if (pensionType === 'salary_sacrifice' && pensionRate > 0) {
-    // Salary sacrifice reduces gross, so marginal deductions are slightly less
-    // But for simplicity, the pension % itself is an additional deduction on each pound
-    // Actually pension % is taken off the top regardless, it's a separate deduction
-  }
-
-  return round(rate, 1);
+  const { threshold, rate: postgraduateRate } = UK_TAX_RATES[year].studentLoans.postgraduate;
+  if (hasPostgraduate && pay >= threshold) rate += postgraduateRate;
+  return rate;
 }
 
 /**
  * Main calculation function
  */
-export function calculateUKTax(inputs: UKTaxInputs): UKTaxResult {
+export function calculateUKTax(inputs: UKTaxInputs, year: RateYear = ukTaxYear()): UKTaxResult {
   const {
-    grossSalary,
-    taxRegion,
     studentLoanPlan,
-    pensionRate,
+    alsoPostgraduateLoan = false,
     pensionType,
     blindPersonsAllowance,
     taxCodeOverride,
   } = inputs;
+  const {
+    personalAllowance: fullAllowance,
+    taperThreshold,
+    allowanceFullyLost,
+  } = UK_TAX_RATES[year];
+  const code = parseTaxCode(taxCodeOverride, year);
+  const taxRegion = code.region ?? inputs.taxRegion;
+  // An empty field arrives as NaN
+  const grossSalary = Math.max(0, inputs.grossSalary || 0);
+  const pensionRate = Math.min(100, Math.max(0, inputs.pensionRate || 0));
 
   // For salary sacrifice: pension comes off gross before tax/NIC
   const pensionContribution = calculatePension(grossSalary, pensionRate);
   const taxableGross =
     pensionType === 'salary_sacrifice' ? grossSalary - pensionContribution : grossSalary;
 
-  // Calculate personal allowance (based on original gross for taper purposes)
   const personalAllowance = calculatePersonalAllowance(
     taxableGross,
     blindPersonsAllowance,
-    taxCodeOverride
+    taxCodeOverride,
+    year
   );
-
-  // Income tax - for relief at source, pension doesn't reduce taxable income
-  // For salary sacrifice, pension already reduced the gross
-  let incomeTaxGross = taxableGross;
-  if (pensionType === 'relief_at_source') {
-    // Relief at source: pension contribution gets basic rate tax relief at source
-    // but the full gross is used for tax calculation, then pension is deducted from net
-    // Actually, relief at source means the pension provider claims basic rate relief
-    // The employee's taxable income is still the full gross minus PA
-    // For higher/additional rate taxpayers, they claim extra relief via self-assessment
-    // For this calculator, we simplify: taxable income = gross - PA (no pension deduction for tax)
-    incomeTaxGross = grossSalary;
-  }
-
-  const paForTax =
-    pensionType === 'relief_at_source'
-      ? calculatePersonalAllowance(grossSalary, blindPersonsAllowance, taxCodeOverride)
-      : personalAllowance;
-
-  const taxableIncomeForTax = Math.max(0, incomeTaxGross - paForTax);
   const { totalTax: incomeTax, bands: taxBands } = calculateIncomeTax(
-    incomeTaxGross,
-    paForTax,
+    taxableGross,
+    personalAllowance,
     taxRegion,
-    taxCodeOverride
+    taxCodeOverride,
+    year
   );
+
+  // Relief at source: the provider adds 20%, and HMRC gives anything above that back on a claim
+  let pensionFromPay = pensionContribution;
+  let pensionReliefToClaim = 0;
+  let allowanceAfterClaim = personalAllowance;
+  if (pensionType === 'relief_at_source') {
+    pensionFromPay = round(pensionContribution * (1 - RELIEF_AT_SOURCE_RATE));
+    allowanceAfterClaim = calculatePersonalAllowance(
+      taxableGross - pensionContribution,
+      blindPersonsAllowance,
+      taxCodeOverride,
+      year
+    );
+    const taxAfterClaim = calculateIncomeTax(
+      taxableGross,
+      allowanceAfterClaim,
+      taxRegion,
+      taxCodeOverride,
+      year,
+      pensionContribution
+    ).totalTax;
+    pensionReliefToClaim = Math.max(0, round(incomeTax - taxAfterClaim));
+  }
 
   // NIC - salary sacrifice reduces NIC-able pay
   const nicableGross =
     pensionType === 'salary_sacrifice' ? grossSalary - pensionContribution : grossSalary;
-  const nationalInsurance = calculateEmployeeNIC(nicableGross);
+  const nationalInsurance = calculateEmployeeNIC(nicableGross, year);
 
-  // Student loans - based on full gross salary
-  const studentLoanRepayment = calculateStudentLoan(grossSalary, studentLoanPlan);
-  const postgraduateLoanRepayment = calculatePostgraduateLoan(grossSalary, studentLoanPlan);
+  const hasPostgraduateLoan =
+    studentLoanPlan === 'postgraduate' || (studentLoanPlan !== 'none' && alsoPostgraduateLoan);
+  // Student loans use the pay that National Insurance uses, so after any salary sacrifice
+  const studentLoanRepayment = calculateStudentLoan(nicableGross, studentLoanPlan, year);
+  const postgraduateLoanRepayment = calculatePostgraduateLoan(
+    nicableGross,
+    hasPostgraduateLoan,
+    year
+  );
 
   // Total deductions
   const totalDeductions =
@@ -398,7 +362,7 @@ export function calculateUKTax(inputs: UKTaxInputs): UKTaxResult {
     nationalInsurance +
     studentLoanRepayment +
     postgraduateLoanRepayment +
-    pensionContribution;
+    pensionFromPay;
 
   // Take home pay
   const takeHomePay = round(grossSalary - totalDeductions);
@@ -406,29 +370,54 @@ export function calculateUKTax(inputs: UKTaxInputs): UKTaxResult {
   // Effective tax rate
   const effectiveTaxRate = grossSalary > 0 ? round((totalDeductions / grossSalary) * 100, 1) : 0;
 
-  // Marginal rate
-  const marginalRate = calculateMarginalRate(
+  const adjustedNetIncome =
+    pensionType === 'relief_at_source' ? taxableGross - pensionContribution : taxableGross;
+  // GOV.UK threshold income: relief at source payments come off it, sacrificed pay does not
+  const annualAllowance = pensionAnnualAllowance(
     grossSalary,
-    taxRegion,
-    studentLoanPlan,
-    pensionRate,
-    pensionType
+    year,
+    pensionType === 'relief_at_source' ? adjustedNetIncome : grossSalary
+  );
+  const inAllowanceTaper =
+    code.allowance === fullAllowance &&
+    adjustedNetIncome >= taperThreshold &&
+    adjustedNetIncome < allowanceFullyLost;
+  // The rate counts the relief to claim, so a pound that the pension pulls down to 20% is not at 40%
+  const marginalRate = round(
+    (nextPoundTaxRate(
+      taxableGross,
+      allowanceAfterClaim,
+      taxRegion,
+      taxCodeOverride,
+      inAllowanceTaper,
+      year,
+      taxableGross - adjustedNetIncome
+    ) +
+      nextPoundDeductionRate(nicableGross, studentLoanPlan, hasPostgraduateLoan, year)) *
+      100,
+    1
   );
 
   return {
     grossSalary,
-    personalAllowance: paForTax,
-    taxableIncome: taxableIncomeForTax,
+    personalAllowance,
+    taxableIncome: Math.max(0, taxableGross - personalAllowance),
     incomeTax,
     nationalInsurance,
     studentLoanRepayment,
     postgraduateLoanRepayment,
     pensionContribution,
+    pensionFromPay,
+    pensionReliefToClaim,
+    pensionAnnualAllowance: annualAllowance,
     totalDeductions,
     takeHomePay,
     effectiveTaxRate,
     marginalRate,
+    inAllowanceTaper,
     taxBands,
+    taxCodeKnown: code.known,
+    taxRegion,
     monthly: round(takeHomePay / 12),
     weekly: round(takeHomePay / 52),
     daily: round(takeHomePay / 365),
@@ -452,5 +441,5 @@ export function formatCurrency(value: number): string {
     currency: 'GBP',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(value);
+  }).format(Math.round(value) || 0); // no "-£0"
 }

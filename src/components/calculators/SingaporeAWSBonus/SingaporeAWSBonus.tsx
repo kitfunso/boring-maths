@@ -3,19 +3,13 @@
 import { useState } from 'preact/hooks';
 import {
   calculateSingaporeAWSBonus,
+  DAYS_PER_YEAR,
+  MONTHS_PER_YEAR,
   getDefaultInputs,
   type SingaporeAWSBonusInputs,
 } from './calculations';
-
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 2,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
 export default function SingaporeAWSBonus() {
   const [inputs, setInputs] = useState<SingaporeAWSBonusInputs>(getDefaultInputs());
@@ -39,12 +33,11 @@ export default function SingaporeAWSBonus() {
               Monthly basic salary
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 S$
               </span>
-              <input
+              <NumberField
                 id="monthlyBasicSalary"
-                type="number"
                 min={0}
                 step={100}
                 value={inputs.monthlyBasicSalary}
@@ -63,9 +56,8 @@ export default function SingaporeAWSBonus() {
             >
               AWS multiplier (months of pay)
             </label>
-            <input
+            <NumberField
               id="awsMultiplier"
-              type="number"
               min={0}
               step={0.1}
               value={inputs.awsMultiplier}
@@ -87,9 +79,8 @@ export default function SingaporeAWSBonus() {
               >
                 Days worked (of 365)
               </label>
-              <input
+              <NumberField
                 id="daysWorked"
-                type="number"
                 min={0}
                 max={365}
                 step={1}
@@ -99,6 +90,9 @@ export default function SingaporeAWSBonus() {
                 }
                 class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
               />
+              {inputs.daysWorked > DAYS_PER_YEAR && (
+                <p class="text-xs text-amber-400 mt-2">We count {DAYS_PER_YEAR} days at most.</p>
+              )}
             </div>
             <div>
               <label
@@ -107,9 +101,8 @@ export default function SingaporeAWSBonus() {
               >
                 Completed months (of 12)
               </label>
-              <input
+              <NumberField
                 id="monthsWorked"
-                type="number"
                 min={0}
                 max={12}
                 step={1}
@@ -119,42 +112,47 @@ export default function SingaporeAWSBonus() {
                 }
                 class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
               />
+              {inputs.monthsWorked > MONTHS_PER_YEAR && (
+                <p class="text-xs text-amber-400 mt-2">
+                  We count {MONTHS_PER_YEAR} months at most.
+                </p>
+              )}
             </div>
           </div>
         </div>
 
         {/* Results */}
         <div class="space-y-6">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div role="status" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
               <p class="text-sm text-[var(--color-muted)] mb-1">Method A: daily proration</p>
               <p class="text-3xl font-display font-bold text-emerald-400 tabular-nums">
-                {formatCurrency(result.methodADailyProration)}
+                {formatSgd(result.methodADailyProration)}
               </p>
               <p class="text-xs text-[var(--color-muted)] mt-2">Full AWS x days worked / 365</p>
             </div>
             <div class="rounded-2xl p-6 border-2 border-sky-500/30 bg-sky-950/30 text-center">
               <p class="text-sm text-[var(--color-muted)] mb-1">Method B: completed months</p>
               <p class="text-3xl font-display font-bold text-sky-400 tabular-nums">
-                {formatCurrency(result.methodBMonthlyProration)}
+                {formatSgd(result.methodBMonthlyProration)}
               </p>
               <p class="text-xs text-[var(--color-muted)] mt-2">Full AWS x months worked / 12</p>
             </div>
           </div>
 
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Breakdown</h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Full AWS at this multiplier</span>
                 <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.fullAwsAmount)}
+                  {formatSgd(result.fullAwsAmount)}
                 </span>
               </div>
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Difference between the two methods</span>
                 <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.differenceAmount)}
+                  {formatSgd(result.differenceAmount)}
                 </span>
               </div>
             </div>

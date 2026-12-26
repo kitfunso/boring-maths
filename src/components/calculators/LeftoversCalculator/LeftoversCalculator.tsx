@@ -5,12 +5,13 @@
  * food type, storage method, and preparation date.
  */
 
-import { calculateLeftovers, formatDisplayDate, formatDaysRemaining } from './calculations';
+import { calculateLeftovers, describeStatus } from './calculations';
+import { localToday, parseIsoDate, toIsoDate } from '../../../lib/calendarDate';
+import { plural } from '../../../lib/plural';
 import {
   getDefaultInputs,
   FOOD_CATEGORIES,
   STORAGE_METHODS,
-  FOOD_SAFETY_DATA,
   type LeftoversInputs,
   type StorageMethod,
   type FoodCategory,
@@ -20,6 +21,7 @@ import {
   Card,
   CalculatorHeader,
   Label,
+  Input,
   Select,
   ButtonGroup,
   Grid,
@@ -49,7 +51,7 @@ export default function LeftoversCalculator() {
     compute: calculateLeftovers,
   });
 
-  const foodData = FOOD_SAFETY_DATA[inputs.foodCategory];
+  const hasDate = inputs.storageMethod === 'counter' || parseIsoDate(inputs.preparedDate) !== null;
 
   return (
     <ThemeProvider defaultColor="green">
@@ -86,28 +88,46 @@ export default function LeftoversCalculator() {
               />
             </div>
 
-            {/* Prepared Date */}
-            <div>
-              <Label htmlFor="preparedDate" required>
-                When was it prepared?
-              </Label>
-              <input
-                id="preparedDate"
-                type="date"
-                value={inputs.preparedDate}
-                onChange={(e) => {
-                  const target = e.target as HTMLInputElement;
-                  if (target.value) {
-                    updateInput('preparedDate', target.value);
+            {/* Time so far: hours on the counter, a date otherwise */}
+            {inputs.storageMethod === 'counter' ? (
+              <div>
+                <Label htmlFor="hoursOnCounter" required>
+                  Hours at room temperature
+                </Label>
+                <Input
+                  id="hoursOnCounter"
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={inputs.hoursOnCounter}
+                  onChange={(e) =>
+                    updateInput('hoursOnCounter', Number((e.target as HTMLInputElement).value) || 0)
                   }
-                }}
-                className="w-full px-4 py-3 border-2 border-white/10 rounded-xl
+                />
+              </div>
+            ) : (
+              <div>
+                <Label htmlFor="preparedDate" required>
+                  {inputs.storageMethod === 'freezer'
+                    ? 'When was it frozen?'
+                    : 'When was it prepared?'}
+                </Label>
+                <input
+                  id="preparedDate"
+                  type="date"
+                  max={toIsoDate(localToday())}
+                  value={inputs.preparedDate}
+                  onChange={(e) =>
+                    updateInput('preparedDate', (e.target as HTMLInputElement).value)
+                  }
+                  className="w-full px-4 py-3 border-2 border-white/10 rounded-xl
                   bg-[var(--color-charcoal)] text-[var(--color-cream)] text-lg
                   focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10
                   transition-all duration-200"
-                style={{ colorScheme: 'dark' }}
-              />
-            </div>
+                  style={{ colorScheme: 'dark' }}
+                />
+              </div>
+            )}
           </div>
 
           <Divider />
@@ -115,22 +135,26 @@ export default function LeftoversCalculator() {
           {/* Results */}
           <div className="space-y-6">
             {/* Primary Safety Status */}
-            <ResultCard
-              label={result.isSafe ? 'Safe to Eat' : 'Discard - Not Safe'}
-              value={
-                inputs.storageMethod === 'counter'
-                  ? `${foodData.counterHours}h on counter`
-                  : formatDisplayDate(result.expiryDate)
-              }
-              subtitle={
-                result.isSafe
-                  ? formatDaysRemaining(result.daysRemaining)
-                  : 'This food has exceeded its safe storage time'
-              }
-            />
+            {!hasDate ? (
+              <Alert variant="info" title="Enter the date">
+                Pick the day the food was cooked or frozen to see how long it keeps.
+              </Alert>
+            ) : result.isFutureDate ? (
+              <Alert variant="warning" title="This date is in the future">
+                Enter a date that is not after today.
+              </Alert>
+            ) : (
+              <ResultCard {...describeStatus(inputs.storageMethod, result)} />
+            )}
+
+            {inputs.foodCategory === 'cooked-rice' && (
+              <Alert variant="info" title="Cooked rice:">
+                UK advice: eat within 24 hours.
+              </Alert>
+            )}
 
             {/* Safety Warning */}
-            {!result.isSafe && (
+            {hasDate && !result.isSafe && (
               <Alert variant="warning" title="Food Safety Warning">
                 According to USDA guidelines, this food has been stored longer than recommended.
                 When in doubt, throw it out. Foodborne illness bacteria can grow without visible
@@ -143,24 +167,22 @@ export default function LeftoversCalculator() {
               <MetricCard
                 label="Fridge"
                 value={`${result.fridgeDays} days`}
-                sublabel="at 40\u00B0F / 4\u00B0C"
+                sublabel="at 40°F / 4°C"
                 valueColor={inputs.storageMethod === 'fridge' ? 'themed' : undefined}
               />
               <MetricCard
                 label="Freezer"
                 value={
-                  result.freezerMonths > 0 ? `${result.freezerMonths} months` : 'Not recommended'
+                  result.freezerMonths > 0
+                    ? plural(result.freezerMonths, 'month')
+                    : 'Not recommended'
                 }
-                sublabel="at 0\u00B0F / -18\u00B0C"
+                sublabel="at 0°F / -18°C"
                 valueColor={inputs.storageMethod === 'freezer' ? 'themed' : undefined}
               />
               <MetricCard
                 label="Counter"
-                value={
-                  result.counterHours <= 2
-                    ? `${result.counterHours} hours`
-                    : `${result.counterHours} hours`
-                }
+                value={plural(result.counterHours, 'hour')}
                 sublabel="room temperature"
                 valueColor={inputs.storageMethod === 'counter' ? 'themed' : undefined}
               />
@@ -212,8 +234,12 @@ export default function LeftoversCalculator() {
             {/* General Safety Tip */}
             <Alert variant="tip" title="USDA 2-Hour Rule">
               Perishable food left at room temperature for more than 2 hours should be discarded. In
-              hot weather (above 90\u00B0F / 32\u00B0C), this window shrinks to 1 hour. Always
-              refrigerate or freeze leftovers promptly.
+              hot weather (above 90°F / 32°C), this window shrinks to 1 hour. Always refrigerate or
+              freeze leftovers promptly.
+            </Alert>
+            <Alert variant="info" title="In the UK">
+              The days above are US guidance. The UK Food Standards Agency is stricter: eat
+              leftovers within 48 hours, and cooked rice within 24 hours, or freeze them.
             </Alert>
           </div>
         </div>

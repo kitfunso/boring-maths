@@ -15,7 +15,7 @@ import StreamingValueCalculator from '../../components/calculators/StreamingValu
 // SEO Configuration
 const title = 'Streaming Value Calculator | Is Netflix Worth It? | Boring Math';
 const description =
-  'Calculate the cost per hour of every streaming service you use. Find your best and worst value subscriptions and see which ones to cut. Netflix, Disney+, HBO Max, Hulu, and more.';
+  'Calculate the cost per hour of every streaming service you use. Find your best and worst value subscriptions and see which ones to cut.';
 const keywords =
   'streaming value calculator, is netflix worth it, streaming cost per hour, streaming subscription comparison, best streaming value, cancel streaming services, streaming cost calculator, how much do I spend on streaming';
 const canonicalURL = '/calculators/streaming-value-calculator';
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: 'How is the cost per hour calculated?',
     answer:
-      'Cost per hour = monthly subscription price divided by hours watched per month. For example, if Netflix costs $15.49 and you watch 20 hours, that is $0.77 per hour of entertainment. Lower cost per hour means better value.',
+      'Cost per hour = monthly subscription price divided by hours watched per month. For example, if Netflix costs $19.99 and you watch 20 hours, that is $1.00 per hour of entertainment. Lower cost per hour means better value.',
   },
   {
     question: 'What counts as a "great value" streaming service?',
@@ -87,7 +87,7 @@ const faqs = [
   {
     question: 'How much does the average person spend on streaming?',
     answer:
-      'As of 2025, the average US household spends about $60-80 per month on streaming services. With price increases across Netflix, Disney+, and others, many households are now spending over $100 per month without realizing it. This calculator helps you see the full picture.',
+      'The average US household that pays for streaming video spends $69 per month, the same as a year earlier (Deloitte survey, March 2026). This calculator helps you see your own total.',
   },
   {
     question: 'Is it cheaper to rotate streaming services?',
@@ -97,7 +97,7 @@ const faqs = [
   {
     question: 'Does this include ad-supported tiers?',
     answer:
-      'The default prices reflect ad-free tiers as of early 2025. You can adjust the monthly price for any service by modifying the preset values. Many services offer cheaper ad-supported plans that can dramatically improve your cost per hour.',
+      'The default prices are US list prices in December 2026, ad-free except Amazon Prime, where Prime Video shows adverts. Turn a service on to change its monthly price to what you pay. Many services offer cheaper ad-supported plans that can dramatically improve your cost per hour.',
   },
 ];
 
@@ -142,7 +142,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <p>
       <strong>Toggle on</strong> each streaming service you currently subscribe to. The default prices
-      reflect standard ad-free tiers as of early 2025.
+      are US list prices in December 2026, ad-free except Amazon Prime. Change a price if you pay a different
+      one.
     </p>
     <p>
       <strong>Adjust the hours slider</strong> to match how much you actually watch each service per month.
@@ -170,8 +171,8 @@ const schemaBreadcrumbs = [
       the subscription costs more per hour than a movie ticket.
     </p>
     <p>
-      The <strong>recommended cut</strong> highlights the service with the worst cost-per-hour ratio,
-      helping you make the biggest impact with a single cancellation.
+      The <strong>recommended cut</strong> names the paid service with the worst cost per hour, and only
+      if that is above $4 per hour. A dearer service that you watch more can still save you more money.
     </p>
   </ContentSection>
 

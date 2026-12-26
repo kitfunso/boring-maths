@@ -9,7 +9,7 @@ import type {
   SetupRequirement,
   SeatingStyle,
 } from './types';
-import { SQFT_PER_PERSON, STYLE_DESCRIPTIONS } from './types';
+import { SQFT_PER_PERSON, STYLE_BEST_FOR, STYLE_DESCRIPTIONS } from './types';
 
 // n items of size s with gap g between them need n*s + (n-1)*g of span
 function fitCount(span: number, size: number, gap: number): number {
@@ -17,30 +17,62 @@ function fitCount(span: number, size: number, gap: number): number {
 }
 
 const CLASSROOM_TABLE = { length: 6, gap: 1, seats: 2, rowDepth: 5 };
-const BANQUET_TABLE = { diameter: 6, gap: 4, seats: 8 };
+// 60 inch rounds, 5ft between table edges
+const BANQUET_TABLE = { diameter: 5, gap: 5, seats: 8 };
+const PERIMETER_TABLE = { length: 6, seats: 2 }; // outside seats only
+const BOARDROOM_TABLE = { maxLength: 20, seatWidth: 2.5 };
 
-/** Seats the table grid physically holds, so a table count never exceeds what fits; Infinity where area alone sizes the room. */
+/** Tables in one classroom row. A room too narrow for a table each side of the aisle gets one block. */
+function classroomTablesPerRow(
+  effectiveWidth: number,
+  aisleWidth: number,
+  wallClearance: number
+): number {
+  const { length, gap } = CLASSROOM_TABLE;
+  const perSide = fitCount((effectiveWidth - aisleWidth) / 2, length, gap);
+  if (perSide > 0) return perSide * 2;
+  // The wall clearance is already part of the aisle beside a single block
+  return fitCount(effectiveWidth - Math.max(0, aisleWidth - wallClearance), length, gap);
+}
+
+function boardroomTableLength(effectiveWidth: number, seatingLength: number): number {
+  const longSide = Math.max(effectiveWidth, seatingLength);
+  return Math.max(0, Math.min(longSide - 4, BOARDROOM_TABLE.maxLength));
+}
+
+/** Seats the tables physically hold, so a count never exceeds what fits; Infinity where area alone sizes the room. */
 function gridSeats(
   style: SeatingStyle,
   effectiveWidth: number,
   seatingLength: number,
-  aisleWidth: number
+  aisleWidth: number,
+  wallClearance: number
 ): number {
-  if (style === 'classroom') {
-    const perSide = fitCount(
-      (effectiveWidth - aisleWidth) / 2,
-      CLASSROOM_TABLE.length,
-      CLASSROOM_TABLE.gap
-    );
-    const rows = Math.floor(seatingLength / CLASSROOM_TABLE.rowDepth);
-    return rows * perSide * 2 * CLASSROOM_TABLE.seats;
+  const alongWidth = Math.floor(effectiveWidth / PERIMETER_TABLE.length);
+  const alongLength = Math.floor(seatingLength / PERIMETER_TABLE.length);
+  switch (style) {
+    case 'classroom': {
+      const rows = Math.floor(seatingLength / CLASSROOM_TABLE.rowDepth);
+      const perRow = classroomTablesPerRow(effectiveWidth, aisleWidth, wallClearance);
+      return rows * perRow * CLASSROOM_TABLE.seats;
+    }
+    case 'banquet': {
+      const across = fitCount(effectiveWidth, BANQUET_TABLE.diameter, BANQUET_TABLE.gap);
+      const deep = fitCount(seatingLength, BANQUET_TABLE.diameter, BANQUET_TABLE.gap);
+      return across * deep * BANQUET_TABLE.seats;
+    }
+    case 'u_shape':
+      return (alongWidth + 2 * alongLength) * PERIMETER_TABLE.seats;
+    case 'hollow_square':
+      return 2 * (alongWidth + alongLength) * PERIMETER_TABLE.seats;
+    case 'boardroom': {
+      const length = boardroomTableLength(effectiveWidth, seatingLength);
+      // Both long sides, and one seat at each end
+      return length > 0 ? Math.floor(length / BOARDROOM_TABLE.seatWidth) * 2 + 2 : 0;
+    }
+    default:
+      return Infinity;
   }
-  if (style === 'banquet') {
-    const across = fitCount(effectiveWidth, BANQUET_TABLE.diameter, BANQUET_TABLE.gap);
-    const deep = fitCount(seatingLength, BANQUET_TABLE.diameter, BANQUET_TABLE.gap);
-    return across * deep * BANQUET_TABLE.seats;
-  }
-  return Infinity;
 }
 
 export function calculateConferenceRoom(inputs: ConferenceRoomInputs): ConferenceRoomResult {
@@ -61,10 +93,10 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
   } = inputs;
 
   // Calculate total and usable square footage
-  const totalSqFt = roomLength * roomWidth;
+  const totalSqFt = Math.max(0, roomLength) * Math.max(0, roomWidth);
 
   // Subtract clearances
-  const effectiveLength = roomLength - 2 * wallClearance;
+  const effectiveLength = Math.max(0, roomLength - 2 * wallClearance);
   const effectiveWidth = Math.max(0, roomWidth - 2 * wallClearance);
 
   // Subtract stage/presenter area if applicable
@@ -84,7 +116,7 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
     usableSqFt -= breakoutTableCount * 36; // ~36 sqft per breakout table
   }
 
-  // ADA requires additional space (5%)
+  // Our own 5% allowance for wheelchair spaces; the ADA counts spaces by seats, not floor area
   usableSqFt = Math.max(0, usableSqFt);
   if (adaAccessible) {
     usableSqFt *= 0.95;
@@ -94,7 +126,7 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
   const sqFtPerPerson = SQFT_PER_PERSON[seatingStyle];
   const primaryCapacity = Math.min(
     Math.floor(usableSqFt / sqFtPerPerson),
-    gridSeats(seatingStyle, effectiveWidth, seatingLength, aisleWidth)
+    gridSeats(seatingStyle, effectiveWidth, seatingLength, aisleWidth, wallClearance)
   );
 
   // Calculate capacities for all styles
@@ -114,7 +146,7 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
 
       const capacity = Math.min(
         Math.floor(styleUsableSqFt / SQFT_PER_PERSON[style]),
-        gridSeats(style, effectiveWidth, seatingLength, aisleWidth)
+        gridSeats(style, effectiveWidth, seatingLength, aisleWidth, wallClearance)
       );
 
       return {
@@ -141,14 +173,10 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
       rowSpacing: 3,
     };
   } else if (seatingStyle === 'classroom') {
-    const tablesPerSide = fitCount(
-      (effectiveWidth - aisleWidth) / 2,
-      CLASSROOM_TABLE.length,
-      CLASSROOM_TABLE.gap
-    );
     layoutInfo = {
       rows: Math.floor(seatingLength / CLASSROOM_TABLE.rowDepth),
-      seatsPerRow: tablesPerSide * 2 * CLASSROOM_TABLE.seats, // both sides of the aisle
+      seatsPerRow:
+        classroomTablesPerRow(effectiveWidth, aisleWidth, wallClearance) * CLASSROOM_TABLE.seats,
       rowSpacing: CLASSROOM_TABLE.rowDepth,
       tableCount: Math.ceil(primaryCapacity / CLASSROOM_TABLE.seats),
     };
@@ -160,46 +188,27 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
       rowSpacing: diameter + gap,
       tableCount: Math.ceil(primaryCapacity / seats),
     };
-  } else if (seatingStyle === 'u_shape') {
-    // U-shape: tables along 3 walls
-    const tableLength = 6;
-    const bottomTables = Math.floor(effectiveWidth / tableLength);
-    const sideTables = Math.floor(seatingLength / tableLength) * 2;
+  } else if (seatingStyle === 'u_shape' || seatingStyle === 'hollow_square') {
     layoutInfo = {
       rows: 1,
-      seatsPerRow: (bottomTables + sideTables) * 2, // 2 per table (outside only)
+      seatsPerRow: primaryCapacity,
       rowSpacing: 0,
-      tableCount: bottomTables + sideTables,
-    };
-  } else if (seatingStyle === 'hollow_square') {
-    const tableLength = 6;
-    const longSideTables = Math.floor(seatingLength / tableLength) * 2;
-    const shortSideTables = Math.floor(effectiveWidth / tableLength) * 2;
-    layoutInfo = {
-      rows: 1,
-      seatsPerRow: (longSideTables + shortSideTables) * 2,
-      rowSpacing: 0,
-      tableCount: longSideTables + shortSideTables,
+      tableCount: Math.ceil(primaryCapacity / PERIMETER_TABLE.seats),
     };
   } else if (seatingStyle === 'boardroom') {
-    // Single large table
-    const tableLength2 = Math.min(seatingLength - 4, 20);
-    const seatsLong = Math.floor(tableLength2 / 2.5) * 2; // both long sides
-    const seatsShort = 2; // ends
     layoutInfo = {
       rows: 1,
-      seatsPerRow: seatsLong + seatsShort,
+      seatsPerRow: primaryCapacity,
       rowSpacing: 0,
-      tableCount: 1,
+      tableCount: primaryCapacity > 0 ? 1 : 0,
     };
   } else {
     // Cocktail
-    const highTopTables = Math.floor(usableSqFt / 36); // one high-top per 36 sqft
     layoutInfo = {
       rows: 0,
       seatsPerRow: 0,
       rowSpacing: 0,
-      tableCount: highTopTables,
+      tableCount: Math.ceil(primaryCapacity / 4), // 4 standing per high-top
     };
   }
 
@@ -255,9 +264,9 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
   } else if (seatingStyle === 'boardroom') {
     materials.push({
       item: 'Conference Table',
-      quantity: 1,
+      quantity: layoutInfo.tableCount ?? 0,
       unit: 'table',
-      notes: `${Math.min(seatingLength - 4, 20)}ft x ${Math.min(5, effectiveWidth * 0.4)}ft`,
+      notes: `${boardroomTableLength(effectiveWidth, seatingLength)}ft x ${Math.min(5, Math.round(Math.min(effectiveWidth, seatingLength) * 0.4))}ft`,
     });
     materials.push({
       item: 'Executive Chairs',
@@ -318,41 +327,22 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
     });
   }
 
-  // Determine recommended setup
-  let recommendedSetup = '';
-  const setupNotes: string[] = [];
-
-  if (primaryCapacity < 10) {
-    recommendedSetup = 'Boardroom';
-    setupNotes.push('Small groups work best around a single table');
-    setupNotes.push('Encourages discussion and collaboration');
-  } else if (primaryCapacity < 25) {
-    recommendedSetup = 'U-Shape or Hollow Square';
-    setupNotes.push('Good for workshops and interactive sessions');
-    setupNotes.push('Everyone can see each other');
-  } else if (primaryCapacity < 50) {
-    recommendedSetup = 'Classroom';
-    setupNotes.push('Ideal for training and presentations');
-    setupNotes.push('Attendees have writing surface');
-  } else {
-    recommendedSetup = 'Theater';
-    setupNotes.push('Maximum capacity for large presentations');
-    setupNotes.push('Best for one-way communication');
-  }
-
   // Tips
   const tips: string[] = [];
 
+  tips.push(
+    'This is what fits. The legal limit can be lower: ask the venue for its fire code number'
+  );
+  // Near the top, because the page shows only four tips
+  if (seatingStyle === 'theater' && primaryCapacity > 100) {
+    tips.push('Consider a second aisle for rooms over 100 theater-style');
+  }
   tips.push('Allow 18-24" of table space per person for comfortable seating');
   tips.push('Main aisles should be at least 4ft wide for safety and flow');
 
   if (adaAccessible) {
     tips.push('Reserve front row seats for wheelchair users with clear sightlines');
     tips.push('Ensure aisles are at least 36" wide for wheelchair access');
-  }
-
-  if (seatingStyle === 'theater' && primaryCapacity > 100) {
-    tips.push('Consider adding a center aisle for rooms over 100 theater-style');
   }
 
   tips.push('Test audiovisual equipment before the event');
@@ -366,8 +356,7 @@ export function calculateConferenceRoom(inputs: ConferenceRoomInputs): Conferenc
       seatingStyle.replace('_', '-').charAt(0).toUpperCase() +
       seatingStyle.replace('_', '-').slice(1),
     capacitiesByStyle,
-    recommendedSetup,
-    setupNotes,
+    setupNotes: STYLE_BEST_FOR[seatingStyle],
     materials,
     layoutInfo,
     tips,

@@ -53,6 +53,7 @@ export type { LabelProps } from './primitives/Label';
 
 export { Input } from './primitives/Input';
 export type { InputProps } from './primitives/Input';
+export { NumberField } from './primitives/NumberField';
 
 export { Select } from './primitives/Select';
 export type { SelectProps, SelectOption } from './primitives/Select';
@@ -94,6 +95,7 @@ export type { CurrencySelectorProps } from './calculator/CurrencySelector';
 export { ResultCard } from './calculator/ResultCard';
 export type { ResultCardProps } from './calculator/ResultCard';
 
+export { FitText } from './calculator/FitText';
 export { MetricCard } from './calculator/MetricCard';
 export type { MetricCardProps } from './calculator/MetricCard';
 

@@ -4,124 +4,64 @@
  * Pure functions for calculating marketplace fees.
  */
 
-import type { EtsyFeeInputs, EtsyFeeResult, PlatformFeeBreakdown, EbayCategory } from './types';
-import { FEE_STRUCTURES, EBAY_CATEGORIES } from './types';
+import type { EtsyFeeInputs, EtsyFeeResult, PlatformFeeBreakdown } from './types';
+import { EBAY_CATEGORIES } from './types';
+import { chargeFees } from '../MarketplaceFees/calculations';
+import { PLATFORM_FEES, type PlatformFees } from '../MarketplaceFees/types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { safe } from '../../../lib/nonNegative';
 
-/**
- * Floor a numeric input to a non-negative finite value.
- * Cleared or invalid fields (NaN, Infinity) become 0 so the math never renders "NaN".
- */
-function safe(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
+const toCents = (value: number): number => Math.round(value * 100) / 100;
 
-/**
- * Get eBay fee rate for a category
- */
-function getEbayFeeRate(category: EbayCategory): number {
-  const categoryConfig = EBAY_CATEGORIES.find((c) => c.id === category);
-  return categoryConfig?.feeRate ?? FEE_STRUCTURES.ebay.finalValueFeeDefault;
-}
+const NO_FEES: PlatformFees = {
+  listingFee: 0,
+  transactionFeeRate: 0,
+  paymentProcessingRate: 0,
+  paymentProcessingFixed: 0,
+  perOrderFee: 0,
+};
 
-/**
- * Calculate Etsy fees for a single platform
- */
-function computeEtsyPlatformFees(inputs: EtsyFeeInputs): PlatformFeeBreakdown {
-  const { etsyOffsiteAds } = inputs;
-  const salePrice = safe(inputs.salePrice);
-  const shippingCharged = safe(inputs.shippingCharged);
-  const shippingCost = safe(inputs.shippingCost);
-  const itemCost = safe(inputs.itemCost);
-  const quantity = safe(inputs.quantity);
+/** Fees and profit of one order on one platform; the fee table is shared with the marketplace calculator. */
+function computePlatform(inputs: EtsyFeeInputs, platform: 'Etsy' | 'eBay'): PlatformFeeBreakdown {
+  const quantity = Math.max(1, safe(inputs.quantity)); // an empty box counts as one item
+  const totalRevenue = safe(inputs.salePrice) * quantity + safe(inputs.shippingCharged);
+  const ownCosts = safe(inputs.itemCost) * quantity + safe(inputs.shippingCost);
+  const isEtsy = platform === 'Etsy';
 
-  const totalRevenue = salePrice + shippingCharged;
+  const isFree = !isEtsy && inputs.ebayCategory === 'uk_private_seller';
+  const charged = chargeFees(
+    isFree ? NO_FEES : PLATFORM_FEES[inputs.currency][isEtsy ? 'etsy' : 'ebay'].fees,
+    totalRevenue,
+    {
+      itemCount: quantity,
+      offsiteAds: isEtsy && inputs.etsyOffsiteAds,
+      rate: isEtsy
+        ? undefined
+        : EBAY_CATEGORIES.find((c) => c.id === inputs.ebayCategory)?.feeRates[inputs.currency],
+    }
+  );
 
-  // Listing fee: $0.20 per item
-  const listingFee = FEE_STRUCTURES.etsy.listingFee * quantity;
-
-  // Transaction fee: 6.5% of (sale price + shipping)
-  const transactionFee = totalRevenue * FEE_STRUCTURES.etsy.transactionFeeRate;
-
-  // Payment processing: 3% + $0.25
-  const paymentProcessingFee =
-    totalRevenue * FEE_STRUCTURES.etsy.paymentProcessingRate +
-    FEE_STRUCTURES.etsy.paymentProcessingFixed;
-
-  // Offsite ads fee: 15% of sale price if applicable
-  const offsiteAdsFee = etsyOffsiteAds ? salePrice * FEE_STRUCTURES.etsy.offsiteAdsRate : 0;
-
-  const totalFees = listingFee + transactionFee + paymentProcessingFee + offsiteAdsFee;
-  const effectiveFeeRate = totalRevenue > 0 ? (totalFees / totalRevenue) * 100 : 0;
-  const netRevenue = totalRevenue - totalFees;
-  const totalCosts = totalFees + shippingCost + itemCost;
+  // In cents, so that the fees, the profit and the saving on the page agree
+  const totalFees = toCents(Object.values(charged).reduce((sum, fee) => sum + fee, 0));
+  const totalCosts = totalFees + ownCosts;
   const netProfit = totalRevenue - totalCosts;
-  const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
 
   return {
-    platform: 'Etsy',
+    platform,
     totalRevenue,
-    listingFee,
-    transactionFee,
-    paymentProcessingFee,
-    offsiteAdsFee,
-    perOrderFee: 0,
+    listingFee: charged.listing,
+    transactionFee: charged.transaction,
+    paymentProcessingFee: charged.processing,
+    offsiteAdsFee: charged.offsiteAds,
+    perOrderFee: charged.perOrder,
+    regulatoryFee: charged.regulatory,
     totalFees,
-    effectiveFeeRate,
-    netRevenue,
+    effectiveFeeRate: totalRevenue > 0 ? (totalFees / totalRevenue) * 100 : 0,
+    netRevenue: totalRevenue - totalFees,
     totalCosts,
     netProfit,
-    profitMargin,
-  };
-}
-
-/**
- * Calculate eBay fees for a single platform
- */
-function computeEbayPlatformFees(inputs: EtsyFeeInputs): PlatformFeeBreakdown {
-  const { ebayCategory } = inputs;
-  const salePrice = safe(inputs.salePrice);
-  const shippingCharged = safe(inputs.shippingCharged);
-  const shippingCost = safe(inputs.shippingCost);
-  const itemCost = safe(inputs.itemCost);
-
-  const totalRevenue = salePrice + shippingCharged;
-  const feeRate = getEbayFeeRate(ebayCategory);
-
-  // No listing fee for basic listings (first 250 free per month)
-  const listingFee = 0;
-
-  // Final value fee: X% of (sale price + shipping) - includes payment processing
-  const transactionFee = totalRevenue * feeRate;
-
-  // Payment processing is included in final value fee on eBay
-  const paymentProcessingFee = 0;
-
-  // Per-order fee: $0.30
-  const perOrderFee = FEE_STRUCTURES.ebay.perOrderFee;
-
-  const totalFees = listingFee + transactionFee + perOrderFee;
-  const effectiveFeeRate = totalRevenue > 0 ? (totalFees / totalRevenue) * 100 : 0;
-  const netRevenue = totalRevenue - totalFees;
-  const totalCosts = totalFees + shippingCost + itemCost;
-  const netProfit = totalRevenue - totalCosts;
-  const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-
-  return {
-    platform: 'eBay',
-    totalRevenue,
-    listingFee,
-    transactionFee,
-    paymentProcessingFee,
-    offsiteAdsFee: 0,
-    perOrderFee,
-    totalFees,
-    effectiveFeeRate,
-    netRevenue,
-    totalCosts,
-    netProfit,
-    profitMargin,
+    profitMargin: totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0,
   };
 }
 
@@ -129,32 +69,13 @@ function computeEbayPlatformFees(inputs: EtsyFeeInputs): PlatformFeeBreakdown {
  * Calculate fees for both platforms and compare
  */
 export function calculateMarketplaceFees(inputs: EtsyFeeInputs): EtsyFeeResult {
-  const etsy = computeEtsyPlatformFees(inputs);
-  const ebay = computeEbayPlatformFees(inputs);
+  const etsy = computePlatform(inputs, 'Etsy');
+  const ebay = computePlatform(inputs, 'eBay');
 
-  // Determine which platform has lower fees
-  let lowerFeePlatform: 'Etsy' | 'eBay' | 'Same';
-  if (Math.abs(etsy.totalFees - ebay.totalFees) < 0.01) {
-    lowerFeePlatform = 'Same';
-  } else if (etsy.totalFees < ebay.totalFees) {
-    lowerFeePlatform = 'Etsy';
-  } else {
-    lowerFeePlatform = 'eBay';
-  }
-
-  const feeSavings = Math.abs(etsy.totalFees - ebay.totalFees);
-
-  // Determine which platform has higher profit
-  let higherProfitPlatform: 'Etsy' | 'eBay' | 'Same';
-  if (Math.abs(etsy.netProfit - ebay.netProfit) < 0.01) {
-    higherProfitPlatform = 'Same';
-  } else if (etsy.netProfit > ebay.netProfit) {
-    higherProfitPlatform = 'Etsy';
-  } else {
-    higherProfitPlatform = 'eBay';
-  }
-
-  const profitDifference = Math.abs(etsy.netProfit - ebay.netProfit);
+  // Sales and own costs are the same on both, so the fee difference is the profit difference
+  const feeSavings = toCents(Math.abs(etsy.totalFees - ebay.totalFees));
+  const lowerFeePlatform =
+    feeSavings === 0 ? 'Same' : etsy.totalFees < ebay.totalFees ? 'Etsy' : 'eBay';
 
   return {
     currency: inputs.currency,
@@ -162,8 +83,8 @@ export function calculateMarketplaceFees(inputs: EtsyFeeInputs): EtsyFeeResult {
     ebay,
     lowerFeePlatform,
     feeSavings,
-    higherProfitPlatform,
-    profitDifference,
+    higherProfitPlatform: lowerFeePlatform,
+    profitDifference: feeSavings,
   };
 }
 

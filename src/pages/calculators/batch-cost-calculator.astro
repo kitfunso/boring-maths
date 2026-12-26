@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { BatchCostCalculator } from '../../components/calculators/BatchCostCalculator';
 
-const title = 'Batch Cost Calculator: Handmade Product Pricing & Profit | Boring Math';
+const title = 'Batch Cost Calculator: Handmade Product Pricing & Profit';
 const description =
   'Free batch cost calculator for soap makers, chandlers, and crafters. Calculate material costs, labor, overhead, and suggested retail pricing for profitable pricing.';
 const keywords =
@@ -52,7 +52,7 @@ const faqs = [
   {
     question: 'How do I price handmade products?',
     answer:
-      'Use the formula: Materials + Labor + Overhead + Profit = Retail Price. Many crafters use a 2x or 2.5x markup on costs for retail, with wholesale at 50% of retail. This calculator helps you find the right price based on your actual costs and target margin.',
+      'Use the formula: Materials + Labor + Overhead + Profit = Retail Price. Many crafters use a 2x or 2.5x markup on costs for retail. If you also sell wholesale at 50% of retail, 2x only pays your costs back, so use 2.5x or more. This calculator helps you find the right price based on your actual costs and target margin.',
   },
   {
     question: 'Should I include my time as a cost?',
@@ -62,17 +62,17 @@ const faqs = [
   {
     question: 'What overhead costs should I include?',
     answer:
-      'Overhead includes: workspace costs (rent/utilities portion), equipment depreciation, insurance, website/platform fees, marketing, shipping supplies, packaging, taxes, and business software. A percentage of total direct costs (10-30%) is a common approach.',
+      'Overhead includes: workspace costs (rent/utilities portion), equipment depreciation, insurance, website/platform fees, marketing, shipping supplies, taxes, and business software. Leave packaging out, because it has its own box in this calculator. A percentage of total direct costs (10-30%) is a common approach.',
   },
   {
     question: 'How do I set wholesale pricing?',
     answer:
-      "Standard wholesale is 50% of retail. This gives retailers room for their markup. Your wholesale price must cover all costs plus profit. If you can't profit at 50%, either reduce costs or increase retail price. Some makers do 60/40 or offer tiered discounts.",
+      "Standard wholesale is 50% of retail. This gives retailers room for their markup. Your wholesale price must cover all costs plus profit: at a 50% retail margin, a 50% wholesale discount brings you back to exactly your cost, so aim higher if you sell wholesale. If you can't profit at 50%, either reduce costs or increase retail price. Some makers do 60/40 or offer tiered discounts.",
   },
   {
     question: 'What profit margin should I target?',
     answer:
-      'Handmade goods typically target 30-50% margins for sustainable businesses. Premium or specialty items can command 75-100%+. Low margins work only with high volume. Factor in platform fees (Etsy takes ~12% including payment processing) when setting margins.',
+      'Handmade goods typically target 30-50% margins for sustainable businesses. Premium or specialty items can reach 75-80%. Margin is a share of the selling price, so it can never reach 100%. Low margins work only with high volume. Factor in platform fees (Etsy takes ~12% including payment processing) when setting margins.',
   },
   {
     question: 'How do I calculate cost per unit for bulk materials?',
@@ -122,9 +122,13 @@ const schemaBreadcrumbs = [
     <div class="bg-[var(--color-surface)] rounded-lg p-6 ring-1 ring-white/10 mt-4">
       <div class="text-center mb-4">
         <span class="text-lg font-mono text-amber-400">
-          Retail = (Materials + Labor + Packaging + Overhead) × (1 + Margin%)
+          Retail = (Materials + Labor + Packaging + Overhead) ÷ (1 − Margin%)
         </span>
       </div>
+      <p class="text-sm text-[var(--color-subtle)]">
+        Margin is the share of the selling price that you keep. A unit that costs $5.00 sells for
+        $10.00 at a 50% margin and for $20.00 at a 75% margin.
+      </p>
       <div class="grid md:grid-cols-4 gap-4 mt-4 text-sm">
         <div class="bg-[var(--color-background)] rounded p-3">
           <div class="font-semibold text-purple-400">Materials</div>
@@ -151,7 +155,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Hidden Costs to Consider">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="space-y-2">
-        <h4 class="font-semibold text-red-400">Often Forgotten</h4>
+        <h3 class="font-semibold text-red-400">Often Forgotten</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>• Platform fees (Etsy: ~12% total)</li>
           <li>• Payment processing (3% typically)</li>
@@ -164,7 +168,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="space-y-2">
-        <h4 class="font-semibold text-green-400">Efficiency Tips</h4>
+        <h3 class="font-semibold text-green-400">Efficiency Tips</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>• Track time for 5+ batches to get accurate labor</li>
           <li>• Buy bulk when you can store properly</li>
@@ -178,7 +182,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <ContentSection title="Pricing Benchmarks">
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scrolls sideways">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-white/10">

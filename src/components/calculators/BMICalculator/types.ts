@@ -26,6 +26,7 @@ export interface BMICategory {
 }
 
 export interface BMIResult {
+  message: string | null; // Shown in place of the results
   bmi: number;
   category: string;
   categoryColor: 'blue' | 'green' | 'yellow' | 'red';

@@ -2,11 +2,11 @@
  * Candle Wax Calculator Component
  * Calculate wax weight from container volume
  */
-import { ResultCard, Input, Select, ButtonGroup, Label } from '../../ui';
+import { Alert, ResultCard, Input, Select, ButtonGroup, Label } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { CandleWaxInputs } from './types';
 import { WAX_TYPES, CONTAINER_PRESETS, FILL_OPTIONS } from './types';
-import { calculateCandleWax, formatBurnTime } from './calculations';
+import { calculateCandleWax, convertVolume, formatBurnTime } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 export function CandleWaxCalculator() {
@@ -18,7 +18,7 @@ export function CandleWaxCalculator() {
     defaults: {
       calculationMode: 'dimensions',
       containerDiameter: 3.0,
-      containerHeight: 3.5,
+      containerHeight: 3.05,
       containerShape: 'cylinder',
       ovalWidth: 2.5,
       fillPercentage: 85,
@@ -30,6 +30,8 @@ export function CandleWaxCalculator() {
     },
     compute: calculateCandleWax,
   });
+
+  const hasSize = results.containerVolume > 0;
 
   const selectedWax = WAX_TYPES.find((w) => w.value === inputs.waxType);
 
@@ -101,7 +103,7 @@ export function CandleWaxCalculator() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="inputs-containershape-square-side-length">
-                      {inputs.containerShape === 'square' ? 'Side Length' : 'Diameter'} (in)
+                      Inside {inputs.containerShape === 'square' ? 'Side Length' : 'Diameter'} (in)
                     </Label>
                     <Input
                       id="inputs-containershape-square-side-length"
@@ -110,7 +112,7 @@ export function CandleWaxCalculator() {
                       onChange={(e) =>
                         setInputs({
                           ...inputs,
-                          containerDiameter: parseFloat(e.currentTarget.value) || 0,
+                          containerDiameter: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                         })
                       }
                       min={0.5}
@@ -118,7 +120,7 @@ export function CandleWaxCalculator() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="height">Height (in)</Label>
+                    <Label htmlFor="height">Inside Height (in)</Label>
                     <Input
                       id="height"
                       type="number"
@@ -126,7 +128,7 @@ export function CandleWaxCalculator() {
                       onChange={(e) =>
                         setInputs({
                           ...inputs,
-                          containerHeight: parseFloat(e.currentTarget.value) || 0,
+                          containerHeight: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                         })
                       }
                       min={0.5}
@@ -143,7 +145,10 @@ export function CandleWaxCalculator() {
                       type="number"
                       value={inputs.ovalWidth}
                       onChange={(e) =>
-                        setInputs({ ...inputs, ovalWidth: parseFloat(e.currentTarget.value) || 0 })
+                        setInputs({
+                          ...inputs,
+                          ovalWidth: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                        })
                       }
                       min={0.5}
                       step={0.1}
@@ -162,7 +167,10 @@ export function CandleWaxCalculator() {
                     type="number"
                     value={inputs.directVolume}
                     onChange={(e) =>
-                      setInputs({ ...inputs, directVolume: parseFloat(e.currentTarget.value) || 0 })
+                      setInputs({
+                        ...inputs,
+                        directVolume: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                      })
                     }
                     min={1}
                   />
@@ -178,7 +186,15 @@ export function CandleWaxCalculator() {
                     ]}
                     value={inputs.volumeUnit}
                     onChange={(v) =>
-                      setInputs({ ...inputs, volumeUnit: v as CandleWaxInputs['volumeUnit'] })
+                      setInputs({
+                        ...inputs,
+                        volumeUnit: v as CandleWaxInputs['volumeUnit'],
+                        directVolume: convertVolume(
+                          inputs.directVolume,
+                          inputs.volumeUnit,
+                          v as CandleWaxInputs['volumeUnit']
+                        ),
+                      })
                     }
                   />
                 </div>
@@ -216,7 +232,7 @@ export function CandleWaxCalculator() {
                 <p className="text-sm text-purple-300">{selectedWax.description}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs">
                   <div>
-                    <div className="text-purple-400">{(selectedWax.density * 100).toFixed(0)}%</div>
+                    <div className="text-purple-400">{selectedWax.density} oz/fl oz</div>
                     <div className="text-purple-300/70">Density</div>
                   </div>
                   <div>
@@ -234,7 +250,10 @@ export function CandleWaxCalculator() {
                 type="number"
                 value={inputs.numberOfContainers}
                 onChange={(e) =>
-                  setInputs({ ...inputs, numberOfContainers: parseInt(e.currentTarget.value) || 1 })
+                  setInputs({
+                    ...inputs,
+                    numberOfContainers: Math.max(1, parseInt(e.currentTarget.value) || 1),
+                  })
                 }
                 min={1}
                 max={1000}
@@ -263,66 +282,78 @@ export function CandleWaxCalculator() {
 
       {/* Results */}
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-600/10 p-6 ring-1 ring-purple-500/30">
-          <h2 className="mb-4 text-lg font-semibold text-purple-300">Wax Needed</h2>
-          <div className="text-center">
-            <div className="text-5xl font-bold text-purple-400">
-              {results.waxWeight}
-              <span className="ml-2 text-2xl">{results.weightUnit}</span>
+        {hasSize ? (
+          <>
+            <div className="rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-600/10 p-6 ring-1 ring-purple-500/30">
+              <h2 className="mb-4 text-lg font-semibold text-purple-300">Wax Needed</h2>
+              <div className="text-center">
+                <div className="text-5xl font-bold text-purple-400">
+                  {results.waxWeight}
+                  <span className="ml-2 text-2xl">{results.weightUnit}</span>
+                </div>
+                <div className="mt-2 text-purple-300">
+                  for {inputs.numberOfContainers} container
+                  {inputs.numberOfContainers > 1 ? 's' : ''}
+                </div>
+              </div>
             </div>
-            <div className="mt-2 text-purple-300">
-              for {inputs.numberOfContainers} container{inputs.numberOfContainers > 1 ? 's' : ''}
-            </div>
-          </div>
-        </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ResultCard
-            label="Container Volume"
-            value={`${results.containerVolume} ${inputs.volumeUnit === 'ounces' ? 'fl oz' : 'mL'}`}
-          />
-          <ResultCard
-            label="Usable Volume"
-            value={`${results.usableVolume} ${inputs.volumeUnit === 'ounces' ? 'fl oz' : 'mL'}`}
-            subtitle={`at ${inputs.fillPercentage}% fill`}
-          />
-          <ResultCard
-            label="Est. Burn Time"
-            value={formatBurnTime(results.burnTime)}
-            subtitle="per candle"
-          />
-          <ResultCard
-            label="Per Container"
-            value={`${results.waxWeightPerContainer} ${results.weightUnit}`}
-          />
-        </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ResultCard
+                label="Container Volume"
+                value={`${results.containerVolume} ${inputs.volumeUnit === 'ounces' ? 'fl oz' : 'mL'}`}
+              />
+              <ResultCard
+                label="Usable Volume"
+                value={`${results.usableVolume} ${inputs.volumeUnit === 'ounces' ? 'fl oz' : 'mL'}`}
+                subtitle={`at ${inputs.fillPercentage}% fill`}
+              />
+              <ResultCard
+                label="Est. Burn Time"
+                value={formatBurnTime(results.burnTime)}
+                subtitle="per candle with one wick; more wicks burn faster"
+              />
+              <ResultCard
+                label="Per Container"
+                value={`${results.waxWeightPerContainer} ${results.weightUnit}`}
+              />
+            </div>
 
-        <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
-            Production Details
-          </h3>
-          <div className="space-y-3">
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Wax (with wick displacement)</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {results.wickedWeight} {results.weightUnit}
-              </span>
+            <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+              <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
+                Production Details
+              </h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-subtle)]">Wax (with wick displacement)</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    {results.wickedWeight} {results.weightUnit}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-subtle)]">With 10% overpour buffer</span>
+                  <span className="font-medium text-purple-400">
+                    {results.waxNeededWithOverpour} {results.weightUnit}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-white/10 pt-3">
+                  <span className="text-[var(--color-subtle)]">Suggested Wick</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    {results.suggestedWickSize}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--color-muted)]">
+                  {inputs.calculationMode === 'volume' && 'Assumes a jar as tall as it is wide. '}
+                  This size is for one wick. With 2 or 3 wicks, use a smaller size and test burn.
+                </p>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">With 10% overpour buffer</span>
-              <span className="font-medium text-purple-400">
-                {results.waxNeededWithOverpour} {results.weightUnit}
-              </span>
-            </div>
-            <div className="flex justify-between border-t border-white/10 pt-3">
-              <span className="text-[var(--color-subtle)]">Suggested Wick</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {results.suggestedWickSize}
-              </span>
-            </div>
-          </div>
-        </div>
-
+          </>
+        ) : (
+          <Alert variant="info" title="Enter the container size">
+            Type the inside size or the volume of the container to see the wax you need.
+          </Alert>
+        )}
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
             Wax Weight Formula
@@ -333,8 +364,8 @@ export function CandleWaxCalculator() {
               Wax (oz) = Volume (fl oz) × Fill% × Wax Density
             </div>
             <p className="mt-2">
-              Density varies by wax type. Soy wax is typically 0.86 (86% the weight of water), while
-              paraffin and beeswax are denser at 0.90-0.96.
+              Density varies by wax type. One fluid ounce of soy wax weighs about 0.86 oz, while
+              paraffin and beeswax are heavier at 0.90-0.96 oz.
             </p>
           </div>
         </div>
@@ -358,12 +389,14 @@ export function CandleWaxCalculator() {
           </p>
         </div>
 
-        <div className="flex justify-center pt-4">
-          <ShareResults
-            result={`Wax needed: ${results.waxWeight} ${results.weightUnit} for ${inputs.numberOfContainers} container(s). Per container: ${results.waxWeightPerContainer} ${results.weightUnit}. Est. burn time: ${formatBurnTime(results.burnTime)} per candle.`}
-            calculatorName="Candle Wax Calculator"
-          />
-        </div>
+        {hasSize && (
+          <div className="flex justify-center pt-4">
+            <ShareResults
+              result={`Wax needed: ${results.waxWeight} ${results.weightUnit} for ${inputs.numberOfContainers} container(s). Per container: ${results.waxWeightPerContainer} ${results.weightUnit}. Est. burn time: ${formatBurnTime(results.burnTime)} per candle with one wick.`}
+              calculatorName="Candle Wax Calculator"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

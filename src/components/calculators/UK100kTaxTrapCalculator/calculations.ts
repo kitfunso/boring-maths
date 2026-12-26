@@ -9,90 +9,78 @@ import type {
   StudentLoanPlan,
 } from './types';
 
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
+import { PA_TAPER_RATE, UK_TAX_RATES } from '../UKTaxCalculator/types';
 import {
-  PA_TAPER_THRESHOLD,
-  NI_PRIMARY_THRESHOLD,
-  NI_UPPER_LIMIT,
-  NI_MAIN_RATE,
-  NI_UPPER_RATE,
-  TAX_TRAP_START,
-  TAX_TRAP_END,
-  STUDENT_LOAN_PLANS,
+  getLoanTerms,
   getTaxBands,
   calculatePersonalAllowance,
   calculatePALost,
+  calculateOptimalPensionToRestorePA,
   isInTaxTrap,
 } from './taxData';
 
 export function calculateIncomeTax(
   taxableIncome: number,
   region: TaxRegion,
-  personalAllowance: number
+  personalAllowance: number,
+  year: RateYear
 ): { total: number; breakdown: TaxBandBreakdown[] } {
-  const bands = getTaxBands(region);
   const breakdown: TaxBandBreakdown[] = [];
+  const { personalAllowance: fullAllowance, allowanceFullyLost } = UK_TAX_RATES[year];
   let totalTax = 0;
-  let remainingIncome = taxableIncome;
+  const taxed = Math.max(0, taxableIncome - personalAllowance);
+  let lower = 0;
 
-  // Adjust the first band (Personal Allowance) based on actual PA
-  const adjustedBands = bands.map((band, index) => {
-    if (index === 0) {
-      return { ...band, to: personalAllowance };
-    }
-    if (index === 1) {
-      return { ...band, from: personalAllowance + 1 };
-    }
-    return band;
-  });
+  // The limits are pounds of income after the allowance, so losing allowance does not widen a band
+  for (const band of getTaxBands(region, year).slice(1)) {
+    const upper = band.to === allowanceFullyLost ? band.to : band.to - fullAllowance;
+    const taxableInBand = Math.min(taxed, upper) - lower;
+    if (taxableInBand <= 0) break;
 
-  for (const band of adjustedBands) {
-    if (remainingIncome <= 0) break;
-
-    const bandWidth = band.to === Infinity ? remainingIncome : band.to - band.from + 1;
-    const taxableInBand = Math.min(remainingIncome, Math.max(0, bandWidth));
-
-    if (taxableInBand > 0 && band.rate > 0) {
-      const taxForBand = taxableInBand * band.rate;
-      totalTax += taxForBand;
-
-      breakdown.push({
-        name: band.name,
-        rate: band.rate,
-        taxableAmount: taxableInBand,
-        taxPaid: taxForBand,
-      });
-    }
-
-    remainingIncome -= taxableInBand;
+    const taxForBand = taxableInBand * band.rate;
+    totalTax += taxForBand;
+    breakdown.push({
+      name: band.name,
+      rate: band.rate,
+      taxableAmount: taxableInBand,
+      taxPaid: taxForBand,
+    });
+    lower = upper;
   }
 
   return { total: Math.round(totalTax), breakdown };
 }
 
 /** Employee NI only (not employer NI). */
-export function calculateNationalInsurance(grossIncome: number): number {
-  if (grossIncome <= NI_PRIMARY_THRESHOLD) {
+export function calculateNationalInsurance(grossIncome: number, year: RateYear): number {
+  const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = UK_TAX_RATES[year].nic;
+  if (grossIncome <= primaryThreshold) {
     return 0;
   }
 
   let ni = 0;
 
   // 8% on earnings between Primary Threshold and Upper Limit
-  const mainBandIncome = Math.min(grossIncome, NI_UPPER_LIMIT) - NI_PRIMARY_THRESHOLD;
+  const mainBandIncome = Math.min(grossIncome, upperEarningsLimit) - primaryThreshold;
   if (mainBandIncome > 0) {
-    ni += mainBandIncome * NI_MAIN_RATE;
+    ni += mainBandIncome * mainRate;
   }
 
   // 2% on earnings above Upper Limit
-  if (grossIncome > NI_UPPER_LIMIT) {
-    ni += (grossIncome - NI_UPPER_LIMIT) * NI_UPPER_RATE;
+  if (grossIncome > upperEarningsLimit) {
+    ni += (grossIncome - upperEarningsLimit) * upperRate;
   }
 
   return Math.round(ni);
 }
 
-export function calculateStudentLoan(grossIncome: number, plan: StudentLoanPlan): number {
-  const config = STUDENT_LOAN_PLANS[plan];
+export function calculateStudentLoan(
+  grossIncome: number,
+  plan: StudentLoanPlan,
+  year: RateYear
+): number {
+  const config = getLoanTerms(plan, year);
 
   if (grossIncome <= config.threshold) {
     return 0;
@@ -102,67 +90,64 @@ export function calculateStudentLoan(grossIncome: number, plan: StudentLoanPlan)
   return Math.round(repayment);
 }
 
+/** Rate on the next pound of pay, so a limit belongs to the band above it. */
 export function calculateMarginalRate(
   income: number,
   region: TaxRegion,
-  hasStudentLoan: boolean
+  plan: StudentLoanPlan,
+  year: RateYear
 ): number {
-  const bands = getTaxBands(region);
-
-  let taxRate = 0;
-  for (const band of bands) {
-    if (income >= band.from && (band.to === Infinity || income <= band.to)) {
-      taxRate = band.rate;
-      break;
-    }
-  }
+  const { nic, taperThreshold, allowanceFullyLost } = UK_TAX_RATES[year];
+  const taxRate = getTaxBands(region, year).find((band) => income < band.to)?.rate ?? 0;
 
   let niRate = 0;
-  if (income > NI_PRIMARY_THRESHOLD && income <= NI_UPPER_LIMIT) {
-    niRate = NI_MAIN_RATE;
-  } else if (income > NI_UPPER_LIMIT) {
-    niRate = NI_UPPER_RATE;
-  }
+  if (income >= nic.upperEarningsLimit) niRate = nic.upperRate;
+  else if (income >= nic.primaryThreshold) niRate = nic.mainRate;
 
-  const slRate = hasStudentLoan ? 0.09 : 0;
+  const loan = getLoanTerms(plan, year);
+  const slRate = income >= loan.threshold ? loan.rate : 0;
 
-  // Tax trap zone adds effective 20% (PA lost at 50%, taxed at 40%)
-  let trapRate = 0;
-  if (income > TAX_TRAP_START && income <= TAX_TRAP_END) {
-    trapRate = 0.2; // Effective rate from PA tapering
-  }
+  // Each pound in the trap also takes away 50p of allowance, taxed at the same rate
+  const trapRate =
+    income >= taperThreshold && income < allowanceFullyLost ? taxRate * PA_TAPER_RATE : 0;
 
   return taxRate + niRate + slRate + trapRate;
 }
 
-export function calculateTaxTrapCost(totalIncome: number, region: TaxRegion): number {
-  if (totalIncome <= PA_TAPER_THRESHOLD) {
-    return 0;
-  }
-
-  const paLost = calculatePALost(totalIncome);
-
-  // The lost PA would have been tax-free; it's now taxed at 40% (42% Scotland): the "hidden" tax from the trap.
-  void getTaxBands(region); // Tax bands available if needed
-  const higherRate = region === 'scotland' ? 0.42 : 0.4;
-
-  return Math.round(paLost * higherRate);
+/** Tax that the lost Personal Allowance adds */
+export function calculateTaxTrapCost(
+  totalIncome: number,
+  region: TaxRegion,
+  year: RateYear
+): number {
+  const allowance = calculatePersonalAllowance(totalIncome, year);
+  const actual = calculateIncomeTax(totalIncome, region, allowance, year);
+  const withFullAllowance = calculateIncomeTax(
+    totalIncome,
+    region,
+    UK_TAX_RATES[year].personalAllowance,
+    year
+  );
+  return actual.total - withFullAllowance.total;
 }
 
-export function calculateOptimalPension(totalIncome: number, currentPension: number): number {
-  if (totalIncome - currentPension <= PA_TAPER_THRESHOLD) {
-    return currentPension;
-  }
-
-  // Optimal: reduce taxable income to exactly £100,000, restoring full PA while keeping as much high income as possible.
-  const optimalTaxableIncome = PA_TAPER_THRESHOLD;
-  const requiredContribution = totalIncome - optimalTaxableIncome;
-
-  return Math.max(currentPension, requiredContribution);
+/** Pension that brings pay to £100,000, or as near to it as the pension annual allowance permits. */
+export function calculateOptimalPension(
+  totalIncome: number,
+  currentPension: number,
+  year: RateYear
+): number {
+  return Math.max(currentPension, calculateOptimalPensionToRestorePA(totalIncome, year));
 }
 
-export function calculateUK100kTax(inputs: UK100kInputs): UK100kResult {
-  const { grossSalary, taxRegion, studentLoanPlan, currentPensionPercent, bonusIncome } = inputs;
+export function calculateUK100kTax(
+  inputs: UK100kInputs,
+  year: RateYear = ukTaxYear()
+): UK100kResult {
+  const { taxRegion, studentLoanPlan } = inputs;
+  const grossSalary = Math.max(0, inputs.grossSalary || 0);
+  const bonusIncome = Math.max(0, inputs.bonusIncome || 0);
+  const currentPensionPercent = Math.min(100, Math.max(0, inputs.currentPensionPercent || 0));
 
   const totalIncome = grossSalary + bonusIncome;
 
@@ -171,52 +156,59 @@ export function calculateUK100kTax(inputs: UK100kInputs): UK100kResult {
   // Taxable income (after pension sacrifice)
   const taxableIncome = totalIncome - currentPensionContribution;
 
-  const personalAllowance = calculatePersonalAllowance(taxableIncome);
-  const personalAllowanceLost = calculatePALost(taxableIncome);
+  const personalAllowance = calculatePersonalAllowance(taxableIncome, year);
+  const personalAllowanceLost = calculatePALost(taxableIncome, year);
 
   const { total: incomeTax, breakdown: taxBreakdown } = calculateIncomeTax(
     taxableIncome,
     taxRegion,
-    personalAllowance
+    personalAllowance,
+    year
   );
 
-  // NI is calculated on (gross - pension), assuming salary-sacrifice; a personal pension wouldn't reduce NI this way, so real NI could be higher than shown.
-  const nationalInsurance = calculateNationalInsurance(grossSalary - currentPensionContribution);
+  // NI is calculated on (pay with bonus - pension), assuming salary-sacrifice; a personal pension wouldn't reduce NI this way, so real NI could be higher than shown.
+  const nationalInsurance = calculateNationalInsurance(taxableIncome, year);
 
-  const studentLoanRepayment = calculateStudentLoan(taxableIncome, studentLoanPlan);
+  const studentLoanRepayment = calculateStudentLoan(taxableIncome, studentLoanPlan, year);
 
   const takeHomePay = taxableIncome - incomeTax - nationalInsurance - studentLoanRepayment;
 
   const totalDeductions = incomeTax + nationalInsurance + studentLoanRepayment;
-  const effectiveTaxRate = totalDeductions / totalIncome;
+  const effectiveTaxRate = totalIncome > 0 ? totalDeductions / totalIncome : 0;
 
-  const marginalTaxRate = calculateMarginalRate(
-    taxableIncome,
-    taxRegion,
-    studentLoanPlan !== 'none'
-  );
+  const marginalTaxRate = calculateMarginalRate(taxableIncome, taxRegion, studentLoanPlan, year);
 
-  const inTaxTrap = isInTaxTrap(taxableIncome);
-  const taxTrapCost = calculateTaxTrapCost(taxableIncome, taxRegion);
-  const incomeInTrapZone = inTaxTrap ? Math.min(taxableIncome, TAX_TRAP_END) - TAX_TRAP_START : 0;
+  const inTaxTrap = isInTaxTrap(taxableIncome, year);
+  const taxTrapCost = calculateTaxTrapCost(taxableIncome, taxRegion, year);
+  const { taperThreshold, allowanceFullyLost } = UK_TAX_RATES[year];
+  const incomeInTrapZone = inTaxTrap
+    ? Math.min(taxableIncome, allowanceFullyLost) - taperThreshold
+    : 0;
 
   const optimalPensionContribution = calculateOptimalPension(
     totalIncome,
-    currentPensionContribution
+    currentPensionContribution,
+    year
   );
-  const optimalPensionPercent = (optimalPensionContribution / grossSalary) * 100;
 
   const optimizedTaxableIncome = totalIncome - optimalPensionContribution;
-  const optimizedPA = calculatePersonalAllowance(optimizedTaxableIncome);
+  const optimizedPA = calculatePersonalAllowance(optimizedTaxableIncome, year);
+
+  // Rounded so that the shown percent, typed in the box, leaves the trap or stays within the allowance
+  const roundPercent =
+    optimizedPA === UK_TAX_RATES[year].personalAllowance ? Math.ceil : Math.floor;
+  const optimalPensionPercent =
+    grossSalary > 0 ? roundPercent((optimalPensionContribution / grossSalary) * 1000) / 10 : 0;
 
   const { total: optimizedIncomeTax } = calculateIncomeTax(
     optimizedTaxableIncome,
     taxRegion,
-    optimizedPA
+    optimizedPA,
+    year
   );
 
-  const optimizedNI = calculateNationalInsurance(grossSalary - optimalPensionContribution);
-  const optimizedStudentLoan = calculateStudentLoan(optimizedTaxableIncome, studentLoanPlan);
+  const optimizedNI = calculateNationalInsurance(optimizedTaxableIncome, year);
+  const optimizedStudentLoan = calculateStudentLoan(optimizedTaxableIncome, studentLoanPlan, year);
 
   const optimizedTakeHomePay =
     optimizedTaxableIncome - optimizedIncomeTax - optimizedNI - optimizedStudentLoan;
@@ -270,6 +262,16 @@ export function calculateUK100kTax(inputs: UK100kInputs): UK100kResult {
       optimized: optimizedNI,
       difference: optimizedNI - nationalInsurance,
     },
+    ...(studentLoanPlan === 'none'
+      ? []
+      : [
+          {
+            label: 'Student Loan',
+            current: studentLoanRepayment,
+            optimized: optimizedStudentLoan,
+            difference: optimizedStudentLoan - studentLoanRepayment,
+          },
+        ]),
     {
       label: 'Take-Home Pay',
       current: takeHomePay,
@@ -297,6 +299,7 @@ export function calculateUK100kTax(inputs: UK100kInputs): UK100kResult {
 
     optimalPensionContribution,
     optimalPensionPercent,
+    optimizedPersonalAllowance: optimizedPA,
     optimizedTakeHomePay,
     annualTaxSaved,
     totalBenefit,

@@ -8,12 +8,12 @@ import type {
   FoodQuantity,
   DrinkQuantity,
 } from './types';
-import { FOOD_PER_PERSON, COST_PER_PERSON, DRINKS_PER_HOUR } from './types';
+import { MEAT_COOKING_YIELD } from '../CateringCalculator/types';
+import { FOOD_PER_PERSON, COST_PER_PERSON, FOOD_COST_SHARE, DRINKS_PER_HOUR } from './types';
 
 export function calculateGraduationParty(inputs: GraduationPartyInputs): GraduationPartyResult {
   const {
     currency,
-    guestCount,
     graduationType,
     menuStyle,
     partyDuration,
@@ -27,6 +27,7 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
     includePunch,
     includeCoffee,
   } = inputs;
+  const guestCount = Math.max(0, inputs.guestCount);
 
   const foodItems: FoodQuantity[] = [];
   const drinkItems: DrinkQuantity[] = [];
@@ -39,17 +40,17 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
 
   if (includeMainDish) {
     const proteinOz = baseOzPerPerson * 0.4; // 40% protein
-    const proteinPounds = Math.ceil((guestCount * proteinOz * wasteMultiplier) / 16);
+    const cookedPounds = (guestCount * proteinOz * wasteMultiplier) / 16;
 
     foodItems.push({
       item:
         menuStyle === 'finger_food'
           ? 'Sliders/Mini Sandwiches'
           : 'Main Protein (Chicken, Beef, or Pork)',
-      quantity: proteinPounds,
+      quantity: Math.ceil(cookedPounds),
       unit: 'lbs',
       servings: guestCount,
-      notes: `${Math.round(proteinOz)} oz per person`,
+      notes: `${Math.round(proteinOz)} oz per person, cooked weight. To cook it yourself, buy ${Math.ceil(cookedPounds / MEAT_COOKING_YIELD)} lbs raw`,
     });
     totalFoodServings += guestCount;
   }
@@ -94,7 +95,7 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
   }
 
   if (includeDessert) {
-    const dessertServings = Math.ceil(guestCount * wasteMultiplier);
+    const dessertServings = Math.ceil(guestCount * wasteMultiplier - 1e-9);
     foodItems.push({
       item: 'Assorted Desserts',
       quantity: dessertServings,
@@ -107,7 +108,7 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
 
   if (includeCake) {
     // Graduation cake servings
-    const cakeServings = Math.ceil(guestCount * 1.1);
+    const cakeServings = Math.ceil((guestCount * 11) / 10);
     foodItems.push({
       item: 'Graduation Cake',
       quantity: cakeServings,
@@ -122,68 +123,64 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
   const totalDrinks = Math.ceil(guestCount * DRINKS_PER_HOUR * partyDuration);
   let totalDrinkServings = 0;
 
-  // Split drinks by type based on what's selected
-  const drinkTypes = [includeSoftDrinks, includeWater, includePunch, includeCoffee].filter(
-    Boolean
-  ).length;
+  // About 50% of guests will want coffee; the cold drinks cover the rest
+  const coffeeServings = includeCoffee ? Math.ceil(guestCount * 0.5) : 0;
+  const coldDrinks = totalDrinks - coffeeServings;
+  const coldTypes = [includeSoftDrinks, includeWater, includePunch].filter(Boolean).length;
 
-  if (drinkTypes === 0) {
-    // Default to water if nothing selected
+  if (coldTypes === 0) {
+    // Default to water if no cold drink is selected
     drinkItems.push({
-      item: 'Water',
-      quantity: Math.ceil(totalDrinks / 8), // gallons
+      item: includeCoffee ? 'Water' : 'Tap water',
+      quantity: Math.ceil(coldDrinks / 16), // 16 servings per gallon
       unit: 'gallons',
-      servings: totalDrinks,
+      servings: coldDrinks,
     });
-    totalDrinkServings = totalDrinks;
-  } else {
-    const drinksPerType = Math.ceil(totalDrinks / drinkTypes);
+    totalDrinkServings += coldDrinks;
+  }
 
-    if (includeSoftDrinks) {
-      const sodaCans = Math.ceil(drinksPerType);
-      drinkItems.push({
-        item: 'Soft Drinks (12oz cans)',
-        quantity: sodaCans,
-        unit: 'cans',
-        servings: sodaCans,
-      });
-      totalDrinkServings += sodaCans;
-    }
+  const drinksPerType = coldTypes > 0 ? Math.ceil(coldDrinks / coldTypes) : 0;
 
-    if (includeWater) {
-      const waterBottles = Math.ceil(drinksPerType);
-      drinkItems.push({
-        item: 'Bottled Water',
-        quantity: waterBottles,
-        unit: 'bottles',
-        servings: waterBottles,
-      });
-      totalDrinkServings += waterBottles;
-    }
+  if (includeSoftDrinks) {
+    drinkItems.push({
+      item: 'Soft Drinks (12oz cans)',
+      quantity: drinksPerType,
+      unit: 'cans',
+      servings: drinksPerType,
+    });
+    totalDrinkServings += drinksPerType;
+  }
 
-    if (includePunch) {
-      const punchGallons = Math.ceil(drinksPerType / 16); // 16 servings per gallon
-      drinkItems.push({
-        item: 'Punch',
-        quantity: Math.max(2, punchGallons),
-        unit: 'gallons',
-        servings: Math.max(2, punchGallons) * 16,
-      });
-      totalDrinkServings += Math.max(2, punchGallons) * 16;
-    }
+  if (includeWater) {
+    drinkItems.push({
+      item: 'Bottled Water',
+      quantity: drinksPerType,
+      unit: 'bottles',
+      servings: drinksPerType,
+    });
+    totalDrinkServings += drinksPerType;
+  }
 
-    if (includeCoffee) {
-      // About 50% of guests will want coffee
-      const coffeeServings = Math.ceil(guestCount * 0.5);
-      const coffeeOz = coffeeServings * 6; // 6oz per serving
-      drinkItems.push({
-        item: 'Coffee',
-        quantity: Math.ceil(coffeeOz / 60), // 60oz per pot
-        unit: 'pots',
-        servings: coffeeServings,
-      });
-      totalDrinkServings += coffeeServings;
-    }
+  if (includePunch) {
+    const punchGallons = Math.max(2, Math.ceil(drinksPerType / 16)); // 16 servings per gallon
+    drinkItems.push({
+      item: 'Punch',
+      quantity: punchGallons,
+      unit: 'gallons',
+      servings: punchGallons * 16,
+    });
+    totalDrinkServings += punchGallons * 16;
+  }
+
+  if (includeCoffee) {
+    const coffeeOz = coffeeServings * 6; // 6oz per serving
+    drinkItems.push({
+      item: 'Coffee',
+      quantity: Math.ceil(coffeeOz / 60), // 60oz per pot
+      unit: 'pots',
+      servings: coffeeServings,
+    });
+    totalDrinkServings += coffeeServings;
   }
 
   // Ice
@@ -197,11 +194,21 @@ export function calculateGraduationParty(inputs: GraduationPartyInputs): Graduat
 
   // Calculate costs
   const baseCostPerPerson = COST_PER_PERSON[currency][menuStyle];
-  const estimatedFoodCost = Math.round(guestCount * baseCostPerPerson * 0.7);
-  const estimatedDrinkCost = Math.round(guestCount * baseCostPerPerson * 0.2);
+  // The per-person price is for a full menu and 4 hours of drinks
+  const menuShare =
+    (includeMainDish ? FOOD_COST_SHARE.main : 0) +
+    (includeSides ? FOOD_COST_SHARE.sides : 0) +
+    (includeAppetizers ? FOOD_COST_SHARE.appetizers : 0) +
+    (includeDessert ? FOOD_COST_SHARE.dessert : 0) +
+    (includeCake ? FOOD_COST_SHARE.cake : 0);
+  const estimatedFoodCost = Math.round(guestCount * baseCostPerPerson * 0.7 * menuShare);
+  const hasDrinks = coldTypes > 0 || includeCoffee;
+  const estimatedDrinkCost = hasDrinks
+    ? Math.round(guestCount * baseCostPerPerson * 0.2 * (partyDuration / 4))
+    : 0;
   const estimatedSuppliesCost = Math.round(guestCount * baseCostPerPerson * 0.1);
   const totalEstimatedCost = estimatedFoodCost + estimatedDrinkCost + estimatedSuppliesCost;
-  const costPerGuest = Math.round(totalEstimatedCost / guestCount);
+  const costPerGuest = guestCount > 0 ? Math.round(totalEstimatedCost / guestCount) : 0;
 
   // Supplies list
   const supplies = [

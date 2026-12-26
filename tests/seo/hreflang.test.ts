@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { getAlternates, LOCALE_BY_COUNTRY, FAMILIES } from '@/lib/hreflang';
+import { getAlternates, languageOf, LOCALE_BY_COUNTRY, FAMILIES } from '@/lib/hreflang';
 import { calculators } from '@/lib/calculators';
+import { crumbName } from '@/lib/breadcrumbs';
 
 const FAMILY_HREFS = FAMILIES.map((f) => f.map((m) => m.href));
 
@@ -65,6 +66,16 @@ describe('getAlternates', () => {
     }
   });
 
+  it.each([
+    '/calculators/uk-tax-calculator/',
+    '/calculators/us-paycheck-calculator/',
+    '/calculators/singapore-take-home-pay-calculator/',
+    '/calculators/us-sales-tax-calculator/',
+    '/calculators/singapore-gst-calculator/',
+  ])('%s has no twin: the other countries have another tax, not another version', (href) => {
+    expect(getAlternates(href)).toEqual([]);
+  });
+
   it('returns [] for non-family paths, including undefined and empty string', () => {
     expect(getAlternates('/calculators/tip-calculator/')).toEqual([]);
     expect(getAlternates('/guides/best-baby-family-calculators/')).toEqual([]);
@@ -80,5 +91,35 @@ describe('getAlternates', () => {
       const region = locale.split('-')[1];
       expect(RESERVED_REGIONS.has(region)).toBe(false);
     }
+  });
+});
+
+describe('languageOf', () => {
+  it.each([
+    ['https://boring-math.com/calculators/uk-tax-calculator/', 'en-GB'],
+    ['https://boring-math.com/calculators/uk-tax/stamp-duty/', 'en-GB'],
+    ['https://boring-math.com/calculators/singapore-gst-calculator/', 'en-SG'],
+    ['https://boring-math.com/calculators/us-paycheck-calculator/', 'en-US'],
+    ['https://boring-math.com/calculators/tip-calculator/', 'en-US'],
+  ])('%s is in %s', (url, language) => {
+    expect(languageOf(url)).toBe(language);
+  });
+});
+
+describe('crumbName', () => {
+  it.each([
+    ['/calculators/uk-tax-calculator/', 'UK Tax Calculator'],
+    ['/calculators/eu-vat-calculator/', 'EU VAT Calculator'],
+    ['/calculators/hsa-calculator/', 'HSA Calculator'],
+    ['/calculators/roth-ira-calculator/', 'Roth IRA Calculator'],
+    ['/calculators/roi-calculator/', 'ROI Calculator'],
+    ['/calculators/singapore-cpf-retirement-sum-calculator/', 'Singapore CPF Retirement Sum'],
+  ])('%s starts with %s', (path, name) => {
+    expect(crumbName(`https://boring-math.com${path}`, 'Page title | Boring Math')).toContain(name);
+  });
+
+  it('takes a page outside the registry from its title', () => {
+    const url = 'https://boring-math.com/calculators/uk-tax/stamp-duty/';
+    expect(crumbName(url, 'UK Stamp Duty Guide 2026/27: SDLT')).toBe('UK Stamp Duty Guide 2026/27');
   });
 });

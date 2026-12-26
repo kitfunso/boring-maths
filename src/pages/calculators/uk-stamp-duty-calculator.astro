@@ -11,10 +11,13 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { UKStampDutyCalculator } from '../../components/calculators/UKStampDutyCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'UK Stamp Duty Calculator 2026/27: England, Scotland & Wales';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `UK Stamp Duty Calculator ${taxYear}: England, Scotland & Wales`;
 const description =
-  'Stamp duty on a £300,000 house in England is £5,000 (2% from £125,001-£250,000, 5% from £250,001-£300,000). First-time buyers pay £0 up to £300,000. One calculator for SDLT in England and Northern Ireland, LBTT in Scotland and LTT in Wales.';
+  'Stamp duty on a £300,000 house in England is £5,000 (2% from £125,001-£250,000, 5% from £250,001-£300,000). First-time buyers pay £0 up to £300,000.';
 const keywords =
   'stamp duty calculator uk, sdlt calculator, stamp duty land tax, lbtt calculator scotland, ltt calculator wales, first time buyer stamp duty, additional property stamp duty, stamp duty 2026';
 const canonicalURL = '/calculators/uk-stamp-duty-calculator';
@@ -35,7 +38,7 @@ const relatedCalculators = [
   },
   {
     title: 'UK Stamp Duty Guide',
-    description: 'Complete SDLT, LBTT & LTT guide 2026/27.',
+    description: `Complete SDLT, LBTT & LTT guide ${taxYear}.`,
     href: '/calculators/uk-tax/stamp-duty/',
     icon: 'chart' as const,
     color: 'blue' as const,
@@ -116,7 +119,7 @@ const faqs = [
   {
     question: 'When do I pay stamp duty?',
     answer:
-      'You must pay stamp duty within 14 days of completing your property purchase. Your solicitor or conveyancer usually handles this on your behalf. Late payment incurs interest and penalties.',
+      'You must pay within 14 days of completion in England and Northern Ireland, and within 30 days in Scotland and Wales. Your solicitor or conveyancer usually handles this on your behalf. Late payment incurs interest and penalties.',
   },
 ];
 
@@ -222,6 +225,18 @@ const schemaBreadcrumbs = [
       {
         label: 'Welsh Government: Higher rates of Land Transaction Tax',
         href: 'https://www.gov.wales/higher-rates-land-transaction-tax-overview',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+      },
+      {
+        label: 'Scottish Government: Scottish Budget 2027 to 2028, taxes',
+        href: 'https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/2/',
+      },
+      {
+        label: 'Welsh Government: draft Budget 2027 to 2028, devolved Welsh taxes',
+        href: 'https://www.gov.wales/written-statement-draft-budget-2027-28-devolved-welsh-taxes',
       },
     ]}
   />

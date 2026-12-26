@@ -29,18 +29,19 @@ export function calculateSideHustle(inputs: SideHustleInputs): SideHustleResult 
     monthlyExpenses,
     hoursPerWeek,
     mainJobHourlyRate,
-    taxRate,
     marketingSpend,
     toolsCost,
     otherCosts,
   } = inputs;
+
+  const taxRate = Math.min(1, Math.max(0, inputs.taxRate));
 
   // Calculate total expenses
   const totalExpenses = monthlyExpenses + marketingSpend + toolsCost + otherCosts;
 
   // Calculate monthly profits
   const monthlyGrossProfit = monthlyRevenue - totalExpenses;
-  const monthlyNetProfit = monthlyGrossProfit * (1 - taxRate);
+  const monthlyNetProfit = monthlyGrossProfit - Math.max(0, monthlyGrossProfit) * taxRate; // no tax on a loss
 
   // Annual projections
   const annualNetProfit = monthlyNetProfit * 12;
@@ -51,21 +52,22 @@ export function calculateSideHustle(inputs: SideHustleInputs): SideHustleResult 
   // Effective hourly rate
   const effectiveHourlyRate = hoursPerMonth > 0 ? monthlyNetProfit / hoursPerMonth : 0;
 
-  // Opportunity cost (what you'd earn at main job)
-  const opportunityCost = mainJobHourlyRate * hoursPerMonth;
+  // Opportunity cost (what you'd keep at main job), after the same tax as the side hustle
+  const mainJobNetHourlyRate = mainJobHourlyRate * (1 - taxRate);
+  const opportunityCost = mainJobNetHourlyRate * hoursPerMonth;
 
   // Net gain/loss vs main job
   const netVsMainJob = monthlyNetProfit - opportunityCost;
 
   // Profitability flags
   const isProfitable = monthlyNetProfit > 0;
-  const beatsMainJob = effectiveHourlyRate > mainJobHourlyRate;
+  const beatsMainJob = effectiveHourlyRate > mainJobNetHourlyRate;
 
   // Profit margin
   const profitMargin = monthlyRevenue > 0 ? (monthlyGrossProfit / monthlyRevenue) * 100 : 0;
 
-  // Break-even revenue (revenue needed to cover expenses with same tax rate)
-  const breakEvenRevenue = totalExpenses / (1 - taxRate);
+  // At break-even the profit is zero, so there is no tax to cover.
+  const breakEvenRevenue = totalExpenses;
 
   return {
     currency,
@@ -74,6 +76,7 @@ export function calculateSideHustle(inputs: SideHustleInputs): SideHustleResult 
     annualNetProfit: round(annualNetProfit),
     hoursPerMonth: round(hoursPerMonth, 1),
     effectiveHourlyRate: round(effectiveHourlyRate),
+    mainJobNetHourlyRate: round(mainJobNetHourlyRate),
     opportunityCost: round(opportunityCost),
     netVsMainJob: round(netVsMainJob),
     isProfitable,

@@ -2,11 +2,11 @@
  * Mash Water Calculator Component
  * Strike water and sparge calculations for all-grain brewing
  */
-import { ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui';
+import { Alert, ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { MashWaterInputs } from './types';
 import { MASH_TEMPS, MASH_THICKNESS, SPARGE_TYPES } from './types';
-import { calculateMashWater } from './calculations';
+import { calculateMashWater, convertMashUnits, findMashProblem } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 export function MashWaterCalculator() {
@@ -34,6 +34,17 @@ export function MashWaterCalculator() {
     compute: calculateMashWater,
   });
 
+  const strikeTemp = `${results.strikeWaterTemp}${results.tempUnit}`;
+  const mashTemp = `${inputs.targetMashTemp}${results.tempUnit}`;
+
+  const problem = findMashProblem(inputs, results);
+  const isNoSparge = inputs.spargeType === 'no-sparge';
+  const excessRunnings = isNoSparge
+    ? 0
+    : Math.round((results.firstRunningsVolume - inputs.preboilVolume) * 100) / 100;
+  const hasSparge = !isNoSparge && excessRunnings <= 0;
+  const maxLoss = inputs.volumeUnit === 'gallons' ? 2 : 8;
+
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       {/* Inputs */}
@@ -51,7 +62,10 @@ export function MashWaterCalculator() {
                 type="number"
                 value={inputs.grainWeight}
                 onChange={(e) =>
-                  setInputs({ ...inputs, grainWeight: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({
+                    ...inputs,
+                    grainWeight: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                  })
                 }
                 min={0.5}
                 step={0.5}
@@ -70,10 +84,9 @@ export function MashWaterCalculator() {
                   ]}
                   value={inputs.weightUnit}
                   onChange={(v) =>
-                    setInputs({
-                      ...inputs,
-                      weightUnit: v as MashWaterInputs['weightUnit'],
-                    })
+                    setInputs(
+                      convertMashUnits(inputs, { weightUnit: v as MashWaterInputs['weightUnit'] })
+                    )
                   }
                 />
               </div>
@@ -88,7 +101,9 @@ export function MashWaterCalculator() {
                   ]}
                   value={inputs.tempUnit}
                   onChange={(v) =>
-                    setInputs({ ...inputs, tempUnit: v as MashWaterInputs['tempUnit'] })
+                    setInputs(
+                      convertMashUnits(inputs, { tempUnit: v as MashWaterInputs['tempUnit'] })
+                    )
                   }
                 />
               </div>
@@ -103,7 +118,7 @@ export function MashWaterCalculator() {
                 type="number"
                 value={inputs.grainTemp}
                 onChange={(e) =>
-                  setInputs({ ...inputs, grainTemp: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({ ...inputs, grainTemp: parseFloat(e.currentTarget.value) })
                 }
               />
             </div>
@@ -123,7 +138,7 @@ export function MashWaterCalculator() {
                 type="number"
                 value={inputs.targetMashTemp}
                 onChange={(e) =>
-                  setInputs({ ...inputs, targetMashTemp: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({ ...inputs, targetMashTemp: parseFloat(e.currentTarget.value) })
                 }
               />
             </div>
@@ -146,9 +161,15 @@ export function MashWaterCalculator() {
               ))}
             </div>
 
+            {isNoSparge && (
+              <p className="text-sm text-[var(--color-subtle)]">
+                No sparge: all the water goes in the mash, so your volumes set the thickness.
+              </p>
+            )}
             <Slider
               label="Mash Thickness"
-              value={inputs.mashThickness}
+              disabled={isNoSparge}
+              value={results.mashThickness}
               onChange={(v) => setInputs({ ...inputs, mashThickness: v })}
               min={0.75}
               max={2.5}
@@ -170,9 +191,12 @@ export function MashWaterCalculator() {
                       mashThickness: preset.qtPerLb,
                     })
                   }
-                  className="rounded-lg bg-[var(--color-background)] px-3 py-1.5 text-xs ring-1 ring-white/5 hover:ring-amber-500/30"
+                  disabled={isNoSparge}
+                  className="disabled:opacity-50 disabled:cursor-not-allowed rounded-lg bg-[var(--color-background)] px-3 py-1.5 text-xs ring-1 ring-white/5 hover:ring-amber-500/30"
                 >
-                  {preset.label}
+                  {inputs.volumeUnit === 'gallons'
+                    ? preset.label
+                    : preset.label.replace(/\(.*\)/, `(${preset.LPerKg} L/kg)`)}
                 </button>
               ))}
             </div>
@@ -183,9 +207,14 @@ export function MashWaterCalculator() {
               onChange={(v) => setInputs({ ...inputs, grainAbsorption: v })}
               min={0.05}
               max={0.2}
-              step={0.01}
+              step={0.005}
               showValue
-              labels={{ current: (v) => `${v} qt/lb` }}
+              labels={{
+                current: (v) =>
+                  inputs.volumeUnit === 'gallons'
+                    ? `${v} gal/lb`
+                    : `${(v * 8.345).toFixed(2)} L/kg`,
+              }}
             />
           </div>
         </div>
@@ -214,7 +243,10 @@ export function MashWaterCalculator() {
                   type="number"
                   value={inputs.batchSpargeCount}
                   onChange={(e) =>
-                    setInputs({ ...inputs, batchSpargeCount: parseInt(e.currentTarget.value) || 1 })
+                    setInputs({
+                      ...inputs,
+                      batchSpargeCount: Math.max(1, parseInt(e.currentTarget.value) || 1),
+                    })
                   }
                   min={1}
                   max={4}
@@ -232,7 +264,10 @@ export function MashWaterCalculator() {
                   type="number"
                   value={inputs.preboilVolume}
                   onChange={(e) =>
-                    setInputs({ ...inputs, preboilVolume: parseFloat(e.currentTarget.value) || 0 })
+                    setInputs({
+                      ...inputs,
+                      preboilVolume: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                    })
                   }
                   min={1}
                   step={0.5}
@@ -249,10 +284,9 @@ export function MashWaterCalculator() {
                   ]}
                   value={inputs.volumeUnit}
                   onChange={(v) =>
-                    setInputs({
-                      ...inputs,
-                      volumeUnit: v as MashWaterInputs['volumeUnit'],
-                    })
+                    setInputs(
+                      convertMashUnits(inputs, { volumeUnit: v as MashWaterInputs['volumeUnit'] })
+                    )
                   }
                 />
               </div>
@@ -266,7 +300,10 @@ export function MashWaterCalculator() {
                   type="number"
                   value={inputs.boilTime}
                   onChange={(e) =>
-                    setInputs({ ...inputs, boilTime: parseInt(e.currentTarget.value) || 0 })
+                    setInputs({
+                      ...inputs,
+                      boilTime: Math.max(0, parseInt(e.currentTarget.value) || 0),
+                    })
                   }
                   min={30}
                   max={120}
@@ -284,11 +321,11 @@ export function MashWaterCalculator() {
                   onChange={(e) =>
                     setInputs({
                       ...inputs,
-                      evaporationRate: parseFloat(e.currentTarget.value) || 0,
+                      evaporationRate: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                     })
                   }
                   min={0.5}
-                  max={2}
+                  max={maxLoss}
                   step={0.1}
                 />
               </div>
@@ -303,10 +340,13 @@ export function MashWaterCalculator() {
                 type="number"
                 value={inputs.equipmentLoss}
                 onChange={(e) =>
-                  setInputs({ ...inputs, equipmentLoss: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({
+                    ...inputs,
+                    equipmentLoss: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                  })
                 }
                 min={0}
-                max={2}
+                max={maxLoss}
                 step={0.1}
               />
             </div>
@@ -316,121 +356,137 @@ export function MashWaterCalculator() {
 
       {/* Results */}
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 p-6 ring-1 ring-amber-500/30">
-          <h2 className="mb-4 text-lg font-semibold text-amber-300">Strike Water</h2>
-          <div className="text-center">
-            <div className="text-5xl font-bold text-amber-400">
-              {results.strikeWaterTemp}
-              {results.tempUnit}
-            </div>
-            <div className="mt-2 text-amber-300">heat water to this temperature</div>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ResultCard
-            label="Strike Water Volume"
-            value={`${results.strikeWaterVolume} ${results.volumeUnit}`}
-          />
-          <ResultCard
-            label="Total Water Needed"
-            value={`${results.totalWaterNeeded} ${results.volumeUnit}`}
-          />
-          <ResultCard
-            label="First Runnings"
-            value={`${results.firstRunningsVolume} ${results.volumeUnit}`}
-          />
-          <ResultCard
-            label="Post-Boil Volume"
-            value={`${results.postBoilVolume} ${results.volumeUnit}`}
-          />
-        </div>
-
-        <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Mash Details</h3>
-          <div className="space-y-3">
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Total Mash Volume</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {results.totalMashVolume} {results.volumeUnit}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Water Absorbed by Grain</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {results.waterAbsorbedByGrain} {results.volumeUnit}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {inputs.spargeType !== 'no-sparge' && (
-          <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-            <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Sparge Water</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-[var(--color-subtle)]">Total Sparge Water</span>
-                <span className="font-medium text-[var(--color-text)]">
-                  {results.spargeWaterVolume} {results.volumeUnit}
-                </span>
+        {problem ? (
+          <Alert variant="info" title={problem.title}>
+            {problem.text}
+          </Alert>
+        ) : (
+          <>
+            <div className="rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 p-6 ring-1 ring-amber-500/30">
+              <h2 className="mb-4 text-lg font-semibold text-amber-300">Strike Water</h2>
+              <div className="text-center">
+                <div className="text-5xl font-bold text-amber-400">{strikeTemp}</div>
+                <div className="mt-2 text-amber-300">heat water to this temperature</div>
               </div>
-              {inputs.spargeType === 'batch' && (
+            </div>
+
+            {excessRunnings > 0 && (
+              <Alert variant="warning" title="Too much water in the mash">
+                Your mash gives {excessRunnings} {results.volumeUnit} more than your pre-boil
+                volume. Use a thicker mash or no sparge.
+              </Alert>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ResultCard
+                label="Strike Water Volume"
+                value={`${results.strikeWaterVolume} ${results.volumeUnit}`}
+              />
+              <ResultCard
+                label="Total Water Needed"
+                value={`${results.totalWaterNeeded} ${results.volumeUnit}`}
+              />
+              <ResultCard
+                label="First Runnings"
+                value={`${results.firstRunningsVolume} ${results.volumeUnit}`}
+              />
+              <ResultCard
+                label="Post-Boil Volume"
+                value={`${results.postBoilVolume} ${results.volumeUnit}`}
+              />
+            </div>
+
+            <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+              <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Mash Details</h3>
+              <div className="space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-[var(--color-subtle)]">Per Batch Sparge</span>
-                  <span className="font-medium text-amber-400">
-                    {results.spargeWaterPerBatch} {results.volumeUnit}
+                  <span className="text-[var(--color-subtle)]">Total Mash Volume</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    {results.totalMashVolume} {results.volumeUnit}
                   </span>
                 </div>
-              )}
-              <div className="mt-4 rounded-lg bg-amber-900/20 p-3 ring-1 ring-amber-500/20">
-                <p className="text-sm text-amber-200/80">
-                  Heat sparge water to 168-170°F (75-77°C) to help with lautering and prevent tannin
-                  extraction.
-                </p>
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-subtle)]">Water Absorbed by Grain</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    {results.waterAbsorbedByGrain} {results.volumeUnit}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
 
-        <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Brew Day Summary</h3>
-          <div className="space-y-2 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="w-6 text-center font-bold text-amber-400">1</span>
-              <span className="text-[var(--color-subtle)]">
-                Heat {results.strikeWaterVolume} {results.volumeUnit} to {results.strikeWaterTemp}
-                {results.tempUnit}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-6 text-center font-bold text-amber-400">2</span>
-              <span className="text-[var(--color-subtle)]">
-                Add grain, target mash temp: {inputs.targetMashTemp}
-                {results.tempUnit}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-6 text-center font-bold text-amber-400">3</span>
-              <span className="text-[var(--color-subtle)]">Mash for 60 minutes</span>
-            </div>
-            {inputs.spargeType !== 'no-sparge' && (
-              <div className="flex items-center gap-2">
-                <span className="w-6 text-center font-bold text-amber-400">4</span>
-                <span className="text-[var(--color-subtle)]">
-                  {inputs.spargeType === 'batch'
-                    ? `Batch sparge ${inputs.batchSpargeCount}x with ${results.spargeWaterPerBatch} ${results.volumeUnit} each`
-                    : `Fly sparge with ${results.spargeWaterVolume} ${results.volumeUnit}`}
-                </span>
+            {hasSparge && (
+              <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+                <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
+                  Sparge Water
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--color-subtle)]">Total Sparge Water</span>
+                    <span className="font-medium text-[var(--color-text)]">
+                      {results.spargeWaterVolume} {results.volumeUnit}
+                    </span>
+                  </div>
+                  {inputs.spargeType === 'batch' && (
+                    <div className="flex justify-between">
+                      <span className="text-[var(--color-subtle)]">Per Batch Sparge</span>
+                      <span className="font-medium text-amber-400">
+                        {results.spargeWaterPerBatch} {results.volumeUnit}
+                      </span>
+                    </div>
+                  )}
+                  <div className="mt-4 rounded-lg bg-amber-900/20 p-3 ring-1 ring-amber-500/20">
+                    <p className="text-sm text-amber-200/80">
+                      Heat sparge water to 168-170°F (75-77°C) to help with lautering and prevent
+                      tannin extraction.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <span className="w-6 text-center font-bold text-amber-400">5</span>
-              <span className="text-[var(--color-subtle)]">
-                Collect {inputs.preboilVolume} {results.volumeUnit} pre-boil
-              </span>
+
+            <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+              <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
+                Brew Day Summary
+              </h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 text-center font-bold text-amber-400">1</span>
+                  <span className="text-[var(--color-subtle)]">
+                    Heat {results.strikeWaterVolume} {results.volumeUnit} to {strikeTemp}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-6 text-center font-bold text-amber-400">2</span>
+                  <span className="text-[var(--color-subtle)]">
+                    Add grain, target mash temp: {mashTemp}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-6 text-center font-bold text-amber-400">3</span>
+                  <span className="text-[var(--color-subtle)]">Mash for 60 minutes</span>
+                </div>
+                {hasSparge && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 text-center font-bold text-amber-400">4</span>
+                    <span className="text-[var(--color-subtle)]">
+                      {inputs.spargeType === 'batch'
+                        ? `Batch sparge ${inputs.batchSpargeCount}x with ${results.spargeWaterPerBatch} ${results.volumeUnit} each`
+                        : `Fly sparge with ${results.spargeWaterVolume} ${results.volumeUnit}`}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <span className="w-6 text-center font-bold text-amber-400">
+                    {hasSparge ? 5 : 4}
+                  </span>
+                  <span className="text-[var(--color-subtle)]">
+                    Collect {inputs.preboilVolume} {results.volumeUnit} pre-boil
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
         <div className="rounded-lg bg-amber-900/20 p-4 ring-1 ring-amber-500/30">
           <h4 className="mb-2 font-medium text-amber-400">Mash Tips</h4>
@@ -443,12 +499,14 @@ export function MashWaterCalculator() {
           </ul>
         </div>
 
-        <div className="flex justify-center pt-4">
-          <ShareResults
-            result={`Strike water: ${results.strikeWaterVolume} ${results.volumeUnit} at ${results.strikeWaterTemp}${results.tempUnit}. Total water: ${results.totalWaterNeeded} ${results.volumeUnit}. Target mash: ${inputs.targetMashTemp}${results.tempUnit} for ${inputs.grainWeight} ${inputs.weightUnit === 'pounds' ? 'lbs' : 'kg'} grain.`}
-            calculatorName="Mash Water Calculator"
-          />
-        </div>
+        {!problem && (
+          <div className="flex justify-center pt-4">
+            <ShareResults
+              result={`Strike water: ${results.strikeWaterVolume} ${results.volumeUnit} at ${strikeTemp}. Total water: ${results.totalWaterNeeded} ${results.volumeUnit}. Target mash: ${mashTemp} for ${inputs.grainWeight} ${inputs.weightUnit === 'pounds' ? 'lbs' : 'kg'} grain.`}
+              calculatorName="Mash Water Calculator"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

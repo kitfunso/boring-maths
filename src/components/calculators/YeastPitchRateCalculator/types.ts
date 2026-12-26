@@ -60,7 +60,7 @@ export const YEAST_FORMATS = [
     value: 'liquid',
     label: 'Liquid Yeast (White Labs/Wyeast)',
     cellsPerPackage: 100, // billions - modern White Labs/Wyeast
-    viabilityRate: 0.21, // % lost per day after manufacture
+    viabilityRate: 0.7, // % lost per day after manufacture (21% per month)
     maxAge: 180, // days
   },
   {
@@ -74,27 +74,26 @@ export const YEAST_FORMATS = [
     value: 'slurry',
     label: 'Yeast Slurry (Harvested)',
     cellsPerPackage: 1000, // billions per cup (~240mL)
-    viabilityRate: 0.5, // loses viability faster
+    viabilityRate: 1.67, // loses viability faster (50% per month)
     maxAge: 14, // 2 weeks max
   },
 ];
 
-// Starter growth rates
+// New cells per gram of extract, for wort with 100 g of DME per liter. Stir plate and simple:
+// https://braukaiser.com/blog/blog/2012/11/03/estimating-yeast-growth/ ; shaken is 1.5x simple.
+export const STARTER_EXTRACT_G_PER_L = 100;
 export const STARTER_GROWTH = {
   simple: {
     label: 'Simple (No Agitation)',
-    growthFactor: 1.4, // cells grown per initial cell
-    maxGrowth: 100, // billions max new cells
+    cellsPerGram: 0.4, // billions
   },
   'stir-plate': {
     label: 'Stir Plate',
-    growthFactor: 2.0,
-    maxGrowth: 200,
+    cellsPerGram: 1.4,
   },
   shaken: {
     label: 'Intermittent Shaking',
-    growthFactor: 1.7,
-    maxGrowth: 150,
+    cellsPerGram: 0.6,
   },
 };
 

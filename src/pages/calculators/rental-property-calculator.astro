@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import RentalPropertyROI from '../../components/calculators/RentalPropertyROI/RentalPropertyROI';
 
 // SEO Configuration
-const title = 'Free Rental Property ROI Calculator: Analyze Investment Returns | Boring Math';
+const title = 'Free Rental Property ROI Calculator: Analyze Investment Returns';
 const description =
   'Calculate cash-on-cash return, cap rate, and monthly cash flow for rental properties. Analyze ROI with vacancy rates, CapEx reserves, and property management costs.';
 const keywords =
@@ -145,15 +145,21 @@ const schemaBreadcrumbs = [
   <ContentSection title="Understanding Your Results">
     <p>
       <strong>Monthly cash flow</strong> is what remains after all expenses and mortgage payments. Positive
-      cash flow means the property pays for itself.
+      cash flow means the property pays for itself. Income tax is not taken off.
     </p>
     <p>
       <strong>Cap rate</strong> measures property performance independent of financing. Use it to compare
       properties regardless of how they are financed.
     </p>
     <p>
+      The <strong>5-year projection</strong> assumes that the price and the rent rise 3% a year and that
+      costs rise 2% a year. With no growth, the later years look worse than the table shows.
+    </p>
+    <p>
       <strong>Cash-on-cash return</strong> measures return on your actual cash invested. This is usually
-      the most important metric for investors.
+      the most important metric for investors. The cash counts your down payment and closing costs of
+      3% of the price. In pounds it counts 1% plus stamp duty at the higher rates for an additional property
+      in England and Northern Ireland. Scotland and Wales have their own taxes.
     </p>
   </ContentSection>
 

@@ -29,6 +29,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 const UNIT_OPTIONS = [
   { value: 'm', label: 'Metres' },
@@ -48,6 +50,12 @@ export default function WallpaperCalculator() {
   const unitLabel = inputs.unit === 'ft' ? 'feet' : 'metres';
   const usingPerimeter = inputs.roomPerimeter > 0;
 
+  // The result is in metres; the boxes can be in feet
+  const inUnit = (meters: number, decimals = 1): string =>
+    inputs.unit === 'ft'
+      ? `${Number((meters / METERS_PER_FOOT).toFixed(decimals))} ft`
+      : `${meters} m`;
+
   // Switching the unit converts every length field so the displayed numbers
   // describe the same physical sizes (a 10.05 m roll becomes ~32.97 ft, not a
   // shrunken 10.05 ft roll). Without this, the metric roll defaults are silently
@@ -56,7 +64,7 @@ export default function WallpaperCalculator() {
     const newUnit = value as WallpaperUnit;
     if (newUnit === inputs.unit) return;
     const factor = newUnit === 'ft' ? 1 / METERS_PER_FOOT : METERS_PER_FOOT;
-    const conv = (v: number) => (Number.isFinite(v) ? Math.round(v * factor * 100) / 100 : v);
+    const conv = (v: number) => (Number.isFinite(v) ? tidyNumber(v * factor) : v);
     setInputs((prev) => ({
       ...prev,
       unit: newUnit,
@@ -224,8 +232,8 @@ export default function WallpaperCalculator() {
               </div>
 
               <p className="text-xs text-[var(--color-muted)]">
-                Defaults match a standard UK roll: {DEFAULT_ROLL_LENGTH_M} m long by{' '}
-                {DEFAULT_ROLL_WIDTH_M} m wide.
+                Defaults match a standard UK roll: {inUnit(DEFAULT_ROLL_LENGTH_M, 2)} long by{' '}
+                {inUnit(DEFAULT_ROLL_WIDTH_M, 2)} wide.
               </p>
             </div>
 
@@ -233,24 +241,24 @@ export default function WallpaperCalculator() {
             <div className="space-y-6">
               {result.isInvalid ? (
                 <Alert variant="warning" title="Add your room measurements.">
-                  Enter a wall perimeter (or length and width) and a wall height to see how many
-                  rolls of wallpaper you need.
+                  Enter a wall perimeter (or length and width), a wall height and a roll width to
+                  see how many rolls of wallpaper you need.
                 </Alert>
               ) : result.rollTooShort ? (
                 <Alert variant="warning" title="Roll is too short.">
-                  Your wall height plus pattern repeat is taller than one roll; choose a longer
+                  One drop, with trim and pattern repeat, is longer than one roll; choose a longer
                   roll.
                 </Alert>
               ) : (
                 <>
                   <ResultCard
                     label="Rolls Needed"
-                    value={`${result.rolls} roll${result.rolls !== 1 ? 's' : ''}`}
+                    value={plural(result.rolls, 'roll')}
                     subtitle={`Buy ${result.rollsWithSpare} to keep one spare for repairs and offcuts`}
                     footer={
                       <>
-                        Based on {result.dropsNeeded} drops at {result.dropsPerRoll} usable drop
-                        {result.dropsPerRoll !== 1 ? 's' : ''} per roll.
+                        Based on {plural(result.dropsNeeded, 'drop')} at{' '}
+                        {plural(result.dropsPerRoll, 'usable drop')} per roll.
                       </>
                     }
                   />
@@ -273,19 +281,21 @@ export default function WallpaperCalculator() {
                       <div className="flex justify-between items-center py-2">
                         <span className="text-[var(--color-cream)]">Wall perimeter</span>
                         <span className="text-violet-400 font-semibold">
-                          {result.perimeterMeters} m
+                          {inUnit(result.perimeterMeters)}
                         </span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-t border-white/5">
                         <span className="text-[var(--color-cream)]">Wall height</span>
                         <span className="text-violet-400 font-semibold">
-                          {result.wallHeightMeters} m
+                          {inUnit(result.wallHeightMeters)}
                         </span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-t border-white/5">
-                        <span className="text-[var(--color-cream)]">Drop length (with repeat)</span>
-                        <span className="text-violet-400 font-semibold">
-                          {result.effectiveDropLength} m
+                        <span className="text-[var(--color-cream)]">
+                          Drop length (with trim and repeat)
+                        </span>
+                        <span className="shrink-0 text-violet-400 font-semibold">
+                          {inUnit(result.effectiveDropLength)}
                         </span>
                       </div>
                     </div>
@@ -299,7 +309,7 @@ export default function WallpaperCalculator() {
 
                   <div className="flex justify-center pt-4">
                     <ShareResults
-                      result={`Wallpaper needed: ${result.rolls} rolls (buy ${result.rollsWithSpare} with a spare) for ${result.dropsNeeded} drops, ${result.dropsPerRoll} drops per roll.`}
+                      result={`Wallpaper needed: ${plural(result.rolls, 'roll')} (buy ${result.rollsWithSpare} with a spare) for ${plural(result.dropsNeeded, 'drop')}, ${plural(result.dropsPerRoll, 'drop')} per roll.`}
                       calculatorName="Wallpaper Calculator"
                     />
                   </div>

@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateHeartRateZones } from '../../src/components/calculators/HeartRateZoneCalculator/calculations';
+import {
+  calculateHeartRateZones,
+  usesOwnMaxHR,
+} from '../../src/components/calculators/HeartRateZoneCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/HeartRateZoneCalculator/types';
 
 describe('HeartRateZoneCalculator', () => {
@@ -191,6 +194,43 @@ describe('HeartRateZoneCalculator', () => {
       expect(result.zones[0].maxPercent).toBe(60);
       expect(result.zones[4].minPercent).toBe(90);
       expect(result.zones[4].maxPercent).toBe(100);
+    });
+
+    it('gives the page example: narrower Karvonen zones that start higher', () => {
+      const at = (method: 'karvonen' | 'percentage') => {
+        const z = calculateHeartRateZones({ ...getDefaultInputs(), restingHeartRate: 50, method });
+        return [z.zones[1].minBPM, z.zones[1].maxBPM];
+      };
+      expect(at('karvonen')).toEqual([134, 148]);
+      expect(at('percentage')).toEqual([114, 133]);
+    });
+
+    it.each([
+      [{ age: 0 }, /Enter your age/],
+      [{ age: -5 }, /Enter your age/],
+      [{ age: 220 }, /does not work for this age/],
+      [{ method: 'karvonen', restingHeartRate: 0 }, /Enter your resting/],
+      [{ method: 'karvonen', restingHeartRate: 190 }, /must be lower/],
+      [{ method: 'karvonen', restingHeartRate: 189 }, null],
+      [{ method: 'percentage', restingHeartRate: 0 }, null],
+      [{ age: 0, useCustomMaxHR: true, maxHeartRate: 180 }, null],
+      [{ age: 0, useCustomMaxHR: true, maxHeartRate: 0 }, /Enter your age/],
+    ] as const)('%j asks for the right thing', (change, expected) => {
+      const { message } = calculateHeartRateZones({ ...getDefaultInputs(), ...change });
+      if (expected) expect(message).toMatch(expected);
+      else expect(message).toBeNull();
+    });
+
+    it('keeps 220 - age for a 60-year-old who ticks the box and types nothing', () => {
+      const ticked = { ...getDefaultInputs(), age: 60, useCustomMaxHR: true };
+      expect(usesOwnMaxHR(ticked)).toBe(false);
+      expect(calculateHeartRateZones(ticked).maxHR).toBe(160);
+    });
+
+    it('only calls the max measured when a number is there', () => {
+      const own = { ...getDefaultInputs(), useCustomMaxHR: true };
+      expect(usesOwnMaxHR({ ...own, maxHeartRate: 0 })).toBe(false);
+      expect(usesOwnMaxHR({ ...own, maxHeartRate: 185 })).toBe(true);
     });
   });
 });

@@ -4,12 +4,16 @@
  * Calculate age from birthdate with detailed breakdown.
  */
 
+import { localToday, toIsoDate } from '../../../lib/calendarDate';
+
 export interface AgeCalculatorInputs {
   birthDate: string; // ISO date string YYYY-MM-DD
   targetDate: string; // ISO date string YYYY-MM-DD (defaults to today)
 }
 
 export interface AgeResult {
+  /** What is wrong with the dates; the rest is not shown until this is null */
+  message: string | null;
   years: number;
   months: number;
   days: number;
@@ -33,19 +37,15 @@ export interface AgeResult {
   chineseZodiac: string;
 }
 
-function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
-
 export function getDefaultInputs(): AgeCalculatorInputs {
-  const today = new Date();
+  const today = localToday();
   // Default to 30 years ago
-  const birthYear = today.getFullYear() - 30;
-  const birthDate = new Date(birthYear, today.getMonth(), today.getDate());
+  const birthDate = new Date(today);
+  birthDate.setUTCFullYear(today.getUTCFullYear() - 30);
 
   return {
-    birthDate: formatDate(birthDate),
-    targetDate: formatDate(today),
+    birthDate: toIsoDate(birthDate),
+    targetDate: toIsoDate(today),
   };
 }
 

@@ -65,7 +65,15 @@ export default function WeddingBudget() {
   };
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    // Keep the party the user typed in; only an untouched starting budget moves to the new default
+    setInputs((prev) => ({
+      ...prev,
+      currency: newCurrency,
+      totalBudget:
+        prev.totalBudget === getDefaultInputs(prev.currency).totalBudget
+          ? getDefaultInputs(newCurrency).totalBudget
+          : prev.totalBudget,
+    }));
   };
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
@@ -134,7 +142,7 @@ export default function WeddingBudget() {
                 <div className="flex justify-between items-center">
                   <span className="text-[var(--color-muted)]">Cost per guest:</span>
                   <span className="text-rose-400 font-semibold text-lg">
-                    {fmt(result.costPerGuest)}
+                    {inputs.totalBudget > 0 ? fmt(result.costPerGuest) : '-'}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
@@ -177,110 +185,114 @@ export default function WeddingBudget() {
             </div>
 
             {/* Right Column - Results */}
-            <div className="space-y-6">
-              <ResultCard
-                label="Budget Tier"
-                value={result.budgetTier.charAt(0).toUpperCase() + result.budgetTier.slice(1)}
-                subtitle={`${fmt(result.costPerGuest)} per guest • ${result.guestCount} guests`}
-              />
-
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <MetricCard
-                  label="Venue & Catering"
-                  value={fmt(result.venueAndCatering)}
-                  sublabel="~45% of budget"
+            {!(inputs.totalBudget > 0) ? (
+              <Alert variant="info" title="Enter your total budget">
+                Type what you can spend in all to see how to share it out.
+              </Alert>
+            ) : (
+              <div className="space-y-6">
+                <ResultCard
+                  label="Budget Tier"
+                  value={result.budgetTier.charAt(0).toUpperCase() + result.budgetTier.slice(1)}
+                  subtitle={`${fmt(result.costPerGuest)} per guest • ${result.guestCount} guests`}
                 />
-                <MetricCard
-                  label="Contingency Fund"
-                  value={fmt(result.contingency)}
-                  sublabel="5% for surprises"
-                />
-              </Grid>
 
-              {/* Warnings */}
-              {result.warnings.length > 0 && (
-                <Alert variant="warning">
-                  <ul className="space-y-1">
-                    {result.warnings.map((warning, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span>⚠️</span>
-                        <span>{warning}</span>
+                <Grid responsive={{ sm: 2 }} gap="md">
+                  <MetricCard
+                    label="Venue & Catering"
+                    value={fmt(result.venueAndCatering)}
+                    sublabel={`${Math.round((result.venueAndCatering / inputs.totalBudget) * 100)}% of budget`}
+                  />
+                  <MetricCard
+                    label="Contingency Fund"
+                    value={fmt(result.contingency)}
+                    sublabel="5% for surprises"
+                  />
+                </Grid>
+
+                {/* Warnings */}
+                {result.warnings.length > 0 && (
+                  <Alert variant="warning">
+                    <ul className="space-y-1">
+                      {result.warnings.map((warning, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span>⚠️</span>
+                          <span>{warning}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                )}
+
+                {/* Budget Breakdown */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Recommended Allocations
+                  </h3>
+                  <div className="space-y-4">
+                    {result.allocations.slice(0, 8).map((allocation, index) => (
+                      <div key={index} className="space-y-1">
+                        <div className="flex justify-between items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[var(--color-cream)] font-medium">
+                              {allocation.category}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${PRIORITY_COLORS[allocation.priority]}`}
+                            >
+                              {PRIORITY_LABELS[allocation.priority]}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-rose-400 font-semibold">
+                            {fmt(allocation.amount)}
+                          </span>
+                        </div>
+                        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-rose-500 rounded-full transition-all duration-500"
+                            style={{ width: `${allocation.percentage}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-xs text-[var(--color-muted)]">
+                          <span>{allocation.percentage}% of budget</span>
+                          <span>{fmt(allocation.perGuestCost)}/guest</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Remaining categories summary */}
+                  <div className="mt-4 pt-4 border-t border-white/10">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-[var(--color-muted)]">Other (the smallest items)</span>
+                      <span className="text-[var(--color-subtle)]">
+                        {fmt(result.allocations.slice(8).reduce((sum, a) => sum + a.amount, 0))}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Savings Tips */}
+                <Alert variant="tip" title="Money-Saving Tips">
+                  <ul className="space-y-2 mt-2">
+                    {result.savingsTips.map((tip, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <span className="text-rose-400">💡</span>
+                        <span>{tip}</span>
                       </li>
                     ))}
                   </ul>
                 </Alert>
-              )}
 
-              {/* Budget Breakdown */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Recommended Allocations
-                </h3>
-                <div className="space-y-4">
-                  {result.allocations.slice(0, 8).map((allocation, index) => (
-                    <div key={index} className="space-y-1">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[var(--color-cream)] font-medium">
-                            {allocation.category}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${PRIORITY_COLORS[allocation.priority]}`}
-                          >
-                            {PRIORITY_LABELS[allocation.priority]}
-                          </span>
-                        </div>
-                        <span className="text-rose-400 font-semibold">
-                          {fmt(allocation.amount)}
-                        </span>
-                      </div>
-                      <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-rose-500 rounded-full transition-all duration-500"
-                          style={{ width: `${allocation.percentage}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-xs text-[var(--color-muted)]">
-                        <span>{allocation.percentage}% of budget</span>
-                        <span>{fmt(allocation.perGuestCost)}/guest</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Remaining categories summary */}
-                <div className="mt-4 pt-4 border-t border-white/10">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-[var(--color-muted)]">
-                      Other (stationery, transport, etc.)
-                    </span>
-                    <span className="text-[var(--color-subtle)]">
-                      {fmt(result.allocations.slice(8).reduce((sum, a) => sum + a.amount, 0))}
-                    </span>
-                  </div>
+                {/* Share Results */}
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`Wedding Budget: ${fmt(result.totalBudget)} for ${result.guestCount} guests (${fmt(result.costPerGuest)}/guest). Budget tier: ${result.budgetTier}`}
+                    calculatorName="Wedding Budget Calculator"
+                  />
                 </div>
               </div>
-
-              {/* Savings Tips */}
-              <Alert variant="tip" title="Money-Saving Tips">
-                <ul className="space-y-2 mt-2">
-                  {result.savingsTips.map((tip, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm">
-                      <span className="text-rose-400">💡</span>
-                      <span>{tip}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-
-              {/* Share Results */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Wedding Budget: ${fmt(result.totalBudget)} for ${result.guestCount} guests (${fmt(result.costPerGuest)}/guest). Budget tier: ${result.budgetTier}`}
-                  calculatorName="Wedding Budget Calculator"
-                />
-              </div>
-            </div>
+            )}
           </Grid>
         </div>
       </Card>

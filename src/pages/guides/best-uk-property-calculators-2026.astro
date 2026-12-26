@@ -7,10 +7,13 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'Best UK Property Calculators 2026: Stamp Duty, Mortgage, Buy vs Rent';
-const description =
-  'The best free UK property calculators for 2026 - stamp duty (SDLT), mortgage payments, buy vs rent, rental yield, and Scotland/Wales equivalents. No signup required.';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `Best UK Property Calculators ${taxYear}: Stamp Duty, Mortgage, Rent`;
+const description = `The best free UK property calculators for ${taxYear} - stamp duty (SDLT), mortgage payments, buy vs rent, rental yield, and Scotland/Wales equivalents. No signup required.`;
 const canonicalURL = '/guides/best-uk-property-calculators-2026';
 
 const calculators = [
@@ -19,15 +22,15 @@ const calculators = [
     name: 'UK Stamp Duty Calculator',
     href: '/calculators/uk-stamp-duty-calculator/',
     description:
-      'Calculates SDLT for residential property purchases in England and Northern Ireland, including first-time buyer relief and higher rates for additional dwellings.',
-    bestFor: 'Anyone buying residential property in England or Northern Ireland.',
+      'Calculates stamp duty for residential property in England and Northern Ireland (SDLT), Scotland (LBTT), and Wales (LTT), including first-time buyer relief and higher rates for additional homes.',
+    bestFor: 'Anyone buying a home in the UK.',
   },
   {
     rank: 2,
     name: 'Mortgage Calculator',
     href: '/calculators/mortgage-calculator/',
     description:
-      'Calculates monthly repayments, total interest paid, and full amortisation schedule for any mortgage amount, rate, and term.',
+      'Calculates monthly repayments, total interest paid, and loan-to-value for any mortgage amount, rate, and term.',
     bestFor: 'Anyone comparing mortgage deals or planning a property purchase.',
   },
   {
@@ -58,7 +61,7 @@ const calculators = [
     name: 'Rental Property ROI Calculator',
     href: '/calculators/rental-property-calculator/',
     description:
-      'Calculates gross and net rental yield, annual return on investment, and payback period for buy-to-let properties.',
+      'Calculates monthly cash flow, cap rate (net yield), cash-on-cash return, and a 5-year projection for a rental property.',
     bestFor: 'Landlords and investors evaluating buy-to-let opportunities.',
   },
 ];
@@ -72,7 +75,7 @@ const faqs = [
   {
     question: 'Do first-time buyers pay stamp duty in the UK?',
     answer:
-      'In England and Northern Ireland, first-time buyers pay no SDLT on properties up to £300,000, and a reduced rate of 5% on the portion between £300,000 and £500,000. Properties above £500,000 do not qualify for first-time buyer relief. Scotland and Wales have their own separate relief schemes with different thresholds.',
+      'In England and Northern Ireland, first-time buyers pay no SDLT on properties up to £300,000, and a reduced rate of 5% on the portion between £300,000 and £500,000. Properties above £500,000 do not qualify for first-time buyer relief. In Scotland, first-time buyers pay no LBTT up to £175,000. Wales has no first-time buyer relief.',
   },
   {
     question: 'What is the difference between SDLT, LBTT, and LTT?',
@@ -82,7 +85,7 @@ const faqs = [
   {
     question: 'What is the additional dwelling supplement in Scotland?',
     answer:
-      'The Additional Dwelling Supplement (ADS) is an extra 8% charge on the total purchase price when buying an additional property in Scotland, such as a buy-to-let or second home. It applies on top of standard LBTT rates. You may be able to reclaim the ADS if you sell your previous main residence within 18 months of buying the new one.',
+      'The Additional Dwelling Supplement (ADS) is an extra 8% charge on the total purchase price when buying an additional property in Scotland, such as a buy-to-let or second home. It applies on top of standard LBTT rates. You may be able to reclaim the ADS if you sell your previous main residence within 36 months of buying the new one (18 months if you bought before 1 April 2024).',
   },
   {
     question: 'Is it better to buy or rent in the UK right now?',
@@ -101,7 +104,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'ItemList',
-      name: 'Best UK Property Calculators 2026',
+      name: `Best UK Property Calculators ${taxYear}`,
       url: 'https://boring-math.com/guides/best-uk-property-calculators-2026/',
       numberOfItems: calculators.length,
       itemListElement: calculators.map((c, i) => ({
@@ -130,22 +133,24 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Property Calculators 2026
+          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Property Calculators {
+            taxYear
+          }
         </nav>
         <h1>{title}</h1>
         <p class="subtitle">
-          Updated for 2026 &bull; All calculators free &bull; No signup required
+          Updated for {taxYear} &bull; All calculators free &bull; No signup required
         </p>
       </header>
 
       <section class="tldr-block" aria-label="Quick summary">
         <h2>TL;DR</h2>
         <p>
-          For UK property in 2026, the most-used calculators are stamp duty (SDLT), mortgage
+          For UK property in {taxYear}, the most-used calculators are stamp duty (SDLT), mortgage
           repayments, and buy vs rent comparisons. Boring Math covers England, Scotland, and Wales
           separately: each country has different property tax rules. For first-time buyers in
           England, the Stamp Duty Calculator includes the first-time buyer relief threshold of
@@ -154,7 +159,7 @@ const schemaData = {
       </section>
 
       <section class="ranked-list">
-        <h2>Top 6 UK Property Calculators for 2026</h2>
+        <h2>Top 6 UK Property Calculators for {taxYear}</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -178,7 +183,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -186,7 +191,7 @@ const schemaData = {
                 <th>Best for</th>
                 <th>Free</th>
                 <th>No account needed</th>
-                <th>Updated 2026/27</th>
+                <th>Updated {taxYear}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,7 +235,7 @@ const schemaData = {
           <li>
             If you're evaluating a buy-to-let investment, the <a
               href="/calculators/rental-property-calculator/">Rental Property ROI Calculator</a
-            > gives you gross and net yield in seconds.
+            > gives you cash flow and net yield in seconds.
           </li>
         </ul>
       </section>
@@ -250,12 +255,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -280,7 +285,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -438,7 +443,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -484,7 +489,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

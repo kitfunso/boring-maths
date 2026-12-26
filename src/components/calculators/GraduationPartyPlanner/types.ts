@@ -7,14 +7,12 @@
 import type { Currency } from '../../../lib/regions';
 
 export type GraduationType = 'high_school' | 'college' | 'graduate_school';
-export type PartyStyle = 'casual' | 'semi_formal' | 'formal';
 export type MenuStyle = 'finger_food' | 'buffet' | 'catered';
 
 export interface GraduationPartyInputs {
   currency: Currency;
   guestCount: number;
   graduationType: GraduationType;
-  partyStyle: PartyStyle;
   menuStyle: MenuStyle;
   partyDuration: number; // hours
 
@@ -103,6 +101,16 @@ export const COST_PER_PERSON: Record<Currency, Record<MenuStyle, number>> = {
   },
 };
 
+// Share of the food price per menu item: main and sides follow their share of the food weight,
+// the other three split the rest (our own estimate)
+export const FOOD_COST_SHARE = {
+  main: 0.4,
+  sides: 0.35,
+  appetizers: 0.1,
+  dessert: 0.075,
+  cake: 0.075,
+};
+
 // Drinks per person per hour by weather/style
 export const DRINKS_PER_HOUR = 1.5;
 
@@ -111,7 +119,6 @@ export function getDefaultInputs(currency: Currency = 'USD'): GraduationPartyInp
     currency,
     guestCount: 50,
     graduationType: 'high_school',
-    partyStyle: 'casual',
     menuStyle: 'buffet',
     partyDuration: 4,
     includeMainDish: true,

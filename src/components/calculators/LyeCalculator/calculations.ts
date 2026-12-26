@@ -5,16 +5,18 @@
 import type { LyeCalculatorInputs, LyeCalculatorResult } from './types';
 import { OILS, LYE_TYPES } from './types';
 
+export const GRAMS_PER_OZ = 28.3495;
+
 export function calculateLye(inputs: LyeCalculatorInputs): LyeCalculatorResult {
-  const { lyeType, superfatPercent, waterRatio, unit, oils } = inputs;
+  const { lyeType, superfatPercent, waterRatio, unit } = inputs;
+  const oils = inputs.oils.map((o) => ({ ...o, weight: Math.max(0, o.weight) }));
 
   // Get lye multiplier (KOH needs more than NaOH)
   const lyeMultiplier = LYE_TYPES.find((l) => l.value === lyeType)?.multiplier || 1.0;
 
   // Convert to grams for calculation (then convert back if needed)
-  const gramsPerOz = 28.3495;
-  const toGrams = (weight: number) => (unit === 'oz' ? weight * gramsPerOz : weight);
-  const fromGrams = (weight: number) => (unit === 'oz' ? weight / gramsPerOz : weight);
+  const toGrams = (weight: number) => (unit === 'oz' ? weight * GRAMS_PER_OZ : weight);
+  const fromGrams = (weight: number) => (unit === 'oz' ? weight / GRAMS_PER_OZ : weight);
 
   // Calculate total oil weight
   const totalOilWeight = oils.reduce((sum, o) => sum + o.weight, 0);
@@ -54,7 +56,7 @@ export function calculateLye(inputs: LyeCalculatorInputs): LyeCalculatorResult {
   const superfatAmount = totalOilWeight * (superfatPercent / 100);
 
   // Lye concentration (lye / (lye + water) × 100)
-  const lyeConcentration = (lyeAmount / (lyeAmount + waterAmount)) * 100;
+  const lyeConcentration = lyeAmount > 0 ? (lyeAmount / (lyeAmount + waterAmount)) * 100 : 0;
 
   return {
     totalOilWeight: Math.round(totalOilWeight * 100) / 100,
@@ -75,24 +77,30 @@ export function getLyeConcentrationWarning(concentration: number): string | null
   if (concentration > 35) {
     return 'High lye concentration - may cause faster trace and more heat. Add more water.';
   }
-  if (concentration < 25) {
+  if (concentration > 0 && concentration < 25) {
     return 'Low lye concentration - longer cure time needed. Consider reducing water.';
   }
   return null;
 }
 
-export function getRecipeWarnings(oils: { name: string; percent: number }[]): string[] {
+export function getRecipeWarnings(
+  oils: { name: string; percent: number }[],
+  superfatPercent: number
+): string[] {
   const warnings: string[] = [];
+  if (!oils.some((o) => o.percent > 0)) return warnings;
+
+  // One oil can stand in two rows
+  const percentOf = (oil: string) =>
+    oils.reduce((sum, o) => sum + (o.name.toLowerCase().includes(oil) ? o.percent : 0), 0);
 
   // Check coconut oil percentage
-  const coconut = oils.find((o) => o.name.toLowerCase().includes('coconut'));
-  if (coconut && coconut.percent > 30) {
+  if (percentOf('coconut') > 30 && superfatPercent < 15) {
     warnings.push('Coconut oil over 30% may be drying. Consider using superfat of 15%+.');
   }
 
   // Check olive oil for Castile
-  const olive = oils.find((o) => o.name.toLowerCase().includes('olive'));
-  if (olive && olive.percent === 100) {
+  if (percentOf('olive') > 99.5) {
     warnings.push('100% Olive oil (Castile) soap needs 6-12 months cure time.');
   }
 

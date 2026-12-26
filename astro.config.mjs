@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 
 import tailwindcss from '@tailwindcss/vite';
@@ -10,6 +11,19 @@ import { calculators } from './src/lib/calculators.ts';
 const NOINDEX_URLS = new Set(
   calculators.filter((c) => c.noindex).map((c) => `https://boring-math.com${c.href}`)
 );
+
+/** Preact integration with our own browser entry; src/lib/preactClient.ts says why. */
+function preactIslands() {
+  const base = preact({ compat: true }); // Enable React compatibility
+  const setup = base.hooks['astro:config:setup'];
+  const clientEntrypoint = fileURLToPath(new URL('./src/lib/preactClient.ts', import.meta.url));
+  base.hooks['astro:config:setup'] = (options) =>
+    setup?.({
+      ...options,
+      addRenderer: (renderer) => options.addRenderer({ ...renderer, clientEntrypoint }),
+    });
+  return base;
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -35,7 +49,7 @@ export default defineConfig({
   },
 
   integrations: [
-    preact({ compat: true }), // Enable React compatibility
+    preactIslands(),
     sitemap({
       filter(page) {
         return !page.includes('/embed/') && !NOINDEX_URLS.has(page);

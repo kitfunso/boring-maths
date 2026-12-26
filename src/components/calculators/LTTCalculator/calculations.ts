@@ -1,6 +1,6 @@
 /**
  * Wales Land Transaction Tax (LTT) Calculations
- * 2026/27 rates (main rates from 10 Oct 2022, higher rates from 11 Dec 2024)
+ * 2026/27 rates, unchanged in the Welsh draft Budget 2027-28 (main rates from 10 Oct 2022, higher rates from 11 Dec 2024)
  */
 
 import type { LTTInputs, LTTResult, LTTBand } from './types';

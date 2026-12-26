@@ -16,7 +16,7 @@ const affiliateConfig = getAffiliatesForCalculator('compound-interest-calculator
 
 const title = 'Free Compound Interest Calculator: Watch Money Grow | Boring Math';
 const description =
-  '£10,000 invested at 7% annual return for 30 years grows to £76,123. Add £200/month and it becomes £317,000. Calculator models compound growth with regular contributions, different compounding frequencies, and inflation adjustment.';
+  '£10,000 invested at 7% a year, compounded monthly, for 30 years grows to £81,165. Add £200/month and it becomes about £326,600.';
 const keywords =
   'compound interest calculator, compound interest formula, how to calculate compound interest, investment growth calculator, savings growth calculator, money growth calculator, rule of 72 calculator';
 const canonicalURL = '/calculators/compound-interest-calculator';
@@ -82,7 +82,7 @@ const faqs = [
   {
     question: 'How much will $10,000 grow in 10 years?',
     answer:
-      'At 7% annual return compounded monthly, $10,000 grows to about $20,097 in 10 years - more than doubling. At 10%, it reaches $27,070. Add $200/month contributions and that same $10,000 at 7% becomes $54,440 after 10 years.',
+      'At 7% annual return compounded monthly, $10,000 grows to about $20,097 in 10 years - more than doubling. At 10%, it reaches $27,070. Add $200/month contributions and that same $10,000 at 7% becomes about $54,900 after 10 years.',
   },
   {
     question: "What's the difference between simple and compound interest?",
@@ -92,7 +92,7 @@ const faqs = [
   {
     question: 'How do I calculate compound interest in Excel?',
     answer:
-      'Use the FV (Future Value) function: =FV(rate/periods, periods*years, -payment, -principal). For example, =FV(0.07/12, 12*10, -200, -10000) calculates $10,000 initial + $200/month at 7% for 10 years. The result is $54,440.',
+      'Use the FV (Future Value) function: =FV(rate/periods, periods*years, -payment, -principal). For example, =FV(0.07/12, 12*10, -200, -10000) calculates $10,000 initial + $200/month at 7% for 10 years. The result is about $54,714. That treats each payment as made at the end of the month. This calculator pays in at the start of the month and gives about $54,916.',
   },
 ];
 
@@ -117,25 +117,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter initial investment',
-        text: 'Input your starting principal amount or current savings balance.',
-      },
-      {
-        name: 'Set interest rate and period',
-        text: 'Enter the expected annual interest rate and the number of years to invest.',
-      },
-      {
-        name: 'Add monthly contributions',
-        text: 'Optionally add regular monthly contributions to see how they accelerate growth.',
-      },
-      {
-        name: 'View growth chart',
-        text: 'Review the year-by-year breakdown showing how compound interest grows your money.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection
@@ -202,12 +183,13 @@ const schemaBreadcrumbs = [
   <ContentSection title="The Power of Starting Early">
     <p>
       <strong>Time is your greatest asset.</strong> Starting at age 25 instead of 35 with the same monthly
-      contribution can result in nearly double the final amount, even though you only contributed for
+      contribution can result in more than double the final amount, even though you only contributed for
       an extra 10 years.
     </p>
     <p>
-      <strong>Example:</strong> $300/month at 7% starting at age 25 grows to $566,000 by age 65. Starting
-      the same $300/month at age 35 only reaches $283,000 - half as much with just 10 fewer years.
+      <strong>Example:</strong> $300/month at 7% starting at age 25 grows to about $792,000 by age 65.
+      Starting the same $300/month at age 35 only reaches about $368,000 - less than half as much with
+      just 10 fewer years.
     </p>
     <p>
       <strong>The early years matter most</strong> because compound interest accelerates over time. Money
@@ -226,7 +208,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Account for inflation:</strong> A 7% return with 3% inflation means your real purchasing
-      power grows at only 4%. Use our inflation calculator to understand the true value of your savings.
+      power grows at only about 4%. Use our inflation calculator to understand the true value of your
+      savings.
     </p>
   </ContentSection>
 

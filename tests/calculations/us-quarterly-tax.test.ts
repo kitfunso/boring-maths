@@ -2,9 +2,17 @@
  * UsQuarterlyTaxCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { calculateQuarterlyTax } from '../../src/components/calculators/USQuarterlyTaxCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/USQuarterlyTaxCalculator/types';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('UsQuarterlyTaxCalculator', () => {
   describe('calculateQuarterlyTax', () => {
@@ -56,7 +64,6 @@ describe('UsQuarterlyTaxCalculator', () => {
 
     it('should add 0.9% Additional Medicare on SE earnings above the threshold', () => {
       const inputs = getDefaultInputs();
-      inputs.expectedAnnualIncome = 300000;
       inputs.selfEmploymentIncome = 300000;
       inputs.w2Wages = 0;
 
@@ -66,12 +73,50 @@ describe('UsQuarterlyTaxCalculator', () => {
 
     it('lets W-2 wages use up the Social Security base and the 0.9% threshold', () => {
       const inputs = getDefaultInputs();
-      inputs.expectedAnnualIncome = 340000;
       inputs.selfEmploymentIncome = 300000;
       inputs.w2Wages = 40000;
 
       // 144,500 x 12.4% + 277,050 x 2.9% + (277,050 - 160,000) x 0.9%
       expect(calculateQuarterlyTax(inputs).selfEmploymentTax).toBe(27006);
+    });
+
+    it('adds up the total from the boxes, so raising one box raises the tax', () => {
+      const inputs = { ...getDefaultInputs(), selfEmploymentIncome: 120000 };
+      const result = calculateQuarterlyTax(inputs);
+      expect(result.expectedAnnualIncome).toBe(160000);
+      // AGI 151,522.27; QBI 22,304.45; taxable 113,117.82: 17,966 + 7,417.82 x 24%
+      expect(result.federalIncomeTax).toBe(19746);
+    });
+
+    it("keeps a spouse's wages out of the user's Social Security base", () => {
+      const inputs = {
+        ...getDefaultInputs(),
+        filingStatus: 'married_jointly' as const,
+        selfEmploymentIncome: 100000,
+        w2Wages: 0,
+        spouseWages: 150000,
+      };
+      // 92,350 x 15.3%
+      expect(calculateQuarterlyTax(inputs).selfEmploymentTax).toBe(14130);
+    });
+
+    it('does not promise safety when last year is left blank', () => {
+      const result = calculateQuarterlyTax({ ...getDefaultInputs(), priorYearTax: 0 });
+      expect(result.priorYearKnown).toBe(false);
+      expect(result.meetsPriorYearSafeHarbor).toBe(false);
+      expect(result.safeHarborAmount).toBe(16436); // 90% of 18,261.69
+      expect(result.penaltyRisk).toBe('high');
+    });
+
+    it('takes a loss off other income and reads an unreadable box as 0', () => {
+      const loss = calculateQuarterlyTax({ ...getDefaultInputs(), selfEmploymentIncome: -10000 });
+      expect(loss.selfEmploymentTax).toBe(0);
+      // 30,000 - 16,100 = 13,900: 1,240 + 1,500 x 12%
+      expect(loss.federalIncomeTax).toBe(1420);
+      const bad = calculateQuarterlyTax({ ...getDefaultInputs(), w2Wages: NaN, priorYearAGI: NaN });
+      expect(bad).toEqual(
+        calculateQuarterlyTax({ ...getDefaultInputs(), w2Wages: 0, priorYearAGI: 0 })
+      );
     });
 
     it('should schedule the 2026 due dates', () => {
@@ -87,7 +132,8 @@ describe('UsQuarterlyTaxCalculator', () => {
 
     it('should handle edge case: zero values', () => {
       const inputs = getDefaultInputs();
-      inputs.expectedAnnualIncome = 0;
+      inputs.selfEmploymentIncome = 0;
+      inputs.w2Wages = 0;
 
       const result = calculateQuarterlyTax(inputs);
 
@@ -97,7 +143,7 @@ describe('UsQuarterlyTaxCalculator', () => {
 
     it('should handle large values', () => {
       const inputs = getDefaultInputs();
-      inputs.expectedAnnualIncome = 10000000;
+      inputs.selfEmploymentIncome = 10000000;
 
       const result = calculateQuarterlyTax(inputs);
 

@@ -63,10 +63,11 @@ export function calculateFIRE(inputs: FIRECalculatorInputs): FIRECalculatorResul
   const ageAtFIRE = currentAge + yearsToFIRE;
 
   // Calculate current progress
-  const currentProgress = Math.min((currentSavings / totalNeeded) * 100, 100);
+  const currentProgress =
+    totalNeeded > 0 ? Math.min((currentSavings / totalNeeded) * 100, 100) : 100;
 
   // Generate projections
-  const maxYears = Math.max(50, yearsToFIRE + 10);
+  const maxYears = Number.isFinite(yearsToFIRE) ? Math.max(50, yearsToFIRE + 10) : 50;
   const projections = generateProjections(
     currentAge,
     currentSavings,
@@ -95,6 +96,9 @@ export function calculateFIRE(inputs: FIRECalculatorInputs): FIRECalculatorResul
     65 // Traditional retirement age for coast calculation
   );
 
+  // The target age stays behind when the user raises their own age
+  const targetAge = Math.max(targetRetirementAge, currentAge + 1);
+
   // Savings rate analysis
   const savingsRate = analyzeSavingsRate(
     annualIncome,
@@ -102,7 +106,7 @@ export function calculateFIRE(inputs: FIRECalculatorInputs): FIRECalculatorResul
     currentSavings,
     totalNeeded,
     realReturn,
-    targetRetirementAge - currentAge
+    targetAge - currentAge
   );
 
   // Calculate totals at FIRE
@@ -123,6 +127,7 @@ export function calculateFIRE(inputs: FIRECalculatorInputs): FIRECalculatorResul
     ageAtFIRE,
     totalNeeded,
     currentProgress,
+    targetAge,
     savingsRate,
     totalContributions,
     totalGrowth,
@@ -167,6 +172,8 @@ function calculateFIRENumbers(
   };
 }
 
+const MAX_SEARCH_YEARS = 100;
+
 /**
  * Calculate years to reach FIRE target
  * Using the future value of annuity formula solved for time
@@ -178,14 +185,21 @@ function calculateYearsToFIRE(
   returnRate: number
 ): number {
   if (currentSavings >= target) return 0;
-  if (annualSavings <= 0) return Infinity;
+  // Growth alone can reach the target, so ask the balance and not the savings. Also catches a NaN target.
+  const lastBalance = calculateFutureValue(
+    currentSavings,
+    annualSavings,
+    returnRate,
+    MAX_SEARCH_YEARS
+  );
+  if (!(lastBalance >= target)) return Infinity;
   if (returnRate === 0) {
     return (target - currentSavings) / annualSavings;
   }
 
   // Binary search for years (more accurate than analytical solution for this case)
   let low = 0;
-  let high = 100;
+  let high = MAX_SEARCH_YEARS;
 
   while (high - low > 0.1) {
     const mid = (low + high) / 2;
@@ -277,7 +291,7 @@ function calculateMilestones(
 
   return variants.map(({ type, label, target }) => {
     const years = calculateYearsToFIRE(currentSavings, annualSavings, target, returnRate);
-    const achievable = years !== Infinity && years <= 50;
+    const achievable = Number.isFinite(years);
 
     return {
       type,
@@ -291,8 +305,8 @@ function calculateMilestones(
 }
 
 /**
- * Calculate Coast FIRE - the amount needed today to coast to retirement
- * without any additional savings
+ * Calculate Coast FIRE - the first age at which the balance, with no more
+ * savings, still grows to the FIRE target by the traditional retirement age
  */
 function calculateCoastFIRE(
   currentAge: number,
@@ -304,26 +318,18 @@ function calculateCoastFIRE(
 ): { coastFIREAge: number | null; coastFIREAmount: number } {
   const yearsToTraditional = traditionalRetirementAge - currentAge;
 
-  // Coast FIRE amount: what you need now to hit FIRE target at traditional retirement
-  // with no additional contributions
-  // FV = PV * (1 + r)^n, so PV = FV / (1 + r)^n
-  const coastAmount = fireTarget / Math.pow(1 + returnRate, yearsToTraditional);
-
-  // Find age when current trajectory reaches coast amount
-  if (currentSavings >= coastAmount) {
-    return { coastFIREAge: currentAge, coastFIREAmount: coastAmount };
-  }
-
-  // Calculate when we'll hit coast amount
-  const yearsToCoast = calculateYearsToFIRE(currentSavings, annualSavings, coastAmount, returnRate);
-
-  if (yearsToCoast === Infinity || yearsToCoast > yearsToTraditional) {
-    return { coastFIREAge: null, coastFIREAmount: coastAmount };
+  // Each year of waiting leaves one year less to grow, so the amount needed rises with age.
+  for (let tenths = 0; tenths < yearsToTraditional * 10; tenths++) {
+    const years = tenths / 10;
+    const balance = calculateFutureValue(currentSavings, annualSavings, returnRate, years);
+    if (balance * Math.pow(1 + returnRate, yearsToTraditional - years) >= fireTarget) {
+      return { coastFIREAge: Math.round(currentAge + years), coastFIREAmount: balance };
+    }
   }
 
   return {
-    coastFIREAge: Math.round(currentAge + yearsToCoast),
-    coastFIREAmount: coastAmount,
+    coastFIREAge: null,
+    coastFIREAmount: fireTarget / Math.pow(1 + returnRate, Math.max(0, yearsToTraditional)),
   };
 }
 
@@ -338,30 +344,16 @@ function analyzeSavingsRate(
   returnRate: number,
   targetYears: number
 ): SavingsRateAnalysis {
-  const currentRate = (annualSavings / annualIncome) * 100;
+  const currentRate = annualIncome > 0 ? (annualSavings / annualIncome) * 100 : 0;
 
-  // Calculate required savings rate to hit target in desired years
-  // Using goal seek approach
-  let requiredAnnualSavings = 0;
-  if (targetYears > 0) {
-    // Binary search for required savings
-    let low = 0;
-    let high = annualIncome;
+  // Not capped at the income: the screen says so when the target is out of reach
+  const gap = target - calculateFutureValue(currentSavings, 0, returnRate, targetYears);
+  const requiredAnnualSavings = Math.max(
+    0,
+    gap / calculateFutureValue(0, 1, returnRate, targetYears)
+  );
 
-    while (high - low > 100) {
-      const mid = (low + high) / 2;
-      const fv = calculateFutureValue(currentSavings, mid, returnRate, targetYears);
-
-      if (fv < target) {
-        low = mid;
-      } else {
-        high = mid;
-      }
-    }
-    requiredAnnualSavings = high;
-  }
-
-  const requiredRate = Math.min((requiredAnnualSavings / annualIncome) * 100, 100);
+  const requiredRate = annualIncome > 0 ? (requiredAnnualSavings / annualIncome) * 100 : 0;
 
   // Optimal rate based on FIRE community recommendations (50%+ for aggressive FIRE)
   const optimalRate = 50;
@@ -372,6 +364,7 @@ function analyzeSavingsRate(
   return {
     currentRate: Math.round(currentRate * 10) / 10,
     requiredRateForTarget: Math.round(requiredRate * 10) / 10,
+    requiredMonthlySavings: Math.round(requiredAnnualSavings / 12),
     optimalRate,
     monthlyShortfall: Math.round(monthlyShortfall),
   };
@@ -386,6 +379,8 @@ function calculateTotalsAtFIRE(
   returnRate: number,
   years: number
 ): { totalContributions: number; totalGrowth: number } {
+  if (!Number.isFinite(years)) return { totalContributions: 0, totalGrowth: 0 };
+
   const totalContributions = currentSavings + annualSavings * years;
   const finalValue = calculateFutureValue(currentSavings, annualSavings, returnRate, years);
   const totalGrowth = finalValue - totalContributions;
@@ -400,18 +395,20 @@ function calculateTotalsAtFIRE(
  * Format currency for display
  */
 export function formatCurrency(amount: number, currency: Currency): string {
+  if (!Number.isFinite(amount)) return 'n/a';
   const symbol = getCurrencySymbol(currency);
   const formatted = Math.abs(amount).toLocaleString('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  return amount < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
+  return Math.round(amount) < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
 }
 
 /**
  * Format large numbers in compact form (e.g., $1.2M)
  */
 export function formatCompact(amount: number, currency: Currency): string {
+  if (!Number.isFinite(amount)) return 'n/a';
   const symbol = getCurrencySymbol(currency);
 
   if (amount >= 1000000) {
@@ -480,7 +477,7 @@ export const FIRE_TYPE_INFO: Record<string, { label: string; description: string
   },
   regular: {
     label: 'FIRE',
-    description: 'Maintain current lifestyle in retirement',
+    description: 'Your desired retirement spending',
   },
   fat: {
     label: 'Fat FIRE',

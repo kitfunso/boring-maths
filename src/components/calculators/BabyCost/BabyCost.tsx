@@ -6,6 +6,8 @@
 import { calculateBabyCost } from './calculations';
 import {
   getDefaultInputs,
+  REGIONAL_COSTS,
+  statutoryPayShare,
   type BabyCostInputs,
   type ChildcareType,
   type FeedingMethod,
@@ -34,6 +36,7 @@ import {
   Toggle,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 const CHILDCARE_OPTIONS = [
   { value: 'none', label: 'Stay-at-home' },
@@ -73,6 +76,24 @@ export default function BabyCost() {
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
+
+  const weeksAfterLeave = Math.max(0, 52 - inputs.maternityLeaveWeeks);
+  const payAfterLeave = (Math.max(0, inputs.primaryEarnerSalary) / 52) * weeksAfterLeave;
+
+  // Statutory pay is capped, so its share of the salary moves until the user sets their own share
+  const updateMaternity = (
+    change: Partial<Pick<BabyCostInputs, 'primaryEarnerSalary' | 'maternityLeaveWeeks'>>
+  ) =>
+    setInputs((prev) => {
+      const next = { ...prev, ...change };
+      const share = (i: BabyCostInputs) =>
+        statutoryPayShare(i.primaryEarnerSalary, i.maternityLeaveWeeks);
+      return prev.currency === 'GBP' && prev.paidLeavePercent === share(prev)
+        ? { ...next, paidLeavePercent: share(next) }
+        : next;
+    });
+
+  const childcareBilled = result.childcareCost > 0 ? inputs.childcareMonths : 0;
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
@@ -115,9 +136,20 @@ export default function BabyCost() {
                     min: '1 mo',
                     mid: '6 mo',
                     max: '12 mo',
-                    current: (v) => `${v} months`,
+                    current: (v) => plural(v, 'month'),
                   }}
                 />
+              )}
+
+              {inputs.currency === 'GBP' && childcareBilled > 0 && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  The childcare price is before government help. Tax-Free Childcare can pay up to
+                  £500 every 3 months, and working parents in England can get free hours from 9
+                  months.{' '}
+                  <a href="/calculators/uk-nursery-cost-calculator/" className="underline">
+                    UK Nursery Cost Calculator
+                  </a>
+                </p>
               )}
 
               {/* Feeding Method */}
@@ -172,12 +204,15 @@ export default function BabyCost() {
               </div>
 
               {/* Health Insurance */}
-              <Toggle
-                checked={inputs.hasHealthInsurance}
-                onChange={(checked) => updateInput('hasHealthInsurance', checked)}
-                label="Has Health Insurance"
-                size="md"
-              />
+              {/* The NHS covers delivery and visits, so insurance changes nothing in pounds */}
+              {inputs.currency !== 'GBP' && (
+                <Toggle
+                  checked={inputs.hasHealthInsurance}
+                  onChange={(checked) => updateInput('hasHealthInsurance', checked)}
+                  label="Has Health Insurance"
+                  size="md"
+                />
+              )}
 
               {inputs.hasHealthInsurance && inputs.currency === 'USD' && (
                 <Grid responsive={{ sm: 2 }} gap="md">
@@ -210,20 +245,26 @@ export default function BabyCost() {
                   />
                 </Grid>
               )}
+              {inputs.hasHealthInsurance && inputs.currency === 'USD' && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Uses a {fmt(REGIONAL_COSTS.USD.delivery)} delivery bill. Your plan's out-of-pocket
+                  maximum may make your share lower.
+                </p>
+              )}
 
               {/* Parental Leave */}
               <Grid responsive={{ sm: 2 }} gap="md">
                 <Slider
                   label="Maternity Leave"
                   value={inputs.maternityLeaveWeeks}
-                  onChange={(value) => updateInput('maternityLeaveWeeks', value)}
+                  onChange={(value) => updateMaternity({ maternityLeaveWeeks: value })}
                   min={0}
                   max={52}
                   showValue
                   labels={{
                     min: '0 wks',
                     max: '52 wks',
-                    current: (v) => `${v} weeks`,
+                    current: (v) => plural(v, 'week'),
                   }}
                 />
                 <Slider
@@ -236,7 +277,7 @@ export default function BabyCost() {
                   labels={{
                     min: '0 wks',
                     max: '12 wks',
-                    current: (v) => `${v} weeks`,
+                    current: (v) => plural(v, 'week'),
                   }}
                 />
               </Grid>
@@ -247,7 +288,7 @@ export default function BabyCost() {
                 onChange={(value) => updateInput('paidLeavePercent', value / 100)}
                 min={0}
                 max={100}
-                step={5}
+                step={1}
                 showValue
                 labels={{
                   min: '0%',
@@ -256,9 +297,23 @@ export default function BabyCost() {
                 }}
               />
 
+              {inputs.currency === 'GBP' && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Starts at statutory maternity pay for this salary and leave. Set your own share if
+                  your employer pays more.
+                </p>
+              )}
+
+              {inputs.maternityLeaveWeeks + (childcareBilled * 52) / 12 > 52 && (
+                <Alert variant="warning">
+                  Leave and childcare together are longer than the first year, so both are counted
+                  for the same weeks.
+                </Alert>
+              )}
+
               <Grid responsive={{ sm: 2 }} gap="md">
                 <div>
-                  <Label htmlFor="primaryEarnerSalary">Primary Earner Salary</Label>
+                  <Label htmlFor="primaryEarnerSalary">Salary of Parent on Maternity Leave</Label>
                   <Input
                     id="primaryEarnerSalary"
                     variant="currency"
@@ -267,15 +322,14 @@ export default function BabyCost() {
                     step={1000}
                     value={inputs.primaryEarnerSalary}
                     onChange={(e) =>
-                      updateInput(
-                        'primaryEarnerSalary',
-                        Number((e.target as HTMLInputElement).value)
-                      )
+                      updateMaternity({
+                        primaryEarnerSalary: Number((e.target as HTMLInputElement).value),
+                      })
                     }
                   />
                 </div>
                 <div>
-                  <Label htmlFor="secondaryEarnerSalary">Secondary Earner Salary</Label>
+                  <Label htmlFor="secondaryEarnerSalary">Salary of Parent on Paternity Leave</Label>
                   <Input
                     id="secondaryEarnerSalary"
                     variant="currency"
@@ -301,6 +355,13 @@ export default function BabyCost() {
                 value={fmt(result.totalFirstYearCost)}
                 subtitle="Estimated cost for baby's first year"
               />
+
+              {inputs.childcareType === 'none' && payAfterLeave > 0 && (
+                <Alert variant="info" title="Pay after the leave is not in the total.">
+                  If the parent on maternity leave then stays at home for the rest of the year, the
+                  pay lost after the leave is about {fmt(payAfterLeave)} before tax.
+                </Alert>
+              )}
 
               <Grid responsive={{ sm: 2 }} gap="md">
                 <MetricCard label="Monthly Average" value={fmt(result.monthlyAverage)} />

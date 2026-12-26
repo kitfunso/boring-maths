@@ -1,6 +1,7 @@
 /**
  * Due Date Calculator - Type Definitions
  */
+import { addDays, localToday, toIsoDate } from '../../../lib/calendarDate';
 
 export type CalculationMethod = 'lmp' | 'conception' | 'ivf' | 'ultrasound';
 
@@ -17,6 +18,7 @@ export interface DueDateInputs {
 }
 
 export interface DueDateResult {
+  message: string | null; // What the user must still enter; the rest is not shown until then
   dueDate: Date;
   dueDateFormatted: string;
   currentWeeks: number;
@@ -39,14 +41,9 @@ export interface Milestone {
 }
 
 export function getDefaultInputs(): DueDateInputs {
-  const today = new Date();
-  // Default LMP to 8 weeks ago for demo
-  const lmp = new Date(today);
-  lmp.setDate(lmp.getDate() - 56);
-
   return {
     method: 'lmp',
-    lmpDate: lmp.toISOString().split('T')[0],
+    lmpDate: toIsoDate(addDays(localToday(), -56)), // 8 weeks ago, as a demo
     conceptionDate: '',
     ivfDate: '',
     ivfDayType: '5day',

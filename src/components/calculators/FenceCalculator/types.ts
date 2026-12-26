@@ -39,6 +39,7 @@ export interface FenceCalculatorResult {
   currency: Currency;
 
   // Materials needed
+  gateWidthTooWide: number | null; // Feet that the gates need when the fence is shorter
   panelsNeeded: number;
   postsNeeded: number;
   concreteBags: number;

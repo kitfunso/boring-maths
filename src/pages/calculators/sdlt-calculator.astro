@@ -11,10 +11,12 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SDLTCalculator } from '../../components/calculators/SDLTCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'SDLT Calculator 2026/27: England & Northern Ireland';
-const description =
-  'Calculate Stamp Duty Land Tax for 2026/27 on a home in England or Northern Ireland, with first-time buyer relief and the additional property surcharge.';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `SDLT Calculator ${taxYear}: England & Northern Ireland`;
+const description = `Calculate Stamp Duty Land Tax for ${taxYear} on a home in England or Northern Ireland, with first-time buyer relief and the additional property surcharge.`;
 const keywords =
   'sdlt calculator uk, sdlt calculator, stamp duty land tax, stamp duty calculator england, first time buyer stamp duty, additional property stamp duty, stamp duty 2026, sdlt rates, non resident stamp duty';
 const canonicalURL = '/calculators/sdlt-calculator';
@@ -25,7 +27,7 @@ const breadcrumbs = [{ label: 'Calculators', href: '/calculators/' }, { label: '
 const relatedCalculators = [
   {
     title: 'UK Stamp Duty Guide',
-    description: 'Complete SDLT, LBTT & LTT guide 2026/27.',
+    description: `Complete SDLT, LBTT & LTT guide ${taxYear}.`,
     href: '/calculators/uk-tax/stamp-duty/',
     icon: 'chart' as const,
     color: 'blue' as const,
@@ -60,7 +62,7 @@ const faqs = [
       'Stamp Duty Land Tax is a tax on property purchases in England and Northern Ireland. The amount depends on the property price and your circumstances. Scotland has LBTT and Wales has LTT - both are separate tax systems with different rates.',
   },
   {
-    question: 'What are the current SDLT rates for 2026/27?',
+    question: `What are the current SDLT rates for ${taxYear}?`,
     answer:
       'Standard SDLT rates are: 0% up to £125,000, 2% from £125,001-£250,000, 5% from £250,001-£925,000, 10% from £925,001-£1,500,000, and 12% above £1,500,000. First-time buyers pay 0% up to £300,000 and 5% from £300,001-£500,000 on properties up to £500,000.',
   },
@@ -72,12 +74,12 @@ const faqs = [
   {
     question: 'What is the additional property surcharge?',
     answer:
-      "If you're buying a second home, buy-to-let, or any additional residential property, you pay an extra 5% surcharge on top of standard rates. This applies to the entire purchase price, not just portions above certain thresholds.",
+      "If you're buying a second home, buy-to-let, or any additional residential property, you pay an extra 5% surcharge on top of standard rates. This applies to the entire purchase price, not just portions above certain thresholds. A purchase under £40,000 has no surcharge. You do not pay it if the new home replaces your main home and you sold the old one in the 36 months before, even if you own other property.",
   },
   {
     question: 'What is the non-resident surcharge?',
     answer:
-      'Non-UK residents pay an additional 2% surcharge on residential property purchases. This applies on top of all other rates including the additional property surcharge. It has been in effect since April 2021.',
+      'Non-UK residents pay an additional 2% surcharge on residential property purchases. This applies on top of all other rates including the additional property surcharge. It has been in effect since April 2021. A purchase under £40,000 has no surcharge.',
   },
   {
     question: 'When do I pay SDLT?',
@@ -92,7 +94,7 @@ const faqs = [
   {
     question: 'Can I get SDLT relief on my main home?',
     answer:
-      "If you're replacing your main residence and the purchase completes before the sale of your old home, you may initially pay the additional property surcharge. You can claim a refund within 3 years if you sell your previous main home within that period.",
+      "If you're replacing your main residence and the purchase completes before the sale of your old home, you may initially pay the additional property surcharge. You can claim a refund if you sell your previous main home within 3 years of the purchase. Claim within 12 months of the sale, or of the SDLT return filing date if that is later.",
   },
 ];
 
@@ -171,15 +173,15 @@ const schemaBreadcrumbs = [
     </div>
   </ContentSection>
 
-  <ContentSection title="SDLT Rates and Thresholds 2026/27">
+  <ContentSection title={`SDLT Rates and Thresholds ${taxYear}`}>
     <div class="space-y-4 text-[var(--color-subtle)]">
       <p>
-        From 1 April 2025, the temporary SDLT thresholds introduced during the pandemic revert to
+        From 1 April 2025, the temporary SDLT thresholds introduced in September 2022 revert to
         their previous levels. This significantly affects both standard buyers and first-time
         buyers, increasing the amount of stamp duty payable on most property purchases.
       </p>
 
-      <h4 class="font-semibold text-[var(--color-cream)]">Standard SDLT Rates (from April 2025)</h4>
+      <h3 class="font-semibold text-[var(--color-cream)]">Standard SDLT Rates (from April 2025)</h3>
       <p>
         The nil-rate band reverts from £250,000 to <strong class="text-[var(--color-cream)]"
           >£125,000</strong
@@ -189,7 +191,7 @@ const schemaBreadcrumbs = [
         under the temporary thresholds, a doubling of the tax bill.
       </p>
 
-      <h4 class="font-semibold text-[var(--color-cream)]">First-Time Buyer Relief</h4>
+      <h3 class="font-semibold text-[var(--color-cream)]">First-Time Buyer Relief</h3>
       <p>
         The first-time buyer nil-rate threshold drops from £425,000 to <strong
           class="text-[var(--color-cream)]">£300,000</strong
@@ -200,17 +202,18 @@ const schemaBreadcrumbs = [
         standard rates apply to the entire purchase with no relief.
       </p>
 
-      <h4 class="font-semibold text-[var(--color-cream)]">Additional Property Surcharge</h4>
+      <h3 class="font-semibold text-[var(--color-cream)]">Additional Property Surcharge</h3>
       <p>
         From 31 October 2024, the surcharge on additional residential properties (second homes,
         buy-to-let investments) increased from 3% to <strong class="text-[var(--color-cream)]"
           >5%</strong
         >. This higher rate applies on top of the standard SDLT bands across the entire purchase
         price. For a £400,000 buy-to-let property, the surcharge alone adds £20,000 to the tax bill.
-        Companies purchasing residential property also pay this surcharge.
+        Companies purchasing residential property also pay this surcharge, and some pay a flat 17%
+        above £500,000, which this calculator does not include.
       </p>
 
-      <h4 class="font-semibold text-[var(--color-cream)]">Non-Resident Buyer Surcharge</h4>
+      <h3 class="font-semibold text-[var(--color-cream)]">Non-Resident Buyer Surcharge</h3>
       <p>
         Non-UK residents purchasing residential property pay an additional <strong
           class="text-[var(--color-cream)]">2%</strong
@@ -220,32 +223,35 @@ const schemaBreadcrumbs = [
         2%, a total surcharge of 7% on the full property price.
       </p>
 
-      <h4 class="font-semibold text-[var(--color-cream)]">SDLT vs LBTT vs LTT</h4>
+      <h3 class="font-semibold text-[var(--color-cream)]">SDLT vs LBTT vs LTT</h3>
       <p>
         SDLT only applies to property purchases in England and Northern Ireland. Scotland uses
         <a
           href="/calculators/stamp-duty-calculator-scotland/"
-          class="text-[var(--color-accent)] hover:underline"
-          >Land and Buildings Transaction Tax (LBTT)</a
+          class="text-[var(--color-accent)] underline">Land and Buildings Transaction Tax (LBTT)</a
         > with different rates and thresholds, plus an 8% Additional Dwelling Supplement. Wales uses
         <a
           href="/calculators/stamp-duty-calculator-wales/"
-          class="text-[var(--color-accent)] hover:underline">Land Transaction Tax (LTT)</a
-        > with its own rate structure. Compare all three with our
+          class="text-[var(--color-accent)] underline">Land Transaction Tax (LTT)</a
+        > with its own rate structure. Check each of the three with our
         <a
           href="/calculators/uk-stamp-duty-calculator/"
-          class="text-[var(--color-accent)] hover:underline">UK Stamp Duty Calculator</a
-        > to see the differences side by side.
+          class="text-[var(--color-accent)] underline">UK Stamp Duty Calculator</a
+        >, one nation at a time.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Stamp Duty Land Tax: Residential property rates',
         href: 'https://www.gov.uk/stamp-duty-land-tax/residential-property-rates',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
       },
       {
         label: 'GOV.UK: Higher rates of Stamp Duty Land Tax',

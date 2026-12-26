@@ -10,6 +10,7 @@ import { analyzeSubscriptions, formatCurrency } from './calculations';
 import {
   getDefaultInputs,
   createSubscription,
+  presetPrice,
   CATEGORY_LABELS,
   COMMON_SUBSCRIPTIONS,
   type SubscriptionAuditInputs,
@@ -20,6 +21,7 @@ import {
   type UsageRating,
 } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
+import { plural } from '../../../lib/plural';
 import {
   ThemeProvider,
   Card,
@@ -58,6 +60,7 @@ function SubscriptionRow({
           <Input
             type="text"
             placeholder="Subscription name"
+            aria-label="Subscription name"
             value={subscription.name}
             onChange={(e) => onChange({ name: (e.target as HTMLInputElement).value })}
           />
@@ -189,12 +192,10 @@ export default function SubscriptionAudit() {
   };
 
   // Add subscription
-  const addSubscription = (template?: Partial<Subscription>) => {
-    const multiplier = inputs.currency === 'GBP' ? 0.8 : inputs.currency === 'EUR' ? 0.92 : 1;
-    const newSub = createSubscription({
-      ...template,
-      cost: template?.cost ? Math.round(template.cost * multiplier * 100) / 100 : 0,
-    });
+  const addSubscription = (preset: (typeof COMMON_SUBSCRIPTIONS)[number] | null) => {
+    const { gbp, ...template } = preset ?? { cost: 0 };
+    const cost = presetPrice({ cost: template.cost, gbp }, inputs.currency);
+    const newSub = createSubscription({ ...template, cost });
     setInputs((prev) => ({
       ...prev,
       subscriptions: [...prev.subscriptions, newSub],
@@ -262,7 +263,7 @@ export default function SubscriptionAudit() {
                   Quick Add
                 </button>
                 <button
-                  onClick={() => addSubscription()}
+                  onClick={() => addSubscription(null)}
                   className="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
                 >
                   + Add Custom
@@ -274,7 +275,8 @@ export default function SubscriptionAudit() {
             {showQuickAdd && (
               <div className="bg-purple-900/20 rounded-xl p-4 border border-purple-500/30">
                 <p className="text-sm text-[var(--color-muted)] mb-3">
-                  Click to add common subscriptions:
+                  Click to add common subscriptions. Prices are US list prices, converted to pounds
+                  or euros where we have no local price. Change them to what you pay:
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {COMMON_SUBSCRIPTIONS.map((template) => (
@@ -353,10 +355,12 @@ export default function SubscriptionAudit() {
                       >
                         {result.estimateComparison.difference > 0 ? '+' : ''}
                         {formatCurrency(result.estimateComparison.difference, result.currency)}
-                        <span className="text-sm ml-1">
-                          ({result.estimateComparison.percentageOff > 0 ? '+' : ''}
-                          {result.estimateComparison.percentageOff}%)
-                        </span>
+                        {result.estimateComparison.difference !== 0 && (
+                          <span className="text-sm ml-1">
+                            ({result.estimateComparison.percentageOff > 0 ? '+' : ''}
+                            {result.estimateComparison.percentageOff}%)
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -394,16 +398,20 @@ export default function SubscriptionAudit() {
                 <MetricCard
                   label="Potential Savings"
                   value={formatCurrency(result.potentialSavings.monthly, result.currency, 2)}
-                  sublabel="per month"
+                  sublabel="per month, see below"
                   valueColor="success"
                 />
                 <MetricCard
                   label="Yearly Savings"
                   value={formatCurrency(result.potentialSavings.yearly, result.currency)}
-                  sublabel="if optimized"
+                  sublabel="see below"
                   valueColor="success"
                 />
               </Grid>
+              <p className="text-xs text-[var(--color-muted)]">
+                Savings assume that you cancel everything marked Cancel and halve the cost of
+                everything marked Review.
+              </p>
 
               {/* Category Breakdown */}
               {result.categoryBreakdown.length > 0 && (
@@ -413,10 +421,11 @@ export default function SubscriptionAudit() {
                   </h3>
                   <div className="space-y-3">
                     {result.categoryBreakdown.map((cat) => (
-                      <div key={cat.category} className="flex items-center gap-4">
-                        <div className="w-32 text-sm text-[var(--color-subtle)] truncate">
-                          {cat.label}
-                        </div>
+                      <div
+                        key={cat.category}
+                        className="flex flex-wrap items-center gap-x-4 gap-y-1"
+                      >
+                        <div className="w-full text-sm text-[var(--color-subtle)]">{cat.label}</div>
                         <div className="flex-1 h-6 bg-white/10 rounded overflow-hidden">
                           <div
                             className="h-full bg-purple-500 transition-all"
@@ -460,7 +469,9 @@ export default function SubscriptionAudit() {
                           {formatCurrency(sub.monthlyCost, result.currency, 2)}/mo
                         </div>
                         <div className="text-xs text-[var(--color-muted)]">
-                          {formatCurrency(sub.costPerUse, result.currency, 2)}/use
+                          {sub.costPerUse === null
+                            ? 'not used'
+                            : `${formatCurrency(sub.costPerUse, result.currency, 2)}/use`}
                         </div>
                       </div>
                     </div>
@@ -474,7 +485,7 @@ export default function SubscriptionAudit() {
                   You have {result.potentialSavings.subscriptionsToCancel} subscription
                   {result.potentialSavings.subscriptionsToCancel > 1 ? 's' : ''} recommended for
                   cancellation and {result.potentialSavings.subscriptionsToReview} to review.
-                  Optimizing could save you{' '}
+                  Cancelling the first and halving the cost of the rest would save you{' '}
                   {formatCurrency(result.potentialSavings.yearly, result.currency)}/year.
                 </Alert>
               )}
@@ -488,7 +499,7 @@ export default function SubscriptionAudit() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`My subscription audit: ${result.summary.totalSubscriptions} subscriptions = ${formatCurrency(result.totalMonthly, result.currency, 2)}/month (${formatCurrency(result.totalYearly, result.currency)}/year). Potential savings: ${formatCurrency(result.potentialSavings.yearly, result.currency)}/year`}
+                  result={`My subscription audit: ${plural(result.summary.totalSubscriptions, 'subscription')} = ${formatCurrency(result.totalMonthly, result.currency, 2)}/month (${formatCurrency(result.totalYearly, result.currency)}/year). Potential savings: ${formatCurrency(result.potentialSavings.yearly, result.currency)}/year`}
                   calculatorName="Subscription Audit Calculator"
                 />
               </div>

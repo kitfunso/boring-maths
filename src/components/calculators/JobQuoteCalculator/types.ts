@@ -37,7 +37,7 @@ export interface JobQuoteResult {
   readonly profitMarginPercent: number;
 }
 
-/** Suggested hourly rates by trade (GBP baseline) */
+/** Suggested hourly rates by trade, in pounds. Dollars use the same figures; euros 10% less. */
 export const TRADE_RATE_PRESETS: Readonly<Record<TradeType, number>> = {
   plumber: 50,
   electrician: 55,
@@ -45,6 +45,10 @@ export const TRADE_RATE_PRESETS: Readonly<Record<TradeType, number>> = {
   painter: 35,
   general: 40,
 };
+
+export function getTradeRate(trade: TradeType, currency: Currency): number {
+  return Math.round(TRADE_RATE_PRESETS[trade] * (currency === 'EUR' ? 0.9 : 1));
+}
 
 export const TRADE_OPTIONS: readonly { value: TradeType; label: string }[] = [
   { value: 'plumber', label: 'Plumber' },
@@ -72,7 +76,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): JobQuoteInputs {
       { id: 'default-3', name: 'Sealant', cost: Math.round(8 * multiplier) },
     ],
     labourHours: 4,
-    hourlyRate: Math.round(TRADE_RATE_PRESETS.general * multiplier),
+    hourlyRate: getTradeRate('general', currency),
     markupPercent: 20,
     vatRate: isUK ? 20 : 0,
     travelFee: Math.round(25 * multiplier),

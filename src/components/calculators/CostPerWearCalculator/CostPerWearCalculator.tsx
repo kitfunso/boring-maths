@@ -36,22 +36,13 @@ export default function CostPerWearCalculator() {
     setInputs(getDefaultInputs(newCurrency));
   };
 
-  const mainBarWidth =
-    result.costPerWear > 0 && result.alternativeCostPerWear > 0
-      ? Math.min(
-          100,
-          (result.costPerWear / Math.max(result.costPerWear, result.alternativeCostPerWear)) * 100
-        )
-      : 50;
-  const altBarWidth =
-    result.costPerWear > 0 && result.alternativeCostPerWear > 0
-      ? Math.min(
-          100,
-          (result.alternativeCostPerWear /
-            Math.max(result.costPerWear, result.alternativeCostPerWear)) *
-            100
-        )
-      : 50;
+  const longestBar = Math.max(result.costPerWear, result.alternativeCostPerWear) || 1;
+  const mainBarWidth = (result.costPerWear / longestBar) * 100;
+  const altBarWidth = (result.alternativeCostPerWear / longestBar) * 100;
+
+  const onePerWear = `${currencySymbol}1`;
+  const isComplete =
+    inputs.purchasePrice > 0 && result.totalWears > 0 && result.alternativeItems > 0;
 
   return (
     <ThemeProvider defaultColor="purple">
@@ -199,14 +190,12 @@ export default function CostPerWearCalculator() {
 
               <div className="mt-6 p-4 rounded-xl bg-[var(--color-night)] border border-white/10">
                 <p className="text-sm text-[var(--color-muted)]">
-                  Over the same {inputs.expectedLifespanMonths}-month period, you would need{' '}
+                  To get the same {result.totalWears} wears, you would buy{' '}
                   <span className="text-[var(--color-cream)] font-semibold">
-                    {inputs.alternativeLifespanMonths > 0
-                      ? Math.ceil(inputs.expectedLifespanMonths / inputs.alternativeLifespanMonths)
-                      : '?'}{' '}
-                    replacements
+                    {result.alternativeItems}
                   </span>{' '}
-                  of the cheaper alternative.
+                  of the cheaper alternative. It has no care cost here, so add one to its price if
+                  you would clean it the same way.
                 </p>
               </div>
             </div>
@@ -216,7 +205,7 @@ export default function CostPerWearCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.purchasePrice > 0 && inputs.wearsPerMonth > 0 ? (
+            {isComplete ? (
               <>
                 {/* Primary Result */}
                 <ResultCard
@@ -224,13 +213,13 @@ export default function CostPerWearCalculator() {
                   value={formatCurrency(result.costPerWear, inputs.currency)}
                   subtitle={`${result.totalWears} total wears over ${inputs.expectedLifespanMonths} months`}
                   footer={
-                    result.costPerWear <= 1 ? (
+                    result.costPerWear < 1 ? (
                       <span className="text-green-400 font-semibold">
-                        Under $1/wear: gold standard!
+                        Under {onePerWear}/wear: gold standard!
                       </span>
                     ) : (
                       <span className="text-[var(--color-muted)]">
-                        Target: under $1/wear for investment pieces
+                        Target: under {onePerWear}/wear for investment pieces
                       </span>
                     )
                   }
@@ -295,7 +284,7 @@ export default function CostPerWearCalculator() {
                   <MetricCard
                     label="Alternative Total"
                     value={formatCurrency(result.alternativeTotalCost, inputs.currency)}
-                    sublabel={`over ${inputs.expectedLifespanMonths} months`}
+                    sublabel={`for ${result.totalWears} wears`}
                   />
                   <MetricCard
                     label={result.savingsVsAlternative >= 0 ? 'You Save' : 'Extra Cost'}
@@ -315,12 +304,13 @@ export default function CostPerWearCalculator() {
               </>
             ) : (
               <Alert variant="info" title="Enter item details">
-                Enter a purchase price and wears per month to calculate the cost per wear.
+                Enter a purchase price, and the wears per month and lifespan of both items, to
+                calculate the cost per wear.
               </Alert>
             )}
 
             {/* Share */}
-            {inputs.purchasePrice > 0 && inputs.wearsPerMonth > 0 && (
+            {isComplete && (
               <div className="flex justify-center pt-4">
                 <ShareResults
                   result={`${inputs.itemName || 'Item'}: ${formatCurrency(result.costPerWear, inputs.currency)}/wear (${result.totalWears} wears over ${inputs.expectedLifespanMonths} months). ${result.verdict}`}

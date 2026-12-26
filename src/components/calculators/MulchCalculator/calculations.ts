@@ -13,6 +13,7 @@ import type {
 } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /**
  * Cubic feet per cubic yard
@@ -103,7 +104,7 @@ export function calculateMulch(inputs: MulchCalculatorInputs): MulchCalculatorRe
     pricePer3CuFtBag,
     includeDelivery,
     deliveryFee,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Get mulch type config
   const config = MULCH_TYPE_CONFIGS[mulchType];
@@ -120,41 +121,49 @@ export function calculateMulch(inputs: MulchCalculatorInputs): MulchCalculatorRe
   // Convert to cubic yards
   const volumeCuYards = volumeCuFt / CUBIC_FEET_PER_YARD;
 
-  // Calculate bags needed (round up)
-  const bags2CuFt = Math.ceil(volumeCuFt / 2);
-  const bags3CuFt = Math.ceil(volumeCuFt / 3);
+  // Round up to what can be bought; toFixed drops floating point noise on an exact fit
+  const roundUp = (value: number): number => Math.ceil(Number(value.toFixed(6)));
+  const bags2CuFt = roundUp(volumeCuFt / 2);
+  const bags3CuFt = roundUp(volumeCuFt / 3);
+  const bulkCuYards = roundUp(volumeCuYards * 2) / 2;
 
   // Calculate weight estimate
   const estimatedWeight = Math.round(volumeCuFt * config.densityLbsPerCuFt);
 
   // Calculate costs
-  const bulkCostBase = volumeCuYards * pricePerCubicYard;
+  const bulkCostBase = bulkCuYards * pricePerCubicYard;
   const bulkCost =
-    Math.round((includeDelivery ? bulkCostBase + deliveryFee : bulkCostBase) * 100) / 100;
+    Math.round(
+      (includeDelivery && bulkCuYards > 0 ? bulkCostBase + deliveryFee : bulkCostBase) * 100
+    ) / 100;
   const bags2CuFtCost = Math.round(bags2CuFt * pricePer2CuFtBag * 100) / 100;
   const bags3CuFtCost = Math.round(bags3CuFt * pricePer3CuFtBag * 100) / 100;
 
-  // Determine best value
-  let bestValue: 'bulk' | '2cuft' | '3cuft' = '3cuft';
-  const minCost = Math.min(bulkCost, bags2CuFtCost, bags3CuFtCost);
-  if (minCost === bulkCost) {
-    bestValue = 'bulk';
-  } else if (minCost === bags2CuFtCost) {
-    bestValue = '2cuft';
-  }
+  // Determine best value: an option without a price cannot be the best one
+  const best = (
+    [
+      ['bulk', pricePerCubicYard, bulkCost],
+      ['2cuft', pricePer2CuFtBag, bags2CuFtCost],
+      ['3cuft', pricePer3CuFtBag, bags3CuFtCost],
+    ] as const
+  )
+    .filter(([, price]) => volumeCuFt > 0 && price > 0)
+    .sort((a, b) => a[2] - b[2])[0];
 
   return {
     currency,
     areaSqFt: Math.round(areaSqFt * 10) / 10,
     volumeCuFt: Math.round(volumeCuFt * 10) / 10,
     volumeCuYards: Math.round(volumeCuYards * 100) / 100,
+    bulkCuYards,
     bags2CuFt,
     bags3CuFt,
     estimatedWeight,
     bulkCost,
     bags2CuFtCost,
     bags3CuFtCost,
-    bestValue,
+    bestValue: best?.[0],
+    bestCost: best?.[2] ?? 0,
     refreshMonths: config.refreshMonths,
     mulchTypeName: config.name,
   };
@@ -174,9 +183,9 @@ export function formatCurrency(
 /**
  * Format volume for display
  */
-export function formatVolume(cuYards: number): string {
+export function formatVolume(cuYards: number, cuFt: number): string {
   if (cuYards < 1) {
-    return `${Math.round(cuYards * CUBIC_FEET_PER_YARD)} cu ft`;
+    return `${cuFt} cu ft`;
   }
   return `${cuYards.toFixed(2)} cu yds`;
 }

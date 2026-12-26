@@ -82,10 +82,11 @@ export const PRIORITY_MULTIPLIERS: Record<Priority, number> = {
   splurge: 2.0,
 };
 
-// Average cost per guest by region
+// Average cost per guest by region. USD: The Knot 2026 study, $292. GBP: Hitched 2026, £272.
+// EUR is an estimate: no single study covers the euro area.
 export const AVERAGE_PER_GUEST: Record<Currency, number> = {
-  USD: 250,
-  GBP: 180,
+  USD: 292,
+  GBP: 272,
   EUR: 200,
 };
 

@@ -2,13 +2,12 @@
  * Cooking Time Calculator - React Component
  */
 
-import { calculateCookingTime, formatTime } from './calculations';
+import { calculateCookingTime, formatResultTime, usesDoneness, LBS_PER_KG } from './calculations';
 import {
   getDefaultInputs,
   MEAT_TYPE_LABELS,
   METHOD_LABELS,
   DONENESS_LABELS,
-  DONENESS_MEATS,
   AVAILABLE_METHODS,
   type CookingTimeInputs,
   type MeatType,
@@ -32,6 +31,9 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { convertUnit } from '../../../lib/convertUnit';
+
+const USDA_WHOLE_CUT_MIN_F = 145;
 
 const MEAT_OPTIONS = Object.entries(MEAT_TYPE_LABELS).map(([value, label]) => ({
   value,
@@ -48,6 +50,8 @@ const WEIGHT_UNIT_OPTIONS = [
   { value: 'kg', label: 'kg' },
 ];
 
+const UNIT_NAME = { lbs: 'pounds', kg: 'kg' } as const;
+
 export default function CookingTimeCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     CookingTimeInputs,
@@ -57,7 +61,25 @@ export default function CookingTimeCalculator() {
     compute: calculateCookingTime,
   });
 
-  const showDoneness = DONENESS_MEATS.includes(inputs.meatType);
+  const changeWeightUnit = (weightUnit: WeightUnit) => {
+    setInputs((prev) => ({
+      ...prev,
+      weightUnit,
+      weight: convertUnit(prev.weight, UNIT_NAME[prev.weightUnit], UNIT_NAME[weightUnit]),
+    }));
+  };
+
+  const isKg = inputs.weightUnit === 'kg';
+  const showDoneness = usesDoneness(inputs.meatType, inputs.cookingMethod);
+  const endTempsF = [result.internalTempF + 5, result.internalTempF + 10];
+  const endsBelowMinimum = result.pullsEarly && endTempsF[0] < USDA_WHOLE_CUT_MIN_F;
+  const isFixedTime = result.minMinutes !== undefined;
+  const isSlowCooker = inputs.cookingMethod === 'slow-cooker';
+  const hasResult = isFixedTime || inputs.weight > 0;
+  const time = formatResultTime(result);
+  const meatLabel = MEAT_TYPE_LABELS[inputs.meatType];
+  const amount = isFixedTime ? '' : ` (${inputs.weight} ${inputs.weightUnit})`;
+  const fanTempC = Math.round((result.temperatureC - 20) / 5) * 5;
   const availableMethods = AVAILABLE_METHODS[inputs.meatType];
 
   const methodOptions = availableMethods.map((m) => ({
@@ -75,7 +97,7 @@ export default function CookingTimeCalculator() {
     updateInput('cookingMethod', method as CookingMethod);
   };
 
-  const shareText = `${MEAT_TYPE_LABELS[inputs.meatType]} (${inputs.weight} ${inputs.weightUnit}) via ${METHOD_LABELS[inputs.cookingMethod]}: ${formatTime(result.totalMinutes)} at ${result.temperatureF > 0 ? `${result.temperatureF}F` : 'LOW'} to ${result.internalTempF}F internal. Rest ${result.restingMinutes} min.`;
+  const shareText = `${meatLabel}${amount} via ${METHOD_LABELS[inputs.cookingMethod]}: ${time} at ${result.temperatureF > 0 ? `${result.temperatureF}F` : 'LOW'} ${result.pullsEarly ? 'and pull at' : 'to'} ${result.internalTempF}F internal${inputs.meatType === 'ham' ? ' (165F if it is not in its original packing)' : ''}. Rest ${result.restingMinutes} min.`;
 
   return (
     <ThemeProvider defaultColor="red">
@@ -101,26 +123,37 @@ export default function CookingTimeCalculator() {
             </div>
 
             {/* Weight + Unit */}
-            <div>
-              <Label htmlFor="weight" required>
-                Weight
-              </Label>
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <Input
-                  id="weight"
-                  type="number"
-                  min={0.1}
-                  step={0.1}
-                  value={inputs.weight}
-                  onChange={(e) => updateInput('weight', Number(e.currentTarget.value))}
-                />
-                <ButtonGroup
-                  options={WEIGHT_UNIT_OPTIONS}
-                  value={inputs.weightUnit}
-                  onChange={(v) => updateInput('weightUnit', v as WeightUnit)}
-                />
-              </Grid>
-            </div>
+            {isFixedTime ? (
+              <p className="text-sm text-[var(--color-muted)]">
+                {isSlowCooker
+                  ? 'Slow cooker times go by the hours on LOW, not by the pound.'
+                  : 'Time for pieces about 1 inch thick, side by side. More pieces do not take longer.'}
+              </p>
+            ) : (
+              <div>
+                <Label htmlFor="weight" required>
+                  Weight
+                </Label>
+                <Grid responsive={{ sm: 2 }} gap="md">
+                  <Input
+                    id="weight"
+                    type="number"
+                    min={0.1}
+                    step={0.1}
+                    value={inputs.weight}
+                    onChange={(e) => updateInput('weight', Number(e.currentTarget.value))}
+                  />
+                  <ButtonGroup
+                    options={WEIGHT_UNIT_OPTIONS}
+                    value={inputs.weightUnit}
+                    onChange={(v) => changeWeightUnit(v as WeightUnit)}
+                  />
+                </Grid>
+                <p className="text-sm text-[var(--color-muted)] mt-1">
+                  Enter the weight of one joint. Two joints side by side take the time of one.
+                </p>
+              </div>
+            )}
 
             {/* Cooking Method */}
             <div>
@@ -159,28 +192,42 @@ export default function CookingTimeCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.weight > 0 ? (
+            {hasResult ? (
               <>
                 {/* Primary: Cooking Time */}
                 <ResultCard
                   label="Total Cooking Time"
-                  value={formatTime(result.totalMinutes)}
-                  subtitle={`${MEAT_TYPE_LABELS[inputs.meatType]} - ${inputs.weight} ${inputs.weightUnit} via ${METHOD_LABELS[inputs.cookingMethod]}`}
+                  value={time}
+                  subtitle={`${meatLabel}${amount} via ${METHOD_LABELS[inputs.cookingMethod]}`}
                   footer={
                     <>
                       {result.temperatureF > 0
-                        ? `Set to ${result.temperatureF}°F (${result.temperatureC}°C)`
+                        ? `Set to ${result.temperatureF}°F (${result.temperatureC}°C)${inputs.cookingMethod === 'oven' ? `, or about ${fanTempC}°C in a fan oven` : ''}`
                         : 'Cook on LOW setting'}
                     </>
                   }
                 />
 
+                {result.isSmallJoint && (
+                  <Alert variant="warning" title="Too small for a time by weight:">
+                    The USDA charts give minutes per pound only from 2 lb (0.9 kg) up. A smaller
+                    piece needs more time per pound than shown. Cook it until a thermometer shows
+                    the safe temperature.
+                  </Alert>
+                )}
+
                 {/* Key Metrics */}
                 <Grid responsive={{ sm: 2, md: 4 }} gap="md">
                   <MetricCard
-                    label="Internal Temp"
+                    label={result.pullsEarly ? 'Pull Temp' : 'Internal Temp'}
                     value={`${result.internalTempF}°F`}
-                    sublabel={`${result.internalTempC}°C`}
+                    sublabel={
+                      result.pullsEarly
+                        ? `${result.internalTempC}°C, ends near ${result.internalTempF + 5}-${result.internalTempF + 10}°F`
+                        : inputs.meatType === 'ham'
+                          ? `${result.internalTempC}°C in its original packing; 165°F (74°C) for any other cooked ham`
+                          : `${result.internalTempC}°C`
+                    }
                     valueColor="themed"
                   />
                   <MetricCard
@@ -194,11 +241,13 @@ export default function CookingTimeCalculator() {
                     sublabel="after cooking"
                     valueColor="success"
                   />
-                  <MetricCard
-                    label="Rate"
-                    value={`${result.minutesPerPound} min`}
-                    sublabel="per pound"
-                  />
+                  {!isFixedTime && (
+                    <MetricCard
+                      label="Rate"
+                      value={`${Math.round(result.minutesPerPound * (isKg ? LBS_PER_KG : 1))} min`}
+                      sublabel={isKg ? 'per kg' : 'per pound'}
+                    />
+                  )}
                 </Grid>
 
                 {/* Resting Reminder */}
@@ -230,6 +279,14 @@ export default function CookingTimeCalculator() {
                   Always verify internal temperature with a meat thermometer inserted into the
                   thickest part, away from bone. Poultry must reach 165°F (74°C). Whole cuts of
                   beef, pork, and lamb should reach at least 145°F (63°C) with a 3-minute rest.
+                  {endsBelowMinimum && (
+                    <strong>
+                      {' '}
+                      {DONENESS_LABELS[inputs.doneness]} ends near {endTempsF[0]}-{endTempsF[1]}°F,
+                      which {endTempsF[1] < USDA_WHOLE_CUT_MIN_F ? 'is' : 'can be'} below this
+                      minimum.
+                    </strong>
+                  )}
                 </Alert>
               </>
             ) : (
@@ -239,7 +296,7 @@ export default function CookingTimeCalculator() {
             )}
 
             {/* Share */}
-            {inputs.weight > 0 && (
+            {hasResult && (
               <div className="flex justify-center pt-4">
                 <ShareResults result={shareText} calculatorName="Cooking Time Calculator" />
               </div>

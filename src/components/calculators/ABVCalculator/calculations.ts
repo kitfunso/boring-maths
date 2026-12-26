@@ -4,18 +4,51 @@
 
 import type { ABVInputs, ABVResult } from './types';
 
+export const MIN_SAMPLE_TEMP_F = 32;
+
 export function calculateABV(inputs: ABVInputs): ABVResult {
-  const { temperatureCorrection, measurementTemp, calibrationTemp } = inputs;
+  const { temperatureCorrection, measurementTemp, finalMeasurementTemp, calibrationTemp } = inputs;
   let { originalGravity, finalGravity } = inputs;
 
   // Temperature correction if enabled
   if (temperatureCorrection) {
     originalGravity = correctGravity(originalGravity, measurementTemp, calibrationTemp);
-    finalGravity = correctGravity(finalGravity, measurementTemp, calibrationTemp);
+    finalGravity = correctGravity(finalGravity, finalMeasurementTemp, calibrationTemp);
   }
 
+  if (
+    !(originalGravity > 1 && originalGravity <= 1.25 && finalGravity >= 0.97) ||
+    finalGravity > originalGravity
+  ) {
+    return {
+      valid: false,
+      abv: 0,
+      usesHighGravity: false,
+      abvStandard: 0,
+      abvHighGravity: 0,
+      abw: 0,
+      apparentAttenuation: 0,
+      realAttenuation: 0,
+      calories: 0,
+      caloriesPerServing: 0,
+      extractLeft: 0,
+      originalPlato: 0,
+      finalPlato: 0,
+      correctedOriginalGravity: originalGravity,
+      correctedFinalGravity: finalGravity,
+    };
+  }
+
+  // Better above OG 1.080: https://byo.com/articles/calculating-alcohol/
+  const abvHighGravity =
+    ((76.08 * (originalGravity - finalGravity)) / (1.775 - originalGravity)) *
+    (finalGravity / 0.794);
+
   // Standard ABV formula: (OG - FG) × 131.25
-  const abv = (originalGravity - finalGravity) * 131.25;
+  const abvStandard = (originalGravity - finalGravity) * 131.25;
+
+  const usesHighGravity = originalGravity > 1.08;
+  const abv = usesHighGravity ? abvHighGravity : abvStandard;
 
   // ABW (Alcohol by Weight) = ABV × 0.79336
   const abw = abv * 0.79336;
@@ -32,30 +65,39 @@ export function calculateABV(inputs: ABVInputs): ABVResult {
   const realExtract = 0.1808 * originalPlato + 0.8192 * finalPlato;
   const realAttenuation = ((originalPlato - realExtract) / originalPlato) * 100;
 
-  // Residual sugar (approximate g/L from final gravity)
-  const residualSugar = Math.max(0, (finalGravity - 1) * 1000);
+  // Extract left in the drink, g/L: real extract is grams per 100 g, so times density
+  const extractLeft = Math.max(0, realExtract * finalGravity * 10);
 
-  // Calories per 12oz serving (approximate)
-  // Formula: calories = (6.9 × ABW + 4 × (RE - 0.1)) × FG × 3.55
-  const caloriesPerOz = (6.9 * abw + 4 * (realExtract - 0.1)) * finalGravity;
-  const caloriesPerServing = Math.round(caloriesPerOz * 12);
-  const calories = Math.round(caloriesPerOz * 100) / 100; // per oz
+  // Kcal per 100 mL = (6.9 × ABW + 4 × (RE - 0.1)) × FG, then × 3.55 for a 12oz (355 mL) serving
+  // https://byo.com/articles/counting-calories-carbs/
+  const caloriesPer100ml = (6.9 * abw + 4 * Math.max(0, realExtract - 0.1)) * finalGravity;
+  const caloriesPerServing = Math.round(caloriesPer100ml * 3.55);
+  const calories = Math.round(((caloriesPer100ml * 3.55) / 12) * 100) / 100; // per oz
 
   return {
+    valid: true,
     abv: Math.round(abv * 100) / 100,
+    usesHighGravity,
+    abvStandard: Math.round(abvStandard * 100) / 100,
+    abvHighGravity: Math.round(abvHighGravity * 100) / 100,
     abw: Math.round(abw * 100) / 100,
     apparentAttenuation: Math.round(apparentAttenuation * 10) / 10,
     realAttenuation: Math.round(realAttenuation * 10) / 10,
     calories,
     caloriesPerServing,
-    residualSugar: Math.round(residualSugar * 10) / 10,
+    extractLeft: Math.round(extractLeft * 10) / 10,
     originalPlato: Math.round(originalPlato * 10) / 10,
     finalPlato: Math.round(finalPlato * 10) / 10,
+    correctedOriginalGravity: originalGravity,
+    correctedFinalGravity: finalGravity,
   };
 }
 
 // Temperature correction for hydrometer readings
 function correctGravity(sg: number, measuredTemp: number, calibrationTemp: number): number {
+  // Under freezing means an empty or half-typed box, not a sample
+  if (!(measuredTemp >= MIN_SAMPLE_TEMP_F && calibrationTemp >= MIN_SAMPLE_TEMP_F)) return sg;
+
   // Formula for temperature correction
   const correction =
     0.00130346 -

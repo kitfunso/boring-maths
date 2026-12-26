@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateCookingTime,
+  formatResultTime,
   formatTime,
 } from '../../src/components/calculators/CookingTimeCalculator/calculations';
 import {
@@ -26,12 +27,12 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 5 lbs * 20 min/lb = 100 min
-      expect(result.totalMinutes).toBe(100);
-      expect(result.temperatureF).toBe(375);
+      // foodsafety.gov roasting chart: 5 to 7 lb take 2 to 2 1/4 hours at 350F
+      expect(result.totalMinutes).toBe(120);
+      expect(result.temperatureF).toBe(350);
       expect(result.internalTempF).toBe(165);
       expect(result.restingMinutes).toBe(15);
-      expect(result.minutesPerPound).toBe(20);
+      expect(result.minutesPerPound).toBe(24);
     });
 
     it('calculates slow cooker time for pork roast', () => {
@@ -45,9 +46,8 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 4 lbs * 60 min/lb = 240 min = 4 hours
-      expect(result.totalMinutes).toBe(240);
-      expect(result.hours).toBe(4);
+      // Oregon State Extension: "Cover and cook on LOW for 8 to 9 hours or until the pork shreds"
+      expect(formatResultTime(result)).toBe('8-10 hr');
       expect(result.temperatureF).toBe(0); // slow cooker has no oven temp
       expect(result.internalTempF).toBe(145);
     });
@@ -70,6 +70,9 @@ describe('CookingTimeCalculator', () => {
       expect(rareResult.totalMinutes).toBeLessThan(mediumResult.totalMinutes);
       // Well-done should take more time than medium
       expect(wellDoneResult.totalMinutes).toBeGreaterThan(mediumResult.totalMinutes);
+
+      // foodsafety.gov roasting chart: bone-in rib roast, 23 to 25 minutes per lb to 145F
+      expect(mediumResult.totalMinutes).toBe(125);
 
       // Check internal temperatures
       expect(rareResult.internalTempF).toBe(125);
@@ -112,8 +115,8 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 1.5 lbs * 18 min/lb = 27 min
-      expect(result.totalMinutes).toBe(27);
+      // The time is for one piece, however many cook side by side
+      expect(formatResultTime(result)).toBe('15-20 min');
       expect(result.temperatureF).toBe(380);
       expect(result.internalTempF).toBe(165);
       expect(result.restingMinutes).toBe(5);
@@ -130,9 +133,9 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 14 min/lb base * 0.85 (medium-rare) = ~12, 2 lbs * 12 = 24
+      // USDA: chops 1 to 1.5 inches thick, 7 to 11 minutes to 145F; times 0.85 for medium-rare
       expect(result.internalTempF).toBe(135);
-      expect(result.totalMinutes).toBeGreaterThan(0);
+      expect(formatResultTime(result)).toBe('6-9 min');
       expect(result.restingMinutes).toBe(5);
     });
 
@@ -147,8 +150,9 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 10 lbs * 15 min/lb = 150 min
-      expect(result.totalMinutes).toBe(150);
+      // USDA FSIS ham chart: 18 min/lb is in the range for whole, half and spiral-cut hams
+      expect(result.totalMinutes).toBe(180);
+      expect(result.notes.join(' ')).toContain('or to 165°F for any other cooked ham');
       expect(result.internalTempF).toBe(140); // pre-cooked ham
       expect(result.temperatureF).toBe(325);
     });
@@ -164,9 +168,10 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 15 lbs * 15 min/lb = 225 min = 3.75 hours
-      expect(result.totalMinutes).toBe(225);
-      expect(result.hours).toBe(3.75);
+      // USDA roasting timetable at 325F, unstuffed: 14 to 18 lb take 3 3/4 to 4 1/4 hours
+      // https://extension.illinois.edu/turkey/traditional-roast-turkey-unstuffed
+      expect(result.totalMinutes).toBe(255);
+      expect(result.hours).toBe(4.25);
       expect(result.internalTempF).toBe(165);
       expect(result.restingMinutes).toBe(30);
     });
@@ -196,8 +201,8 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 375F = ~191C
-      expect(result.temperatureC).toBe(191);
+      // 350F = ~177C
+      expect(result.temperatureC).toBe(177);
       // 165F = ~74C
       expect(result.internalTempC).toBe(74);
     });
@@ -246,8 +251,8 @@ describe('CookingTimeCalculator', () => {
 
       const result = calculateCookingTime(inputs);
 
-      // 4 lbs * 70 min/lb = 280 min
-      expect(result.totalMinutes).toBe(280);
+      // American Lamb Board, slow cooker shoulder roast: "Low: 8-10 hours"
+      expect(formatResultTime(result)).toBe('8-10 hr');
       expect(result.temperatureF).toBe(0);
       expect(result.internalTempF).toBe(145);
     });
@@ -304,6 +309,149 @@ describe('CookingTimeCalculator', () => {
       expect(result.totalMinutes).toBe(24);
       expect(result.temperatureF).toBe(450);
       expect(result.internalTempF).toBe(145);
+    });
+
+    it.each([
+      ['chicken-whole', '6-8 hr'],
+      ['beef-roast', '8-10 hr'],
+      ['pork-roast', '8-10 hr'],
+      ['lamb-leg', '8-10 hr'],
+      ['turkey-breast', '5-8 hr'],
+      ['ham', '4-6 hr'],
+    ] as const)('gives the hours on LOW for a slow cooker: %s', (meatType, time) => {
+      const result = calculateCookingTime({
+        meatType,
+        weight: 4,
+        weightUnit: 'lbs',
+        cookingMethod: 'slow-cooker',
+        doneness: 'medium',
+      });
+
+      expect(formatResultTime(result)).toBe(time);
+    });
+
+    // USDA FSIS "Kitchen Companion": one bone-in breast half (6 to 8 oz) needs 30 to 40 minutes at 350 F
+    it.each([
+      ['chicken-whole', 'oven', 0.375, 90], // the roasting chart starts at 1½ hours
+      ['chicken-whole', 'grill', 1, 40],
+      ['turkey-breast', 'oven', 0.375, 40],
+      ['turkey-breast', 'grill', 1, 40],
+    ] as const)(
+      'never gives poultry less time than one bone-in breast: %s, %s, %s lb',
+      (meatType, cookingMethod, weight, minutes) => {
+        const inputs = { meatType, cookingMethod, weight, weightUnit: 'lbs', doneness: 'medium' };
+
+        expect(calculateCookingTime(inputs as CookingTimeInputs).totalMinutes).toBe(minutes);
+      }
+    );
+
+    it.each([
+      ['pork-roast', 0.375, 'lbs', true],
+      ['ham', 0.8, 'kg', true],
+      ['beef-roast', 2, 'lbs', false],
+      ['pork-chops', 0.375, 'lbs', false], // chops have a fixed time
+    ] as const)(
+      'flags a joint below the USDA charts: %s, %s %s',
+      (meatType, weight, unit, small) => {
+        const inputs = { meatType, weight, weightUnit: unit, cookingMethod: 'oven' } as const;
+        expect(calculateCookingTime({ ...inputs, doneness: 'medium' }).isSmallJoint).toBe(small);
+      }
+    );
+
+    // USDA FSIS "Ham and Food Safety": "Reheat cooked hams packaged in USDA-inspected plants to 140 F and all others to 165 F."
+    it.each(AVAILABLE_METHODS.ham)('names both ham temperatures: %s', (cookingMethod) => {
+      const { notes } = calculateCookingTime({
+        meatType: 'ham',
+        weight: 8,
+        weightUnit: 'lbs',
+        cookingMethod,
+        doneness: 'medium',
+      });
+
+      expect(notes).toContain(
+        'Reheat to 140°F in its original packing, or to 165°F for any other cooked ham.'
+      );
+    });
+
+    it.each(['beef-roast', 'lamb-leg', 'lamb-shoulder'] as const)(
+      'never offers a rare slow cooker %s',
+      (meatType) => {
+        const result = calculateCookingTime({
+          meatType,
+          weight: 3,
+          weightUnit: 'lbs',
+          cookingMethod: 'slow-cooker',
+          doneness: 'rare',
+        });
+
+        expect(result.internalTempF).toBe(145);
+        expect(result.pullsEarly).toBe(false);
+      }
+    );
+
+    it.each([
+      ['pork-chops', 'grill', '8-12 min'],
+      ['chicken-breast', 'grill', '12-16 min'],
+      ['chicken-breast', 'oven', '20-30 min'],
+      ['salmon', 'grill', '10-12 min'],
+    ] as const)('times one and four %s on the %s the same', (meatType, cookingMethod, time) => {
+      const forWeight = (weight: number) =>
+        formatResultTime(
+          calculateCookingTime({
+            meatType,
+            weight,
+            weightUnit: 'lbs',
+            cookingMethod,
+            doneness: 'medium',
+          })
+        );
+
+      expect(forWeight(0.5)).toBe(time);
+      expect(forWeight(2)).toBe(time);
+    });
+
+    it.each([
+      [3, 'lbs', 90],
+      [1.8, 'kg', 90],
+      [7, 'lbs', 135],
+      [8, 'lbs', 154],
+    ] as const)('roasts a %s %s chicken by the USDA chart', (weight, weightUnit, minutes) => {
+      const result = calculateCookingTime({
+        meatType: 'chicken-whole',
+        weight,
+        weightUnit,
+        cookingMethod: 'oven',
+        doneness: 'medium',
+      });
+
+      expect(result.totalMinutes).toBe(minutes);
+    });
+
+    it('roasts a 24 lb turkey for 5 hours, and a heavier one for longer', () => {
+      const forWeight = (weight: number) =>
+        calculateCookingTime({
+          meatType: 'turkey-whole',
+          weight,
+          weightUnit: 'lbs',
+          cookingMethod: 'oven',
+          doneness: 'medium',
+        }).totalMinutes;
+
+      expect(forWeight(24)).toBe(300);
+      expect(forWeight(25)).toBeGreaterThan(300);
+    });
+
+    it('says where a joint ends when it is pulled early', () => {
+      const { notes, pullsEarly } = calculateCookingTime({
+        meatType: 'beef-roast',
+        weight: 4,
+        weightUnit: 'lbs',
+        cookingMethod: 'oven',
+        doneness: 'medium',
+      });
+
+      expect(pullsEarly).toBe(true);
+      expect(notes.join(' ')).toContain('Pull at 145F (63C) internal; it ends near 150-155F');
     });
   });
 

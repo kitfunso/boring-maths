@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import PaceCalculator from '../../components/calculators/PaceCalculator/PaceCalculator';
 
 // SEO Configuration
-const title = 'Free Pace Calculator - Running & Walking Splits Instantly | Boring Math';
+const title = 'Free Pace Calculator - Running & Walking Splits Instantly';
 const description =
   'Calculate your running or walking pace, finish time, or distance. See split times for 5K, 10K, half marathon and marathon. No signup required.';
 const keywords =
@@ -108,22 +108,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Choose calculation mode',
-        text: 'Select whether to calculate pace, time, or distance.',
-      },
-      { name: 'Select distance unit', text: 'Choose kilometres or miles for your preferred unit.' },
-      {
-        name: 'Enter your values',
-        text: 'Input distance and time, distance and pace, or pace and time depending on your chosen mode.',
-      },
-      {
-        name: 'View your results',
-        text: 'See your pace per km and per mile, speed in km/h and mph, and split times for common race distances.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->
@@ -145,8 +129,8 @@ const schemaBreadcrumbs = [
       calculate time from distance and pace, or calculate distance from pace and time.
     </p>
     <p>
-      Select your preferred <strong>distance unit</strong> (kilometres or miles). All results show both
-      metric and imperial values regardless of your selection.
+      Select your preferred <strong>distance unit</strong> (kilometres or miles). Pace and speed show
+      in both units regardless of your selection.
     </p>
     <p>
       Results update <strong>instantly</strong> as you type. The split times table shows projected finish

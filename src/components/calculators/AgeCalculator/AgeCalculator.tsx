@@ -16,6 +16,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function AgeCalculator() {
   const { inputs, result, updateInput } = useCalculatorState<AgeCalculatorInputs, AgeResult>({
@@ -69,10 +70,13 @@ export default function AgeCalculator() {
 
           <Divider />
 
+          {result.message && <Alert variant="info">{result.message}</Alert>}
+
           {/* Results */}
-          <div className="space-y-6">
+          <div className="space-y-6" hidden={result.message !== null}>
             {/* Primary Age Display */}
             <div
+              role="status"
               className="bg-gradient-to-br from-[var(--color-accent)]/20 to-[var(--color-accent)]/5
                           rounded-2xl p-8 text-center border border-[var(--color-accent)]/30"
             >
@@ -84,19 +88,25 @@ export default function AgeCalculator() {
                   <span className="text-5xl md:text-6xl font-bold text-[var(--color-cream)] tabular-nums">
                     {result.years}
                   </span>
-                  <span className="text-lg text-[var(--color-muted)] ml-2">years</span>
+                  <span className="text-lg text-[var(--color-muted)] ml-2">
+                    {result.years === 1 ? 'year' : 'years'}
+                  </span>
                 </div>
                 <div>
                   <span className="text-5xl md:text-6xl font-bold text-[var(--color-cream)] tabular-nums">
                     {result.months}
                   </span>
-                  <span className="text-lg text-[var(--color-muted)] ml-2">months</span>
+                  <span className="text-lg text-[var(--color-muted)] ml-2">
+                    {result.months === 1 ? 'month' : 'months'}
+                  </span>
                 </div>
                 <div>
                   <span className="text-5xl md:text-6xl font-bold text-[var(--color-cream)] tabular-nums">
                     {result.days}
                   </span>
-                  <span className="text-lg text-[var(--color-muted)] ml-2">days</span>
+                  <span className="text-lg text-[var(--color-muted)] ml-2">
+                    {result.days === 1 ? 'day' : 'days'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -110,8 +120,16 @@ export default function AgeCalculator() {
                 <p className="text-xl font-semibold text-[var(--color-cream)] mb-1">
                   {result.nextBirthday}
                 </p>
-                <p className="text-[var(--color-accent)]">{result.daysUntilBirthday} days to go!</p>
+                <p className="text-[var(--color-accent)]">
+                  {plural(result.daysUntilBirthday, 'day')} to go!
+                </p>
               </div>
+            )}
+
+            {inputs.birthDate.endsWith('-02-29') && (
+              <Alert variant="info" title="Born on February 29:">
+                in a year without that day, this page counts February 28 as the birthday.
+              </Alert>
             )}
 
             {/* Life Statistics */}
@@ -171,20 +189,20 @@ export default function AgeCalculator() {
 
             <Alert variant="info" title="Fun fact:">
               You were born on a {result.dayOfWeekBorn}! People born on {result.dayOfWeekBorn}s are
-              said to be {result.dayOfWeekBorn === 'Monday' && 'fair of face'}
-              {result.dayOfWeekBorn === 'Tuesday' && 'full of grace'}
-              {result.dayOfWeekBorn === 'Wednesday' && 'full of woe'}
-              {result.dayOfWeekBorn === 'Thursday' && 'far to go'}
-              {result.dayOfWeekBorn === 'Friday' && 'loving and giving'}
+              said to {result.dayOfWeekBorn === 'Monday' && 'be fair of face'}
+              {result.dayOfWeekBorn === 'Tuesday' && 'be full of grace'}
+              {result.dayOfWeekBorn === 'Wednesday' && 'be full of woe'}
+              {result.dayOfWeekBorn === 'Thursday' && 'have far to go'}
+              {result.dayOfWeekBorn === 'Friday' && 'be loving and giving'}
               {result.dayOfWeekBorn === 'Saturday' && 'work hard for a living'}
-              {result.dayOfWeekBorn === 'Sunday' && 'bonny, blithe, good, and gay'} according to the
-              old nursery rhyme.
+              {result.dayOfWeekBorn === 'Sunday' && 'be bonny, blithe, good, and gay'} according to
+              the old nursery rhyme.
             </Alert>
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`I'm ${result.years} years, ${result.months} months, and ${result.days} days old! Born on a ${result.dayOfWeekBorn}, ${result.zodiacSign} ♈`}
+                result={`I'm ${plural(result.years, 'year')}, ${plural(result.months, 'month')}, and ${plural(result.days, 'day')} old! Born on a ${result.dayOfWeekBorn}, ${result.zodiacSign}`}
                 calculatorName="Age Calculator"
               />
             </div>

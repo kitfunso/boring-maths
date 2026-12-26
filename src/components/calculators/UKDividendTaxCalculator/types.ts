@@ -3,6 +3,8 @@
  * For salary vs dividend optimization
  */
 
+import type { RateYear } from '../../../lib/rateYear';
+
 export type TaxRegion = 'england' | 'scotland';
 
 export interface UKDividendTaxInputs {
@@ -26,6 +28,8 @@ export interface UKDividendTaxResult {
   totalIncome: number;
   totalTax: number;
   incomeTaxOnSalary: number;
+  /** The part of incomeTaxOnSalary that the dividends cause through the allowance taper */
+  extraSalaryTax: number;
   niOnSalary: number;
   dividendBreakdown: TaxBreakdown[];
   salaryVsDividendSaving: number;
@@ -39,17 +43,14 @@ export function getDefaultInputs(): UKDividendTaxInputs {
   };
 }
 
-// 2026/27 Dividend tax rates
-export const DIVIDEND_RATES = {
+const Y2026 = {
   allowance: 500,
   basicRate: 0.1075,
   higherRate: 0.3575,
   additionalRate: 0.3935,
 };
 
-// 2026/27 Income tax thresholds
-export const TAX_THRESHOLDS = {
-  personalAllowance: 12570,
-  basicRateLimit: 50270,
-  higherRateLimit: 125140,
-};
+export const DIVIDEND_RATES: Record<RateYear, typeof Y2026> = { 2026: Y2026, 2027: Y2026 };
+
+/** 0.1075 gives "10.75%" */
+export const ratePercent = (rate: number): string => `${Math.round(rate * 10000) / 100}%`;

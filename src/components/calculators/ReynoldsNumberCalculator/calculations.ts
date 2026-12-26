@@ -23,9 +23,9 @@ function getWaterViscosity(tempC: number): number {
   const A = 2.414e-5;
   const B = 247.8;
   const C = 140;
-  const dynamicViscosity = A * Math.pow(10, B / (tempC + C));
-  // Density of water varies slightly with temp, approximate at 998 kg/m³
-  const density = 998 - 0.05 * (tempC - 20);
+  const dynamicViscosity = A * Math.pow(10, B / (tempC + 273.15 - C));
+  // Within 0.2% of the NIST webbook density from 0 to 100 °C, in kg/m³
+  const density = 1000 - 0.0042 * tempC * tempC;
   return dynamicViscosity / density;
 }
 
@@ -42,8 +42,8 @@ function getAirViscosity(tempC: number): number {
   // Sutherland's formula for dynamic viscosity
   const mu = mu0 * Math.pow(T / T0, 1.5) * ((T0 + S) / (T + S));
 
-  // Air density using ideal gas (approximate)
-  const rho = 1.225 * (273.15 / T); // kg/m³
+  // Ideal gas from the standard atmosphere: 1.225 kg/m³ at 15 °C
+  const rho = 1.225 * (288.15 / T);
 
   return mu / rho;
 }
@@ -122,6 +122,21 @@ function estimateFrictionFactor(Re: number): number {
  */
 export function calculateReynolds(inputs: ReynoldsInputs): ReynoldsResult {
   const { diameter, velocity, tempC } = convertToMetric(inputs);
+  const isTemperatureValid =
+    inputs.fluidType === 'custom' ||
+    (inputs.fluidType === 'water' ? tempC >= 0 && tempC <= 100 : tempC > -273.15);
+  const isViscosityValid = inputs.fluidType !== 'custom' || inputs.kinematicViscosity > 0;
+
+  if (!(diameter > 0 && velocity > 0 && isTemperatureValid && isViscosityValid)) {
+    return {
+      isValid: false,
+      reynoldsNumber: 0,
+      flowRegime: FLOW_REGIMES[0],
+      kinematicViscosity: 0,
+      frictionFactorEstimate: 0,
+    };
+  }
+
   const kinematicViscosity = getKinematicViscosity(inputs, tempC);
 
   // Reynolds number: Re = V × D / ν
@@ -131,7 +146,9 @@ export function calculateReynolds(inputs: ReynoldsInputs): ReynoldsResult {
   const frictionFactorEstimate = estimateFrictionFactor(reynoldsNumber);
 
   return {
-    reynoldsNumber: Math.round(reynoldsNumber),
+    isValid: true,
+    reynoldsNumber:
+      reynoldsNumber < 10 ? Number(reynoldsNumber.toPrecision(3)) : Math.round(reynoldsNumber),
     flowRegime,
     kinematicViscosity,
     frictionFactorEstimate,

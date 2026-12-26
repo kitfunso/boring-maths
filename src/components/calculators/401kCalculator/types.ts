@@ -4,6 +4,8 @@
  * Calculate retirement savings with employer matching and compound growth.
  */
 
+import type { RateYear } from '../../../lib/rateYear';
+
 export interface Calculator401kInputs {
   currentAge: number;
   retirementAge: number;
@@ -32,6 +34,19 @@ export interface YearlyData {
   employerContribution: number;
   yearEndBalance: number;
 }
+
+interface Limits401k {
+  employee: number;
+  catchUp: number; // Age 50 and over
+  catchUp60To63: number;
+  compensation: number; // Pay above this does not count for the employer match
+}
+
+/** IRS Notice 2025-67 (2026) and Notice 2026-66 (2027); the projection holds one year's limits flat */
+export const LIMITS_401K: Readonly<Record<RateYear, Limits401k>> = {
+  2026: { employee: 24500, catchUp: 8000, catchUp60To63: 11250, compensation: 360000 },
+  2027: { employee: 25500, catchUp: 8500, catchUp60To63: 11750, compensation: 375000 },
+};
 
 export function getDefaultInputs(): Calculator401kInputs {
   return {

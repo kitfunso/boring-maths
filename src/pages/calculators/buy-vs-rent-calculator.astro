@@ -11,11 +11,16 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import BuyVsRent from '../../components/calculators/BuyVsRent/BuyVsRent';
+import { STANDARD_DEDUCTION } from '../../lib/us-tax';
+import { rateYear } from '../../lib/rateYear';
+
+const year = rateYear();
+const deduction = STANDARD_DEDUCTION[year];
 
 // SEO Configuration
 const title = 'Free Buy vs Rent Calculator: Compare True Costs | Boring Math';
 const description =
-  'Buying a £300,000 home with a 10% deposit costs roughly £1,400/month (mortgage + maintenance + insurance). Renting the same property at £1,200/month and investing the difference could leave you ahead after 10 years. Calculator compares both scenarios.';
+  'Buying a £300,000 home with a 10% deposit costs roughly £1,651/month (30-year mortgage at 4.5%, maintenance and insurance). Compare it with renting and investing.';
 const keywords =
   'buy vs rent calculator, should I buy or rent, rent vs buy comparison, home buying calculator, renting vs owning, cost of homeownership, housing decision calculator';
 const canonicalURL = '/calculators/buy-vs-rent-calculator';
@@ -77,12 +82,12 @@ const faqs = [
   {
     question: 'How long do I need to stay to make buying worth it?',
     answer:
-      'Typically 5-7 years is the break-even point, but this varies significantly by market. Closing costs (2-5% of home price) and selling costs (6-10%) mean you need time for appreciation to overcome transaction costs. Our calculator shows your specific break-even year.',
+      'Typically 5-7 years is the break-even point, but this varies significantly by market. Closing costs (2-5% of home price) and selling costs (6-10%) mean you need time for appreciation to overcome transaction costs. Our calculator counts both (3% to buy and 6% to sell; in pounds, 1% plus stamp duty to buy and 2% to sell; you can change the selling figure) and shows your break-even year.',
   },
   {
     question: 'What hidden costs of homeownership should I consider?',
     answer:
-      'Beyond the mortgage, homeowners pay: property taxes (1-3% annually), insurance ($1,000-3,000/year), maintenance (1-2% of home value), HOA fees, repairs, and closing costs. These can add 30-50% on top of your mortgage payment.',
+      'Beyond the mortgage, homeowners pay: property taxes (about 0.9% of the home value a year on average, over 2% in some places), insurance ($1,000-3,000/year), maintenance (1-2% of home value), HOA fees, repairs, and closing costs. These can add 30-50% on top of your mortgage payment.',
   },
   {
     question: 'How does the opportunity cost of a down payment work?',
@@ -91,8 +96,7 @@ const faqs = [
   },
   {
     question: 'Should I include tax benefits in my calculation?',
-    answer:
-      "The mortgage interest deduction only helps if you itemize deductions (most people take the standard deduction). In the US, it's less valuable since the 2017 tax changes. In the UK and most of Europe, there is no mortgage interest deduction for primary residences.",
+    answer: `The mortgage interest deduction only helps if you itemize deductions (most people take the standard deduction, which is $${deduction.married_jointly.toLocaleString('en-US')} for a married couple and $${deduction.single.toLocaleString('en-US')} for a single filer in ${year}). The box is off by default. When it is on, the calculator counts 22% of the interest on the first $750,000 of the loan, which is the full saving only if you itemize for other reasons already. In the UK and most of Europe, there is no mortgage interest deduction for primary residences.`,
   },
   {
     question: 'What appreciation rate should I use?',
@@ -107,7 +111,7 @@ const faqs = [
   {
     question: 'What if I sell before paying off the mortgage?',
     answer:
-      'Most people sell before paying off their mortgage. You keep the equity (home value minus remaining mortgage) minus selling costs (typically 6-10% for agent fees, closing costs, repairs). Our calculator tracks your equity year by year.',
+      'Most people sell before paying off their mortgage. You keep the equity (home value minus remaining mortgage) minus selling costs (typically 6-10% for agent fees, closing costs, repairs). UK sellers pay less: agents charged about 1.3% on average in 2025, including VAT (Rightmove), and legal fees come on top. Our calculator takes 6% of the sale price off your equity, or 2% in pounds, and you can change that figure.',
   },
 ];
 
@@ -161,7 +165,11 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Don't forget the <strong>hidden costs</strong>: property taxes, insurance, HOA fees, and
-      maintenance. These can add significantly to your monthly costs.
+      maintenance. These can add significantly to your monthly costs. In the UK, council tax is paid
+      by owners and tenants alike, so the property tax box starts at 0. In pounds the calculator
+      also adds stamp duty for a main home in England and Northern Ireland. First-time buyers pay
+      less, none up to £300,000: the tool shows that figure under the deposit, but the sum uses the
+      normal rates.
     </p>
     <p>
       For the rental comparison, enter your current or expected <strong>monthly rent</strong> and the
@@ -184,15 +192,16 @@ const schemaBreadcrumbs = [
       If you might move before this, renting could be the smarter choice.
     </p>
     <p>
-      <strong>Net worth comparison</strong> is the key metric. For buying, it's your home equity. For
-      renting, it's your investment portfolio (if you invested the down payment and monthly savings).
+      <strong>Net worth comparison</strong> is the key metric. For buying, it's your home equity after
+      selling costs. For renting, it's your investment portfolio (if you invested the down payment and
+      monthly savings). Whichever side pays less in a year invests the difference.
     </p>
     <p>
-      The <strong>year-by-year breakdown</strong> shows how equity builds over time. Notice how early
+      The <strong>milestone comparison</strong> shows which side is ahead after 5, 10 and 15 years. Early
       mortgage payments go mostly to interest, with equity building faster in later years.
     </p>
     <p>
-      The <strong>recommendation</strong> summarizes the financial winner, but remember to consider non-financial
+      The <strong>result card</strong> names the financial winner, but remember to consider non-financial
       factors like stability, flexibility, and lifestyle preferences.
     </p>
   </ContentSection>

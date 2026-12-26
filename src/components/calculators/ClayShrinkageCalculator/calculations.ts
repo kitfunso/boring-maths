@@ -3,16 +3,19 @@
  */
 
 import type { ClayShrinkageInputs, ClayShrinkageResult } from './types';
-import { CLAY_TYPES } from './types';
+import { CLAY_TYPES, MAX_SHRINKAGE } from './types';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 export function calculateClayShrinkage(inputs: ClayShrinkageInputs): ClayShrinkageResult {
-  const { calculationMode, knownSize, shrinkagePercent, clayType } = inputs;
+  const { calculationMode, clayType } = inputs;
+  const knownSize = Math.max(0, inputs.knownSize);
+  const shrinkagePercent = Math.min(MAX_SHRINKAGE, Math.max(0, inputs.shrinkagePercent));
 
   // Get clay shrinkage data
   const clayData = CLAY_TYPES.find((c) => c.value === clayType);
   const totalShrinkage =
     clayType === 'custom' ? shrinkagePercent : clayData?.totalShrinkage || shrinkagePercent;
-  const dryShrinkage = clayData?.dryShrinkage || totalShrinkage * 0.5;
+  const dryShrinkage = (clayType !== 'custom' && clayData?.dryShrinkage) || totalShrinkage * 0.5;
   const firingShrinkage = totalShrinkage - dryShrinkage;
 
   // Shrinkage factor (what remains after shrinking)
@@ -43,15 +46,22 @@ export function calculateClayShrinkage(inputs: ClayShrinkageInputs): ClayShrinka
   };
 }
 
+/** The same size in the other unit. */
+export function convertSize(value: number, from: 'in' | 'cm', to: 'in' | 'cm'): number {
+  if (from === to) return value;
+  return tidyNumber(to === 'cm' ? value * 2.54 : value / 2.54);
+}
+
 export function formatSize(value: number, unit: string): string {
   if (unit === 'cm') {
     return `${value.toFixed(2)} cm`;
   }
   // For inches, show fractions for common sizes
-  const wholePart = Math.floor(value);
-  const fractionPart = value - wholePart;
+  const nearestEighth = Math.round(value * 8) / 8;
+  const wholePart = Math.floor(nearestEighth);
+  const fractionPart = nearestEighth - wholePart;
 
-  if (fractionPart < 0.0625) {
+  if (fractionPart === 0) {
     return `${wholePart}"`;
   }
 
@@ -66,14 +76,12 @@ export function formatSize(value: number, unit: string): string {
     { decimal: 0.875, display: '⅞' },
   ];
 
-  const closest = fractions.reduce((prev, curr) =>
-    Math.abs(curr.decimal - fractionPart) < Math.abs(prev.decimal - fractionPart) ? curr : prev
-  );
+  const display = fractions.find((f) => f.decimal === fractionPart)?.display;
 
   if (wholePart === 0) {
-    return `${closest.display}"`;
+    return `${display}"`;
   }
-  return `${wholePart}${closest.display}"`;
+  return `${wholePart}${display}"`;
 }
 
 export function getShrinkageCategory(percent: number): { label: string; color: string } {

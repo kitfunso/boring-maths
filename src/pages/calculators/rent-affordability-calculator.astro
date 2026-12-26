@@ -10,12 +10,13 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 import RentAffordabilityCalculator from '../../components/calculators/RentAffordabilityCalculator/RentAffordabilityCalculator';
 
 // SEO Configuration
 const title = 'How Much Rent Can I Afford? | Rent Calculator | Boring Math';
 const description =
-  'Calculate how much rent you can afford using the 30% rule, 50/30/20 rule, and 28/36 DTI rule. See your budget breakdown and recommended max rent instantly. No signup required.';
+  'Calculate how much rent you can afford using the 30% rule, 50/30/20 rule, and 28/36 DTI rule. See your budget breakdown and recommended max rent instantly.';
 const keywords =
   'rent affordability calculator, how much rent can I afford, rent budget calculator, 30 percent rule rent, 50 30 20 rule rent, rent to income ratio, affordable rent calculator, monthly rent calculator';
 const canonicalURL = '/calculators/rent-affordability-calculator';
@@ -93,8 +94,7 @@ const faqs = [
   },
   {
     question: 'Should I use gross or net income to calculate rent affordability?',
-    answer:
-      'It depends on which rule you follow. The 30% rule and 28/36 DTI rule traditionally use gross (pre-tax) income. The 50/30/20 rule uses net (after-tax) income. This calculator handles both: enter whichever you know and it will estimate the other. When in doubt, using net income gives a more conservative (safer) result.',
+    answer: `It depends on which rule you follow. The 30% rule and 28/36 DTI rule traditionally use gross (pre-tax) income. The 50/30/20 rule uses net (after-tax) income. This calculator handles both: enter whichever you know and it will estimate the other. For dollars it assumes a single person with the ${rateYear()} standard deduction and no state tax. For pounds it uses ${ukTaxYearLabel(ukTaxYear())} Income Tax and National Insurance outside Scotland. For euros it takes a flat 30%. If you know your gross pay, enter that, because two of the three rules use it.`,
   },
   {
     question: 'What if I have student loans or car payments?',

@@ -18,6 +18,7 @@ import {
   getInitialCurrency,
   formatCurrency,
 } from '../../../lib/regions';
+import { plural } from '../../../lib/plural';
 import {
   ThemeProvider,
   Card,
@@ -78,10 +79,14 @@ export default function TileCalculator() {
   const currencySymbol = getCurrencySymbol(inputs.currency);
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    const { tilePrice } = getDefaultInputs(newCurrency);
+    setInputs((prev) => ({ ...prev, currency: newCurrency, tilePrice }));
   };
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
+  const boxes = `${result.boxesNeeded} box${result.boxesNeeded === 1 ? '' : 'es'}`;
+  const hasTileSize =
+    inputs.tileSize !== 'custom' || (inputs.customTileWidth > 0 && inputs.customTileHeight > 0);
 
   const patternDescriptions: Record<TilePattern, string> = {
     straight: '10% waste - Grid pattern, most efficient',
@@ -115,6 +120,9 @@ export default function TileCalculator() {
                   value={inputs.surfaceType}
                   onChange={(value) => updateInput('surfaceType', value as SurfaceType)}
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  This changes the tips. The number of tiles stays the same.
+                </p>
               </div>
 
               {/* Dimensions */}
@@ -283,19 +291,24 @@ export default function TileCalculator() {
             </div>
 
             {/* Right Column - Results */}
-            <div className="space-y-6">
+            {!hasTileSize && (
+              <Alert variant="info" title="Enter the tile size">
+                Enter a width and a height to see how many tiles you need.
+              </Alert>
+            )}
+            <div className="space-y-6" hidden={!hasTileSize}>
               <ResultCard
                 label="Tiles Needed"
-                value={`${result.tilesNeeded} tiles`}
-                subtitle={`${result.boxesNeeded} box${result.boxesNeeded !== 1 ? 'es' : ''} for ${result.areaWithWaste} sq ft (includes ${Math.round(result.wastePercentage * 100)}% waste)`}
+                value={plural(result.tilesNeeded, 'tile')}
+                subtitle={`${boxes} for ${result.areaWithWaste} sq ft (includes ${Math.round(result.wastePercentage * 100)}% waste)`}
               />
 
               <Grid responsive={{ sm: 2, md: 4 }} gap="md">
                 <MetricCard label="Total Area" value={`${result.totalAreaSqFt} sq ft`} />
-                <MetricCard label="Tiles/Box" value={`${inputs.tilesPerBox}`} />
+                <MetricCard label="Tiles/Box" value={`${Math.max(1, inputs.tilesPerBox)}`} />
                 <MetricCard
                   label="Grout"
-                  value={`${result.groutBags} bags`}
+                  value={plural(result.groutBags, 'bag')}
                   sublabel={`${result.groutLbs} lbs`}
                 />
                 <MetricCard label="Total Cost" value={fmt(result.totalCost)} />
@@ -311,7 +324,7 @@ export default function TileCalculator() {
                     <div>
                       <span className="text-[var(--color-cream)] font-medium">Tiles</span>
                       <p className="text-xs text-[var(--color-muted)]">
-                        {result.boxesNeeded} boxes ({result.tilesNeeded} tiles)
+                        {boxes} ({plural(result.tilesNeeded, 'tile')})
                       </p>
                     </div>
                     <span className="text-cyan-400 font-semibold">{fmt(result.tileCost)}</span>
@@ -322,7 +335,7 @@ export default function TileCalculator() {
                       <div>
                         <span className="text-[var(--color-cream)] font-medium">Grout</span>
                         <p className="text-xs text-[var(--color-muted)]">
-                          {result.groutBags} x 10lb bags
+                          {plural(result.groutBags, 'bag')} of 10 lb
                         </p>
                       </div>
                       <span className="text-cyan-400 font-semibold">{fmt(result.groutCost)}</span>
@@ -336,7 +349,7 @@ export default function TileCalculator() {
                           Thinset Adhesive
                         </span>
                         <p className="text-xs text-[var(--color-muted)]">
-                          {result.adhesiveBuckets} bucket(s)
+                          {plural(result.adhesiveBuckets, 'bucket')}
                         </p>
                       </div>
                       <span className="text-cyan-400 font-semibold">
@@ -350,7 +363,7 @@ export default function TileCalculator() {
                       <div>
                         <span className="text-[var(--color-cream)] font-medium">Backer Board</span>
                         <p className="text-xs text-[var(--color-muted)]">
-                          {result.backerBoardSheets} x 3x5ft sheets
+                          {plural(result.backerBoardSheets, 'sheet')} of 3x5 ft
                         </p>
                       </div>
                       <span className="text-cyan-400 font-semibold">{fmt(result.backerCost)}</span>
@@ -371,7 +384,7 @@ export default function TileCalculator() {
                 <h3 className="text-sm font-semibold text-cyan-400 uppercase tracking-wider mb-3">
                   Waste by Pattern
                 </h3>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   {Object.entries(PATTERN_WASTE).map(([pattern, waste]) => {
                     const isSelected = pattern === inputs.tilePattern;
                     return (
@@ -431,7 +444,7 @@ export default function TileCalculator() {
               {/* Share */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Tile needed: ${result.tilesNeeded} tiles (${result.boxesNeeded} boxes) for ${result.totalAreaSqFt} sq ft - Est. cost: ${fmt(result.totalCost)}`}
+                  result={`Tile needed: ${plural(result.tilesNeeded, 'tile')} (${boxes}) for ${result.totalAreaSqFt} sq ft - Est. cost: ${fmt(result.totalCost)}`}
                   calculatorName="Tile Calculator"
                 />
               </div>

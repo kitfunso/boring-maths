@@ -8,6 +8,7 @@ import type {
   ServiceMetric,
   ValueRating,
 } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /**
  * Determine value rating based on cost per hour.
@@ -24,7 +25,7 @@ function rateValue(costPerHour: number): ValueRating {
  * Calculate streaming value metrics for all enabled subscriptions.
  */
 export function calculateStreamingValue(inputs: StreamingValueInputs): StreamingValueResult {
-  const enabled = inputs.subscriptions.filter((s) => s.enabled);
+  const enabled = inputs.subscriptions.filter((s) => s.enabled).map(nonNegative);
 
   if (enabled.length === 0) {
     return {
@@ -52,20 +53,24 @@ export function calculateStreamingValue(inputs: StreamingValueInputs): Streaming
     };
   });
 
-  const sorted = [...perServiceMetrics].sort((a, b) => a.costPerHour - b.costPerHour);
+  // Unwatched services tie on cost per hour, so the dearest goes last.
+  const sorted = [...perServiceMetrics].sort(
+    (a, b) => a.costPerHour - b.costPerHour || a.monthlyPrice - b.monthlyPrice
+  );
 
   const totalMonthlyCost =
     Math.round(enabled.reduce((sum, s) => sum + s.monthlyPrice, 0) * 100) / 100;
 
   const totalYearlyCost = Math.round(totalMonthlyCost * 12 * 100) / 100;
 
-  const bestValue = sorted[0]?.name ?? '';
-  const worstValue = sorted[sorted.length - 1]?.name ?? '';
+  const bestValue = sorted[0].hoursWatched > 0 ? sorted[0].name : '';
+  const worst = sorted.filter((s) => s.monthlyPrice > 0).at(-1);
+  const worstValue = worst?.name ?? '';
 
   // Recommend cutting the service with the worst cost-per-hour ratio
   const recommendedCut =
-    sorted.length > 1 && sorted[sorted.length - 1].valueRating === 'poor'
-      ? sorted[sorted.length - 1].name
+    worst?.valueRating === 'poor' && (sorted.length > 1 || worst.hoursWatched === 0)
+      ? worst.name
       : '';
 
   return {
@@ -82,7 +87,7 @@ export function calculateStreamingValue(inputs: StreamingValueInputs): Streaming
  * Format a dollar amount with 2 decimal places.
  */
 export function formatDollars(value: number): string {
-  return `$${value.toFixed(2)}`;
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /**

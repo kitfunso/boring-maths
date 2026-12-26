@@ -30,6 +30,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 const MOVE_TYPE_OPTIONS = [
   { value: 'local', label: 'Local (<50mi)' },
   { value: 'long_distance', label: 'Long Distance' },
@@ -56,6 +57,14 @@ const SEASON_OPTIONS = [
   { value: 'peak', label: 'Peak (May-Sep)' },
 ];
 
+// The page calls 1,000 miles or more a cross-country move
+const DISTANCE_RANGE: Record<MoveType, { min: number; max: number; step: number }> = {
+  local: { min: 5, max: 50, step: 5 },
+  long_distance: { min: 50, max: 1000, step: 50 },
+  cross_country: { min: 1000, max: 3000, step: 50 },
+  international: { min: 500, max: 5000, step: 50 },
+};
+
 export default function MovingCost() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     MovingCostInputs,
@@ -71,9 +80,17 @@ export default function MovingCost() {
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
-  const maxDistance =
-    inputs.moveType === 'international' ? 5000 : inputs.moveType === 'cross_country' ? 3000 : 500;
-  const distanceStep = inputs.moveType === 'local' ? 5 : 50;
+  const range = DISTANCE_RANGE[inputs.moveType];
+
+  const handleMoveTypeChange = (moveType: MoveType) => {
+    const { min, max } = DISTANCE_RANGE[moveType];
+    const start = moveType === 'international' ? 1000 : min;
+    setInputs((prev) => ({
+      ...prev,
+      moveType,
+      distance: Math.min(max, Math.max(start, prev.distance)),
+    }));
+  };
 
   return (
     <ThemeProvider defaultColor="green">
@@ -98,7 +115,7 @@ export default function MovingCost() {
                 <ButtonGroup
                   options={MOVE_TYPE_OPTIONS}
                   value={inputs.moveType}
-                  onChange={(value) => updateInput('moveType', value as MoveType)}
+                  onChange={(value) => handleMoveTypeChange(value as MoveType)}
                 />
               </div>
 
@@ -106,13 +123,11 @@ export default function MovingCost() {
                 label="Distance"
                 value={inputs.distance}
                 onChange={(value) => updateInput('distance', value)}
-                min={1}
-                max={maxDistance}
-                step={distanceStep}
+                {...range}
                 showValue
                 labels={{
-                  min: '1 mi',
-                  max: `${maxDistance} mi`,
+                  min: `${range.min} mi`,
+                  max: `${range.max} mi`,
                   current: (v) => `${v} miles`,
                 }}
               />
@@ -159,15 +174,18 @@ export default function MovingCost() {
                 { key: 'needsCleaning', label: 'Move-out Cleaning' },
                 { key: 'hasStairs', label: 'Stairs at Origin/Destination' },
                 { key: 'requiresElevator', label: 'Elevator Building' },
-              ].map(({ key, label }) => (
-                <Toggle
-                  key={key}
-                  checked={inputs[key as keyof MovingCostInputs] as boolean}
-                  onChange={(checked) => updateInput(key as keyof MovingCostInputs, checked)}
-                  label={label}
-                  size="sm"
-                />
-              ))}
+              ]
+                // A DIY mover pays no stairs fee
+                .filter(({ key }) => key !== 'hasStairs' || inputs.moveMethod !== 'diy')
+                .map(({ key, label }) => (
+                  <Toggle
+                    key={key}
+                    checked={inputs[key as keyof MovingCostInputs] as boolean}
+                    onChange={(checked) => updateInput(key as keyof MovingCostInputs, checked)}
+                    label={label}
+                    size="sm"
+                  />
+                ))}
 
               {/* Storage */}
               <div className="pt-2 border-t border-white/10">
@@ -190,7 +208,7 @@ export default function MovingCost() {
                     labels={{
                       min: '1 mo',
                       max: '12 mo',
-                      current: (v) => `${v} month(s)`,
+                      current: (v) => plural(v, 'month'),
                     }}
                   />
                 )}

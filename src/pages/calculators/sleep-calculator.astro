@@ -10,7 +10,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SleepCalculator from '../../components/calculators/SleepCalculator/SleepCalculator';
 
-const title = 'Sleep Calculator: Bedtime & Wake Up Time by Sleep Cycles | Boring Math';
+const title = 'Sleep Calculator: Bedtime & Wake Up Time by Sleep Cycles';
 const description =
   'Find your optimal bedtime and wake time based on 90-minute sleep cycles. Wake up refreshed by sleeping in complete cycles. Instant results, no signup.';
 const keywords =
@@ -118,25 +118,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Choose your mode',
-        text: 'Select whether you want to find a bedtime or a wake time.',
-      },
-      {
-        name: 'Enter your time',
-        text: 'Input when you need to wake up or when you plan to go to bed.',
-      },
-      {
-        name: 'Account for falling asleep',
-        text: 'The calculator adds 15 minutes for the average time to fall asleep.',
-      },
-      {
-        name: 'Pick a sleep cycle',
-        text: 'Choose from the suggested times that align with complete 90-minute sleep cycles.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection
@@ -171,8 +152,8 @@ const schemaBreadcrumbs = [
       each. Each cycle progresses through light sleep, deep sleep, and REM sleep before starting again.
     </p>
     <p>
-      <strong>Deep sleep (stages 3-4):</strong> This is when your body repairs tissues, builds bone and
-      muscle, and strengthens your immune system. Waking during deep sleep causes significant grogginess.
+      <strong>Deep sleep (stage 3):</strong> This is when your body repairs tissues, builds bone and muscle,
+      and strengthens your immune system. Waking during deep sleep causes significant grogginess.
     </p>
     <p>
       <strong>REM sleep:</strong> This stage supports memory consolidation, learning, and emotional processing.

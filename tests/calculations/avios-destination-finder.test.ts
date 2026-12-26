@@ -49,7 +49,7 @@ describe('AviosDestinationFinder', () => {
     });
 
     it('flags ranges beyond the published calendar as both + provisional', () => {
-      const s = resolveSeasonsForRange('2027-02-01', '2027-02-10');
+      const s = resolveSeasonsForRange('2028-02-01', '2028-02-10');
       expect(s.hasOffPeak).toBe(true);
       expect(s.hasPeak).toBe(true);
       expect(s.beyondCalendar).toBe(true);
@@ -82,41 +82,41 @@ describe('AviosDestinationFinder', () => {
   });
 
   describe('calculatePartyTotals', () => {
-    // Amsterdam economy off-peak anchor: 10,000 Avios + £1 one-way per person.
+    // Amsterdam economy off-peak anchor: 10,000 Avios + £2.50 one-way per person.
     it('doubles Avios and cash for 2 travellers without a voucher, return', () => {
       const t = calculatePartyTotals({
         oneWayAvios: 10000,
-        oneWayCash: 1,
+        oneWayCash: 2.5,
         travellers: 2,
         companionVoucher: false,
         tripType: 'return',
       });
       expect(t.avios).toBe(40000); // 10,000 x 2 pax x 2 legs
-      expect(t.cash).toBe(4); // £1 x 2 pax x 2 legs
+      expect(t.cash).toBe(10); // £2.50 x 2 pax x 2 legs
     });
 
     it('halves the Avios (not the cash) with a companion voucher for 2', () => {
       const t = calculatePartyTotals({
         oneWayAvios: 10000,
-        oneWayCash: 1,
+        oneWayCash: 2.5,
         travellers: 2,
         companionVoucher: true,
         tripType: 'return',
       });
       expect(t.avios).toBe(20000); // second seat costs no Avios
-      expect(t.cash).toBe(4); // taxes/fees still due for both passengers
+      expect(t.cash).toBe(10); // taxes/fees still due for both passengers
     });
 
     it('ignores the voucher for a single traveller (solo variant is out of scope v1)', () => {
       const t = calculatePartyTotals({
         oneWayAvios: 10000,
-        oneWayCash: 1,
+        oneWayCash: 2.5,
         travellers: 1,
         companionVoucher: true,
         tripType: 'oneWay',
       });
       expect(t.avios).toBe(10000);
-      expect(t.cash).toBe(1);
+      expect(t.cash).toBe(2.5);
     });
 
     it('one-way is half of return', () => {
@@ -176,7 +176,7 @@ describe('AviosDestinationFinder', () => {
       }
     });
 
-    // Anchor rows: verbatim from headforpoints.com table (fetched 2026-07-19).
+    // Anchor rows: verbatim from headforpoints.com table (fetched 2026-12-24).
     // These lock the captured dataset to the verified source.
     interface CabinAmount {
       readonly offPeak: number;
@@ -195,64 +195,64 @@ describe('AviosDestinationFinder', () => {
       // Short-haul: premium economy is not offered on these routes.
       {
         city: 'Amsterdam',
-        economy: { offPeak: 10000, peak: 10750, cash: 1 },
+        economy: { offPeak: 10000, peak: 10750, cash: 2.5 },
         premiumEconomy: 'not_offered',
-        business: { offPeak: 16500, peak: 18000, cash: 15 },
+        business: { offPeak: 16500, peak: 18000, cash: 20 },
       },
       {
         city: 'Malaga',
-        economy: { offPeak: 13000, peak: 14000, cash: 1 },
+        economy: { offPeak: 13000, peak: 14000, cash: 2.5 },
         premiumEconomy: 'not_offered',
-        business: { offPeak: 22000, peak: 24500, cash: 15 },
+        business: { offPeak: 22000, peak: 24500, cash: 20 },
       },
       {
         city: 'Athens',
-        economy: { offPeak: 15000, peak: 16750, cash: 1 },
+        economy: { offPeak: 15000, peak: 16750, cash: 2.5 },
         premiumEconomy: 'not_offered',
-        business: { offPeak: 26750, peak: 30000, cash: 15 },
+        business: { offPeak: 26750, peak: 30000, cash: 20 },
       },
       // Long-haul: premium economy is offered on these routes.
       {
         city: 'Dubai',
-        economy: { offPeak: 27500, peak: 33000, cash: 60 },
-        premiumEconomy: { offPeak: 46750, peak: 66000, cash: 175 },
-        business: { offPeak: 88000, peak: 99000, cash: 199.5 },
+        economy: { offPeak: 27500, peak: 33000, cash: 75 },
+        premiumEconomy: { offPeak: 46750, peak: 66000, cash: 205 },
+        business: { offPeak: 88000, peak: 99000, cash: 249.5 },
       },
       {
         city: 'New York',
-        economy: { offPeak: 27500, peak: 33000, cash: 60 },
-        premiumEconomy: { offPeak: 46750, peak: 66000, cash: 175 },
-        business: { offPeak: 88000, peak: 99000, cash: 199.5 },
+        economy: { offPeak: 27500, peak: 33000, cash: 75 },
+        premiumEconomy: { offPeak: 46750, peak: 66000, cash: 205 },
+        business: { offPeak: 88000, peak: 99000, cash: 249.5 },
       },
       {
         city: 'Miami',
-        economy: { offPeak: 33000, peak: 38500, cash: 85 },
-        premiumEconomy: { offPeak: 52250, peak: 74250, cash: 200 },
-        business: { offPeak: 99000, peak: 110000, cash: 249.5 },
+        economy: { offPeak: 33000, peak: 38500, cash: 95 },
+        premiumEconomy: { offPeak: 52250, peak: 74250, cash: 230 },
+        business: { offPeak: 99000, peak: 110000, cash: 299.5 },
       },
       {
         city: 'Cape Town',
-        economy: { offPeak: 33000, peak: 38500, cash: 85 },
-        premiumEconomy: { offPeak: 52250, peak: 74250, cash: 200 },
-        business: { offPeak: 99000, peak: 110000, cash: 249.5 },
+        economy: { offPeak: 33000, peak: 38500, cash: 95 },
+        premiumEconomy: { offPeak: 52250, peak: 74250, cash: 230 },
+        business: { offPeak: 99000, peak: 110000, cash: 299.5 },
       },
       {
         city: 'Tokyo',
-        economy: { offPeak: 38500, peak: 44000, cash: 110 },
-        premiumEconomy: { offPeak: 55000, peak: 85250, cash: 225 },
-        business: { offPeak: 110000, peak: 121000, cash: 299.5 },
+        economy: { offPeak: 38500, peak: 44000, cash: 120 },
+        premiumEconomy: { offPeak: 55000, peak: 85250, cash: 255 },
+        business: { offPeak: 110000, peak: 121000, cash: 349.5 },
       },
       {
         city: 'Singapore',
-        economy: { offPeak: 44000, peak: 49500, cash: 135 },
-        premiumEconomy: { offPeak: 60500, peak: 88000, cash: 250 },
-        business: { offPeak: 121000, peak: 132000, cash: 335 },
+        economy: { offPeak: 44000, peak: 49500, cash: 145 },
+        premiumEconomy: { offPeak: 60500, peak: 88000, cash: 280 },
+        business: { offPeak: 121000, peak: 132000, cash: 385 },
       },
       {
         city: 'Sydney',
-        economy: { offPeak: 55000, peak: 60500, cash: 160 },
-        premiumEconomy: { offPeak: 88000, peak: 126500, cash: 275 },
-        business: { offPeak: 159500, peak: 187000, cash: 399.5 },
+        economy: { offPeak: 55000, peak: 60500, cash: 170 },
+        premiumEconomy: { offPeak: 88000, peak: 126500, cash: 305 },
+        business: { offPeak: 159500, peak: 187000, cash: 449.5 },
       },
     ];
 
@@ -271,38 +271,38 @@ describe('AviosDestinationFinder', () => {
     type Tier = readonly [number, number, number];
 
     const ECONOMY_TIERS: readonly Tier[] = [
-      [10000, 10750, 1],
-      [13000, 14000, 1],
-      [15000, 16750, 1],
+      [10000, 10750, 2.5],
+      [13000, 14000, 2.5],
+      [15000, 16750, 2.5],
       [15000, 16750, 51],
-      [24750, 30250, 50],
-      [27500, 33000, 60],
-      [33000, 38500, 85],
-      [38500, 44000, 110],
-      [44000, 49500, 135],
-      [55000, 60500, 160],
+      [24750, 30250, 60],
+      [27500, 33000, 75],
+      [33000, 38500, 95],
+      [38500, 44000, 120],
+      [44000, 49500, 145],
+      [55000, 60500, 170],
     ];
 
     const BUSINESS_TIERS: readonly Tier[] = [
-      [16500, 18000, 15],
-      [22000, 24500, 15],
-      [26750, 30000, 15],
+      [16500, 18000, 20],
+      [22000, 24500, 20],
+      [26750, 30000, 20],
       [26750, 30000, 125],
-      [77000, 88000, 125],
-      [88000, 99000, 199.5],
-      [99000, 110000, 249.5],
-      [110000, 121000, 299.5],
-      [121000, 132000, 335],
-      [159500, 187000, 399.5],
+      [77000, 88000, 175],
+      [88000, 99000, 249.5],
+      [99000, 110000, 299.5],
+      [110000, 121000, 349.5],
+      [121000, 132000, 385],
+      [159500, 187000, 449.5],
     ];
 
     const PE_TIERS: readonly Tier[] = [
-      [41250, 52250, 100],
-      [46750, 66000, 175],
-      [52250, 74250, 200],
-      [55000, 85250, 225],
-      [60500, 88000, 250],
-      [88000, 126500, 275],
+      [41250, 52250, 130],
+      [46750, 66000, 205],
+      [52250, 74250, 230],
+      [55000, 85250, 255],
+      [60500, 88000, 280],
+      [88000, 126500, 305],
     ];
 
     const matchesATier = (cabin: CabinAmount, tiers: readonly Tier[]) =>
@@ -380,7 +380,7 @@ describe('AviosDestinationFinder', () => {
       const ny = withVoucher.affordable.find((x) => x.destination.city === 'New York');
       expect(ny).toBeDefined();
       expect(ny!.rankAvios).toBe(55000);
-      expect(ny!.cashTotal).toBe(240); // £60 x 2 pax x 2 legs - cash is never halved
+      expect(ny!.cashTotal).toBe(300); // £75 x 2 pax x 2 legs - cash is never halved
     });
 
     it('filters by region and holiday type', () => {
@@ -703,6 +703,31 @@ describe('AviosDestinationFinder', () => {
     it('free voucher applies in Economy', () => {
       const free = computeResults({ ...base, cabin: 'economy', voucher: 'free' });
       expect(free.voucherApplied).toBe(true);
+    });
+  });
+
+  describe('flight dates', () => {
+    const newYork = (dateFrom: string, dateTo: string, tripType: 'return' | 'oneWay' = 'return') =>
+      computeResults({ ...getDefaultInputs(), dateFrom, dateTo, tripType }).ranked.find(
+        (x) => x.destination.city === 'New York'
+      )!.rankAvios;
+
+    // New York economy: 27,500 off-peak, 33,000 peak, one way, two people
+    it.each([
+      ['two peak days with an off-peak day between', '2026-12-24', '2026-12-31', 132000],
+      ['off-peak out, peak back', '2026-12-25', '2026-12-31', 121000],
+      ['two off-peak days', '2026-06-08', '2026-06-11', 110000],
+      ['two peak days of 2027', '2027-08-14', '2027-08-28', 132000],
+      ['two off-peak days of 2027', '2027-02-01', '2027-02-10', 110000],
+      ['two days past the published calendar', '2028-02-01', '2028-02-10', 132000],
+      ['only the outbound date, at peak', '2027-08-14', '', 132000],
+      ['no dates', '', '', 110000],
+    ])('%s: ranks at the price of the two flights', (_name, from, to, avios) => {
+      expect(newYork(from, to)).toBe(avios);
+    });
+
+    it('a one-way trip needs the first date only', () => {
+      expect(newYork('2026-12-27', '', 'oneWay')).toBe(66000);
     });
   });
 });

@@ -32,17 +32,18 @@ export interface StreamingValueResult {
   readonly recommendedCut: string;
 }
 
+/** US list prices without adverts (Prime Video has some), read on each service's own page on 2026-12-24. */
 export const STREAMING_PRESETS: readonly Omit<StreamingService, 'enabled'>[] = [
-  { name: 'Netflix', monthlyPrice: 15.49, hoursWatchedPerMonth: 20 },
-  { name: 'Disney+', monthlyPrice: 13.99, hoursWatchedPerMonth: 8 },
-  { name: 'HBO Max', monthlyPrice: 15.99, hoursWatchedPerMonth: 10 },
-  { name: 'Hulu', monthlyPrice: 17.99, hoursWatchedPerMonth: 12 },
+  { name: 'Netflix', monthlyPrice: 19.99, hoursWatchedPerMonth: 20 },
+  { name: 'Disney+', monthlyPrice: 21.49, hoursWatchedPerMonth: 8 },
+  { name: 'HBO Max', monthlyPrice: 18.49, hoursWatchedPerMonth: 10 },
+  { name: 'Hulu', monthlyPrice: 21.49, hoursWatchedPerMonth: 12 },
   { name: 'Amazon Prime', monthlyPrice: 14.99, hoursWatchedPerMonth: 15 },
-  { name: 'Apple TV+', monthlyPrice: 9.99, hoursWatchedPerMonth: 5 },
-  { name: 'Paramount+', monthlyPrice: 12.99, hoursWatchedPerMonth: 6 },
-  { name: 'Peacock', monthlyPrice: 7.99, hoursWatchedPerMonth: 4 },
-  { name: 'YouTube Premium', monthlyPrice: 13.99, hoursWatchedPerMonth: 25 },
-  { name: 'Spotify', monthlyPrice: 11.99, hoursWatchedPerMonth: 30 },
+  { name: 'Apple TV', monthlyPrice: 14.99, hoursWatchedPerMonth: 5 },
+  { name: 'Paramount+', monthlyPrice: 13.99, hoursWatchedPerMonth: 6 },
+  { name: 'Peacock', monthlyPrice: 19.99, hoursWatchedPerMonth: 4 },
+  { name: 'YouTube Premium', monthlyPrice: 15.99, hoursWatchedPerMonth: 25 },
+  { name: 'Spotify', monthlyPrice: 12.99, hoursWatchedPerMonth: 30 },
 ];
 
 export function getDefaultInputs(): StreamingValueInputs {

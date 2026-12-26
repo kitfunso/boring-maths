@@ -1,16 +1,20 @@
 ---
 /**
- * Answer Hub: Best Singapore Calculators 2026
+ * Answer Hub: Best Singapore Calculators
  * Every rate on the linked pages carries its effective date, because Singapore
  * revises CPF annually, stamp duty by announcement, and utilities quarterly.
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { CPF_AGE_BANDS, ratePercent } from '../../components/calculators/SingaporeTakeHomePay';
+import { rateYear } from '../../lib/rateYear';
 
-const title =
-  'Best Free Singapore Calculators 2026: CPF Take-Home Pay, Stamp Duty, Income Tax and GST';
-const description =
-  'Free Singapore calculators using published 2026 rates - CPF take-home pay, employer CPF and SDL cost, income tax, Buyer and Seller Stamp Duty, CPF retirement sums, notice period, AWS bonus, GST and utility bills. No signup required.';
+const year = rateYear();
+const bands = CPF_AGE_BANDS[year];
+
+const title = `Best Free Singapore Calculators ${year}: CPF, Stamp Duty, Tax, GST`;
+const description = `Free Singapore calculators with published ${year} rates: CPF take-home pay, employer cost, income tax, stamp duty, retirement sums, AWS bonus, GST and utility bills.`;
 const canonicalURL = '/guides/best-singapore-calculators';
 
 const calculators = [
@@ -18,9 +22,9 @@ const calculators = [
     rank: 1,
     name: 'Singapore Take-Home Pay Calculator',
     href: '/calculators/singapore-take-home-pay-calculator/',
-    description:
-      'Works out your net monthly salary after the employee CPF contribution, using the rates effective 1 January 2026 and the 8,000 dollar Ordinary Wage ceiling.',
-    bestFor: 'Anyone reading a Singapore job offer and wanting the number that reaches the bank.',
+    description: `Works out your net monthly salary after the employee CPF contribution, using the rates effective 1 January ${year} and the 8,000 dollar Ordinary Wage ceiling.`,
+    bestFor:
+      'Citizens and permanent residents reading a job offer and wanting the number that reaches the bank.',
   },
   {
     rank: 2,
@@ -58,8 +62,7 @@ const calculators = [
     rank: 6,
     name: 'Singapore CPF Retirement Sum Calculator',
     href: '/calculators/singapore-cpf-retirement-sum-calculator/',
-    description:
-      'Where your balance sits against the 2026 Basic, Full and Enhanced Retirement Sums, with a projection to age 55 at the published CPF interest rate.',
+    description: `Where your balance sits against the ${year} Basic, Full and Enhanced Retirement Sums, with a projection to age 55 at the published interest rate of each CPF account.`,
     bestFor: 'Anyone planning CPF retirement targets rather than guessing at them.',
   },
   {
@@ -68,7 +71,8 @@ const calculators = [
     href: '/calculators/singapore-notice-period-calculator/',
     description:
       'Your statutory notice period by length of service, the salary in lieu if notice is not served, and unused leave encashment, all on MOM computation methods.',
-    bestFor: 'Anyone resigning or being let go who needs their final pay figure.',
+    bestFor:
+      'Anyone resigning or being let go who needs to know who pays for the notice, and how much.',
   },
   {
     rank: 8,
@@ -99,8 +103,7 @@ const calculators = [
 const faqs = [
   {
     question: 'How much CPF is deducted from my salary in Singapore?',
-    answer:
-      'For employees aged 55 and below, the employee share is 20 percent of Ordinary Wages and the employer adds 17 percent, giving a 37 percent total. The employee share steps down with age: 18 percent above 55 to 60, 12.5 percent above 60 to 65, 7.5 percent above 65 to 70, and 5 percent above 70. Contributions apply only to Ordinary Wages up to 8,000 dollars a month, so a higher salary does not increase the monthly CPF deduction beyond that ceiling. These are the rates effective 1 January 2026.',
+    answer: `For employees aged 55 and below, the employee share is 20 percent of Ordinary Wages and the employer adds 17 percent, giving a 37 percent total. The employee share steps down with age: ${ratePercent(bands.above55To60.employeeRate)} percent above 55 to 60, ${ratePercent(bands.above60To65.employeeRate)} percent above 60 to 65, 7.5 percent above 65 to 70, and 5 percent above 70. Contributions apply only to Ordinary Wages up to 8,000 dollars a month, so a higher salary does not increase the monthly CPF deduction beyond that ceiling. These are the rates effective 1 January ${year} for citizens and for permanent residents from their third year; work-pass holders pay no CPF.`,
   },
   {
     question: 'What is the Ordinary Wage ceiling and why does it matter?',
@@ -125,7 +128,7 @@ const faqs = [
   {
     question: 'Do I pay CPF on salary in lieu of notice?',
     answer:
-      'No. CPF contributions are not payable on salary paid in lieu of notice. This catches people out because it is treated differently from ordinary salary, and assuming CPF applies will understate the final payment. The notice period calculator applies the MOM gross rate of pay per day and leaves the amount free of CPF.',
+      'No. CPF contributions are not payable on salary paid in lieu of notice. This catches people out because it is treated differently from ordinary salary, and assuming CPF applies will understate the payment. If you resign without serving notice, you are the one who pays it. The notice period calculator applies the MOM gross rate of pay per day and leaves the amount free of CPF.',
   },
   {
     question: 'Why can these calculators not tell me my CPF LIFE monthly payout?',
@@ -144,7 +147,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'ItemList',
-      name: 'Best Free Singapore Calculators 2026',
+      name: `Best Free Singapore Calculators ${year}`,
       url: 'https://boring-math.com/guides/best-singapore-calculators/',
       numberOfItems: calculators.length,
       itemListElement: calculators.map((c, i) => ({
@@ -173,11 +176,11 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best Singapore Calculators 2026
+          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best Singapore Calculators {year}
         </nav>
         <h1>{title}</h1>
         <p class="subtitle">
@@ -198,7 +201,7 @@ const schemaData = {
       </section>
 
       <section class="ranked-list">
-        <h2>Ten Singapore Calculators for 2026</h2>
+        <h2>Ten Singapore Calculators for {year}</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -222,7 +225,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -314,12 +317,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 180+ free calculators covering salary, tax, property, savings, business,
-          and everyday maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering salary, tax, property, savings,
+          business, and everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -344,7 +347,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -502,7 +505,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -548,7 +551,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

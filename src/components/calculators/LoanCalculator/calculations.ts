@@ -7,15 +7,23 @@ import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
 
 /**
+ * A US rate is twelve times the monthly rate. A UK or EU APR is a compound yearly rate
+ * (FCA CONC App 1.2.6R; the EU consumer credit directive has the same equation).
+ */
+function monthlyRateFrom(annualRate: number, currency: Currency): number {
+  const yearly = annualRate / 100;
+  return currency === 'USD' ? yearly / 12 : Math.pow(1 + yearly, 1 / 12) - 1;
+}
+
+/**
  * Calculate monthly payment using standard amortization formula
  * M = P * [r(1+r)^n] / [(1+r)^n - 1]
  */
-function calculateMonthlyPayment(principal: number, annualRate: number, months: number): number {
-  if (annualRate === 0) {
+function calculateMonthlyPayment(principal: number, monthlyRate: number, months: number): number {
+  if (monthlyRate === 0) {
     return principal / months;
   }
 
-  const monthlyRate = annualRate / 100 / 12;
   const factor = Math.pow(1 + monthlyRate, months);
   return (principal * monthlyRate * factor) / (factor - 1);
 }
@@ -25,13 +33,12 @@ function calculateMonthlyPayment(principal: number, annualRate: number, months: 
  */
 function generateAmortization(
   principal: number,
-  annualRate: number,
+  monthlyRate: number,
   months: number,
   monthlyPayment: number
 ): AmortizationRow[] {
   const schedule: AmortizationRow[] = [];
   let balance = principal;
-  const monthlyRate = annualRate / 100 / 12;
 
   for (let month = 1; month <= months; month++) {
     const interest = balance * monthlyRate;
@@ -59,8 +66,9 @@ function generateAmortization(
  * Calculate payoff date
  */
 function calculatePayoffDate(months: number): string {
-  const date = new Date();
-  date.setMonth(date.getMonth() + months);
+  const now = new Date();
+  // Day 1, because 31 January plus one month would roll into March
+  const date = new Date(now.getFullYear(), now.getMonth() + months, 1);
   return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
@@ -68,7 +76,7 @@ function calculatePayoffDate(months: number): string {
  * Main calculation function
  */
 export function calculateLoan(inputs: LoanInputs): LoanResult {
-  const { loanAmount, interestRate, loanTerm } = inputs;
+  const { currency, loanAmount, interestRate, loanTerm } = inputs;
 
   if (loanAmount <= 0 || loanTerm <= 0) {
     return {
@@ -81,12 +89,13 @@ export function calculateLoan(inputs: LoanInputs): LoanResult {
     };
   }
 
-  const monthlyPayment = calculateMonthlyPayment(loanAmount, interestRate, loanTerm);
+  const monthlyRate = monthlyRateFrom(interestRate, currency);
+  const monthlyPayment = calculateMonthlyPayment(loanAmount, monthlyRate, loanTerm);
   const totalPayment = monthlyPayment * loanTerm;
   const totalInterest = totalPayment - loanAmount;
   const effectiveRate = (totalInterest / loanAmount) * 100;
   const payoffDate = calculatePayoffDate(loanTerm);
-  const amortization = generateAmortization(loanAmount, interestRate, loanTerm, monthlyPayment);
+  const amortization = generateAmortization(loanAmount, monthlyRate, loanTerm, monthlyPayment);
 
   return {
     monthlyPayment: Math.round(monthlyPayment * 100) / 100,

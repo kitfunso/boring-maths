@@ -9,6 +9,9 @@ import {
   VENUE_COSTS,
   FOOD_PER_KID,
   GOODY_BAG_COSTS,
+  DECORATION_COSTS,
+  ENTERTAINMENT_COSTS,
+  cakeServingsFor,
   type BirthdayPartyInputs,
   type VenueType,
   type PartyStyle,
@@ -36,6 +39,7 @@ import {
   Toggle,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 const VENUE_OPTIONS = [
   { value: 'home', label: 'Home' },
@@ -50,6 +54,13 @@ const STYLE_OPTIONS = [
   { value: 'elaborate', label: 'Elaborate' },
 ];
 
+const stylePrices = (currency: Currency, style: PartyStyle) => ({
+  foodPerKid: FOOD_PER_KID[currency][style],
+  goodyBagPerKid: GOODY_BAG_COSTS[currency][style],
+  decorationsBudget: DECORATION_COSTS[currency][style],
+  entertainmentBudget: ENTERTAINMENT_COSTS[currency][style],
+});
+
 export default function BirthdayPartyBudget() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     BirthdayPartyInputs,
@@ -62,7 +73,26 @@ export default function BirthdayPartyBudget() {
   const currencySymbol = getCurrencySymbol(inputs.currency);
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    // New prices for the same party: keep the kids, the age, the venue, the style and the add-ons
+    setInputs((prev) => ({
+      ...prev,
+      currency: newCurrency,
+      venueCost: VENUE_COSTS[newCurrency][prev.venueType],
+      invitationsBudget: getDefaultInputs(newCurrency).invitationsBudget,
+      ...stylePrices(newCurrency, prev.partyStyle),
+    }));
+  };
+
+  // The cake follows the guest list until the user picks a size
+  const handleKidsChange = (kids: number) => {
+    setInputs((prev) => ({
+      ...prev,
+      numberOfKids: kids,
+      cakeSize:
+        prev.cakeSize === cakeServingsFor(prev.numberOfKids)
+          ? cakeServingsFor(kids)
+          : prev.cakeSize,
+    }));
   };
 
   const handleVenueChange = (venue: VenueType) => {
@@ -77,8 +107,7 @@ export default function BirthdayPartyBudget() {
     setInputs((prev) => ({
       ...prev,
       partyStyle: style,
-      foodPerKid: FOOD_PER_KID[prev.currency][style],
-      goodyBagPerKid: GOODY_BAG_COSTS[prev.currency][style],
+      ...stylePrices(prev.currency, style),
     }));
   };
 
@@ -105,7 +134,7 @@ export default function BirthdayPartyBudget() {
                 <Slider
                   label="Number of Kids"
                   value={inputs.numberOfKids}
-                  onChange={(value) => updateInput('numberOfKids', value)}
+                  onChange={handleKidsChange}
                   min={4}
                   max={30}
                   showValue
@@ -125,7 +154,7 @@ export default function BirthdayPartyBudget() {
                   labels={{
                     min: '1',
                     max: '16',
-                    current: (v) => `${v} years old`,
+                    current: (v) => `${plural(v, 'year')} old`,
                   }}
                 />
               </Grid>
@@ -138,6 +167,11 @@ export default function BirthdayPartyBudget() {
                   value={inputs.venueType}
                   onChange={(value) => handleVenueChange(value as VenueType)}
                 />
+                {inputs.venueType === 'activity_center' && (
+                  <p className="text-sm text-[var(--color-muted)] mt-2">
+                    Set Entertainment to 0 if the package includes it.
+                  </p>
+                )}
               </div>
 
               {/* Party Style */}
@@ -201,6 +235,20 @@ export default function BirthdayPartyBudget() {
                     value={inputs.decorationsBudget}
                     onChange={(e) =>
                       updateInput('decorationsBudget', Number((e.target as HTMLInputElement).value))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="invitationsBudget">Invitations</Label>
+                  <Input
+                    id="invitationsBudget"
+                    variant="currency"
+                    currencySymbol={currencySymbol}
+                    min={0}
+                    step={5}
+                    value={inputs.invitationsBudget}
+                    onChange={(e) =>
+                      updateInput('invitationsBudget', Number((e.target as HTMLInputElement).value))
                     }
                   />
                 </div>

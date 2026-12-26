@@ -4,6 +4,10 @@
  */
 
 import type { MashWaterInputs, MashWaterResults } from './types';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
+const LB_PER_KG = 2.20462;
+const GAL_PER_LITER = 0.264172;
 
 /**
  * Calculate strike water temperature
@@ -36,61 +40,115 @@ function convertTemp(
   return (temp * 9) / 5 + 32;
 }
 
+/** The same brew in other units: 10 lb gives 4.536 kg, and the way back gives 10. */
+export function convertMashUnits(
+  inputs: MashWaterInputs,
+  units: Partial<Pick<MashWaterInputs, 'weightUnit' | 'tempUnit' | 'volumeUnit'>>
+): MashWaterInputs {
+  const next = { ...inputs, ...units };
+  const tidy = (value: number) => tidyNumber(value, 1e-4);
+  if (next.weightUnit !== inputs.weightUnit) {
+    const factor = next.weightUnit === 'kg' ? 1 / LB_PER_KG : LB_PER_KG;
+    next.grainWeight = tidy(inputs.grainWeight * factor);
+  }
+  if (next.tempUnit !== inputs.tempUnit) {
+    next.grainTemp = tidy(convertTemp(inputs.grainTemp, inputs.tempUnit, next.tempUnit));
+    next.targetMashTemp = tidy(convertTemp(inputs.targetMashTemp, inputs.tempUnit, next.tempUnit));
+  }
+  if (next.volumeUnit !== inputs.volumeUnit) {
+    const factor = next.volumeUnit === 'liters' ? 1 / GAL_PER_LITER : GAL_PER_LITER;
+    next.preboilVolume = tidy(inputs.preboilVolume * factor);
+    next.evaporationRate = tidy(inputs.evaporationRate * factor);
+    next.equipmentLoss = tidy(inputs.equipmentLoss * factor);
+  }
+  return next;
+}
+
+/** What to ask for when the boxes cannot give a mash, or null. */
+export function findMashProblem(
+  inputs: MashWaterInputs,
+  results: MashWaterResults
+): { title: string; text: string } | null {
+  if (inputs.grainWeight <= 0) {
+    return { title: 'Enter your grain weight', text: 'The water for your mash shows here.' };
+  }
+  if (inputs.preboilVolume <= 0) {
+    return { title: 'Enter your pre-boil volume', text: 'The water for your mash shows here.' };
+  }
+  if (Number.isNaN(inputs.grainTemp)) {
+    return { title: 'Enter your grain temperature', text: 'The water for your mash shows here.' };
+  }
+  if (results.strikeWaterTemp === null || inputs.targetMashTemp <= inputs.grainTemp) {
+    return {
+      title: 'Enter your target mash temperature',
+      text: 'Check the temperatures: the mash must be warmer than the grain.',
+    };
+  }
+  if (results.strikeWaterTemp > (inputs.tempUnit === 'celsius' ? 100 : 212)) {
+    return {
+      title: 'This needs water above boiling point',
+      text: 'Check the temperatures: lower the target temperature or use a thinner mash.',
+    };
+  }
+  return null;
+}
+
 /**
  * Main mash water calculation
  */
 export function calculateMashWater(inputs: MashWaterInputs): MashWaterResults {
   // Work in imperial units internally (qt/lb, gallons, Fahrenheit)
-  let grainWeight = inputs.grainWeight;
+  let grainWeight = Math.max(0, inputs.grainWeight);
   let grainTemp = inputs.grainTemp;
   let targetMashTemp = inputs.targetMashTemp;
-  let mashThickness = inputs.mashThickness;
-  let grainAbsorption = inputs.grainAbsorption;
-  let equipmentLoss = inputs.equipmentLoss;
-  let evaporationRate = inputs.evaporationRate;
-  let preboilVolume = inputs.preboilVolume;
+  const grainAbsorption = inputs.grainAbsorption;
+  let equipmentLoss = Math.max(0, inputs.equipmentLoss);
+  let evaporationRate = Math.max(0, inputs.evaporationRate);
+  let preboilVolume = Math.max(0, inputs.preboilVolume);
 
   // Convert to imperial if needed
   if (inputs.weightUnit === 'kg') {
-    grainWeight = grainWeight * 2.20462; // kg to lbs
+    grainWeight = grainWeight * LB_PER_KG;
   }
   if (inputs.tempUnit === 'celsius') {
     grainTemp = convertTemp(grainTemp, 'celsius', 'fahrenheit');
     targetMashTemp = convertTemp(targetMashTemp, 'celsius', 'fahrenheit');
   }
   if (inputs.volumeUnit === 'liters') {
-    equipmentLoss = equipmentLoss * 0.264172; // L to gal
-    evaporationRate = evaporationRate * 0.264172;
-    preboilVolume = preboilVolume * 0.264172;
-    // Convert L/kg to qt/lb
-    mashThickness = mashThickness * 0.479306;
-    grainAbsorption = grainAbsorption * 0.479306;
+    equipmentLoss = equipmentLoss * GAL_PER_LITER;
+    evaporationRate = evaporationRate * GAL_PER_LITER;
+    preboilVolume = preboilVolume * GAL_PER_LITER;
   }
+
+  // Water absorbed by grain
+  const waterAbsorbedByGrain = grainWeight * grainAbsorption;
+
+  // Without a sparge all the water goes in the mash, so the volume sets the thickness
+  const strikeWaterVolume =
+    inputs.spargeType === 'no-sparge'
+      ? preboilVolume + waterAbsorbedByGrain + equipmentLoss
+      : (grainWeight * inputs.mashThickness) / 4; // quarts to gallons
+  const mashThickness =
+    inputs.spargeType === 'no-sparge' && grainWeight > 0 && strikeWaterVolume > 0
+      ? (strikeWaterVolume * 4) / grainWeight
+      : inputs.mashThickness;
 
   // Calculate strike water temperature
   const strikeWaterTemp = calculateStrikeTemp(targetMashTemp, grainTemp, mashThickness);
-
-  // Calculate strike water volume (quarts, then convert to gallons)
-  const strikeWaterQuarts = grainWeight * mashThickness;
-  const strikeWaterVolume = strikeWaterQuarts / 4; // convert to gallons
 
   // Total mash volume (approximate - grain displacement)
   // Grain displaces about 0.08 gal/lb
   const grainDisplacement = grainWeight * 0.08;
   const totalMashVolume = strikeWaterVolume + grainDisplacement;
 
-  // Water absorbed by grain
-  const waterAbsorbedQuarts = grainWeight * grainAbsorption;
-  const waterAbsorbedByGrain = waterAbsorbedQuarts / 4;
-
   // First runnings (after draining mash)
   const firstRunningsVolume = strikeWaterVolume - waterAbsorbedByGrain - equipmentLoss;
 
   // Calculate boil-off
-  const boilOff = evaporationRate * (inputs.boilTime / 60);
+  const boilOff = evaporationRate * (Math.max(0, inputs.boilTime) / 60);
 
   // Post-boil volume target
-  const postBoilVolume = preboilVolume - boilOff;
+  const postBoilVolume = Math.max(0, preboilVolume - boilOff);
 
   // Sparge water needed
   let spargeWaterVolume = 0;
@@ -114,7 +172,7 @@ export function calculateMashWater(inputs: MashWaterInputs): MashWaterResults {
   let resultStrikeVolume = strikeWaterVolume;
   let resultMashVolume = totalMashVolume;
   let resultAbsorbed = waterAbsorbedByGrain;
-  let resultFirstRunnings = firstRunningsVolume;
+  let resultFirstRunnings = Math.max(0, firstRunningsVolume);
   let resultSpargeVolume = spargeWaterVolume;
   let resultSpargePerBatch = spargeWaterPerBatch;
   let resultTotalWater = totalWaterNeeded;
@@ -128,15 +186,18 @@ export function calculateMashWater(inputs: MashWaterInputs): MashWaterResults {
     resultStrikeVolume = strikeWaterVolume * 3.78541;
     resultMashVolume = totalMashVolume * 3.78541;
     resultAbsorbed = waterAbsorbedByGrain * 3.78541;
-    resultFirstRunnings = firstRunningsVolume * 3.78541;
+    resultFirstRunnings *= 3.78541;
     resultSpargeVolume = spargeWaterVolume * 3.78541;
     resultSpargePerBatch = spargeWaterPerBatch * 3.78541;
     resultTotalWater = totalWaterNeeded * 3.78541;
     resultPostBoil = postBoilVolume * 3.78541;
   }
 
+  // An empty temperature box is not 0 degrees, and no mash is at 0
+  const hasTemps = Number.isFinite(inputs.grainTemp) && inputs.targetMashTemp > 0;
+
   return {
-    strikeWaterTemp: Math.round(resultStrikeTemp * 10) / 10,
+    strikeWaterTemp: hasTemps ? Math.round(resultStrikeTemp * 10) / 10 : null,
     strikeWaterVolume: Math.round(resultStrikeVolume * 100) / 100,
     totalMashVolume: Math.round(resultMashVolume * 100) / 100,
     waterAbsorbedByGrain: Math.round(resultAbsorbed * 100) / 100,
@@ -145,6 +206,7 @@ export function calculateMashWater(inputs: MashWaterInputs): MashWaterResults {
     spargeWaterPerBatch: Math.round(resultSpargePerBatch * 100) / 100,
     totalWaterNeeded: Math.round(resultTotalWater * 100) / 100,
     postBoilVolume: Math.round(resultPostBoil * 100) / 100,
+    mashThickness: Math.round(mashThickness * 1000) / 1000,
     tempUnit: inputs.tempUnit === 'celsius' ? '°C' : '°F',
     volumeUnit: inputs.volumeUnit === 'liters' ? 'L' : 'gal',
   };

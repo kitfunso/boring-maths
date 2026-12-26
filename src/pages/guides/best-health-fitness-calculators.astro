@@ -7,8 +7,9 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title = 'Best Free Health and Fitness Calculators 2026: BMI, Body Fat, TDEE, Macros and More';
+const title = 'Best Free Health and Fitness Calculators 2026: BMI, TDEE, Macros';
 const description =
   'The best free health and fitness calculators - BMI, body fat percentage, TDEE, calorie needs, macro splits, sleep cycles, and running pace. No signup required.';
 const canonicalURL = '/guides/best-health-fitness-calculators';
@@ -85,7 +86,7 @@ const faqs = [
   {
     question: 'What is a healthy BMI range?',
     answer:
-      'A healthy BMI falls between 18.5 and 24.9 according to WHO classifications. Below 18.5 is considered underweight, 25 to 29.9 is overweight, and 30 or above is classified as obese. BMI is a useful screening tool but does not distinguish between muscle and fat, so athletes and muscular individuals may register as overweight despite being lean.',
+      'A healthy BMI falls between 18.5 and 24.9 according to WHO classifications. Below 18.5 is considered underweight, 25 to 29.9 is overweight, and 30 or above is classified as obese. For people with an Asian, Middle Eastern, Black African or African-Caribbean family background, the NHS uses lower limits: overweight starts at 23 and obesity at 27.5. BMI is a useful screening tool but does not distinguish between muscle and fat, so athletes and muscular individuals may register as overweight despite being lean.',
   },
   {
     question: 'How accurate is the Navy body fat method?',
@@ -100,12 +101,12 @@ const faqs = [
   {
     question: 'How many calories should I eat to lose weight?',
     answer:
-      'A safe and sustainable calorie deficit is 500 calories below your TDEE, which produces roughly 0.5 kg (1 lb) of fat loss per week. Deficits larger than 1,000 calories per day are generally not recommended as they can cause muscle loss, fatigue, and nutrient deficiencies. Calculate your TDEE first, then subtract 500 to get your daily target.',
+      'A safe and sustainable calorie deficit is 500 calories below your TDEE, which produces roughly 0.5 kg (1 lb) of fat loss per week. Deficits larger than 1,000 calories per day are generally not recommended as they can cause muscle loss, fatigue, and nutrient deficiencies. Calculate your TDEE first, then subtract 500 to get your daily target. Never go below 1,200 calories (women) or 1,500 calories (men) without medical supervision. If you are under 18, talk to a doctor before you cut calories.',
   },
   {
     question: 'What is the best macro split for fat loss?',
     answer:
-      'A common macro split for fat loss is 40% protein, 30% carbohydrates, and 30% fat. High protein intake (around 1.6-2.2 g per kg of body weight) helps preserve muscle mass during a calorie deficit. The exact carb and fat split matters less than hitting your calorie and protein targets consistently.',
+      'No single split is best. Start with protein: around 1.6-2.2 g per kg of body weight helps preserve muscle mass during a calorie deficit. For someone who weighs 80 kg and eats 2,000 calories, that is 128-176 g, or 26-35% of calories. The exact carb and fat split matters less than hitting your calorie and protein targets consistently.',
   },
   {
     question: 'How many sleep cycles do I need per night?',
@@ -148,7 +149,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -172,7 +173,7 @@ const schemaData = {
       </section>
 
       <section class="ranked-list">
-        <h2>Top 7 Health & Fitness Calculators</h2>
+        <h2>Top {calculators.length} Health & Fitness Calculators</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -196,7 +197,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -267,12 +268,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering health, fitness, finance, tax, and everyday
-          maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering health, fitness, finance, tax, and
+          everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -297,7 +298,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -455,7 +456,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -501,7 +502,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

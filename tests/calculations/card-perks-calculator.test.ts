@@ -55,7 +55,11 @@ const FLAT_CREDIT_CARD: CardProduct = {
   travelInsurance: 'comprehensive',
   purchaseProtection: true,
   section75: true,
-  companionVoucher: { spendThreshold: 10000, note: 'One companion voucher per year' },
+  companionVoucher: {
+    spendThreshold: 10000,
+    worth: 'companion',
+    note: 'One companion voucher per year',
+  },
   notes: ['Flat 1 point per pound across all categories'],
   minIncome: 20000,
   sourceUrl: 'https://example.com/flat-credit',
@@ -182,12 +186,12 @@ describe('CardPerksCalculator calculations', () => {
       card,
       inputsWith({ horizon: 'year1', spend: { ...ZERO_SPEND, groceries: 5000 } })
     );
-    expect(below.welcome).toBe(50);
+    expect(below.welcome).toBe(40); // 5% less the ordinary 1% that the rewards line holds
     const above = valueFor(
       card,
       inputsWith({ horizon: 'year1', spend: { ...ZERO_SPEND, groceries: 50000 } })
     );
-    expect(above.welcome).toBe(125);
+    expect(above.welcome).toBe(100);
   });
 
   it('welcome bonus: needs some spend even when minSpend is 0', () => {
@@ -411,5 +415,46 @@ describe('CardPerksCalculator calculations', () => {
       FEE_FREE_PLAN,
     ]);
     expect(result.ranked.map((r) => r.rank)).toEqual([1, 2, 3]);
+  });
+
+  it('voucher: only a BA companion voucher takes the companion value', () => {
+    const spend = { ...ZERO_SPEND, groceries: 10000 };
+    const withWorth = (worth: 'companion' | number) =>
+      valueFor(
+        {
+          ...FLAT_CREDIT_CARD,
+          companionVoucher: { spendThreshold: 10000, worth, note: '' },
+        },
+        inputsWith({ spend })
+      ).voucher;
+
+    expect(withWorth('companion')).toBe(400);
+    expect(withWorth(7000)).toBe(70); // 7,000 points at 1p
+    expect(withWorth(0)).toBe(0);
+  });
+
+  it('fx: the fee starts above the fee-free allowance', () => {
+    const card: CardProduct = { ...FLAT_CREDIT_CARD, fxFreeAllowance: 1000 };
+    const fx = (spendAbroad: number) => valueFor(card, inputsWith({ spendAbroad })).fx;
+
+    expect(fx(1000)).toBe(0);
+    expect(fx(1500)).toBe(15); // 3% of the 500 above it
+    expect(valueFor(FLAT_CREDIT_CARD, inputsWith({ spendAbroad: 1500 })).fx).toBe(45);
+  });
+
+  it('no-annual-fee filter drops a card that is free in the first year only', () => {
+    const inputs = inputsWith({ noFeeOnly: true, horizon: 'year1' });
+    const ids = computeResults(inputs, [FLAT_CREDIT_CARD, FEE_FREE_PLAN]).ranked.map(
+      (r) => r.card.id
+    );
+    expect(ids).toEqual([FEE_FREE_PLAN.id]);
+  });
+
+  it('sortResults: fees uses fee plus foreign fee plus interest, the cost the column shows', () => {
+    const results = [
+      stubResult('Free but dear abroad', { fee: 0, fx: 45 }),
+      stubResult('Small fee', { fee: 25, fx: 0 }),
+    ];
+    expect(sortResults(results, 'fees')[0].card.name).toBe('Small fee');
   });
 });

@@ -1,5 +1,5 @@
 ---
-/** Singapore take-home pay: CPF employee contribution, tax year rates effective 1 Jan 2026. */
+/** Singapore take-home pay: CPF employee contribution, rates of the calendar year. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
@@ -7,13 +7,20 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { SingaporeTakeHomePay } from '../../components/calculators/SingaporeTakeHomePay';
+import {
+  CPF_AGE_BANDS,
+  SingaporeTakeHomePay,
+  ratePercent,
+} from '../../components/calculators/SingaporeTakeHomePay';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore Take-Home Pay Calculator 2026: CPF Deductions | Boring Math';
-const description =
-  'Work out your Singapore net salary after CPF. This take-home pay calculator uses the CPF contribution rates that apply from 1 January 2026, by age band.';
-const keywords =
-  'singapore take home pay calculator, singapore salary calculator, cpf calculator 2026, singapore net salary calculator, cpf contribution calculator, singapore cpf rates 2026';
+const year = rateYear();
+const bands = CPF_AGE_BANDS[year];
+const employeeShare = (band: keyof typeof bands) => `${ratePercent(bands[band].employeeRate)}%`;
+
+const title = `Singapore Take-Home Pay Calculator ${year}: CPF Deductions`;
+const description = `Work out your Singapore net salary after CPF. This take-home pay calculator uses the CPF contribution rates that apply from 1 January ${year}, by age band.`;
+const keywords = `singapore take home pay calculator, singapore salary calculator, cpf calculator ${year}, singapore net salary calculator, cpf contribution calculator, singapore cpf rates ${year}`;
 const canonicalURL = '/calculators/singapore-take-home-pay-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -56,13 +63,16 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'How is Singapore take-home pay calculated?',
-    answer:
-      'Your net pay is your gross monthly wage minus your employee CPF contribution. This calculator applies the CPF contribution rates effective 1 January 2026 for your age band to your Ordinary Wages, then subtracts that from your gross wage to give your monthly and annual take-home pay.',
+    answer: `Your net pay is your gross monthly wage minus your employee CPF contribution. This calculator applies the CPF contribution rates effective 1 January ${year} for your age band to your Ordinary Wages, then subtracts that from your gross wage to give your monthly and annual take-home pay.`,
   },
   {
-    question: 'What are the CPF contribution rates from 1 January 2026?',
+    question: `What are the CPF contribution rates from 1 January ${year}?`,
+    answer: `For employees 55 and below, the total contribution is 37% of wages, split 20% employee and 17% employer. The employee share falls to ${employeeShare('above55To60')} for the 55-to-60 band, ${employeeShare('above60To65')} for 60-to-65, 7.5% for 65-to-70, and 5% above 70. Employer rates also step down by age band, from 17% down to 7.5%.`,
+  },
+  {
+    question: 'Does this apply to foreigners and new permanent residents?',
     answer:
-      'For employees 55 and below, the total contribution is 37% of wages, split 20% employee and 17% employer. The employee share falls to 18% for the 55-to-60 band, 12.5% for 60-to-65, 7.5% for 65-to-70, and 5% above 70. Employer rates also step down by age band, from 17% down to 7.5%.',
+      'No. CPF is only for Singapore Citizens and Permanent Residents. If you hold a work pass, no CPF is deducted and your take-home pay before income tax is your gross wage: $5,000 rather than the $4,000 shown here. Permanent Residents pay lower rates in their first two years, unless they and their employer choose the full rates. This calculator uses the rates for citizens and for Permanent Residents from the third year.',
   },
   {
     question: 'What is the CPF Ordinary Wage ceiling?',
@@ -86,8 +96,7 @@ const faqs = [
   },
   {
     question: 'Is this financial or tax advice?',
-    answer:
-      'No. This is an information tool that estimates CPF deductions using the contribution rates effective 1 January 2026. It does not account for every personal circumstance, such as CPF top-ups or voluntary contributions. For figures you can rely on, check the CPF Board directly or speak to your employer.',
+    answer: `No. This is an information tool that estimates CPF deductions using the contribution rates effective 1 January ${year}. It does not account for every personal circumstance, such as CPF top-ups or voluntary contributions. For figures you can rely on, check the CPF Board directly or speak to your employer.`,
   },
   {
     question: 'What counts as Ordinary Wages versus Additional Wages?',
@@ -121,7 +130,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Singapore Take-Home Pay Calculator"
-    description="Estimate your net monthly and annual pay in Singapore after employee CPF, using the contribution rates effective 1 January 2026."
+    description={`Estimate your net monthly and annual pay in Singapore after employee CPF, using the contribution rates effective 1 January ${year}.`}
     faqs={faqs}
   />
 
@@ -134,7 +143,8 @@ const schemaBreadcrumbs = [
       Enter your monthly gross wage, the fixed amount your employer pays you before any deductions,
       and pick your age band. The calculator updates instantly, with no submit button to press. CPF
       contribution rates and the employee/employer split both change by age band, so picking the
-      right one matters.
+      right one matters. It is built for Singapore Citizens, and for Permanent Residents from their
+      third year. If you hold a work pass, no CPF is deducted.
     </p>
     <p>
       The headline figure is your monthly take-home pay, the amount that actually reaches your bank
@@ -151,12 +161,12 @@ const schemaBreadcrumbs = [
   <ContentSection title="How it is calculated">
     <p>
       Take-home pay in Singapore is your gross monthly wage minus your employee CPF contribution.
-      The calculator uses the CPF contribution rates effective 1 January 2026, applied to your
+      The calculator uses the CPF contribution rates effective 1 January {year}, applied to your
       Ordinary Wages up to the $8,000 monthly ceiling.
     </p>
     <p>
-      <strong>Below $500:</strong> no employee CPF is due at all, even though your employer still contributes
-      their share.
+      <strong>$500 or less:</strong> no employee CPF is due at all, even though your employer still contributes
+      their share on wages above $50.
     </p>
     <p>
       <strong>Between $500 and $750:</strong> the employee share phases in gradually rather than jumping
@@ -165,6 +175,11 @@ const schemaBreadcrumbs = [
     <p>
       <strong>Above $750:</strong> the flat employee percentage for your age band applies to your wages,
       up to the $8,000 Ordinary Wage ceiling. Wages above the ceiling are not subject to CPF at all.
+    </p>
+    <p>
+      <strong>Rounding:</strong> the cents of the employee share are dropped, and the total of both shares
+      is rounded to the nearest dollar, as the CPF Board asks. On $3,333 a month at 55 or below, 20% is
+      $666.60, so $666 is deducted and $2,667 is left.
     </p>
     <p>
       Additional Wages, such as an annual bonus, use a separate yearly ceiling and are not modelled
@@ -186,15 +201,15 @@ const schemaBreadcrumbs = [
       are negotiating total compensation or comparing job offers.
     </p>
     <p>
-      Remember the assumptions baked into the result: this is a 2026 estimate using published CPF
-      contribution rates for Ordinary Wages only. It does not include Additional Wages such as
-      bonuses, which are subject to a separate annual ceiling. Treat the result as a planning
-      estimate, not payroll-grade output or financial advice.
+      Remember the assumptions baked into the result: this is a {year} estimate using published CPF contribution
+      rates for Ordinary Wages only. It does not include Additional Wages such as bonuses, which are subject
+      to a separate annual ceiling. Treat the result as a planning estimate, not payroll-grade output
+      or financial advice.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'CPF Board: How much CPF contributions to pay',
@@ -203,6 +218,14 @@ const schemaBreadcrumbs = [
       {
         label: 'CPF Board: CPF Contribution Rate Table from 1 January 2026',
         href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/CPFcontributionratesfrom1Jan2026.pdf',
+      },
+      {
+        label: 'CPF Board: CPF Contribution Changes from 1 January 2027',
+        href: 'https://www.cpf.gov.sg/employer/infohub/news/cpf-related-announcements/new-contribution-rates',
+      },
+      {
+        label: 'CPF Board: CPF Contribution Rate Table from 1 January 2027',
+        href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/jan2027cpfcontributionrates.pdf',
       },
     ]}
   />

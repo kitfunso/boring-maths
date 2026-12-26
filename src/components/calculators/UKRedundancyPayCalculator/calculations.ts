@@ -8,13 +8,20 @@
  *   - age 22 to 40 (inclusive) during that year: 1.0 week's pay
  *   - age 41 and over during that year: 1.5 week's pay
  * A maximum of 20 years of service can be counted (most recent 20).
- * Weekly pay is capped for the statutory figure. The cap is GBP 751 from
- * 6 April 2026 (2026/27 tax year). The maximum statutory total is therefore
- * 20 x 1.5 x GBP 751 = GBP 22,530.
+ * Weekly pay is capped for the statutory figure.
  */
 
-// 2026/27 statutory limits, effective 6 April 2026.
-export const STATUTORY_WEEKLY_PAY_CAP = 751;
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
+
+/** `year` is the tax year the limits are for; the weekly cap counts for England, Scotland and Wales. */
+const Y2026: { year: RateYear; weeklyPayCap: number; niWeeklyPayCap: number } = {
+  year: 2026,
+  weeklyPayCap: 751,
+  niWeeklyPayCap: 783,
+};
+
+/** The 2027 Order was not out on 24 December 2026, so from 6 April 2027 the 2026/27 limits stay. */
+export const REDUNDANCY_LIMITS: Record<RateYear, typeof Y2026> = { 2026: Y2026, 2027: Y2026 };
 export const MAX_YEARS_COUNTED = 20;
 export const MIN_YEARS_FOR_ELIGIBILITY = 2;
 
@@ -23,8 +30,9 @@ export const WEEKS_UNDER_22 = 0.5;
 export const WEEKS_22_TO_40 = 1.0;
 export const WEEKS_41_PLUS = 1.5;
 
-// Maximum statutory total: 20 years x 1.5 weeks x capped weekly pay.
-export const MAX_STATUTORY_TOTAL = MAX_YEARS_COUNTED * WEEKS_41_PLUS * STATUTORY_WEEKLY_PAY_CAP;
+/** Maximum statutory total: 20 years x 1.5 weeks x capped weekly pay. */
+export const maxStatutoryTotal = (weeklyPayCap: number): number =>
+  MAX_YEARS_COUNTED * WEEKS_41_PLUS * weeklyPayCap;
 
 export interface UKRedundancyPayInputs {
   /** Worker's current age in whole years. */
@@ -76,7 +84,11 @@ function countWeeks(age: number, countedYears: number): number {
   return weeks;
 }
 
-export function calculateRedundancyPay(inputs: UKRedundancyPayInputs): UKRedundancyPayResult {
+export function calculateRedundancyPay(
+  inputs: UKRedundancyPayInputs,
+  year: RateYear = ukTaxYear()
+): UKRedundancyPayResult {
+  const { weeklyPayCap } = REDUNDANCY_LIMITS[year];
   const age = Number.isFinite(inputs.age) ? Math.max(0, Math.floor(inputs.age)) : 0;
   const yearsOfService = Number.isFinite(inputs.yearsOfService)
     ? Math.max(0, Math.floor(inputs.yearsOfService))
@@ -90,8 +102,8 @@ export function calculateRedundancyPay(inputs: UKRedundancyPayInputs): UKRedunda
       isEligible: false,
       countedYears: 0,
       totalWeeks: 0,
-      cappedWeeklyPay: Math.min(weeklyPay, STATUTORY_WEEKLY_PAY_CAP),
-      isCapApplied: weeklyPay > STATUTORY_WEEKLY_PAY_CAP,
+      cappedWeeklyPay: Math.min(weeklyPay, weeklyPayCap),
+      isCapApplied: weeklyPay > weeklyPayCap,
       statutoryPay: 0,
       uncappedPay: 0,
     };
@@ -100,8 +112,8 @@ export function calculateRedundancyPay(inputs: UKRedundancyPayInputs): UKRedunda
   const countedYears = Math.min(yearsOfService, MAX_YEARS_COUNTED);
   const totalWeeks = countWeeks(age, countedYears);
 
-  const cappedWeeklyPay = Math.min(weeklyPay, STATUTORY_WEEKLY_PAY_CAP);
-  const isCapApplied = weeklyPay > STATUTORY_WEEKLY_PAY_CAP;
+  const cappedWeeklyPay = Math.min(weeklyPay, weeklyPayCap);
+  const isCapApplied = weeklyPay > weeklyPayCap;
 
   const statutoryPay = totalWeeks * cappedWeeklyPay;
   const uncappedPay = totalWeeks * weeklyPay;

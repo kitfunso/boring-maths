@@ -78,12 +78,12 @@ const faqs = [
   {
     question: 'How long does it take to paint a room?',
     answer:
-      'A 12x12 room typically takes 4-6 hours for a DIY painter, including prep, two coats, and cleanup. Factors affecting time: ceiling height, number of doors/windows, wall condition, color changes, and experience level. Add 2-4 hours for primer if needed.',
+      'This calculator allows about 9 hours for a 12x12 room with 8-foot ceilings, one door and two windows: 2 hours of prep, 5 hours for two coats on the walls, and 2 hours for trim. Drying time is extra. Factors affecting time: ceiling height, number of doors/windows, wall condition, color changes, and experience level. A primer coat adds about 2 hours.',
   },
   {
     question: 'Should I buy extra paint?',
     answer:
-      'Yes, buy 10-15% more than calculated for touch-ups, mistakes, and future repairs. Keep leftover paint for touch-ups - store it properly (sealed, room temperature) and it can last 10+ years. Most stores accept returns of unopened gallons.',
+      'The result already has 10% extra for touch-ups, and it rounds up to whole gallons. You do not need to add more. Keep leftover paint for touch-ups - store it properly (sealed, room temperature) and it can last 10+ years. Most stores accept returns of unopened gallons.',
   },
 ];
 
@@ -110,22 +110,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter room dimensions',
-        text: 'Input room length, width, and ceiling height in feet or meters.',
-      },
-      {
-        name: 'Subtract openings',
-        text: 'Enter the number and size of doors and windows to subtract from the paintable area.',
-      },
-      { name: 'Set number of coats', text: 'Choose how many coats of paint you plan to apply.' },
-      {
-        name: 'View paint estimate',
-        text: 'See total square footage and gallons of paint needed with recommended coverage rates.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <!-- Hero Section -->
@@ -148,7 +132,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter the <strong>number of doors and windows</strong> to subtract from the paintable area. The
-      calculator uses average sizes (21 sq ft for doors, 15 sq ft for windows).
+      calculator uses average sizes (21 sq ft for doors, 12 sq ft for windows).
     </p>
     <p>
       Select <strong>number of coats</strong> - two is standard for most projects. Choose your <strong
@@ -165,7 +149,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Understanding Your Results">
     <p>
       The <strong>gallons needed</strong> includes a 10% waste factor for drips, roller absorption, and
-      touch-ups. Always round up - you can return unopened gallons.
+      touch-ups. It is already rounded up to whole gallons.
     </p>
     <p>
       The <strong>shopping list</strong> shows everything you need with estimated prices. Prices vary

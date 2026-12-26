@@ -1,5 +1,5 @@
 ---
-/** Singapore employer cost: employer CPF plus SDL, rates effective 1 Jan 2026. */
+/** Singapore employer cost: employer CPF plus SDL, rates of the calendar year. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
@@ -7,13 +7,19 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { SingaporeEmployerCost } from '../../components/calculators/SingaporeEmployerCost';
+import {
+  CPF_AGE_BANDS,
+  SingaporeEmployerCost,
+} from '../../components/calculators/SingaporeEmployerCost';
+import { ratePercent } from '../../components/calculators/SingaporeTakeHomePay';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore Employer CPF Cost Calculator 2026 | Boring Math';
-const description =
-  'Work out the total monthly cost of a Singapore hire. This employer cost calculator adds CPF and the Skills Development Levy using the rates that apply from 1 January 2026.';
-const keywords =
-  'singapore employer cost calculator, employer cpf calculator, skills development levy calculator, singapore hiring cost calculator, cpf employer contribution 2026, cost of employee singapore';
+const year = rateYear();
+const bands = CPF_AGE_BANDS[year];
+
+const title = `Singapore Employer CPF Cost Calculator ${year} | Boring Math`;
+const description = `Work out the total monthly cost of a Singapore hire. Adds employer CPF and the Skills Development Levy, using the rates that apply from 1 January ${year}.`;
+const keywords = `singapore employer cost calculator, employer cpf calculator, skills development levy calculator, singapore hiring cost calculator, cpf employer contribution ${year}, cost of employee singapore`;
 const canonicalURL = '/calculators/singapore-employer-cost-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -56,13 +62,16 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'How is the total cost of a Singapore employee calculated?',
-    answer:
-      'Total employer cost is the employee gross wage plus employer CPF contributions plus the Skills Development Levy (SDL). This calculator applies the employer CPF rate for the employee age band and the SDL rate, both effective 1 January 2026, then adds all three together for a monthly and annual figure.',
+    answer: `Total employer cost is the employee gross wage plus employer CPF contributions plus the Skills Development Levy (SDL). This calculator applies the employer CPF rate for the employee age band and the SDL rate, both effective 1 January ${year}, then adds all three together for a monthly and annual figure.`,
   },
   {
-    question: 'What are the employer CPF contribution rates from 1 January 2026?',
+    question: `What are the employer CPF contribution rates from 1 January ${year}?`,
+    answer: `For employees 55 and below, the employer pays 17% of wages. That rate steps down by age band: ${ratePercent(bands.above55To60.employerRate)}% for 55-to-60, ${ratePercent(bands.above60To65.employerRate)}% for 60-to-65, 9% for 65-to-70, and 7.5% above 70. Contributions apply to Ordinary Wages only, up to the $8,000 monthly ceiling.`,
+  },
+  {
+    question: 'Does this apply to foreigners and new permanent residents?',
     answer:
-      'For employees 55 and below, the employer pays 17% of wages. That rate steps down by age band: 16% for 55-to-60, 12.5% for 60-to-65, 9% for 65-to-70, and 7.5% above 70. Contributions apply to Ordinary Wages only, up to the $8,000 monthly ceiling.',
+      'No. Employer CPF is only due for Singapore Citizens and Permanent Residents earning more than $50 a month. For a foreigner on a work pass you pay no CPF, but SDL still applies and an S Pass or Work Permit also carries a monthly foreign worker levy, which is not included here. Permanent Residents have lower rates in their first two years. This calculator uses the rates for citizens and for Permanent Residents from the third year.',
   },
   {
     question: 'What is the Skills Development Levy (SDL)?',
@@ -86,8 +95,7 @@ const faqs = [
   },
   {
     question: 'Is this financial or tax advice?',
-    answer:
-      'No. This is an information tool that estimates employer cost using CPF and SDL rates effective 1 January 2026. It does not account for every scheme or exemption an employer might qualify for. For figures you can rely on, check the CPF Board and IRAS directly.',
+    answer: `No. This is an information tool that estimates employer cost using CPF and SDL rates effective 1 January ${year}. It does not account for every scheme or exemption an employer might qualify for. For figures you can rely on, check the CPF Board and IRAS directly.`,
   },
   {
     question: 'How much does CPF and SDL typically add to a salary?',
@@ -121,7 +129,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Singapore Employer CPF Cost Calculator"
-    description="Work out the true monthly cost of a Singapore hire: gross wage plus employer CPF and the Skills Development Levy, using rates effective 1 January 2026."
+    description={`Work out the true monthly cost of a Singapore hire: gross wage plus employer CPF and the Skills Development Levy, using rates effective 1 January ${year}.`}
     faqs={faqs}
   />
 
@@ -133,7 +141,8 @@ const schemaBreadcrumbs = [
     <p>
       Enter the employee's monthly gross wage and pick their age band. The calculator updates
       instantly, with no submit button to press. Employer CPF rates change by age band, so the total
-      cost of two employees on the same wage can differ if they fall into different bands.
+      cost of two employees on the same wage can differ if they fall into different bands. It is
+      built for Singapore Citizens, and for Permanent Residents from their third year.
     </p>
     <p>
       The headline figure is the total monthly employer cost: the gross wage itself, plus the
@@ -148,11 +157,13 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <ContentSection title="How it is calculated">
-    <p>Total employer cost is the sum of three amounts, using rates effective 1 January 2026.</p>
+    <p>Total employer cost is the sum of three amounts, using rates effective 1 January {year}.</p>
     <p>
       <strong>Employer CPF:</strong> the employer contribution rate for the employee's age band, applied
       to Ordinary Wages up to the $8,000 monthly ceiling. The rate ranges from 17% for employees 55 and
-      below down to 7.5% for employees above 70.
+      below down to 7.5% for employees above 70. The CPF Board rounds the total of both shares to the
+      nearest dollar and drops the cents of the employee share, and the employer pays the difference:
+      $567 on a $3,333 wage at 55 or below.
     </p>
     <p>
       <strong>Skills Development Levy (SDL):</strong> 0.25% of monthly total wages, applied to the first
@@ -178,15 +189,15 @@ const schemaBreadcrumbs = [
       ceiling, meaningfully more than for an older employee in a lower CPF band.
     </p>
     <p>
-      Remember the assumptions baked into the result: this is a 2026 estimate using published CPF
-      and SDL rates for Ordinary Wages only. It does not include Additional Wages such as bonuses,
-      which use a separate annual CPF ceiling. Treat the result as a planning estimate, not
-      payroll-grade output or financial advice.
+      Remember the assumptions baked into the result: this is a {year} estimate using published CPF and
+      SDL rates for Ordinary Wages only. It does not include Additional Wages such as bonuses, which use
+      a separate annual CPF ceiling. Treat the result as a planning estimate, not payroll-grade output
+      or financial advice.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'CPF Board: How much CPF contributions to pay',
@@ -199,6 +210,14 @@ const schemaBreadcrumbs = [
       {
         label: 'CPF Board: CPF Contribution Rate Table from 1 January 2026',
         href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/CPFcontributionratesfrom1Jan2026.pdf',
+      },
+      {
+        label: 'CPF Board: CPF Contribution Changes from 1 January 2027',
+        href: 'https://www.cpf.gov.sg/employer/infohub/news/cpf-related-announcements/new-contribution-rates',
+      },
+      {
+        label: 'CPF Board: CPF Contribution Rate Table from 1 January 2027',
+        href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/jan2027cpfcontributionrates.pdf',
       },
     ]}
   />

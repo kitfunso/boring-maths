@@ -23,6 +23,9 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+/** Show the percent that the sum uses; the fields step by half a percent. */
+const toPercent = (rate: number): number => Math.round(rate * 10000) / 100;
+
 export default function RaiseCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     RaiseCalculatorInputs,
@@ -130,7 +133,7 @@ export default function RaiseCalculator() {
                   min={0}
                   max={15}
                   step={0.5}
-                  value={Math.round(inputs.investmentReturn * 100)}
+                  value={toPercent(inputs.investmentReturn)}
                   onChange={(e) =>
                     updateInput('investmentReturn', Number(e.currentTarget.value) / 100)
                   }
@@ -148,7 +151,7 @@ export default function RaiseCalculator() {
                   min={0}
                   max={10}
                   step={0.5}
-                  value={Math.round(inputs.annualGrowthRate * 100)}
+                  value={toPercent(inputs.annualGrowthRate)}
                   onChange={(e) =>
                     updateInput('annualGrowthRate', Number(e.currentTarget.value) / 100)
                   }
@@ -168,10 +171,10 @@ export default function RaiseCalculator() {
             <ResultCard
               label="Lifetime Value of This Raise"
               value={formatCurrency(result.lifetimeValue, result.currency)}
-              subtitle={`Over ${inputs.yearsToRetirement} years`}
+              subtitle={`Over ${inputs.yearsToRetirement} years, before tax`}
               footer={
                 <>
-                  If invested at {Math.round(inputs.investmentReturn * 100)}%:{' '}
+                  If you invest all of it before tax at {toPercent(inputs.investmentReturn)}%:{' '}
                   <span className="font-semibold text-green-600">
                     {formatCurrency(result.investedValue, result.currency)}
                   </span>
@@ -195,7 +198,7 @@ export default function RaiseCalculator() {
               <MetricCard
                 label="Monthly Raise"
                 value={formatCurrency(result.monthlyRaise, result.currency)}
-                sublabel="extra each month"
+                sublabel="a month, before tax"
               />
               <MetricCard
                 label="Hourly Equivalent"
@@ -205,20 +208,24 @@ export default function RaiseCalculator() {
             </Grid>
 
             {/* Growth Over Time */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
+            <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6">
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 Value Over Time
               </h3>
               <div className="space-y-4">
                 {[5, 10, 15, 20, 25, 30]
-                  .filter((year) => year <= inputs.yearsToRetirement)
+                  .filter((year) => year < inputs.yearsToRetirement)
+                  .concat(inputs.yearsToRetirement)
                   .map((year) => {
                     const yearData = result.yearlyBreakdown[year - 1];
                     if (!yearData) return null;
                     return (
-                      <div key={year} className="flex items-center justify-between">
+                      <div
+                        key={year}
+                        className="flex flex-wrap items-center justify-between gap-x-3"
+                      >
                         <span className="text-[var(--color-subtle)]">After {year} years</span>
-                        <div className="text-right">
+                        <div className="ml-auto text-right">
                           <span className="font-medium text-[var(--color-cream)]">
                             {formatCurrency(yearData.cumulativeIncome, result.currency)}
                           </span>
@@ -265,9 +272,9 @@ export default function RaiseCalculator() {
 
             {/* Tips */}
             <Alert variant="tip" title="Negotiation tip:">
-              A seemingly small 3% raise on a $60,000 salary is worth over $45,000 over 20 years
-              (more if invested). Always negotiate - the worst they can say is no, but the upside is
-              life-changing.
+              A 3% raise on a {formatCurrency(60000, result.currency)} salary is worth about{' '}
+              {formatCurrency(48000, result.currency)} before tax over 20 years, if pay grows 3% a
+              year. More if invested.
             </Alert>
 
             {/* Share Results */}

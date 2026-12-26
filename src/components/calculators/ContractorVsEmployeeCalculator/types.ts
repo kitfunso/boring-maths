@@ -1,7 +1,7 @@
 /** Contractor vs Employee Calculator types: compares contractor/freelance rates against full-time employment, accounting for hidden costs like self-employment tax, benefits, and retirement. */
 
 import { type Currency } from '../../../lib/regions';
-import type { FederalFilingStatus } from '../../../lib/us-tax-2026';
+import type { FederalFilingStatus } from '../../../lib/us-tax';
 
 export type EmploymentType = 'contractor' | 'employee';
 
@@ -15,8 +15,7 @@ export interface ContractorVsEmployeeInputs {
   employeeSalary: number;
   employeeBonusPercent: number; // Annual bonus as percentage
 
-  employer401kMatch: number; // Percentage match (e.g., 6%)
-  employer401kMatchLimit: number; // Max percentage they match up to
+  employer401kMatch: number; // what the employer pays in, as a percentage of salary
   employerHealthInsuranceMonthly: number; // What employer pays monthly
   employerDentalVisionMonthly: number;
   employerLifeDisabilityMonthly: number;
@@ -44,7 +43,7 @@ export interface CompensationBreakdown {
 
   healthInsuranceValue: number;
   retirementMatchValue: number;
-  ptoValue: number;
+  ptoValue: number; // for display: already inside the salary
   otherBenefitsValue: number;
   totalBenefitsValue: number;
 
@@ -58,6 +57,7 @@ export interface CompensationBreakdown {
   totalCompensation: number;
   totalCosts: number;
   netIncome: number;
+  totalValue: number; // net income plus benefits, and the contractor's own retirement savings
   effectiveHourlyRate: number;
 }
 
@@ -67,11 +67,12 @@ export interface ComparisonMetrics {
   monthlyDifference: number;
   percentageDifference: number;
 
-  breakEvenContractRate: number; // Rate contractor needs to match employee
-  breakEvenSalary: number; // Salary employee needs to match contractor
+  // null when no rate or salary gets there, for example with no billable hours
+  breakEvenContractRate: number | null;
+  breakEvenSalary: number | null;
 
   rateToSalaryMultiplier: number; // How many times salary the hourly rate represents
-  recommendedContractRate: number; // Rate to match employee total comp
+  recommendedContractRate: number | null; // Rate to match employee total comp
 }
 
 export interface LineItem {
@@ -130,7 +131,6 @@ export function getDefaultInputs(currency: Currency): ContractorVsEmployeeInputs
     employeeBonusPercent: 10,
 
     employer401kMatch: d.employer401kMatch,
-    employer401kMatchLimit: 6,
     employerHealthInsuranceMonthly: d.employerHealthInsuranceMonthly,
     employerDentalVisionMonthly: 50,
     employerLifeDisabilityMonthly: 30,

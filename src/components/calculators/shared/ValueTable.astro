@@ -1,0 +1,58 @@
+---
+/**
+ * Value Table Component - Dark Theme
+ *
+ * Rows come from the calculator's own functions in the page frontmatter, so a table cannot drift from the tool.
+ */
+
+export interface Props {
+  caption: string;
+  headers: readonly string[];
+  rows: readonly (readonly (string | number)[])[];
+}
+
+const { caption, headers, rows } = Astro.props;
+
+// A figure such as "78 lb (8 bags)" stays on one line, a sentence may wrap
+const isShort = (cell: string | number) => String(cell).length <= 16;
+---
+
+<div class="overflow-x-auto mt-4" tabindex="0" role="region" aria-label={caption}>
+  <table class="w-full text-sm text-left tabular-nums">
+    <caption class="text-left pb-2 text-[var(--color-muted)]">
+      {/* Stays readable while a wide table scrolls sideways on a phone */}
+      <span class="block sticky left-0 max-w-[calc(100vw-2rem)]">{caption}</span>
+    </caption>
+    <thead>
+      <tr class="border-b border-white/10">
+        {
+          headers.map((h) => (
+            <th scope="col" class="py-2 px-3 text-[var(--color-cream)]">
+              {h}
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody class="text-[var(--color-subtle)]">
+      {
+        rows.map(([head, ...cells]) => (
+          <tr class="border-b border-white/5">
+            <th
+              scope="row"
+              class:list={[
+                'py-2 px-3 font-normal text-[var(--color-cream)]',
+                isShort(head) ? 'whitespace-nowrap' : 'min-w-28',
+              ]}
+            >
+              {head}
+            </th>
+            {cells.map((cell) => (
+              <td class:list={['py-2 px-3', isShort(cell) && 'whitespace-nowrap']}>{cell}</td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

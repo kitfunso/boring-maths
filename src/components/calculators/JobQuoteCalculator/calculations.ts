@@ -7,45 +7,37 @@
 import type { JobQuoteInputs, JobQuoteResult } from './types';
 import { formatCurrency as regionFormatCurrency, type Currency } from '../../../lib/regions';
 
+const toPence = (value: number): number => Math.round(value * 100) / 100;
+
 export function calculateJobQuote(inputs: JobQuoteInputs): JobQuoteResult {
   const { currency, materials, labourHours, hourlyRate, markupPercent, vatRate, travelFee } =
     inputs;
 
-  // Materials subtotal
-  const materialsSubtotal = materials.reduce((sum, item) => sum + Math.max(0, item.cost), 0);
-
-  // Labour subtotal
-  const labourSubtotal = Math.max(0, labourHours) * Math.max(0, hourlyRate);
-
-  // Base cost before markup
-  const baseCost = materialsSubtotal + labourSubtotal + Math.max(0, travelFee);
+  const materialsSubtotal = toPence(
+    materials.reduce((sum, item) => sum + Math.max(0, item.cost), 0)
+  );
+  const labourSubtotal = toPence(Math.max(0, labourHours) * Math.max(0, hourlyRate));
 
   // Markup applied to the entire base cost
-  const markupDecimal = Math.max(0, markupPercent) / 100;
-  const markupAmount = baseCost * markupDecimal;
+  const baseCost = materialsSubtotal + labourSubtotal + Math.max(0, travelFee);
+  const markupAmount = toPence(baseCost * (Math.max(0, markupPercent) / 100));
 
-  // Subtotal before VAT
-  const subtotalBeforeVAT = baseCost + markupAmount;
+  // Each line is rounded before the next, so the lines on the quote add up to its total.
+  const subtotalBeforeVAT = toPence(baseCost + markupAmount);
+  const vatAmount = toPence(subtotalBeforeVAT * (Math.max(0, vatRate) / 100));
+  const totalQuote = toPence(subtotalBeforeVAT + vatAmount);
 
-  // VAT
-  const vatDecimal = Math.max(0, vatRate) / 100;
-  const vatAmount = subtotalBeforeVAT * vatDecimal;
-
-  // Total quote
-  const totalQuote = subtotalBeforeVAT + vatAmount;
-
-  // Profit margin: markup + labour profit as % of total (ex-VAT)
-  // Profit = markup amount (materials cost is pass-through, labour is revenue)
+  // Markup as a share of the subtotal; labour and travel are taken as costs
   const profitMarginPercent = subtotalBeforeVAT > 0 ? (markupAmount / subtotalBeforeVAT) * 100 : 0;
 
   return {
     currency,
-    materialsSubtotal: Math.round(materialsSubtotal * 100) / 100,
-    labourSubtotal: Math.round(labourSubtotal * 100) / 100,
-    markupAmount: Math.round(markupAmount * 100) / 100,
-    subtotalBeforeVAT: Math.round(subtotalBeforeVAT * 100) / 100,
-    vatAmount: Math.round(vatAmount * 100) / 100,
-    totalQuote: Math.round(totalQuote * 100) / 100,
+    materialsSubtotal,
+    labourSubtotal,
+    markupAmount,
+    subtotalBeforeVAT,
+    vatAmount,
+    totalQuote,
     profitMarginPercent: Math.round(profitMarginPercent * 10) / 10,
   };
 }

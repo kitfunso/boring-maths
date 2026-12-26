@@ -3,13 +3,16 @@
  */
 
 import type { VacationBudgetInputs, VacationBudgetResult, BudgetCategory } from './types';
-import { STYLE_MULTIPLIERS } from './types';
+import { ASSUMED_MONTHLY_INCOME } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
+import { plural } from '../../../lib/plural';
+
+/** Middle of the 4-8% range from the Iowa Insurance Division (iid.iowa.gov, June 2025). */
+const US_INSURANCE_SHARE = 0.06;
 
 export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationBudgetResult {
   const {
     currency,
-    travelers,
-    nights,
     travelStyle,
     flightCost,
     needsCarRental,
@@ -20,9 +23,10 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
     localTransportPerDay,
     travelInsurance,
     souvenirBudget,
-  } = inputs;
+  } = nonNegative(inputs);
+  const travelers = Math.max(1, inputs.travelers);
+  const nights = Math.max(1, inputs.nights);
 
-  const styleMultiplier = STYLE_MULTIPLIERS[travelStyle];
   const categories: BudgetCategory[] = [];
   const days = nights + 1; // travel days
 
@@ -33,34 +37,34 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
     amount: Math.round(flightsTotal),
     perPerson: Math.round(flightCost),
     perDay: Math.round(flightsTotal / days),
-    notes: `Round-trip for ${travelers} traveler(s)`,
+    notes: `Round-trip for ${plural(travelers, 'traveler')}`,
   });
 
   // 2. Car Rental
   let carRentalTotal = 0;
   if (needsCarRental) {
-    carRentalTotal = carRentalPerDay * days * styleMultiplier;
+    carRentalTotal = carRentalPerDay * days;
     categories.push({
       category: 'Car Rental',
       amount: Math.round(carRentalTotal),
       perPerson: Math.round(carRentalTotal / travelers),
       perDay: Math.round(carRentalTotal / days),
-      notes: `${days} days including fuel estimate`,
+      notes: `${days} days, fuel not included`,
     });
   }
 
   // 3. Accommodation
-  const accommodationTotal = accommodationPerNight * nights * styleMultiplier;
+  const accommodationTotal = accommodationPerNight * nights;
   categories.push({
     category: 'Accommodation',
     amount: Math.round(accommodationTotal),
     perPerson: Math.round(accommodationTotal / travelers),
     perDay: Math.round(accommodationTotal / nights),
-    notes: `${nights} nights, ${travelStyle} level`,
+    notes: `${plural(nights, 'night')}, ${travelStyle} level`,
   });
 
   // 4. Food & Dining
-  const foodTotal = mealsPerDay * travelers * days * styleMultiplier;
+  const foodTotal = mealsPerDay * travelers * days;
   categories.push({
     category: 'Food & Dining',
     amount: Math.round(foodTotal),
@@ -70,7 +74,7 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   });
 
   // 5. Activities & Entertainment
-  const activitiesTotal = activitiesPerDay * travelers * days * styleMultiplier;
+  const activitiesTotal = activitiesPerDay * travelers * days;
   categories.push({
     category: 'Activities & Entertainment',
     amount: Math.round(activitiesTotal),
@@ -82,7 +86,7 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   // 6. Local Transportation
   let localTransportTotal = 0;
   if (!needsCarRental) {
-    localTransportTotal = localTransportPerDay * travelers * days * styleMultiplier;
+    localTransportTotal = localTransportPerDay * travelers * days;
     categories.push({
       category: 'Local Transportation',
       amount: Math.round(localTransportTotal),
@@ -93,16 +97,30 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   }
 
   // 7. Travel Insurance
+  const costBeforeInsurance =
+    flightsTotal +
+    carRentalTotal +
+    accommodationTotal +
+    foodTotal +
+    activitiesTotal +
+    localTransportTotal +
+    souvenirBudget;
   let insuranceTotal = 0;
   if (travelInsurance) {
-    const baseInsurance = currency === 'USD' ? 75 : currency === 'GBP' ? 50 : 60;
-    insuranceTotal = baseInsurance * travelers * (nights / 7);
+    // US policies are priced on the trip cost; UK and euro area policies per person and length
+    insuranceTotal =
+      currency === 'USD'
+        ? costBeforeInsurance * US_INSURANCE_SHARE
+        : (currency === 'GBP' ? 50 : 60) * travelers * (nights / 7);
     categories.push({
       category: 'Travel Insurance',
       amount: Math.round(insuranceTotal),
       perPerson: Math.round(insuranceTotal / travelers),
       perDay: Math.round(insuranceTotal / days),
-      notes: `Trip protection coverage`,
+      notes:
+        currency === 'USD'
+          ? 'Estimated at 6% of the trip cost'
+          : 'Estimated at a flat price per person per week',
     });
   }
 
@@ -116,15 +134,7 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   });
 
   // 9. Contingency (10%)
-  const subtotal =
-    flightsTotal +
-    carRentalTotal +
-    accommodationTotal +
-    foodTotal +
-    activitiesTotal +
-    localTransportTotal +
-    insuranceTotal +
-    souvenirBudget;
+  const subtotal = costBeforeInsurance + insuranceTotal;
   const contingency = subtotal * 0.1;
   categories.push({
     category: 'Contingency Fund',
@@ -144,9 +154,7 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   const transportationTotal = flightsTotal + carRentalTotal + localTransportTotal;
   const otherTotal = insuranceTotal + souvenirBudget + contingency;
 
-  // Savings calculation (assuming 10% of median income)
-  const medianMonthlyIncome = currency === 'USD' ? 4500 : currency === 'GBP' ? 2800 : 3200;
-  const monthlySavingsRate = medianMonthlyIncome * 0.1;
+  const monthlySavingsRate = ASSUMED_MONTHLY_INCOME[currency] * 0.1;
   const monthsToSave = totalBudget / monthlySavingsRate;
   const weeksToSave = Math.ceil(monthsToSave * 4.33);
 
@@ -162,7 +170,7 @@ export function calculateVacationBudget(inputs: VacationBudgetInputs): VacationB
   if (needsCarRental) {
     savingsTips.push('Compare rental prices across companies - prices vary significantly');
   }
-  savingsTips.push('Book flights 2-3 months ahead for domestic, 3-6 for international');
+  savingsTips.push('Book flights 1-3 months ahead for domestic, 2-8 for international');
   savingsTips.push('Travel during shoulder season for lower prices and fewer crowds');
   if (travelInsurance && nights < 5) {
     savingsTips.push('For short trips, credit card travel insurance may suffice');

@@ -20,7 +20,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useTheme } from '../../ui/theme/ThemeContext';
 import type { ColorTokens } from '../../ui/theme/colors';
-import { isPeakIsoDate } from './data/peakCalendar';
+import { CALENDAR_PUBLISHED_THROUGH, isPeakIsoDate } from './data/peakCalendar';
 
 export interface DateRangePickerProps {
   /** Trigger element id; the sibling <Label htmlFor> must match this. */
@@ -41,9 +41,9 @@ interface YearMonth {
 
 /** Weeks start Monday on the UK BA site. */
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-/** Navigation upper bound: December 2027 (0-indexed month 11). */
-const NAV_UPPER: YearMonth = { year: 2027, month: 11 };
-const UPPER_ISO = '2027-12-31';
+/** Navigation upper bound: December 2028 (0-indexed month 11). */
+const NAV_UPPER: YearMonth = { year: 2028, month: 11 };
+const UPPER_ISO = '2028-12-31';
 /** Desired popover width; shrinks to fit narrow viewports. */
 const POPOVER_WIDTH = 320;
 const VIEWPORT_MARGIN = 8;
@@ -494,11 +494,17 @@ export default function DateRangePicker({
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/10">
             <span className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500/60"
-                aria-hidden="true"
-              />
-              BA peak pricing
+              {isoOf(view.year, view.month, 1) > CALENDAR_PUBLISHED_THROUGH ? (
+                `Peak days for ${view.year} are not loaded`
+              ) : (
+                <>
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500/60"
+                    aria-hidden="true"
+                  />
+                  BA peak pricing
+                </>
+              )}
             </span>
             <div className="flex gap-2">
               <button

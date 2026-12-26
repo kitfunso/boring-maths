@@ -8,16 +8,10 @@ import {
   type BuyerProfile,
   type PropertiesOwned,
 } from './calculations';
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 0,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+const formatCurrency = (value: number): string => formatSgd(value, 0);
 
 const BUYER_PROFILE_OPTIONS: { value: BuyerProfile; label: string }[] = [
   { value: 'citizen', label: 'Singapore Citizen' },
@@ -54,15 +48,14 @@ export default function SingaporeStampDuty() {
               for="purchasePrice"
               class="block text-sm font-medium text-[var(--color-cream)] mb-2"
             >
-              Purchase price
+              Purchase price (or market value if higher)
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 $
               </span>
-              <input
+              <NumberField
                 id="purchasePrice"
-                type="number"
                 min={0}
                 step={10000}
                 value={inputs.purchasePrice}
@@ -102,7 +95,7 @@ export default function SingaporeStampDuty() {
               for="propertiesOwned"
               class="block text-sm font-medium text-[var(--color-cream)] mb-2"
             >
-              Residential properties already owned
+              Homes in Singapore you already own
             </label>
             <select
               id="propertiesOwned"
@@ -122,7 +115,8 @@ export default function SingaporeStampDuty() {
               ))}
             </select>
             <p class="text-xs text-[var(--color-muted)] mt-2">
-              Entities always pay the flat 65% ABSD rate regardless of property count.
+              Count each Singapore home you own any share of, inherited ones too, and leave out
+              homes abroad. Foreigners and entities pay a flat rate regardless of the count.
             </p>
           </div>
         </div>
@@ -130,7 +124,10 @@ export default function SingaporeStampDuty() {
         {/* Results */}
         <div class="space-y-6">
           {/* Primary result: total stamp duty */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">Total stamp duty payable</p>
             <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
               {formatCurrency(result.totalDuty)}
@@ -160,7 +157,7 @@ export default function SingaporeStampDuty() {
 
           {/* BSD band breakdown */}
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">BSD band breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">BSD band breakdown</h2>
             <div class="space-y-2 text-sm">
               {result.bsdBreakdown.map((band) => (
                 <div key={band.label} class="flex justify-between gap-4">
@@ -184,7 +181,7 @@ export default function SingaporeStampDuty() {
           <p class="text-xs text-[var(--color-muted)]">
             BSD bands effective 15 Feb 2023 and ABSD rates effective 27 Apr 2023. A foreigner
             covered by a Free Trade Agreement may be treated as a citizen for ABSD, and ABSD reliefs
-            exist for married couples buying a replacement home; this calculator does not model
+            exist for married couples with a Singapore Citizen; this calculator does not model
             either. This is not financial or legal advice.
           </p>
         </div>

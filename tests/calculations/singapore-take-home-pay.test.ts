@@ -1,7 +1,10 @@
 /** Expected values hand-computed from CPF rates effective 1 Jan 2026, $8,000 OW ceiling, graduated band 500-750. */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { calculateSingaporeTakeHome } from '../../src/components/calculators/SingaporeTakeHomePay/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('SingaporeTakeHomePay', () => {
   describe('calculateSingaporeTakeHome', () => {
@@ -38,6 +41,25 @@ describe('SingaporeTakeHomePay', () => {
       expect(result.monthlyTakeHome).toBeCloseTo(4750, 2);
       expect(result.employerCpf).toBeCloseTo(375, 2);
     });
+
+    // CPF Board: total "rounded to the nearest dollar", employee's share "rounded down to the nearest
+    // dollar", employer's share = total less employee's share
+    it.each([
+      [3333, 'upTo55', 666, 567],
+      [4999.97, 'above55To60', 899, 801],
+      [5000, 'above55To60', 900, 800],
+      [5005, 'upTo55', 1001, 851],
+      [600, 'above60To65', 37, 76],
+      [501, 'upTo55', 0, 86],
+    ] as const)(
+      'rounds CPF on a %d wage, %s, to %d and %d',
+      (wage, ageBand, employee, employer) => {
+        const result = calculateSingaporeTakeHome({ monthlyGrossWage: wage, ageBand });
+        expect(result.employeeCpf).toBe(employee);
+        expect(result.employerCpf).toBe(employer);
+        expect(result.monthlyTakeHome).toBeCloseTo(wage - employee, 2);
+      }
+    );
 
     it('returns all zeros for a zero wage', () => {
       const result = calculateSingaporeTakeHome({ monthlyGrossWage: 0, ageBand: 'upTo55' });

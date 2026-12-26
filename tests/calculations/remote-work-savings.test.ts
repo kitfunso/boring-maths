@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { calculateRemoteWorkSavings } from '../../src/components/calculators/RemoteWorkSavingsCalculator/calculations';
-import type { RemoteWorkSavingsInputs } from '../../src/components/calculators/RemoteWorkSavingsCalculator/types';
+import {
+  getDefaultInputs,
+  type RemoteWorkSavingsInputs,
+} from '../../src/components/calculators/RemoteWorkSavingsCalculator/types';
 
 describe('RemoteWorkSavingsCalculator', () => {
   describe('calculateRemoteWorkSavings', () => {
@@ -61,6 +64,39 @@ describe('RemoteWorkSavingsCalculator', () => {
       const result2 = calculateRemoteWorkSavings(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    it('USD default commute: 7,200 miles is 5,040 lb of CO2', () => {
+      const { environmental } = calculateRemoteWorkSavings(getDefaultInputs('USD'));
+      expect(environmental.co2PoundsSavedAnnual).toBeCloseTo(5040, 0);
+      expect(environmental.treesEquivalent).toBe(105);
+    });
+
+    it.each(['GBP', 'EUR'] as const)('%s uses the UK gallon for CO2', (currency) => {
+      const { environmental } = calculateRemoteWorkSavings(getDefaultInputs(currency));
+      // 257.14 UK gallons x 1.20095 US gallons x 19.6 lb
+      expect(environmental.co2PoundsSavedAnnual).toBeCloseTo(6053, 0);
+    });
+
+    it('the fuel defaults outside the US are for a UK gallon', () => {
+      // GOV.UK 148.3p and EU Weekly Oil Bulletin 1.732 EUR a litre, 21 December 2026
+      const perLitre = (c: 'GBP' | 'EUR') => getDefaultInputs(c).gasPricePerGallon / 4.54609;
+      expect(perLitre('GBP')).toBeCloseTo(1.483, 1);
+      expect(perLitre('EUR')).toBeCloseTo(1.732, 1);
+    });
+
+    it.each([
+      'commuteDistanceMiles',
+      'gasPricePerGallon',
+      'parkingCostDaily',
+      'weeksPerYear',
+      'commuteTimeMinutes',
+      'coffeeAtWorkDaily',
+    ] as const)('a negative %s counts as zero', (field) => {
+      const inputs = getDefaultInputs('USD');
+      expect(calculateRemoteWorkSavings({ ...inputs, [field]: -5 })).toEqual(
+        calculateRemoteWorkSavings({ ...inputs, [field]: 0 })
+      );
     });
 
     it('should produce finite outputs when numeric inputs are NaN (cleared fields)', () => {

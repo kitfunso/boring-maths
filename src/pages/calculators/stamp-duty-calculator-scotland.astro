@@ -10,8 +10,11 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { LBTTCalculator } from '../../components/calculators/LBTTCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'Stamp Duty Calculator Scotland 2026/27: LBTT (Land & Buildings Tax)';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `Stamp Duty Calculator Scotland ${taxYear}: LBTT`;
 const description =
   'Free Scotland stamp duty (LBTT) calculator. Calculate Land and Buildings Transaction Tax with first-time buyer relief and the 8% ADS surcharge.';
 const keywords =
@@ -27,7 +30,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'UK Stamp Duty Guide',
-    description: 'Complete SDLT, LBTT & LTT guide 2026/27.',
+    description: `Complete SDLT, LBTT & LTT guide ${taxYear}.`,
     href: '/calculators/uk-tax/stamp-duty/',
     icon: 'chart' as const,
     color: 'blue' as const,
@@ -93,7 +96,7 @@ const faqs = [
   {
     question: 'How does LBTT compare to English stamp duty?',
     answer:
-      "LBTT has lower starting thresholds (£145,000 vs £125,000 for SDLT) but different band structures. Scotland's ADS at 8% is higher than England's additional property surcharge of 5%. Overall costs vary by property price and buyer type.",
+      "LBTT starts at a higher price than SDLT (£145,000 vs £125,000) and has different bands. On £200,000 a home mover pays £1,100 in Scotland and £1,500 in England. Scotland's ADS at 8% is higher than England's additional property surcharge of 5%. Overall costs vary by property price and buyer type.",
   },
   {
     question: 'When do I need to pay LBTT?',
@@ -156,15 +159,15 @@ const schemaBreadcrumbs = [
   <ContentSection title="LBTT vs SDLT: Key Differences">
     <div class="space-y-4 text-[var(--color-subtle)]">
       <p>
-        Scotland's LBTT has <strong class="text-[var(--color-cream)]"
-          >lower starting thresholds</strong
+        Scotland's LBTT has a <strong class="text-[var(--color-cream)]"
+          >higher starting threshold</strong
         >
-        than England's SDLT. The nil-rate band starts at £145,000 (vs £250,000 in England), meaning you
-        start paying tax sooner.
+        than England's SDLT. The nil-rate band ends at £145,000 (vs £125,000 in England), so you start
+        paying tax at a higher price.
       </p>
       <p>
-        However, LBTT is a <strong class="text-[var(--color-cream)]">truly progressive tax</strong>:
-        like income tax, you only pay the higher rate on the portion within each band. This means
+        Like SDLT, LBTT is a <strong class="text-[var(--color-cream)]">truly progressive tax</strong
+        >: like income tax, you only pay the higher rate on the portion within each band. This means
         the jump between bands is smoother than the old "slab" system.
       </p>
       <p>
@@ -184,6 +187,10 @@ const schemaBreadcrumbs = [
       {
         label: 'Revenue Scotland: The Additional Dwelling Supplement (ADS)',
         href: 'https://revenue.scot/taxes/land-buildings-transaction-tax/additional-dwelling-supplement-ads',
+      },
+      {
+        label: 'Scottish Government: Scottish Budget 2027 to 2028, taxes',
+        href: 'https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/2/',
       },
     ]}
   />

@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculatePizzaDough } from '../../src/components/calculators/PizzaDoughCalculator/calculations';
 import {
+  DOUGH_STYLES,
   getDefaultInputs,
   type PizzaDoughInputs,
 } from '../../src/components/calculators/PizzaDoughCalculator/types';
@@ -207,6 +208,35 @@ describe('PizzaDoughCalculator', () => {
       expect(result.totalDoughWeight).toBe(20 * Math.round(480 * 1.3));
       expect(result.flour).toBeGreaterThan(0);
       expect(result.water).toBeGreaterThan(0);
+    });
+
+    it('sends New York dough to the fridge, not to a day at room temperature', () => {
+      // Ooni, New York dough: "you can leave the dough in the fridge for 16 to 52 hours"
+      const result = calculatePizzaDough(getDefaultInputs());
+
+      expect(result.riseTimeHours).toBe(24);
+      expect(result.riseInFridge).toBe(true);
+    });
+
+    it('never pairs a day at room temperature with more than a trace of yeast', () => {
+      // pizzanapoletana.org: 1 g dry yeast at most on 1 litre of water, "Min 8 - max 24 hours"
+      for (const style of DOUGH_STYLES) {
+        if (style.riseTimeHours >= 24 && !style.riseInFridge) {
+          expect(style.yeastPercent).toBeLessThanOrEqual(0.1);
+        }
+      }
+      const neapolitan = calculatePizzaDough({
+        ...getDefaultInputs(),
+        doughStyle: 'neapolitan',
+        numberOfPizzas: 8,
+      });
+      expect(neapolitan.yeast / (neapolitan.water / 1000)).toBeLessThanOrEqual(1);
+    });
+
+    it('gives zero, not NaN, for no pizzas', () => {
+      const none = calculatePizzaDough({ ...getDefaultInputs(), numberOfPizzas: 0 });
+      expect(none.flour).toBe(0);
+      expect(none.yeast).toBe(0);
     });
   });
 });

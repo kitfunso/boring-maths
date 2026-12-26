@@ -6,7 +6,10 @@
  */
 
 import { useState } from 'preact/hooks';
+import { Alert } from '../../ui';
+import { plural } from '../../../lib/plural';
 import { calculateAutoLoan, getDefaultInputs, type USAutoLoanInputs } from './calculations';
+import { NumberField } from '../../ui';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -24,7 +27,7 @@ export default function USAutoLoanCalculator() {
   const result = calculateAutoLoan(inputs);
 
   const updateInput = <K extends keyof USAutoLoanInputs>(field: K, value: number) => {
-    setInputs((prev) => ({ ...prev, [field]: value }));
+    setInputs((prev) => ({ ...prev, [field]: Math.max(0, value) }));
   };
 
   return (
@@ -40,12 +43,11 @@ export default function USAutoLoanCalculator() {
               Vehicle price
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 $
               </span>
-              <input
+              <NumberField
                 id="vehiclePrice"
-                type="number"
                 min={0}
                 step={500}
                 value={inputs.vehiclePrice}
@@ -66,12 +68,11 @@ export default function USAutoLoanCalculator() {
                 Down payment
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="downPayment"
-                  type="number"
                   min={0}
                   step={500}
                   value={inputs.downPayment}
@@ -91,12 +92,11 @@ export default function USAutoLoanCalculator() {
                 Trade in value
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="tradeInValue"
-                  type="number"
                   min={0}
                   step={500}
                   value={inputs.tradeInValue}
@@ -107,7 +107,52 @@ export default function USAutoLoanCalculator() {
                 />
               </div>
             </div>
+
+            <div>
+              <label
+                for="tradeInOwed"
+                class="block text-sm font-medium text-[var(--color-cream)] mb-2"
+              >
+                Still owed on trade in
+              </label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  $
+                </span>
+                <input
+                  id="tradeInOwed"
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={inputs.tradeInOwed}
+                  onInput={(e) =>
+                    updateInput('tradeInOwed', Number((e.target as HTMLInputElement).value))
+                  }
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
+                />
+              </div>
+              <p class="text-xs text-[var(--color-muted)] mt-1">
+                The loan left on your old car. The dealer pays it off, so it is added to the amount
+                financed.
+              </p>
+            </div>
           </div>
+
+          <label class="flex min-h-6 items-start gap-3 text-sm text-[var(--color-subtle)] cursor-pointer">
+            <input
+              id="taxAfterTradeIn"
+              type="checkbox"
+              checked={inputs.taxAfterTradeIn}
+              onChange={(e) =>
+                setInputs((prev) => ({
+                  ...prev,
+                  taxAfterTradeIn: (e.target as HTMLInputElement).checked,
+                }))
+              }
+              class="mt-1"
+            />
+            My state charges sales tax only on the price after the trade in
+          </label>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
@@ -118,9 +163,8 @@ export default function USAutoLoanCalculator() {
                 Sales tax rate
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="salesTaxRate"
-                  type="number"
                   min={0}
                   step={0.1}
                   value={inputs.salesTaxRate}
@@ -140,9 +184,8 @@ export default function USAutoLoanCalculator() {
                 APR
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="apr"
-                  type="number"
                   min={0}
                   step={0.1}
                   value={inputs.apr}
@@ -163,9 +206,8 @@ export default function USAutoLoanCalculator() {
                 Loan term
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="termMonths"
-                  type="number"
                   min={1}
                   step={1}
                   value={inputs.termMonths}
@@ -183,73 +225,92 @@ export default function USAutoLoanCalculator() {
         </div>
 
         {/* Results */}
-        <div class="space-y-6">
-          {/* Primary result: monthly payment */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
-            <p class="text-sm text-[var(--color-muted)] mb-1">Monthly payment</p>
-            <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
-              {formatCurrency(result.monthlyPayment)}
-            </p>
-            <p class="text-sm text-[var(--color-muted)] mt-2">
-              {result.principal > 0
-                ? `Financing ${formatCurrency(result.principal)} over ${inputs.termMonths} months`
-                : 'No amount financed: enter a vehicle price above your down payment and trade in'}
-            </p>
-          </div>
+        {!(inputs.vehiclePrice > 0) ? (
+          <Alert variant="info" title="Enter the vehicle price">
+            Enter the price of the car to see your payment.
+          </Alert>
+        ) : result.principal > 0 && !(inputs.termMonths >= 1) ? (
+          <Alert variant="info" title="Enter the loan term in months">
+            Without a term there is no monthly payment to show.
+          </Alert>
+        ) : (
+          <div class="space-y-6">
+            {/* Primary result: monthly payment */}
+            <div
+              role="status"
+              class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+            >
+              <p class="text-sm text-[var(--color-muted)] mb-1">Monthly payment</p>
+              <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
+                {formatCurrency(result.monthlyPayment)}
+              </p>
+              <p class="text-sm text-[var(--color-muted)] mt-2">
+                {result.principal > 0
+                  ? `Financing ${formatCurrency(result.principal)} over ${plural(inputs.termMonths, 'month')}`
+                  : 'No amount financed: enter a vehicle price above your down payment and trade in'}
+              </p>
+            </div>
 
-          {/* Metric grid */}
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">Amount financed</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                {formatCurrency(result.principal)}
-              </p>
-            </div>
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">Total interest</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                {formatCurrency(result.totalInterest)}
-              </p>
-            </div>
-            <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">Sales tax</p>
-              <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                {formatCurrency(result.salesTaxAmount)}
-              </p>
-            </div>
-          </div>
-
-          {/* Cost breakdown */}
-          <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Cost breakdown</h3>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Total of payments</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.totalOfPayments)}
-                </span>
+            {/* Metric grid */}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">Amount financed</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
+                  {formatCurrency(result.principal)}
+                </p>
               </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Total interest</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">Total interest</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
                   {formatCurrency(result.totalInterest)}
-                </span>
+                </p>
               </div>
-              <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
-                <span class="text-[var(--color-subtle)]">Total cost incl tax</span>
-                <span class="text-emerald-400 font-medium tabular-nums">
-                  {formatCurrency(result.totalCost)}
-                </span>
+              <div class="bg-white/5 rounded-xl p-4">
+                <p class="text-xs text-[var(--color-muted)]">Total of payments</p>
+                <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
+                  {formatCurrency(result.totalOfPayments)}
+                </p>
               </div>
             </div>
-          </div>
 
-          <p class="text-xs text-[var(--color-muted)]">
-            Estimates assume a fixed APR and equal monthly payments. Sales tax is charged on the
-            full vehicle price here; some states tax the price after a trade in, so adjust the price
-            to model your state. This is a planning tool, not financial advice.
-          </p>
-        </div>
+            {/* Cost breakdown */}
+            <div class="bg-white/5 rounded-xl p-4">
+              <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Cost breakdown</h2>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Vehicle price</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(inputs.vehiclePrice)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Sales tax</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.salesTaxAmount)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Total interest</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.totalInterest)}
+                  </span>
+                </div>
+                <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
+                  <span class="text-[var(--color-subtle)]">Total cost incl tax</span>
+                  <span class="text-emerald-400 font-medium tabular-nums">
+                    {formatCurrency(result.totalCost)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-xs text-[var(--color-muted)]">
+              Estimates assume a fixed APR and equal monthly payments. Sales tax is charged on the
+              full vehicle price unless you tick the trade in box above. This is a planning tool,
+              not financial advice.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

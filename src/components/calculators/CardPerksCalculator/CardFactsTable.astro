@@ -23,16 +23,23 @@ const fmtWelcome = (card: CardProduct): string => {
       : `${units.toLocaleString('en-GB')} ${POINT_CURRENCY_LABELS[card.currency]}`;
   return introRatePct === null ? amount : `Up to ${amount} (${introRatePct}% intro rate)`;
 };
-const fmtLounge = (card: CardProduct): string =>
-  card.lounge === null
-    ? 'None'
-    : `${card.lounge.network} (${card.lounge.visitsPerYear === null ? 'unlimited' : `${card.lounge.visitsPerYear}/yr`})`;
+const fmtLounge = (card: CardProduct): string => {
+  if (card.lounge === null) return 'None';
+  const { network, visitsPerYear, pricePerVisit } = card.lounge;
+  const visits = visitsPerYear === null ? 'no visit limit' : `${visitsPerYear}/yr`;
+  const price = pricePerVisit === 0 ? 'free' : `£${pricePerVisit} a visit`;
+  return `${network} (${visits}, ${price})`;
+};
+const fmtFx = (card: CardProduct): string =>
+  card.fxFreeAllowance === undefined
+    ? `${card.fxFeePct}%`
+    : `${card.fxFeePct}% above £${card.fxFreeAllowance.toLocaleString('en-GB')} a month`;
 const domainOf = (url: string): string => new URL(url).hostname.replace(/^www\./, '');
 
 const head = 'text-right py-2 pl-3 whitespace-nowrap';
-const headLeft = 'text-left py-2';
+const headLeft = 'text-left py-2 pl-3';
 const cell = 'text-right py-2 pl-3 tabular-nums whitespace-nowrap';
-const cellLeft = 'py-2';
+const cellLeft = 'py-2 pl-3';
 ---
 
 <div
@@ -67,7 +74,7 @@ const cellLeft = 'py-2';
             <td class={cell}>{fmtFee(card.fee)}</td>
             <td class={cellLeft}>{formatEarn(card)}</td>
             <td class={cellLeft}>{fmtWelcome(card)}</td>
-            <td class={cell}>{card.fxFeePct}%</td>
+            <td class={cell}>{fmtFx(card)}</td>
             <td class={cellLeft}>{fmtLounge(card)}</td>
             <td class={cellLeft}>{card.travelInsurance}</td>
             <td class={cellLeft}>{card.section75 ? 'Yes' : 'No'}</td>

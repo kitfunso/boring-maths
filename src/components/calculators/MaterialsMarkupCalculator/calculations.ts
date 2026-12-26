@@ -82,9 +82,11 @@ export function calculateMaterialsMarkup(inputs: MaterialsMarkupInputs): Materia
       break;
     }
     case 'marginToSell': {
-      sell = sellingPriceFromMargin(costPrice, marginPercent);
-      margin = marginPercent;
-      markup = marginToMarkup(marginPercent);
+      // No price gives a margin of 100% on a real cost; the screen says so.
+      const possible = marginPercent < 100;
+      sell = possible ? sellingPriceFromMargin(costPrice, marginPercent) : 0;
+      margin = possible ? marginPercent : 0;
+      markup = possible ? marginToMarkup(marginPercent) : 0;
       break;
     }
     default:

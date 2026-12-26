@@ -2,6 +2,7 @@ import { useState, useMemo, useRef } from 'preact/hooks';
 import type { CalculatorEntry } from '../../lib/calculators';
 import { calculators } from '../../lib/calculators';
 import { embeddableSlugs, getEmbedSnippet, embedUrl } from '../../lib/embeds';
+import { NumberField } from '../ui';
 
 function getEmbedSlug(href: string): string {
   // /calculators/mortgage-calculator/ -> mortgage-calculator
@@ -112,6 +113,7 @@ export default function SnippetGenerator({ initialSlug }: SnippetGeneratorProps)
                   <input
                     type="text"
                     placeholder="Search calculators..."
+                    aria-label="Search calculators"
                     value={search}
                     onInput={(e) => setSearch((e.target as HTMLInputElement).value)}
                     class="w-full px-3 py-2 bg-[var(--color-charcoal)] border border-white/10 rounded-lg text-sm text-[var(--color-cream)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none"
@@ -171,9 +173,8 @@ export default function SnippetGenerator({ initialSlug }: SnippetGeneratorProps)
           >
             Height (px)
           </label>
-          <input
+          <NumberField
             id="embed-height"
-            type="number"
             value={height}
             onInput={(e) => setHeight((e.target as HTMLInputElement).value)}
             placeholder="700"
@@ -233,7 +234,12 @@ export default function SnippetGenerator({ initialSlug }: SnippetGeneratorProps)
           </button>
         </div>
         <div class="relative">
-          <pre class="p-4 bg-[var(--color-night)] border border-white/5 rounded-xl overflow-x-auto text-sm font-mono text-[var(--color-cream)] leading-relaxed whitespace-pre-wrap break-all">
+          <pre
+            class="p-4 bg-[var(--color-night)] border border-white/5 rounded-xl overflow-x-auto text-sm font-mono text-[var(--color-cream)] leading-relaxed whitespace-pre-wrap break-all"
+            tabIndex={0}
+            role="region"
+            aria-label="Embed code, scrolls sideways"
+          >
             <code>{snippet}</code>
           </pre>
         </div>
@@ -250,7 +256,7 @@ export default function SnippetGenerator({ initialSlug }: SnippetGeneratorProps)
               <div class="w-3 h-3 rounded-full bg-[#febc2e]" />
               <div class="w-3 h-3 rounded-full bg-[#28c840]" />
             </div>
-            <div class="flex-1 mx-4">
+            <div class="flex-1 min-w-0 mx-4">
               <div class="px-3 py-1.5 bg-[var(--color-night)] rounded-lg text-xs text-[var(--color-muted)] font-mono truncate">
                 {embedSrc}
               </div>

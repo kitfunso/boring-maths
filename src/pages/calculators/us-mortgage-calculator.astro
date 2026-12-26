@@ -84,12 +84,12 @@ const faqs = [
   {
     question: 'When do I have to pay PMI?',
     answer:
-      'On a conventional loan, lenders generally require private mortgage insurance when your down payment is below 20 percent of the home price, because the loan-to-value ratio is above 80 percent. This calculator applies PMI only when your down payment is under 20 percent. PMI protects the lender, not you. It typically falls away as your balance drops toward 78 to 80 percent of the original value. This is a lending convention, not legal advice.',
+      'On a conventional loan, lenders generally require private mortgage insurance when your down payment is below 20 percent of the home price, because the loan-to-value ratio is above 80 percent. This calculator applies PMI only when your down payment is under 20 percent. PMI protects the lender, not you. You have the right to ask your servicer to stop PMI on the date your balance is due to reach 80 percent of the original value of your home. The servicer must end it on the date the balance is due to reach 78 percent, if your payments are up to date. This is not legal advice.',
   },
   {
     question: 'What property tax rate should I enter?',
     answer:
-      'Property tax in the US varies widely by state, county and city, so there is no single national figure. The calculator defaults to 1.1 percent of the home value per year, a common nationwide average, but real rates range from well under 0.5 percent in some states to over 2 percent in others. Check your county assessor or a recent tax bill for your actual rate and enter it for an accurate estimate.',
+      'Property tax in the US varies widely by state, county and city, so there is no single national figure. The calculator defaults to 0.9 percent of the home value per year, the average for owner-occupied homes in the 2024 American Community Survey, but real rates range from well under 0.5 percent in some states to over 2 percent in others. Check your county assessor or a recent tax bill for your actual rate and enter it for an accurate estimate.',
   },
   {
     question: 'How much is homeowners insurance?',
@@ -156,12 +156,13 @@ const schemaBreadcrumbs = [
     <p>
       Next, set your <strong>interest rate</strong> and <strong>loan term</strong>. Most US buyers
       choose a 30-year term, though 15-year loans carry a higher monthly payment with far less total
-      interest. The rate you enter should be the annual percentage rate your lender has quoted. The
-      results update live as you type, so you can try several rates and terms side by side without
-      pressing any button.
+      interest. Enter the interest rate your lender has quoted, not the APR. The APR also counts
+      fees, so it is usually higher and would make the payment look too large. The results update
+      live as you type, so you can try several rates and terms side by side without pressing any
+      button.
     </p>
     <p>
-      Finally, fine-tune the recurring costs. The <strong>property tax rate</strong> defaults to 1.1 percent
+      Finally, fine-tune the recurring costs. The <strong>property tax rate</strong> defaults to 0.9 percent
       of the home value per year, the <strong>annual home insurance</strong> defaults to 1500 dollars,
       and the <strong>PMI rate</strong> defaults to 0.5 percent of the loan per year. Add any <strong
         >monthly HOA dues</strong
@@ -188,7 +189,9 @@ const schemaBreadcrumbs = [
     <p>
       <strong>PMI</strong> is handled conditionally. The calculator checks whether your down payment is
       less than 20 percent of the home price. If it is, PMI applies and equals the loan amount times the
-      annual PMI rate, divided by 12. If your down payment is 20 percent or more, PMI is zero. The <strong
+      annual PMI rate, divided by 12. If your down payment is 20 percent or more, PMI is zero. A down
+      payment rounded to a whole dollar, such as $82,467 on a $412,337 home, still counts as 20 percent,
+      because Fannie Mae cuts the loan-to-value ratio to two decimals. The <strong
         >total monthly payment</strong
       > is the sum of principal and interest, property tax, insurance, HOA dues and PMI. The <strong
         >loan-to-value ratio</strong
@@ -207,9 +210,9 @@ const schemaBreadcrumbs = [
     <p>
       The <strong>loan-to-value ratio</strong> next to the loan amount tells you how much of the home
       you are financing. At 80 percent LTV or below, no PMI is charged. Above 80 percent, the calculator
-      includes PMI and shows a note explaining that it typically drops off as your balance falls toward
-      78 to 80 percent of the home value. If you see a PMI line you want to remove, increasing your down
-      payment to 20 percent is the direct way to do it.
+      includes PMI and shows a note explaining that it can stop once your balance falls to 80 percent
+      of the original value of the home, and must stop at 78 percent. If you see a PMI line you want to
+      remove, increasing your down payment to 20 percent is the direct way to do it.
     </p>
     <p>
       Treat the result as a careful estimate, not a quote. It assumes a fixed rate and a fully

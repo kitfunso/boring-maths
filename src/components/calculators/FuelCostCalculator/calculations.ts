@@ -8,6 +8,7 @@
 import type { FuelCostInputs, FuelCostResult } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 import { MILES_TO_KM, UK_GALLON_TO_LITRES, US_GALLON_TO_LITRES } from './types';
 import type { GallonType } from './types';
 
@@ -33,6 +34,7 @@ function toLitresPer100Km(
   unit: 'mpg' | 'l100km',
   gallonType: GallonType = 'uk'
 ): number {
+  if (efficiency <= 0) return 0;
   if (unit === 'l100km') return efficiency;
   // mpg -> L/100km
   // Use the correct gallon size: UK (4.546L) or US (3.785L)
@@ -69,15 +71,15 @@ function toPricePerLitre(
 export function calculateFuelCost(inputs: FuelCostInputs): FuelCostResult {
   const {
     currency,
-    distance,
     distanceUnit,
-    efficiency,
     efficiencyUnit,
-    fuelPrice,
     fuelPriceUnit,
     roundTrip,
     gallonType,
-  } = inputs;
+    distance,
+    efficiency,
+    fuelPrice,
+  } = nonNegative(inputs);
 
   const effectiveDistance = roundTrip ? distance * 2 : distance;
   const distanceKm = toKm(effectiveDistance, distanceUnit);
@@ -101,8 +103,8 @@ export function calculateFuelCost(inputs: FuelCostInputs): FuelCostResult {
     fuelNeededLitres: round(fuelNeededLitres),
     fuelNeededGallons: round(fuelNeededGallons),
     totalCost: round(totalCost),
-    costPerMile: round(costPerMile),
-    costPerKm: round(costPerKm),
+    costPerMile: Math.round(costPerMile * 1000) / 1000,
+    costPerKm: Math.round(costPerKm * 1000) / 1000,
   };
 }
 

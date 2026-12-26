@@ -4,7 +4,9 @@
  * Calculate solar panel system costs, payback period, and long-term savings.
  */
 
+import { RATE_YEARS, rateYear, type RateYear } from '../../../lib/rateYear';
 import type { Currency } from '../../../lib/regions';
+import { HOME_ELECTRICITY_PER_KWH } from '../../../lib/energyPrices';
 
 export type SystemSize = 'small' | 'medium' | 'large' | 'custom';
 export type InstallationType = 'roof' | 'ground';
@@ -20,6 +22,7 @@ export interface SolarCalculatorInputs {
   // Energy usage
   monthlyElectricBill: number;
   electricityRate: number; // per kWh
+  exportRate: number; // paid per surplus kWh sent to the grid
   annualRateIncrease: number; // percentage
 
   // Location factors
@@ -27,7 +30,7 @@ export interface SolarCalculatorInputs {
   systemEfficiency: number; // percentage (typically 80-85%)
 
   // Incentives
-  federalTaxCredit: number; // percentage (currently 30% in US)
+  federalTaxCredit: number; // percentage (US credit ended for systems placed in service after 2025)
   stateTaxCredit: number;
   localRebate: number; // flat amount
   srecValue: number; // solar renewable energy credit per kWh
@@ -55,7 +58,7 @@ export interface SolarCalculatorResult {
 
   // Financing
   monthlyPayment: number;
-  totalFinancingCost: number;
+  loanInterest: number;
 
   // Savings
   firstYearSavings: number;
@@ -65,8 +68,8 @@ export interface SolarCalculatorResult {
   lifetimeSavings: number; // 25 years
 
   // ROI
-  paybackYears: number;
-  roi25Year: number; // percentage
+  paybackYears: number | null; // null when 25 years of savings do not cover the cost
+  roi25Year: number | null; // percentage, null when nothing is paid
 
   // Environmental
   co2OffsetTons: number; // annual
@@ -98,24 +101,54 @@ export const AVG_SUN_HOURS: Record<Currency, number> = {
   EUR: 4, // EU average
 };
 
-// CO2 offset per kWh (lbs)
-export const CO2_PER_KWH = 0.92;
+// Yearly output loss. Jordan and Kurtz (NREL), osti.gov/biblio/1045052: "a median value of 0.5%/year"
+export const PANEL_WEAR_PER_YEAR = 0.005;
+
+// US grid average, lbs per kWh used. EPA eGRID 2023: 767.2 lb/MWh made, 4.2% lost on the grid
+export const CO2_PER_KWH = 0.8;
+
+// GOV.UK VAT Notice 708/6: solar panels go from 0% back to 5% on 1 April 2027. COST_PER_WATT has no VAT.
+const UK_SOLAR_VAT: Record<RateYear, number> = { 2026: 0, 2027: 0.05 };
+
+export function estimateSystemCost(
+  sizeKw: number,
+  currency: Currency,
+  year: RateYear = rateYear('04-01')
+): number {
+  const vat = currency === 'GBP' ? UK_SOLAR_VAT[year] : 0;
+  return Math.round(sizeKw * 1000 * COST_PER_WATT[currency] * (1 + vat));
+}
+
+/** Change the size; the cost follows only while it is still our estimate and not a typed quote. */
+export function withSystemSize(prev: SolarCalculatorInputs, sizeKw: number): SolarCalculatorInputs {
+  // A saved estimate can be from before the VAT change
+  const isEstimate = RATE_YEARS.some(
+    (year) => prev.systemCost === estimateSystemCost(prev.systemSizeKw, prev.currency, year)
+  );
+  return {
+    ...prev,
+    systemSizeKw: sizeKw,
+    systemCost: isEstimate ? estimateSystemCost(sizeKw, prev.currency) : prev.systemCost,
+  };
+}
 
 export function getDefaultInputs(currency: Currency = 'USD'): SolarCalculatorInputs {
   const systemSizeKw = 7;
-  const costPerWatt = COST_PER_WATT[currency];
 
   return {
     currency,
     systemSizeKw,
-    systemCost: Math.round(systemSizeKw * 1000 * costPerWatt),
+    systemCost: estimateSystemCost(systemSizeKw, currency),
     installationType: 'roof',
-    monthlyElectricBill: currency === 'USD' ? 150 : currency === 'GBP' ? 100 : 120,
-    electricityRate: currency === 'USD' ? 0.15 : currency === 'GBP' ? 0.3 : 0.25,
+    monthlyElectricBill: currency === 'USD' ? 180 : currency === 'GBP' ? 100 : 120,
+    electricityRate: HOME_ELECTRICITY_PER_KWH[currency],
+    // Energy Saving Trust: "Typically, you'll get around 12p for every unit that you don't use yourself"
+    exportRate: currency === 'GBP' ? 0.12 : 0,
     annualRateIncrease: 3,
     peakSunHours: AVG_SUN_HOURS[currency],
     systemEfficiency: 85,
-    federalTaxCredit: currency === 'USD' ? 30 : 0,
+    // IRS 25D page: "not available for any property placed in service after December 31, 2025"
+    federalTaxCredit: 0,
     stateTaxCredit: 0,
     localRebate: 0,
     srecValue: 0,

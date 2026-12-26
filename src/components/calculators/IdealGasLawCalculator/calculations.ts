@@ -11,7 +11,8 @@
  * T = Temperature (K)
  */
 
-import type { IdealGasInputs, IdealGasResult } from './types';
+import type { IdealGasInputs, IdealGasResult, SolveFor } from './types';
+import { roundSig } from '../../../lib/roundSig';
 
 // Gas constant
 const R = 8.314; // J/(mol·K) = Pa·m³/(mol·K)
@@ -71,6 +72,24 @@ export function calculateIdealGas(inputs: IdealGasInputs): IdealGasResult {
   const { solveFor, unitSystem, molarMass } = inputs;
   let { P, V, n, T } = toSI(inputs);
 
+  const known = { pressure: P, volume: V, moles: n, temperature: T };
+  const isValid = (Object.keys(known) as SolveFor[]).every(
+    (name) => name === solveFor || known[name] > 0
+  );
+  if (!isValid) {
+    return {
+      isValid,
+      pressure: 0,
+      volume: 0,
+      moles: 0,
+      temperature: 0,
+      temperatureK: 0,
+      density: 0,
+      molarVolume: 0,
+      compressibilityNote: '',
+    };
+  }
+
   // Solve for the requested variable
   switch (solveFor) {
     case 'pressure':
@@ -92,7 +111,7 @@ export function calculateIdealGas(inputs: IdealGasInputs): IdealGasResult {
 
   // Calculate density (kg/m³)
   // ρ = PM/(RT) where M is molar mass in kg/mol
-  const density = (P * molarMass) / 1000 / (R * T);
+  const density = (P * Math.max(0, molarMass)) / 1000 / (R * T);
 
   // Molar volume at given conditions
   const molarVolume = (V / n) * 1000; // L/mol
@@ -112,9 +131,10 @@ export function calculateIdealGas(inputs: IdealGasInputs): IdealGasResult {
   }
 
   return {
+    isValid,
     ...result,
-    density: Math.round(density * 1000) / 1000,
-    molarVolume: Math.round(molarVolume * 100) / 100,
+    density: roundSig(density),
+    molarVolume: roundSig(molarVolume),
     compressibilityNote,
   };
 }

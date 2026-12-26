@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { ClayShrinkageCalculator } from '../../components/calculators/ClayShrinkageCalculator';
 
-const title = 'Free Clay Shrinkage Calculator: Thrown to Fired Size | Boring Math';
+const title = 'Free Clay Shrinkage Calculator: Thrown to Fired Size';
 const description =
   'Calculate pottery shrinkage from wet clay to fired piece for stoneware, porcelain, and earthenware. Enter thrown size, get fired size. Instant results, no signup.';
 const keywords =
@@ -89,7 +89,7 @@ const faqs = [
   {
     question: 'How do I make a shrinkage ruler for my clay?',
     answer:
-      'Roll a slab and cut a strip exactly 10 inches or 25 cm long. Mark even increments (1 inch or 1 cm). Let it dry and fire to your target cone. The resulting ruler automatically accounts for shrinkage when you measure new pieces.',
+      'Roll a slab and cut a strip exactly 10 inches or 25 cm long. Mark even increments (1 inch or 1 cm). Let it dry and fire to your target cone. Hold the fired ruler against the finished size that you want: it reads the wet size to throw.',
   },
   {
     question: 'Does glaze affect the final size of pottery?',
@@ -124,21 +124,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Select your clay type',
-        text: 'Choose stoneware, porcelain, earthenware, or enter a custom shrinkage rate for your clay body.',
-      },
-      {
-        name: 'Enter desired fired size',
-        text: 'Input the final size you want after the piece is fully fired and cooled.',
-      },
-      {
-        name: 'Read the thrown size',
-        text: 'The calculator shows how large to throw or form the piece in wet clay to achieve your target fired size.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection
@@ -169,7 +154,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Practical Tips">
     <div class="grid md:grid-cols-2 gap-4">
       <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">For Precise Work</h4>
+        <h3 class="font-semibold text-orange-400 mb-2">For Precise Work</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Make shrinkage rulers for your clay</li>
           <li>Test each new batch of clay</li>
@@ -178,7 +163,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">Common Mistakes</h4>
+        <h3 class="font-semibold text-red-400 mb-2">Common Mistakes</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Using manufacturer specs blindly</li>
           <li>Mixing clay from different bags</li>

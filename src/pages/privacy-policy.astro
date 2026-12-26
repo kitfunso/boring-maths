@@ -19,7 +19,7 @@ const description =
       <h1 class="text-display text-[var(--color-cream)] mb-8">Privacy Policy</h1>
 
       <div class="prose prose-invert max-w-none space-y-8">
-        <p class="text-lg text-[var(--color-subtle)]">Last updated: January 2025</p>
+        <p class="text-lg text-[var(--color-subtle)]">Last updated: 24 December 2026</p>
 
         <div class="glass rounded-2xl p-6 md:p-8 space-y-6">
           <div>
@@ -37,35 +37,53 @@ const description =
             </h2>
             <p class="text-[var(--color-subtle)] leading-relaxed mb-4">
               <strong class="text-[var(--color-cream)]">Calculator Inputs:</strong> All calculations are
-              performed entirely in your browser. We never see, store, or transmit the numbers you enter
-              into our calculators.
+              done in your browser, not on a server. Two tools, the
+              <a
+                href="/calculators/avios-destination-finder/"
+                class="text-[var(--color-accent)] underline">Avios Destination Finder</a
+              >
+              and the
+              <a
+                href="/calculators/card-rewards-calculator/"
+                class="text-[var(--color-accent)] underline">Card Rewards Calculator</a
+              >, put your choices in the page address, so that you can share the result. Google
+              Analytics and Google ads can read the page address. The same is true of any link that
+              you make with a "Copy link" or "Share" button.
             </p>
             <p class="text-[var(--color-subtle)] leading-relaxed mb-4">
               <strong class="text-[var(--color-cream)]">Analytics Data:</strong> We use Google Analytics
-              to understand how visitors use our site. This includes:
+              to understand how visitors use our site. It starts the first time you scroll, tap, type
+              or move the pointer, and it sets cookies. This includes:
             </p>
             <ul class="list-disc list-inside text-[var(--color-subtle)] space-y-1 ml-4">
               <li>Pages visited and time spent</li>
               <li>Device type and browser</li>
               <li>Approximate geographic location (country/city level)</li>
               <li>Referral sources</li>
+              <li>Which calculator you use, but not the numbers you type</li>
+              <li>Clicks on partner links</li>
             </ul>
             <p class="text-[var(--color-subtle)] leading-relaxed mt-4">
-              <strong class="text-[var(--color-cream)]">Local Storage:</strong> We store your preferences
-              (like favorite calculators) in your browser's local storage. This data never leaves your
-              device.
+              <strong class="text-[var(--color-cream)]">Local Storage:</strong> Your browser keeps the
+              numbers you typed, your currency, and your favorite and recent calculators in its local
+              storage, so that they are there on your next visit. You can clear them in your browser settings.
+            </p>
+            <p class="text-[var(--color-subtle)] leading-relaxed mt-4">
+              <strong class="text-[var(--color-cream)]">Messages:</strong> If you email us or fill in
+              the feedback form, which is a Google Form, we receive what you write.
             </p>
           </div>
 
           <div>
             <h2 class="text-xl font-display text-[var(--color-cream)] mb-3">Advertising</h2>
             <p class="text-[var(--color-subtle)] leading-relaxed">
-              We use Google AdSense to display advertisements. Google, as a third-party vendor, uses
-              cookies to serve ads based on your prior visits to this and other websites. You may
-              opt out of personalized advertising by visiting
+              We use Google AdSense to display advertisements. The ads load when you first scroll,
+              tap, type or move the pointer, or after three seconds. Google, as a third-party
+              vendor, uses cookies to serve ads based on your prior visits to this and other
+              websites. You may opt out of personalized advertising by visiting
               <a
                 href="https://www.google.com/settings/ads"
-                class="text-[var(--color-accent)] hover:underline"
+                class="text-[var(--color-accent)] underline"
                 target="_blank"
                 rel="noopener"
               >
@@ -76,7 +94,9 @@ const description =
 
           <div>
             <h2 class="text-xl font-display text-[var(--color-cream)] mb-3">Cookies</h2>
-            <p class="text-[var(--color-subtle)] leading-relaxed mb-4">We use cookies for:</p>
+            <p class="text-[var(--color-subtle)] leading-relaxed mb-4">
+              Google sets cookies on this site for:
+            </p>
             <ul class="list-disc list-inside text-[var(--color-subtle)] space-y-1 ml-4">
               <li>
                 <strong class="text-[var(--color-cream)]">Analytics:</strong> To understand site usage
@@ -86,13 +106,10 @@ const description =
                 <strong class="text-[var(--color-cream)]">Advertising:</strong> To serve relevant ads
                 via Google AdSense
               </li>
-              <li>
-                <strong class="text-[var(--color-cream)]">Preferences:</strong> To remember your settings
-              </li>
             </ul>
             <p class="text-[var(--color-subtle)] leading-relaxed mt-4">
-              You can control cookies through your browser settings. Disabling cookies may affect
-              site functionality.
+              You can block or clear cookies in your browser settings. The calculators do not use
+              cookies.
             </p>
           </div>
 
@@ -110,7 +127,13 @@ const description =
               <li>
                 <strong class="text-[var(--color-cream)]">Google AdSense:</strong> Advertising
               </li>
-              <li><strong class="text-[var(--color-cream)]">Vercel:</strong> Website hosting</li>
+              <li>
+                <strong class="text-[var(--color-cream)]">Google Forms:</strong> Feedback form
+              </li>
+              <li>
+                <strong class="text-[var(--color-cream)]">Cloudflare:</strong> Website hosting and page
+                speed measurement
+              </li>
             </ul>
             <p class="text-[var(--color-subtle)] leading-relaxed mt-4">
               Each service has its own privacy policy governing data use.
@@ -131,9 +154,8 @@ const description =
           <div>
             <h2 class="text-xl font-display text-[var(--color-cream)] mb-3">Data Security</h2>
             <p class="text-[var(--color-subtle)] leading-relaxed">
-              Since all calculations happen in your browser and we don't collect personal data,
-              there is minimal data to secure. Our website is served over HTTPS to protect data in
-              transit.
+              The calculators do not save your numbers on a server. Google holds the analytics and
+              advertising data. Our website is served over HTTPS to protect data in transit.
             </p>
           </div>
 
@@ -159,11 +181,8 @@ const description =
             <h2 class="text-xl font-display text-[var(--color-cream)] mb-3">Contact Us</h2>
             <p class="text-[var(--color-subtle)] leading-relaxed">
               If you have questions about this privacy policy, please contact us at
-              <a
-                href="mailto:hello@boringmath.com"
-                class="text-[var(--color-accent)] hover:underline"
-              >
-                hello@boringmath.com
+              <a href="mailto:hello@boring-math.com" class="text-[var(--color-accent)] underline">
+                hello@boring-math.com
               </a>.
             </p>
           </div>

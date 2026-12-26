@@ -2,8 +2,9 @@
  * Batch Cost Calculator Component
  * Calculate material costs, labor, and pricing for crafts
  */
-import { ResultCard, Input, Select, Slider, Label } from '../../ui';
+import { ResultCard, Input, Select, Slider, Label, NumberField, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import type { BatchCostInputs, MaterialItem } from './types';
 import {
   MATERIAL_PRESETS,
@@ -11,6 +12,7 @@ import {
   CRAFT_TYPES,
   MATERIAL_UNITS,
   MARGIN_PRESETS,
+  MAX_PROFIT_MARGIN,
   OVERHEAD_PRESETS,
 } from './types';
 import { calculateBatchCost, formatCurrency, generateId } from './calculations';
@@ -110,7 +112,10 @@ export function BatchCostCalculator() {
                 type="number"
                 value={inputs.unitsProduced}
                 onChange={(e) =>
-                  setInputs({ ...inputs, unitsProduced: parseInt(e.currentTarget.value) || 1 })
+                  setInputs({
+                    ...inputs,
+                    unitsProduced: Math.max(1, parseInt(e.currentTarget.value) || 1),
+                  })
                 }
                 min={1}
               />
@@ -145,12 +150,13 @@ export function BatchCostCalculator() {
                         name: (e.target as HTMLInputElement).value,
                       })
                     }
-                    className="bg-transparent text-sm font-medium text-[var(--color-text)] outline-none"
+                    className="min-h-6 bg-transparent text-sm font-medium text-[var(--color-text)] outline-none"
                   />
                   {inputs.materials.length > 1 && (
                     <button
                       onClick={() => removeMaterial(material.id)}
-                      className="text-red-400/60 hover:text-red-400"
+                      aria-label={`Remove ${material.name || 'material'}`}
+                      className="min-h-6 min-w-6 text-red-400/60 hover:text-red-400"
                     >
                       ×
                     </button>
@@ -164,13 +170,15 @@ export function BatchCostCalculator() {
                     >
                       Qty
                     </label>
-                    <input
+                    <NumberField
                       id={`material-qty-${material.id}`}
-                      type="number"
                       value={material.quantity}
                       onChange={(e) =>
                         updateMaterial(material.id, {
-                          quantity: parseFloat((e.target as HTMLInputElement).value) || 0,
+                          quantity: Math.max(
+                            0,
+                            parseFloat((e.target as HTMLInputElement).value) || 0
+                          ),
                         })
                       }
                       className="w-full rounded bg-[var(--color-surface)] px-2 py-1 text-sm text-[var(--color-text)] ring-1 ring-white/10"
@@ -209,13 +217,15 @@ export function BatchCostCalculator() {
                     >
                       $/unit
                     </label>
-                    <input
+                    <NumberField
                       id={`material-cost-${material.id}`}
-                      type="number"
                       value={material.costPerUnit}
                       onChange={(e) =>
                         updateMaterial(material.id, {
-                          costPerUnit: parseFloat((e.target as HTMLInputElement).value) || 0,
+                          costPerUnit: Math.max(
+                            0,
+                            parseFloat((e.target as HTMLInputElement).value) || 0
+                          ),
                         })
                       }
                       className="w-full rounded bg-[var(--color-surface)] px-2 py-1 text-sm text-[var(--color-text)] ring-1 ring-white/10"
@@ -253,7 +263,10 @@ export function BatchCostCalculator() {
                   type="number"
                   value={inputs.laborHours}
                   onChange={(e) =>
-                    setInputs({ ...inputs, laborHours: parseFloat(e.currentTarget.value) || 0 })
+                    setInputs({
+                      ...inputs,
+                      laborHours: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                    })
                   }
                   min={0}
                   step={0.25}
@@ -266,7 +279,10 @@ export function BatchCostCalculator() {
                   type="number"
                   value={inputs.laborRate}
                   onChange={(e) =>
-                    setInputs({ ...inputs, laborRate: parseFloat(e.currentTarget.value) || 0 })
+                    setInputs({
+                      ...inputs,
+                      laborRate: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                    })
                   }
                   min={0}
                 />
@@ -309,7 +325,7 @@ export function BatchCostCalculator() {
                 onChange={(e) =>
                   setInputs({
                     ...inputs,
-                    packagingCostPerUnit: parseFloat(e.currentTarget.value) || 0,
+                    packagingCostPerUnit: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                   })
                 }
                 min={0}
@@ -328,7 +344,7 @@ export function BatchCostCalculator() {
               value={inputs.targetProfitMargin}
               onChange={(v) => setInputs({ ...inputs, targetProfitMargin: v })}
               min={10}
-              max={150}
+              max={MAX_PROFIT_MARGIN}
               step={5}
               showValue
               labels={{ current: (v) => `${v}%` }}
@@ -384,14 +400,27 @@ export function BatchCostCalculator() {
           <ResultCard
             label="Wholesale Price"
             value={formatCurrency(results.wholesalePrice)}
-            subtitle={`${inputs.wholesaleDiscount}% off retail`}
+            subtitle={`${inputs.wholesaleDiscount}% off retail, ${
+              results.wholesaleProfitPerUnit < 0
+                ? `a loss of ${formatCurrency(-results.wholesaleProfitPerUnit)}`
+                : `profit ${formatCurrency(results.wholesaleProfitPerUnit)}`
+            } per unit`}
           />
           <ResultCard
             label="Break-Even"
-            value={`${results.breakEvenUnits} units`}
+            value={plural(results.breakEvenUnits, 'unit')}
             subtitle="to cover fixed costs"
           />
         </div>
+
+        {results.wholesaleProfitPerUnit <= 0 && (
+          <Alert variant="warning" title="The wholesale price leaves no profit.">
+            {results.wholesaleProfitPerUnit < 0
+              ? `Each unit sold wholesale loses ${formatCurrency(-results.wholesaleProfitPerUnit)}.`
+              : 'It only covers your cost per unit.'}{' '}
+            Raise the profit margin or lower the wholesale discount before you sell to shops.
+          </Alert>
+        )}
 
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Cost Breakdown</h3>
@@ -479,7 +508,7 @@ export function BatchCostCalculator() {
 
         <div className="flex justify-center pt-4">
           <ShareResults
-            result={`Batch Cost: ${formatCurrency(results.totalBatchCost)} for ${inputs.unitsProduced} units. Cost/unit: ${formatCurrency(results.totalCostPerUnit)}, Retail: ${formatCurrency(results.suggestedRetailPrice)}, Profit: ${formatCurrency(results.totalProfit)}`}
+            result={`Batch Cost: ${formatCurrency(results.totalBatchCost)} for ${plural(inputs.unitsProduced, 'unit')}. Cost/unit: ${formatCurrency(results.totalCostPerUnit)}, Retail: ${formatCurrency(results.suggestedRetailPrice)}, Profit: ${formatCurrency(results.totalProfit)}`}
             calculatorName="Batch Cost Calculator"
           />
         </div>

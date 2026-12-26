@@ -3,6 +3,8 @@
  * High Income Child Benefit Charge (HICBC)
  */
 
+import type { RateYear } from '../../../lib/rateYear';
+
 export interface UKChildBenefitInputs {
   annualIncome: number;
   numberOfChildren: number;
@@ -18,6 +20,7 @@ export interface UKChildBenefitResult {
   isWorthClaiming: boolean;
   breakEvenIncome: number;
   pensionToAvoid: number;
+  partnerPensionToAvoid: number;
 }
 
 export function getDefaultInputs(): UKChildBenefitInputs {
@@ -28,13 +31,16 @@ export function getDefaultInputs(): UKChildBenefitInputs {
   };
 }
 
-// 2026/27 Child Benefit rates
-export const CHILD_BENEFIT_RATES = {
-  firstChild: 27.05, // per week
-  additionalChild: 17.9, // per week
+/** Weekly rates by tax year. A new rate starts on the first Monday of the tax year. */
+export const CHILD_BENEFIT_RATES: Record<
+  RateYear,
+  { firstChild: number; additionalChild: number }
+> = {
+  2026: { firstChild: 27.05, additionalChild: 17.9 },
+  2027: { firstChild: 28, additionalChild: 18.55 }, // HMRC: "provisional"
 };
 
-// HICBC thresholds (changed in 2024)
+// HICBC thresholds, the same since 6 April 2024 (ITEPA 2003 s.681B and s.681C)
 export const HICBC_THRESHOLDS = {
   start: 60000, // HICBC starts
   end: 80000, // 100% clawback

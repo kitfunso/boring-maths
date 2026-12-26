@@ -6,6 +6,7 @@ import { calculateTradesHourlyRate, formatCurrency, formatCurrencyWhole } from '
 import {
   getDefaultInputs,
   OVERHEAD_LABELS,
+  UK_TAX_SHARE,
   type TradesHourlyRateInputs,
   type Overheads,
 } from './types';
@@ -141,6 +142,16 @@ export default function TradesHourlyRateCalculator() {
               <div className="text-sm text-[var(--color-subtle)] mt-1">
                 {inputs.taxRate}% combined tax rate (income tax + self-employment)
               </div>
+              {inputs.currency === 'GBP' && (
+                <p className="text-sm text-[var(--color-muted)] mt-1">
+                  UK 2026/27, Income Tax and Class 4 as a share of profit:{' '}
+                  {UK_TAX_SHARE.map(
+                    ([takeHome, percent]) =>
+                      `${percent}% to take home ${formatCurrencyWhole(takeHome, 'GBP')}`
+                  ).join(', ')}
+                  .
+                </p>
+              )}
             </div>
 
             {/* Overheads Section */}
@@ -260,7 +271,7 @@ export default function TradesHourlyRateCalculator() {
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div>
                       <div className="flex items-center justify-center gap-2 mb-1">
-                        <span className="w-3 h-3 rounded-sm bg-green-500 inline-block" />
+                        <span className="w-3 h-3 shrink-0 rounded-sm bg-green-500 inline-block" />
                         <span className="text-sm text-[var(--color-subtle)]">Income</span>
                       </div>
                       <div className="text-lg font-bold text-green-400">
@@ -269,7 +280,7 @@ export default function TradesHourlyRateCalculator() {
                     </div>
                     <div>
                       <div className="flex items-center justify-center gap-2 mb-1">
-                        <span className="w-3 h-3 rounded-sm bg-amber-500 inline-block" />
+                        <span className="w-3 h-3 shrink-0 rounded-sm bg-amber-500 inline-block" />
                         <span className="text-sm text-[var(--color-subtle)]">Overheads</span>
                       </div>
                       <div className="text-lg font-bold text-amber-400">
@@ -278,7 +289,7 @@ export default function TradesHourlyRateCalculator() {
                     </div>
                     <div>
                       <div className="flex items-center justify-center gap-2 mb-1">
-                        <span className="w-3 h-3 rounded-sm bg-red-500 inline-block" />
+                        <span className="w-3 h-3 shrink-0 rounded-sm bg-red-500 inline-block" />
                         <span className="text-sm text-[var(--color-subtle)]">Tax</span>
                       </div>
                       <div className="text-lg font-bold text-red-400">

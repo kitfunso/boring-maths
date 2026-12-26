@@ -1,7 +1,7 @@
 /**
  * Calorie/TDEE Calculator - React Component
  */
-import { calculateCalories, formatNumber } from './calculations';
+import { calculateCalories, formatNumber, heightInCm } from './calculations';
 import {
   getDefaultInputs,
   ACTIVITY_LEVELS,
@@ -25,6 +25,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { signedGap } from '../../../lib/calorieFloor';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function CalorieCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
@@ -37,9 +38,9 @@ export default function CalorieCalculator() {
 
   const handleUnitChange = (system: UnitSystem) => {
     if (system === 'imperial' && inputs.unitSystem === 'metric') {
-      const totalInches = inputs.heightCm / 2.54;
+      const totalInches = Math.round(inputs.heightCm / 2.54);
       const feet = Math.floor(totalInches / 12);
-      const inches = Math.round(totalInches % 12);
+      const inches = totalInches % 12;
       const lbs = Math.round(inputs.weightKg / 0.453592);
       setInputs({
         ...inputs,
@@ -70,6 +71,12 @@ export default function CalorieCalculator() {
         return 'themed';
     }
   };
+
+  // Under 100 cm one of the height boxes is still empty
+  const isComplete =
+    inputs.age > 0 &&
+    heightInCm(inputs) >= 100 &&
+    (inputs.unitSystem === 'metric' ? inputs.weightKg : inputs.weightLbs) > 0;
 
   const weightUnit = inputs.unitSystem === 'metric' ? 'kg' : 'lbs';
 
@@ -230,84 +237,98 @@ export default function CalorieCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {/* Primary Result */}
-            <ResultCard
-              label="Daily Calories"
-              value={formatNumber(result.goalCalories)}
-              subtitle={`To ${inputs.goal === 'lose' ? 'lose weight' : inputs.goal === 'gain' ? 'gain muscle' : 'maintain weight'}`}
-              footer={
-                <>
-                  Based on your TDEE of{' '}
-                  <span className="font-semibold text-[var(--color-cream)]">
-                    {formatNumber(result.tdee)} calories/day
-                  </span>
-                </>
-              }
-            />
+            {isComplete ? (
+              <>
+                {/* Primary Result */}
+                <ResultCard
+                  label="Daily Calories"
+                  value={formatNumber(result.goalCalories)}
+                  subtitle={`To ${inputs.goal === 'lose' ? 'lose weight' : inputs.goal === 'gain' ? 'gain muscle' : 'maintain weight'}`}
+                  footer={
+                    <>
+                      Based on your TDEE of{' '}
+                      <span className="font-semibold text-[var(--color-cream)]">
+                        {formatNumber(result.tdee)} calories/day
+                      </span>
+                    </>
+                  }
+                />
 
-            {/* Metrics */}
-            <Grid responsive={{ sm: 2, md: 3 }} gap="md">
-              <MetricCard label="BMR" value={formatNumber(result.bmr)} sublabel="base metabolism" />
-              <MetricCard
-                label="TDEE"
-                value={formatNumber(result.tdee)}
-                sublabel="maintenance calories"
-              />
-              <MetricCard
-                label="Goal"
-                value={formatNumber(result.goalCalories)}
-                sublabel={
-                  inputs.goal === 'lose'
-                    ? '-500 cal/day'
-                    : inputs.goal === 'gain'
-                      ? '+300 cal/day'
-                      : 'no change'
-                }
-                valueColor={getGoalColor()}
-              />
-            </Grid>
+                {result.note && <Alert variant="warning">{result.note}</Alert>}
 
-            {/* Macros */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Suggested Daily Macros
-              </h3>
-              <Grid responsive={{ sm: 1, md: 3 }} gap="md">
-                <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
-                  <p className="text-2xl font-bold text-blue-400">
-                    {result.protein.min}-{result.protein.max}g
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Protein</p>
+                {/* Metrics */}
+                <Grid responsive={{ sm: 2, md: 3 }} gap="md">
+                  <MetricCard
+                    label="BMR"
+                    value={formatNumber(result.bmr)}
+                    sublabel="base metabolism"
+                  />
+                  <MetricCard
+                    label="TDEE"
+                    value={formatNumber(result.tdee)}
+                    sublabel="maintenance calories"
+                  />
+                  <MetricCard
+                    label="Goal"
+                    value={formatNumber(result.goalCalories)}
+                    sublabel={
+                      inputs.goal === 'maintain'
+                        ? 'no change'
+                        : `${signedGap(result.goalCalories, result.tdee)} cal/day`
+                    }
+                    valueColor={getGoalColor()}
+                  />
+                </Grid>
+
+                {/* Macros */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Suggested Daily Macros
+                  </h3>
+                  <Grid responsive={{ sm: 1, md: 3 }} gap="md">
+                    <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
+                      <p className="text-2xl font-bold text-blue-400">
+                        {result.protein.min}-{result.protein.max}g
+                      </p>
+                      <p className="text-sm text-[var(--color-muted)]">Protein</p>
+                    </div>
+                    <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
+                      <p className="text-2xl font-bold text-amber-400">
+                        {result.carbs.min}-{result.carbs.max}g
+                      </p>
+                      <p className="text-sm text-[var(--color-muted)]">Carbs</p>
+                    </div>
+                    <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
+                      <p className="text-2xl font-bold text-green-400">
+                        {result.fat.min}-{result.fat.max}g
+                      </p>
+                      <p className="text-sm text-[var(--color-muted)]">Fat</p>
+                    </div>
+                  </Grid>
                 </div>
-                <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
-                  <p className="text-2xl font-bold text-amber-400">
-                    {result.carbs.min}-{result.carbs.max}g
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Carbs</p>
-                </div>
-                <div className="text-center p-4 bg-[var(--color-void)] rounded-lg">
-                  <p className="text-2xl font-bold text-green-400">
-                    {result.fat.min}-{result.fat.max}g
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">Fat</p>
-                </div>
-              </Grid>
-            </div>
 
-            <Alert variant="info" title="About TDEE:">
-              TDEE (Total Daily Energy Expenditure) is the total calories you burn daily, including
-              exercise. BMR (Basal Metabolic Rate) is calories burned at complete rest. These are
-              estimates - individual results vary based on metabolism, body composition, and
-              genetics.
-            </Alert>
+                <Alert variant="info" title="About TDEE:">
+                  TDEE (Total Daily Energy Expenditure) is the total calories you burn daily,
+                  including exercise. BMR (Basal Metabolic Rate) is calories burned at complete
+                  rest. These are estimates - individual results vary based on metabolism, body
+                  composition, and genetics. They are for adults who are not pregnant or
+                  breastfeeding.
+                </Alert>
 
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`My daily calorie needs: ${formatNumber(result.goalCalories)} calories (TDEE: ${formatNumber(result.tdee)})`}
-                calculatorName="Calorie Calculator"
-              />
-            </div>
+                {/* Share Results */}
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`My daily calorie needs: ${formatNumber(result.goalCalories)} calories (TDEE: ${formatNumber(result.tdee)})`}
+                    calculatorName="Calorie Calculator"
+                  />
+                </div>
+              </>
+            ) : (
+              <Alert variant="info" title="Enter your age, height and weight">
+                Fill in all three to see your daily calories. The height must be 100 cm (3 ft 4 in)
+                or more.
+              </Alert>
+            )}
           </div>
         </div>
       </Card>

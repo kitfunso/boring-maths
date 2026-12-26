@@ -14,13 +14,16 @@ export interface USSelfEmploymentTaxInputs {
   filingStatus: FilingStatus;
   selfEmploymentIncome: number;
   businessExpenses: number;
-  otherIncome: number;
+  ownWages: number;
+  spouseWages: number; // joint filers only
+  otherIncome: number; // interest, rent, pension: no Social Security tax on it
+  taxWithheld: number;
   deductionType: 'standard' | 'itemized';
   itemizedDeductions: number;
 }
 
 export interface USSelfEmploymentTaxResult {
-  netSelfEmployment: number;
+  netSelfEmployment: number; // negative for a loss
   selfEmploymentTax: number;
   socialSecurityTax: number;
   medicareTax: number;
@@ -48,7 +51,10 @@ export function getDefaultInputs(): USSelfEmploymentTaxInputs {
     filingStatus: 'single',
     selfEmploymentIncome: 80000,
     businessExpenses: 10000,
+    ownWages: 0,
+    spouseWages: 0,
     otherIncome: 0,
+    taxWithheld: 0,
     deductionType: 'standard',
     itemizedDeductions: 0,
   };

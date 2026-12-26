@@ -26,6 +26,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
+import { signedGap } from '../../../lib/calorieFloor';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function TDEECalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
@@ -39,13 +40,13 @@ export default function TDEECalculator() {
 
   const handleUnitChange = (system: UnitSystem) => {
     if (system === 'imperial' && inputs.unitSystem === 'metric') {
-      const totalInches = inputs.heightCm / 2.54;
+      const totalInches = Math.round(inputs.heightCm / 2.54);
       const feet = Math.floor(totalInches / 12);
       setInputs((prev) => ({
         ...prev,
         unitSystem: system,
         heightFeet: feet,
-        heightInches: Math.round(totalInches - feet * 12),
+        heightInches: totalInches - feet * 12,
         weightLbs: Math.round(prev.weightKg * 2.20462),
       }));
     } else if (system === 'metric' && inputs.unitSystem === 'imperial') {
@@ -63,7 +64,7 @@ export default function TDEECalculator() {
     label,
   }));
 
-  const shareText = `My TDEE: ${result.tdee} cal/day (BMR: ${result.bmr} cal/day)`;
+  const shareText = `My TDEE: ${result.tdee.toLocaleString()} cal/day (BMR: ${result.bmr.toLocaleString()} cal/day)`;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -100,8 +101,11 @@ export default function TDEECalculator() {
           <Grid cols={2}>
             {/* Age */}
             <div>
-              <Label required>Age</Label>
+              <Label htmlFor="age" required>
+                Age
+              </Label>
               <Input
+                id="age"
                 type="number"
                 value={inputs.age}
                 onChange={(e) => updateInput('age', Number(e.currentTarget.value))}
@@ -112,10 +116,11 @@ export default function TDEECalculator() {
 
             {/* Weight */}
             <div>
-              <Label required>
+              <Label htmlFor="weight" required>
                 {inputs.unitSystem === 'metric' ? 'Weight (kg)' : 'Weight (lbs)'}
               </Label>
               <Input
+                id="weight"
                 type="number"
                 value={inputs.unitSystem === 'metric' ? inputs.weightKg : inputs.weightLbs}
                 onChange={(e) =>
@@ -124,8 +129,8 @@ export default function TDEECalculator() {
                     Number(e.currentTarget.value)
                   )
                 }
-                min={30}
-                max={300}
+                min={inputs.unitSystem === 'metric' ? 30 : 66}
+                max={inputs.unitSystem === 'metric' ? 300 : 660}
               />
             </div>
           </Grid>
@@ -133,8 +138,11 @@ export default function TDEECalculator() {
           {/* Height */}
           {inputs.unitSystem === 'metric' ? (
             <div>
-              <Label required>Height (cm)</Label>
+              <Label htmlFor="heightCm" required>
+                Height (cm)
+              </Label>
               <Input
+                id="heightCm"
                 type="number"
                 value={inputs.heightCm}
                 onChange={(e) => updateInput('heightCm', Number(e.currentTarget.value))}
@@ -145,8 +153,11 @@ export default function TDEECalculator() {
           ) : (
             <Grid cols={2}>
               <div>
-                <Label required>Height (feet)</Label>
+                <Label htmlFor="heightFeet" required>
+                  Height (feet)
+                </Label>
                 <Input
+                  id="heightFeet"
                   type="number"
                   value={inputs.heightFeet}
                   onChange={(e) => updateInput('heightFeet', Number(e.currentTarget.value))}
@@ -155,8 +166,11 @@ export default function TDEECalculator() {
                 />
               </div>
               <div>
-                <Label required>Height (inches)</Label>
+                <Label htmlFor="heightInches" required>
+                  Height (inches)
+                </Label>
                 <Input
+                  id="heightInches"
                   type="number"
                   value={inputs.heightInches}
                   onChange={(e) => updateInput('heightInches', Number(e.currentTarget.value))}
@@ -169,8 +183,11 @@ export default function TDEECalculator() {
 
           {/* Activity Level */}
           <div>
-            <Label required>Activity Level</Label>
+            <Label htmlFor="activityLevel" required>
+              Activity Level
+            </Label>
             <Select
+              id="activityLevel"
               options={activityOptions}
               value={inputs.activityLevel}
               onChange={(v) => updateInput('activityLevel', v as ActivityLevel)}
@@ -198,33 +215,40 @@ export default function TDEECalculator() {
             <MetricCard
               label="To Lose"
               value={`${result.goalCalories.lose.toLocaleString()}`}
-              sublabel="cal/day (-500)"
+              sublabel={`cal/day (${signedGap(result.goalCalories.lose, result.tdee)})`}
             />
             <MetricCard
               label="To Gain"
               value={`${result.goalCalories.gain.toLocaleString()}`}
-              sublabel="cal/day (+500)"
+              sublabel={`cal/day (${signedGap(result.goalCalories.gain, result.tdee)})`}
             />
           </Grid>
 
+          {result.loseNote && <Alert variant="warning">{result.loseNote}</Alert>}
+
           {/* Macro Splits */}
           <div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Macro Splits (at maintenance)</h3>
+            <h3 class="text-lg font-semibold text-[var(--color-cream)] mb-3">
+              Macro Splits (at maintenance)
+            </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {result.macroSplits.map((split) => (
-                <div key={split.name} class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                  <h4 class="font-medium text-gray-700 mb-2">{split.name}</h4>
+                <div
+                  key={split.name}
+                  class="bg-[var(--color-night)] rounded-lg p-4 border border-white/10"
+                >
+                  <h4 class="font-medium text-[var(--color-cream)] mb-2">{split.name}</h4>
                   <div class="text-sm space-y-1">
                     <div class="flex justify-between">
-                      <span class="text-gray-500">Protein ({split.proteinPct}%)</span>
+                      <span class="text-[var(--color-subtle)]">Protein ({split.proteinPct}%)</span>
                       <span class="font-medium">{split.protein}g</span>
                     </div>
                     <div class="flex justify-between">
-                      <span class="text-gray-500">Carbs ({split.carbsPct}%)</span>
+                      <span class="text-[var(--color-subtle)]">Carbs ({split.carbsPct}%)</span>
                       <span class="font-medium">{split.carbs}g</span>
                     </div>
                     <div class="flex justify-between">
-                      <span class="text-gray-500">Fat ({split.fatPct}%)</span>
+                      <span class="text-[var(--color-subtle)]">Fat ({split.fatPct}%)</span>
                       <span class="font-medium">{split.fat}g</span>
                     </div>
                   </div>
@@ -235,11 +259,12 @@ export default function TDEECalculator() {
 
           <Alert variant="info">
             <strong>Note:</strong> TDEE is an estimate. Track your weight over 2-3 weeks and adjust
-            by 100-200 calories if you're not seeing expected results.
+            by 100-200 calories if you're not seeing expected results. The targets are for adults
+            who are not pregnant or breastfeeding.
           </Alert>
 
           <div class="flex gap-3 flex-wrap">
-            <ShareResults result={shareText} calculatorName="TDEE Calculator Results" />
+            <ShareResults result={shareText} calculatorName="TDEE Calculator" />
             <PrintResults
               title="TDEE Calculator Results"
               results={[

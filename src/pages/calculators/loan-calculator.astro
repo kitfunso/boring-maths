@@ -63,12 +63,12 @@ const faqs = [
   {
     question: 'How is the monthly loan payment calculated?',
     answer:
-      'Monthly payments are calculated using the standard amortization formula: M = P × [r(1+r)^n] / [(1+r)^n - 1], where P is the principal, r is the monthly interest rate, and n is the number of payments. This formula ensures equal monthly payments throughout the loan term.',
+      'Monthly payments are calculated using the standard amortization formula: M = P × [r(1+r)^n] / [(1+r)^n - 1], where P is the principal, r is the monthly interest rate, and n is the number of payments. This formula ensures equal monthly payments throughout the loan term. In dollars, r is the yearly interest rate divided by 12. In pounds and euros, r comes from the APR, which is a compound yearly rate there: r = (1 + APR)^(1/12) - 1.',
   },
   {
     question: "What's the difference between APR and interest rate?",
     answer:
-      'The interest rate is the cost of borrowing the principal. APR (Annual Percentage Rate) includes the interest rate plus other fees and charges, giving you the true cost of the loan. For this calculator, enter the APR for the most accurate payment calculation.',
+      'The interest rate is the cost of borrowing the principal. APR (Annual Percentage Rate) includes the interest rate plus other fees and charges, giving you the true cost of the loan. In dollars, enter the interest rate with the full loan amount. If you only know the APR, enter the amount you receive after fees. In pounds and euros, the box asks for the APR, because that is the rate UK and EU lenders quote. Enter it with the amount you receive after fees. In any currency, the APR with the fees inside the amount gives a payment that is too high.',
   },
   {
     question: 'How can I reduce the total interest I pay?',
@@ -78,7 +78,7 @@ const faqs = [
   {
     question: 'What is an amortization schedule?',
     answer:
-      'An amortization schedule shows how each payment is split between principal and interest over the life of the loan. Early payments are mostly interest, while later payments are mostly principal. The schedule helps you understand how your loan balance decreases over time.',
+      'An amortization schedule shows how each payment is split between principal and interest over the life of the loan. Early payments carry the most interest, while later payments are almost all principal. The schedule helps you understand how your loan balance decreases over time.',
   },
   {
     question: 'What loan term should I choose?',
@@ -141,12 +141,13 @@ const schemaBreadcrumbs = [
       helps you understand if your offered rate is competitive.
     </p>
     <p>
-      Enter the <strong>loan amount</strong> - this is the total amount you're borrowing, not including
-      interest or fees.
+      Enter the <strong>loan amount</strong> - in dollars this is the full amount on the contract, including
+      any fee that is added to the loan. In pounds and euros, enter the amount you receive, because the
+      APR already counts the fees. Leave out the interest.
     </p>
     <p>
-      Input the <strong>annual interest rate (APR)</strong> as a percentage. You can find this on your
-      loan offer or by contacting your lender.
+      Input the <strong>annual interest rate</strong> (in pounds and euros, the <strong>APR</strong
+      >) as a percentage. You can find this on your loan offer or by contacting your lender.
     </p>
     <p>
       Use the slider to select your <strong>loan term</strong>. Longer terms mean lower monthly

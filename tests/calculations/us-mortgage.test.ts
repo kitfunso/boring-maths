@@ -5,6 +5,10 @@ import {
   getDefaultInputs,
   type USMortgageInputs,
 } from '../../src/components/calculators/USMortgageCalculator/calculations';
+import { getDefaultInputs as buyVsRentDefaults } from '../../src/components/calculators/BuyVsRent/types';
+import { getDefaultInputs as affordabilityDefaults } from '../../src/components/calculators/HomeAffordabilityCalculator/calculations';
+import { getDefaultInputs as mortgageDefaults } from '../../src/components/calculators/MortgageCalculator/types';
+import { getDefaultInputs as rentalDefaults } from '../../src/components/calculators/RentalPropertyROI/types';
 
 describe('calculatePrincipalAndInterest', () => {
   it('matches the standard amortisation formula at a real rate', () => {
@@ -74,6 +78,17 @@ describe('calculateUSMortgage', () => {
     expect(r.pmiMonthly).toBe(150);
     expect(r.ltv).toBe(90);
     expect(r.totalMonthly).toBeCloseTo(2800.0486, 3);
+  });
+
+  it.each([
+    // Fannie Mae B2-1.2-01: 80.001% counts as 80%, 80.01% as 81%.
+    [412337, 82467, false], // 20% is 82,467.40, so the loan is 80.0001%
+    [400000, 79961, false], // 80.0098%, cut to 80.00%
+    [400000, 79960, true], // 80.01%
+  ])('price %i with %i down: PMI %s', (homePrice, downPayment, expected) => {
+    const r = calculateUSMortgage({ ...getDefaultInputs(), homePrice, downPayment });
+    expect(r.pmiRequired).toBe(expected);
+    expect(r.pmiMonthly > 0).toBe(expected);
   });
 
   it('HOA dues flow straight into the total monthly payment', () => {
@@ -147,5 +162,37 @@ describe('calculateUSMortgage', () => {
     expect(d.homePrice).toBeGreaterThan(0);
     expect(r.pmiRequired).toBe(false);
     expect(r.totalMonthly).toBeGreaterThan(0);
+  });
+});
+
+// US Census ACS 2024, B25090 / B25082: $370.0bn of tax on $41,653.6bn of owned homes = 0.89%
+describe('starting property tax of the housing calculators', () => {
+  const mortgage = mortgageDefaults('USD');
+  const rental = rentalDefaults('USD');
+  it.each([
+    ['US mortgage', getDefaultInputs().propertyTaxRate],
+    ['home affordability', affordabilityDefaults().propertyTaxRate],
+    ['buy vs rent', buyVsRentDefaults('USD').propertyTaxRate * 100],
+    ['mortgage', (mortgage.propertyTax / mortgage.homePrice) * 100],
+    ['rental property', (rental.propertyTaxes / rental.purchasePrice) * 100],
+  ])('%s starts at the US average', (_tool, percent) => {
+    expect(percent).toBeCloseTo(0.9, 5);
+  });
+
+  it('starts at 0 in pounds, where council tax falls on the resident', () => {
+    expect(mortgageDefaults('GBP').propertyTax).toBe(0);
+    expect(buyVsRentDefaults('GBP').propertyTaxRate).toBe(0);
+    expect(rentalDefaults('GBP').propertyTaxes).toBe(0);
+  });
+
+  it.each([
+    ['USD', 0.065, 3150, 1500], // 0.9% of 350,000
+    ['GBP', 0.045, 0, 400], // ABI average cover: 389 a year, July to September 2026
+    ['EUR', 0.04, 1200, 600], // 0.4% of 300,000
+  ] as const)('mortgage starts from the buy vs rent rates in %s', (currency, rate, tax, cover) => {
+    const m = mortgageDefaults(currency);
+    const b = buyVsRentDefaults(currency);
+    expect([m.interestRate, m.propertyTax, m.homeInsurance]).toEqual([rate, tax, cover]);
+    expect([b.mortgageRate, b.homeInsurance]).toEqual([rate, cover]);
   });
 });

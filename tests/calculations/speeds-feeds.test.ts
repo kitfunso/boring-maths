@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateSpeedsFeeds } from '../../src/components/calculators/SpeedsFeedsCalculator/calculations';
+import {
+  calculateSpeedsFeeds,
+  formatGCode,
+} from '../../src/components/calculators/SpeedsFeedsCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/SpeedsFeedsCalculator/types';
 
 describe('SpeedsFeedsCalculator', () => {
@@ -51,6 +54,46 @@ describe('SpeedsFeedsCalculator', () => {
 
       expect(result1).toEqual(result2);
     });
+  });
+
+  // Harvey Tool general guidelines and Productivity Inc. HSS chart (p220), aluminium, feed per
+  // tooth by diameter: 1/8" .001, 1/4" .002, 3/8" .003, 1/2" .004. Roughing adds 20%.
+  it.each([
+    [0.125, 0.0012],
+    [0.25, 0.0024],
+    [0.375, 0.0036],
+    [0.5, 0.0048],
+    [1 / 32, 0.0003],
+  ])('scales the chip load of a %s in tool to %s', (toolDiameter, chipLoad) => {
+    const result = calculateSpeedsFeeds({ ...getDefaultInputs(), toolDiameter });
+
+    expect(result.chipLoad).toBe(chipLoad);
+  });
+
+  it('uses the area of the hole for the removal rate of a drill', () => {
+    const result = calculateSpeedsFeeds({
+      ...getDefaultInputs(),
+      material: 'steel-mild',
+      operationType: 'drilling',
+      numberOfFlutes: 2,
+    });
+
+    // 535 RPM x 0.002 x 2 = 2.1 IPM through a hole of 0.196 sq in
+    expect(result.feedRate).toBe(2.1);
+    expect(result.materialRemovalRate).toBe(0.41);
+  });
+
+  it.each([0, -1])('gives no result for a tool diameter of %s', (toolDiameter) => {
+    const result = calculateSpeedsFeeds({ ...getDefaultInputs(), toolDiameter });
+
+    expect(result.isValid).toBe(false);
+    expect(result.rpm).toBe(0);
+    expect(result.feedRate).toBe(0);
+  });
+
+  it('writes G-code without thousands commas and in the unit of the tool', () => {
+    expect(formatGCode(4889, 70.4, 'in')).toEqual(['G20', 'S4889 M3', 'F70.4']);
+    expect(formatGCode(4889, 70.4, 'mm')).toEqual(['G21', 'S4889 M3', 'F1788.2']);
   });
 
   describe('tool material SFM multipliers', () => {

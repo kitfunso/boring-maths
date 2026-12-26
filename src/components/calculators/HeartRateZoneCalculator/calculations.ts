@@ -8,20 +8,18 @@
 
 import type { HeartRateZoneInputs, HeartRateZoneResult, HeartRateZone } from './types';
 import { ZONE_DEFINITIONS } from './types';
-
-/**
- * Floor a numeric input so a non-finite value (NaN from a cleared or
- * partial field like "-" / "1e" / "abc") becomes 0. Valid numbers pass
- * through unchanged.
- */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+import { safe } from '../../../lib/nonNegative';
 
 /**
  * Calculate max heart rate using the standard 220-age formula,
  * or use the user-provided value if custom is enabled.
  */
+export function usesOwnMaxHR(inputs: HeartRateZoneInputs): boolean {
+  return inputs.useCustomMaxHR && inputs.maxHeartRate > 0;
+}
+
 function resolveMaxHR(inputs: HeartRateZoneInputs): number {
-  if (inputs.useCustomMaxHR && inputs.maxHeartRate > 0) {
+  if (usesOwnMaxHR(inputs)) {
     return inputs.maxHeartRate;
   }
   return Math.max(220 - inputs.age, 0);
@@ -87,7 +85,19 @@ export function calculateHeartRateZones(inputs: HeartRateZoneInputs): HeartRateZ
   const maxHR = resolveMaxHR(safeInputs);
   const zones = buildZones(safeInputs, maxHR);
 
+  let message: string | null = null;
+  if (safeInputs.age <= 0 && !usesOwnMaxHR(safeInputs)) {
+    message = 'Enter your age to calculate personalized heart rate training zones.';
+  } else if (maxHR <= 0) {
+    message = 'The 220 - age formula does not work for this age. Check the age.';
+  } else if (safeInputs.method === 'karvonen' && safeInputs.restingHeartRate <= 0) {
+    message = 'Enter your resting heart rate. The Karvonen method needs it.';
+  } else if (safeInputs.method === 'karvonen' && safeInputs.restingHeartRate >= maxHR) {
+    message = 'Your resting heart rate must be lower than your max heart rate.';
+  }
+
   return {
+    message,
     maxHR,
     zones,
     targetZoneForGoal: {

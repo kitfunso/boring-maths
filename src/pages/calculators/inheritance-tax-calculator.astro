@@ -12,14 +12,17 @@ import SourcesSection from '../../components/calculators/shared/SourcesSection.a
 import { InheritanceTaxCalculator } from '../../components/calculators/InheritanceTaxCalculator';
 import AffiliateBox from '../../components/common/AffiliateBox.astro';
 import { getAffiliatesForCalculator } from '../../lib/affiliates';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
+
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
 
 const affiliateConfig = getAffiliatesForCalculator('inheritance-tax-calculator');
 
-const title = 'Inheritance Tax Calculator: UK IHT Liability Estimator 2026/27';
+const title = `Inheritance Tax Calculator: UK IHT Liability Estimator ${taxYear}`;
 const description =
-  'Inheritance tax is 40% on estates above £325,000 (or £500,000 if leaving a home to children). A £600,000 estate with the residence nil-rate band pays £40,000 in IHT. Estimate your inheritance tax liability including all allowances and taper relief.';
-const keywords =
-  'inheritance tax calculator, iht calculator, inheritance tax uk, nil rate band, residence nil rate band, inheritance tax threshold, inheritance tax spouse exemption, inheritance tax 2026';
+  'Inheritance tax is 40% on estates above £325,000 (or £500,000 if leaving a home to children). A £600,000 estate with the residence nil-rate band pays £40,000 in IHT.';
+const keywords = `inheritance tax calculator, iht calculator, inheritance tax uk, nil rate band, residence nil rate band, inheritance tax threshold, inheritance tax spouse exemption, inheritance tax ${year}`;
 const canonicalURL = '/calculators/inheritance-tax-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -68,7 +71,7 @@ const faqs = [
   {
     question: 'How do you calculate inheritance tax liability?',
     answer:
-      'Take the total estate value (property, savings, investments and possessions), subtract the £325,000 nil-rate band plus up to £175,000 residence nil-rate band if a main home passes to direct descendants, then apply 40% to what remains. Example: a £600,000 estate qualifying for both bands has an IHT liability of £40,000 (£600,000 - £500,000 = £100,000, taxed at 40%). Gifts made within 7 years of death and the 36% reduced rate for charitable estates can change the final figure.',
+      'Take the total estate value (property, savings, investments and possessions), take off mortgages and other debts, subtract the £325,000 nil-rate band plus up to £175,000 residence nil-rate band if a main home passes to direct descendants, then apply 40% to what remains. Example: a £600,000 estate qualifying for both bands has an IHT liability of £40,000 (£600,000 - £500,000 = £100,000, taxed at 40%). Gifts made within 7 years of death and the 36% reduced rate for charitable estates can change the final figure.',
   },
   {
     question: 'What is the residence nil-rate band (RNRB)?',
@@ -83,17 +86,17 @@ const faqs = [
   {
     question: 'Are gifts subject to inheritance tax?',
     answer:
-      'Gifts made more than 7 years before death are completely exempt. Gifts made within 7 years may be taxed on a sliding scale (taper relief): 0–3 years = 40%, 3–4 years = 32%, 4–5 years = 24%, 5–6 years = 16%, 6–7 years = 8%. Small gifts up to £250 per person per year and the annual exemption of £3,000 are always exempt.',
+      'Gifts made more than 7 years before death are completely exempt. Gifts made within 7 years use up the £325,000 nil-rate band first, and only the part above it is taxed. That part is taxed on a sliding scale (taper relief): 0–3 years = 40%, 3–4 years = 32%, 4–5 years = 24%, 5–6 years = 16%, 6–7 years = 8%. This calculator taxes that part at 40% and does not apply taper relief. Small gifts up to £250 per person per year and the annual exemption of £3,000 are always exempt.',
   },
   {
     question: 'What is the inheritance tax rate?',
     answer:
-      'The standard IHT rate is 40% on the value of the estate above the nil-rate band. A reduced rate of 36% applies if you leave at least 10% of the net estate to charity. This can be a tax-efficient way to reduce your IHT bill while supporting good causes.',
+      'The standard IHT rate is 40% on the value of the estate above the nil-rate band. A reduced rate of 36% applies if you leave at least 10% of the net estate to charity. For this test the net estate is the estate after the £325,000 nil-rate band but before the residence nil-rate band. This can be a tax-efficient way to reduce your IHT bill while supporting good causes.',
   },
   {
     question: 'How can I reduce my inheritance tax bill?',
     answer:
-      'Key strategies include: making gifts during your lifetime (exempt after 7 years), leaving at least 10% to charity (reduces rate to 36%), using pension funds (usually outside the estate), setting up trusts, taking out life insurance written in trust to cover the IHT bill, and making use of business and agricultural property relief.',
+      'Key strategies include: making gifts during your lifetime (exempt after 7 years), leaving at least 10% to charity (reduces rate to 36%), using pension funds (outside the estate only for deaths before 6 April 2027; most unused pensions count in it for deaths from that day), setting up trusts, taking out life insurance written in trust to cover the IHT bill, and making use of business and agricultural property relief (100% relief on up to £2.5 million combined since 6 April 2026, then 50%).',
   },
   {
     question: 'When is inheritance tax due?',
@@ -155,19 +158,21 @@ const schemaBreadcrumbs = [
     <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
       <li>
         <strong class="text-[var(--color-cream)]">Enter your total estate value</strong> – Include property,
-        savings, investments, and possessions.
+        savings, investments, and possessions, then take off mortgages and other debts. For deaths from
+        6 April 2027, add most unused pension pots too.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Add your main residence value</strong> – This determines
-        eligibility for the residence nil-rate band.
+        <strong class="text-[var(--color-cream)]">Add your main residence value</strong> – Its value less
+        any mortgage. This determines eligibility for the residence nil-rate band.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Select applicable exemptions</strong> – Toggle spouse
-        exemption, direct descendant relief, and transferred allowances.
+        exemption, direct descendant relief, and transferred allowances. The transfer switch adds a late
+        spouse's allowances in full, so the tax shown is too low if they used part of them.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Include gifts and charity</strong> – Add gifts made
-        in the last 7 years and any charitable bequests.
+        in the last 7 years (not the exempt ones, such as £3,000 a year) and any charitable bequests.
       </li>
     </ol>
   </ContentSection>
@@ -194,7 +199,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: How Inheritance Tax works: thresholds, rules and allowances',
@@ -207,6 +212,22 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: Inheritance Tax thresholds and interest rates',
         href: 'https://www.gov.uk/government/publications/rates-and-allowances-inheritance-tax-thresholds-and-interest-rates/inheritance-tax-thresholds-and-interest-rates',
+      },
+      {
+        label: 'GOV.UK: Rules on giving gifts',
+        href: 'https://www.gov.uk/inheritance-tax/gifts',
+      },
+      {
+        label: 'GOV.UK: Inheritance Tax on unused pension funds and death benefits',
+        href: 'https://www.gov.uk/government/publications/inheritance-tax-unused-pension-funds-and-death-benefits/inheritance-tax-unused-pension-funds-and-death-benefits',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+      },
+      {
+        label: 'HMRC: Inheritance Tax on pensions, technical note 3',
+        href: 'https://www.gov.uk/government/publications/inheritance-tax-on-pensions-technical-note-3/technical-note-3-further-information-on-inheritance-tax-and-pensions',
       },
     ]}
   />

@@ -10,6 +10,7 @@ import {
   Card,
   CalculatorHeader,
   Label,
+  Input,
   Slider,
   Checkbox,
   Grid,
@@ -63,19 +64,21 @@ export default function StreamingValueCalculator() {
     [setInputs]
   );
 
-  const updateHours = useCallback(
-    (index: number, hours: number) => {
+  const updateService = useCallback(
+    (index: number, change: Partial<StreamingService>) => {
       setInputs((prev) => ({
         ...prev,
-        subscriptions: prev.subscriptions.map((s, i) =>
-          i === index ? { ...s, hoursWatchedPerMonth: hours } : s
-        ),
+        subscriptions: prev.subscriptions.map((s, i) => (i === index ? { ...s, ...change } : s)),
       }));
     },
     [setInputs]
   );
 
   const enabledCount = inputs.subscriptions.filter((s) => s.enabled).length;
+
+  // One service alone cannot be both the best and the worst.
+  const worstValue =
+    enabledCount > 1 && result.worstValue !== result.bestValue ? result.worstValue : '';
 
   // Find max cost per hour for bar scaling (cap at 10 for visual clarity)
   const maxCostPerHour = Math.min(
@@ -120,6 +123,23 @@ export default function StreamingValueCalculator() {
 
                       {service.enabled && (
                         <div className="mt-3 pl-7">
+                          <div className="mb-3">
+                            <Label htmlFor={`price-${index}`}>{service.name} price per month</Label>
+                            <Input
+                              id={`price-${index}`}
+                              variant="currency"
+                              currencySymbol="$"
+                              type="number"
+                              min={0}
+                              step={0.01}
+                              value={service.monthlyPrice}
+                              onChange={(e) =>
+                                updateService(index, {
+                                  monthlyPrice: Number(e.currentTarget.value),
+                                })
+                              }
+                            />
+                          </div>
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-xs text-[var(--color-muted)]">
                               Hours watched per month
@@ -133,7 +153,10 @@ export default function StreamingValueCalculator() {
                             max={100}
                             step={1}
                             value={service.hoursWatchedPerMonth}
-                            onChange={(value) => updateHours(index, value)}
+                            aria-label={`${service.name}, hours watched per month`}
+                            onChange={(value) =>
+                              updateService(index, { hoursWatchedPerMonth: value })
+                            }
                           />
                         </div>
                       )}
@@ -178,7 +201,7 @@ export default function StreamingValueCalculator() {
                   />
                   <MetricCard
                     label="Worst Value"
-                    value={result.worstValue || '--'}
+                    value={worstValue || '--'}
                     sublabel="highest $/hr"
                     valueColor="error"
                   />
@@ -261,7 +284,7 @@ export default function StreamingValueCalculator() {
             {enabledCount > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Streaming: ${formatDollars(result.totalMonthlyCost)}/mo (${formatDollars(result.totalYearlyCost)}/yr). Best value: ${result.bestValue}. Worst value: ${result.worstValue}.`}
+                  result={`Streaming: ${formatDollars(result.totalMonthlyCost)}/mo (${formatDollars(result.totalYearlyCost)}/yr). Best value: ${result.bestValue || 'none'}.${worstValue && ` Worst value: ${worstValue}.`}`}
                   calculatorName="Streaming Value Calculator"
                 />
               </div>

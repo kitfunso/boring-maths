@@ -9,9 +9,9 @@ export interface MashWaterInputs {
   grainTemp: number;
   targetMashTemp: number;
   tempUnit: 'fahrenheit' | 'celsius';
-  mashThickness: number; // qt/lb or L/kg
+  mashThickness: number; // qt/lb always; the page shows L/kg in liters mode
   equipmentLoss: number; // dead space in mash tun
-  grainAbsorption: number; // qt/lb or L/kg
+  grainAbsorption: number; // gal/lb always; BYO average 0.5 qt/lb = 0.125 gal/lb = 1.04 L/kg
   boilTime: number; // minutes
   evaporationRate: number; // gal/hr or L/hr
   preboilVolume: number; // target pre-boil
@@ -21,7 +21,7 @@ export interface MashWaterInputs {
 }
 
 export interface MashWaterResults {
-  strikeWaterTemp: number;
+  strikeWaterTemp: number | null; // null until both temperatures are typed
   strikeWaterVolume: number;
   totalMashVolume: number;
   waterAbsorbedByGrain: number;
@@ -30,6 +30,7 @@ export interface MashWaterResults {
   spargeWaterPerBatch: number;
   totalWaterNeeded: number;
   postBoilVolume: number;
+  mashThickness: number; // qt/lb; without a sparge the volumes set it
   tempUnit: string;
   volumeUnit: string;
 }
@@ -40,13 +41,6 @@ export const MASH_TEMPS = [
   { label: 'Mid Range', temp: 152, tempC: 66.7 },
   { label: 'Alpha Rest (full body)', temp: 156, tempC: 68.9 },
   { label: 'Mash Out', temp: 168, tempC: 75.6 },
-];
-
-// Grain absorption rates
-export const ABSORPTION_RATES = [
-  { label: 'Standard (0.125 qt/lb)', qtPerLb: 0.125, LPerKg: 0.26 },
-  { label: 'BIAB (0.08 qt/lb)', qtPerLb: 0.08, LPerKg: 0.17 },
-  { label: 'Fine Crush (0.1 qt/lb)', qtPerLb: 0.1, LPerKg: 0.21 },
 ];
 
 // Mash thickness presets

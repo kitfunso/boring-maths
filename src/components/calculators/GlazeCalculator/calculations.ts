@@ -7,7 +7,7 @@ import type { GlazeInputs, GlazeResults } from './types';
 /**
  * Convert weight between units
  */
-function convertWeight(weight: number, from: string, to: string): number {
+export function convertWeight(weight: number, from: string, to: string): number {
   // Convert to grams first
   let grams = weight;
   if (from === 'ounces') grams = weight * 28.3495;
@@ -24,7 +24,12 @@ function convertWeight(weight: number, from: string, to: string): number {
  * Calculate glaze batch weights from percentages
  */
 export function calculateGlaze(inputs: GlazeInputs): GlazeResults {
-  const { ingredients, targetWeight, waterRatio } = inputs;
+  const { waterRatio } = inputs;
+  const targetWeight = Math.max(0, inputs.targetWeight);
+  const ingredients = inputs.ingredients.map((ing) => ({
+    ...ing,
+    percentage: Math.max(0, ing.percentage),
+  }));
 
   // Calculate total percentage
   const percentageTotal = ingredients.reduce((sum, ing) => sum + ing.percentage, 0);
@@ -36,13 +41,16 @@ export function calculateGlaze(inputs: GlazeInputs): GlazeResults {
   // If percentages don't add to 100, we normalize them
   const normalizer = percentageTotal > 0 ? 100 / percentageTotal : 0;
 
+  // A hundredth of a pound is 4.5 g, more than many colorants in a batch
+  const steps = inputs.weightUnit === 'grams' ? 100 : 1000;
+
   const ingredientWeights = ingredients.map((ing) => {
     const normalizedPercentage = ing.percentage * normalizer;
     const weight = (normalizedPercentage / 100) * targetWeight;
     return {
       id: ing.id,
       name: ing.name,
-      weight: Math.round(weight * 100) / 100,
+      weight: Math.round(weight * steps) / steps,
     };
   });
 

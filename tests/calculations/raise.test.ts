@@ -22,6 +22,14 @@ describe('RaiseCalculator', () => {
       expect(result.hourlyEquivalent).toBeCloseTo(1.44, 2);
     });
 
+    it('the invested value after 5 years is what the money is worth in year 5', () => {
+      const { yearlyBreakdown, investedValue } = calculateRaise(getDefaultInputs());
+
+      // 3,000 x (1.07^5 - 1.03^5) / 0.04
+      expect(yearlyBreakdown[4].investedValue).toBe(18246);
+      expect(yearlyBreakdown[24].investedValue).toBe(investedValue);
+    });
+
     it('should handle edge case: zero values', () => {
       const inputs = getDefaultInputs();
       inputs.currentSalary = 0;

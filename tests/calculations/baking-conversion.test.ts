@@ -181,7 +181,7 @@ describe('BakingConversionCalculator', () => {
       expect(result.precisionNote).toContain('exact');
     });
 
-    it('should differentiate flour types by density', () => {
+    it('weighs a cup of bread flour like King Arthur does', () => {
       const apInputs: BakingConversionInputs = {
         amount: 1,
         fromUnit: 'cups',
@@ -199,9 +199,10 @@ describe('BakingConversionCalculator', () => {
       const apResult = calculateBakingConversion(apInputs);
       const breadResult = calculateBakingConversion(breadInputs);
 
-      expect(breadResult.convertedAmount).toBeGreaterThan(apResult.convertedAmount);
       expect(apResult.ingredientDensity).toBe(120);
-      expect(breadResult.ingredientDensity).toBe(130);
+      // kingarthurbaking.com/learn/ingredient-weight-chart: "Bread Flour | 1 cup | 4 1/4 | 120"
+      expect(breadResult.ingredientDensity).toBe(120);
+      expect(breadResult.convertedAmount).toBe(120);
     });
 
     it('should handle liters conversion', () => {
@@ -216,6 +217,14 @@ describe('BakingConversionCalculator', () => {
 
       // 1 liter ~ 4.227 cups
       expect(result.convertedAmount).toBeCloseTo(4.23, 1);
+    });
+
+    it.each(['milk', 'honey'] as const)('takes 8 fluid ounces of %s as one cup', (ingredient) => {
+      const convert = (fromUnit: 'fluid-ounces' | 'ounces') =>
+        calculateBakingConversion({ amount: 8, fromUnit, toUnit: 'cups', ingredient });
+
+      expect(convert('fluid-ounces').convertedAmount).toBe(1);
+      expect(convert('ounces').convertedAmount).toBeLessThan(1);
     });
   });
 });

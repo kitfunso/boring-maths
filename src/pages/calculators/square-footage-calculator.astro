@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SquareFootageCalculator from '../../components/calculators/SquareFootageCalculator/SquareFootageCalculator';
 
 // SEO Configuration
-const title = 'Free Square Footage Calculator - Measure Any Room Shape Instantly | Boring Math';
+const title = 'Free Square Footage Calculator - Measure Any Room Shape Instantly';
 const description =
-  'Calculate square footage for rectangles, circles, triangles, and L-shaped rooms. Convert between sq ft, sq metres, and sq yards. Includes cost estimator for flooring and painting.';
+  'Calculate square footage for rectangles, circles, triangles, and L-shaped rooms. Convert between sq ft, sq metres, and sq yards.';
 const keywords =
   'square footage calculator, room area calculator, sq ft calculator, square metres calculator, floor area calculator, room size calculator, L-shaped room calculator, cost per square foot';
 const canonicalURL = '/calculators/square-footage-calculator';
@@ -103,29 +103,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Choose your room shape',
-        text: 'Select rectangle, circle, triangle, or L-shape to match your room layout.',
-      },
-      {
-        name: 'Select measurement units',
-        text: 'Toggle between feet and inches or metres depending on your preference.',
-      },
-      {
-        name: 'Enter dimensions',
-        text: 'Input the length, width, radius, or other measurements for your chosen shape.',
-      },
-      {
-        name: 'View area results',
-        text: 'See the area in square feet, square metres, and square yards instantly.',
-      },
-      {
-        name: 'Estimate costs',
-        text: 'Enable the cost estimator and enter a price per square foot or metre for flooring, painting, or other projects.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->

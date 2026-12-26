@@ -11,9 +11,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { EIDosingCalculator } from '../../components/calculators/EIDosingCalculator';
 
-const title = 'Free EI Dosing Calculator: Aquarium Fertilizer Calculator | Boring Math';
+const title = 'Free EI Dosing Calculator: Aquarium Fertilizer Calculator';
 const description =
-  'Free EI dosing calculator for planted aquariums. Calculate dry fertilizer amounts for Estimative Index method. Includes KNO3, KH2PO4, K2SO4, and trace element dosing.';
+  'Free EI dosing calculator for planted aquariums. Get dry fertilizer amounts for the Estimative Index method: KNO3, KH2PO4, K2SO4, and trace elements.';
 const keywords =
   'ei dosing calculator, estimative index, planted aquarium, aquarium fertilizer, kno3 dosing, planted tank, dry fertilizer, aquarium nutrients';
 const canonicalURL = '/calculators/ei-dosing-calculator';
@@ -57,7 +57,7 @@ const faqs = [
   {
     question: 'Do I need CO2 injection for EI dosing?',
     answer:
-      "Standard EI is designed for high-light, CO2-injected tanks where plants grow fast and need lots of nutrients. For low-light or non-CO2 tanks, use 'EI Low Light' which doses at half the standard rate. Too many nutrients without enough light/CO2 promotes algae.",
+      "Standard EI is designed for high-light, CO2-injected tanks where plants grow fast and need lots of nutrients. For low-light or non-CO2 tanks, use 'EI Low Light'. It halves nitrate, phosphate, potassium and iron. Magnesium stays at 5 ppm. Too many nutrients without enough light/CO2 promotes algae.",
   },
   {
     question: 'Why dose macros and micros on alternating days?',
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: 'Why is my tank still getting algae with EI?',
     answer:
-      "Algae in EI tanks usually indicates a CO2 or light issue, not nutrients. Check CO2 levels (aim for 30ppm), ensure consistent CO2 during photoperiod, verify light isn't too intense, and maintain the 50% weekly water change. Also check for ammonia spikes.",
+      "Algae in EI tanks usually indicates a CO2 or light issue, not nutrients. Check CO2 levels (aim for 20-30 ppm, never above), ensure consistent CO2 during photoperiod, verify light isn't too intense, and maintain the 50% weekly water change. Also check for ammonia spikes.",
   },
   {
     question: 'Can I use EI in a shrimp tank?',
@@ -123,7 +123,9 @@ const schemaBreadcrumbs = [
     <h3 class="text-lg font-semibold mt-4 mb-2">The EI Philosophy</h3>
     <ul class="list-disc list-inside space-y-1">
       <li><strong>Overdose during the week:</strong> Nutrients never limit growth</li>
-      <li><strong>50% water change weekly:</strong> Resets levels, prevents accumulation</li>
+      <li>
+        <strong>50% water change weekly:</strong> Keeps levels under about twice the weekly dose
+      </li>
       <li><strong>No testing required:</strong> Levels stay in safe range by design</li>
       <li><strong>Focus on CO2 and light:</strong> These become the limiting factors</li>
     </ul>
@@ -132,22 +134,22 @@ const schemaBreadcrumbs = [
   <ContentSection title="Standard EI Target Levels (ppm/week)">
     <div class="grid md:grid-cols-4 gap-4">
       <div class="bg-cyan-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-cyan-400 mb-2">NO₃ (Nitrate)</h4>
+        <h3 class="font-semibold text-cyan-400 mb-2">NO₃ (Nitrate)</h3>
         <div class="text-2xl font-bold text-cyan-300">20-30</div>
         <div class="text-xs text-[var(--color-subtle)]">ppm per week</div>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-green-400 mb-2">PO₄ (Phosphate)</h4>
+        <h3 class="font-semibold text-green-400 mb-2">PO₄ (Phosphate)</h3>
         <div class="text-2xl font-bold text-green-300">2-3</div>
         <div class="text-xs text-[var(--color-subtle)]">ppm per week</div>
       </div>
       <div class="bg-purple-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-purple-400 mb-2">K (Potassium)</h4>
+        <h3 class="font-semibold text-purple-400 mb-2">K (Potassium)</h3>
         <div class="text-2xl font-bold text-purple-300">20-30</div>
         <div class="text-xs text-[var(--color-subtle)]">ppm per week</div>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-blue-400 mb-2">Fe (Iron)</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Fe (Iron)</h3>
         <div class="text-2xl font-bold text-blue-300">0.5</div>
         <div class="text-xs text-[var(--color-subtle)]">ppm per week</div>
       </div>
@@ -157,7 +159,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Dry Fertilizer Sources">
     <div class="grid md:grid-cols-2 gap-4">
       <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Macros</h4>
+        <h3 class="font-semibold text-[var(--color-text)]">Macros</h3>
         <ul class="list-disc list-inside space-y-1 text-[var(--color-subtle)]">
           <li><strong>KNO₃:</strong> Nitrate and potassium</li>
           <li><strong>KH₂PO₄:</strong> Phosphate and potassium</li>
@@ -166,7 +168,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Micros</h4>
+        <h3 class="font-semibold text-[var(--color-text)]">Micros</h3>
         <ul class="list-disc list-inside space-y-1 text-[var(--color-subtle)]">
           <li><strong>CSM+B:</strong> Complete trace mix (Fe, Mn, Zn, B, Cu, Mo)</li>
           <li><strong>DTPA Fe:</strong> Chelated iron for low pH tanks</li>

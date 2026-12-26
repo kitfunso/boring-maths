@@ -4,40 +4,72 @@ import type { Currency } from '../../../lib/regions';
 
 export type Platform = 'etsy' | 'ebay' | 'both';
 
-/** eBay category IDs; final value fee % varies by category (2024 rates). */
+/** eBay category IDs; final value fee % varies by category. */
 export type EbayCategory =
   | 'most_categories'
   | 'books_movies_music'
   | 'clothing'
   | 'electronics'
   | 'collectibles'
-  | 'business_industrial';
+  | 'business_industrial'
+  | 'uk_private_seller';
 
 export interface EbayCategoryConfig {
   id: EbayCategory;
   label: string;
-  feeRate: number;
+  feeRates: Partial<Record<Currency, number>>;
 }
 
+/** Read on 2026-12-24 at ebay.com and ebay.co.uk (business sellers). Euro rates differ by country. */
 export const EBAY_CATEGORIES: EbayCategoryConfig[] = [
-  { id: 'most_categories', label: 'Most Categories', feeRate: 0.1325 },
-  { id: 'books_movies_music', label: 'Books, Movies & Music', feeRate: 0.1455 },
-  { id: 'clothing', label: 'Clothing & Accessories', feeRate: 0.1325 },
-  { id: 'electronics', label: 'Electronics', feeRate: 0.1325 },
-  { id: 'collectibles', label: 'Collectibles & Art', feeRate: 0.1325 },
-  { id: 'business_industrial', label: 'Business & Industrial', feeRate: 0.1325 },
+  {
+    id: 'most_categories',
+    label: 'Most Categories',
+    feeRates: { USD: 0.136, GBP: 0.109, EUR: 0.11 },
+  },
+  {
+    id: 'books_movies_music',
+    label: 'Books, Movies & Music',
+    feeRates: { USD: 0.153, GBP: 0.099, EUR: 0.11 },
+  },
+  {
+    id: 'clothing',
+    label: 'Clothing & Accessories',
+    feeRates: { USD: 0.136, GBP: 0.119, EUR: 0.11 },
+  },
+  {
+    id: 'electronics',
+    label: 'Electronics',
+    feeRates: { USD: 0.136, GBP: 0.099, EUR: 0.11 },
+  },
+  {
+    id: 'collectibles',
+    label: 'Collectibles & Art',
+    feeRates: { USD: 0.136, GBP: 0.109, EUR: 0.11 },
+  },
+  {
+    id: 'business_industrial',
+    label: 'Business & Industrial',
+    feeRates: { USD: 0.136, GBP: 0.125, EUR: 0.11 },
+  },
+  {
+    id: 'uk_private_seller',
+    label: 'Private seller, any category (no fees)',
+    feeRates: { GBP: 0 },
+  },
 ];
 
 export interface EtsyFeeInputs {
   currency: Currency;
 
+  /** Per item, before shipping */
   salePrice: number;
 
   shippingCharged: number;
 
   shippingCost: number;
 
-  /** Cost of goods sold (materials, supplies, etc.) */
+  /** Cost of goods sold per item (materials, supplies, etc.) */
   itemCost: number;
 
   platform: Platform;
@@ -46,7 +78,7 @@ export interface EtsyFeeInputs {
 
   etsyOffsiteAds: boolean;
 
-  /** Number of items in order (for Etsy listing fee) */
+  /** Number of items in the order */
   quantity: number;
 }
 
@@ -74,6 +106,9 @@ export interface PlatformFeeBreakdown {
 
   /** Per-order fee (eBay) */
   perOrderFee: number;
+
+  /** Regulatory operating fee, in the countries that have one */
+  regulatoryFee: number;
 
   /** Total fees */
   totalFees: number;
@@ -109,22 +144,6 @@ export interface EtsyFeeResult {
 
   profitDifference: number;
 }
-
-/** Fee structure constants (2024). */
-export const FEE_STRUCTURES = {
-  etsy: {
-    listingFee: 0.2, // $0.20 per listing
-    transactionFeeRate: 0.065, // 6.5% of sale + shipping
-    paymentProcessingRate: 0.03, // 3%
-    paymentProcessingFixed: 0.25, // $0.25
-    offsiteAdsRate: 0.15, // 15% if from offsite ad
-  },
-  ebay: {
-    finalValueFeeDefault: 0.1325, // 13.25% most categories
-    perOrderFee: 0.3, // $0.30 per order
-    // Payment processing included in final value fee
-  },
-} as const;
 
 export function getDefaultInputs(currency: Currency = 'USD'): EtsyFeeInputs {
   const multiplier = currency === 'GBP' ? 0.8 : currency === 'EUR' ? 0.9 : 1;

@@ -45,16 +45,13 @@ const breadcrumbs = [{ name: 'Home', href: '/' }, ...items];
               </svg>
             )}
             {isLast ? (
-              <span
-                class="text-[var(--color-subtle)] font-medium truncate max-w-[200px] sm:max-w-none"
-                aria-current="page"
-              >
+              <span class="text-[var(--color-subtle)] font-medium" aria-current="page">
                 {item.name}
               </span>
             ) : (
               <a
                 href={item.href}
-                class="text-[var(--color-muted)] hover:text-[var(--color-accent)] transition-colors truncate max-w-[100px] sm:max-w-none"
+                class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-accent)] transition-colors"
               >
                 {item.name}
               </a>
@@ -80,21 +77,6 @@ const breadcrumbs = [{ name: 'Home', href: '/' }, ...items];
     to {
       opacity: 1;
       transform: translateY(0);
-    }
-  }
-
-  /* Mobile: horizontal scroll if too long */
-  @media (max-width: 640px) {
-    ol {
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      flex-wrap: nowrap;
-      padding-bottom: 4px;
-    }
-
-    ol::-webkit-scrollbar {
-      display: none;
     }
   }
 </style>

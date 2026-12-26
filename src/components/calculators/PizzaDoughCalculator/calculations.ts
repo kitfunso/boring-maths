@@ -64,6 +64,7 @@ export function calculatePizzaDough(inputs: PizzaDoughInputs): PizzaDoughResult 
     totalDoughWeight: round(totalDoughWeight),
     doughBallWeight: round(doughBallWeight),
     riseTimeHours: styleInfo.riseTimeHours,
+    riseInFridge: styleInfo.riseInFridge ?? false,
     ovenTempC,
     ovenTempF,
   };

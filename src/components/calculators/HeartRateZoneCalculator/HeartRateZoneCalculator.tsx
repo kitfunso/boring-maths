@@ -2,7 +2,7 @@
  * Heart Rate Zone Calculator - React Component
  */
 
-import { calculateHeartRateZones } from './calculations';
+import { calculateHeartRateZones, usesOwnMaxHR } from './calculations';
 import { getDefaultInputs, METHOD_OPTIONS, type HeartRateZoneInputs } from './types';
 import {
   ThemeProvider,
@@ -123,14 +123,14 @@ export default function HeartRateZoneCalculator() {
                     min={100}
                     max={240}
                     step={1}
-                    value={inputs.maxHeartRate}
+                    value={inputs.maxHeartRate || ''}
                     onChange={(e) => updateInput('maxHeartRate', Number(e.currentTarget.value))}
                   />
                 </div>
               )}
-              {!inputs.useCustomMaxHR && (
+              {!usesOwnMaxHR(inputs) && (
                 <p className="mt-1.5 text-xs text-[var(--color-muted)]">
-                  Estimated using 220 - age = {220 - inputs.age} BPM
+                  Estimated using 220 - age = {Math.max(0, 220 - inputs.age)} BPM
                 </p>
               )}
             </div>
@@ -157,14 +157,14 @@ export default function HeartRateZoneCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.age > 0 ? (
+            {!result.message ? (
               <>
                 {/* Max HR */}
                 <ResultCard
-                  label="Estimated Max Heart Rate"
+                  label={usesOwnMaxHR(inputs) ? 'Max Heart Rate' : 'Estimated Max Heart Rate'}
                   value={`${result.maxHR} BPM`}
                   subtitle={
-                    inputs.useCustomMaxHR
+                    usesOwnMaxHR(inputs)
                       ? 'Using your measured max heart rate'
                       : `Calculated as 220 - ${inputs.age}`
                   }
@@ -175,12 +175,16 @@ export default function HeartRateZoneCalculator() {
                   <MetricCard label="Max HR" value={`${result.maxHR}`} sublabel="BPM" />
                   <MetricCard
                     label="Resting HR"
-                    value={`${inputs.restingHeartRate}`}
+                    value={inputs.restingHeartRate > 0 ? `${inputs.restingHeartRate}` : '-'}
                     sublabel="BPM"
                   />
                   <MetricCard
                     label="HR Reserve"
-                    value={`${result.maxHR - inputs.restingHeartRate}`}
+                    value={
+                      inputs.restingHeartRate > 0 && inputs.restingHeartRate < result.maxHR
+                        ? `${result.maxHR - inputs.restingHeartRate}`
+                        : '-'
+                    }
                     sublabel="BPM"
                     valueColor="themed"
                   />
@@ -204,7 +208,7 @@ export default function HeartRateZoneCalculator() {
                           key={zone.zone}
                           className={`rounded-xl border p-4 ${ZONE_BORDER_COLORS[i]}`}
                         >
-                          <div className="flex items-center justify-between mb-2">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 mb-2">
                             <div className="flex items-center gap-3">
                               <span
                                 className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm font-bold text-white ${ZONE_COLORS[i]}`}
@@ -283,13 +287,13 @@ export default function HeartRateZoneCalculator() {
                 </Alert>
               </>
             ) : (
-              <Alert variant="info" title="Enter your age">
-                Enter your age to calculate personalized heart rate training zones.
+              <Alert variant="info" title="Check your numbers">
+                {result.message}
               </Alert>
             )}
 
             {/* Share */}
-            {inputs.age > 0 && (
+            {!result.message && (
               <div className="flex justify-center pt-4">
                 <ShareResults
                   result={`Max HR: ${result.maxHR} BPM | Zone 1: ${result.zones[0]?.minBPM}-${result.zones[0]?.maxBPM} | Zone 2: ${result.zones[1]?.minBPM}-${result.zones[1]?.maxBPM} | Zone 3: ${result.zones[2]?.minBPM}-${result.zones[2]?.maxBPM} | Zone 4: ${result.zones[3]?.minBPM}-${result.zones[3]?.maxBPM} | Zone 5: ${result.zones[4]?.minBPM}-${result.zones[4]?.maxBPM}`}

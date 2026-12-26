@@ -13,6 +13,7 @@ import type {
 } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /**
  * Waste percentages by installation pattern
@@ -38,6 +39,11 @@ const UNDERLAYMENT_PRICES: Record<Currency, number> = {
 };
 
 /**
+ * Underlayment usually comes in 100 sq ft rolls
+ */
+const SQFT_PER_UNDERLAYMENT_ROLL = 100;
+
+/**
  * Transition strip price each by currency
  */
 const TRANSITION_PRICES: Record<Currency, number> = {
@@ -48,8 +54,9 @@ const TRANSITION_PRICES: Record<Currency, number> = {
 
 /**
  * Square feet per stair step (tread + riser)
+ * IRC R311.7: 36 in wide x (10 in tread + 7 3/4 in riser)
  */
-const SQFT_PER_STAIR = 3.5;
+const SQFT_PER_STAIR = 4.4;
 
 /**
  * Flooring type display names
@@ -90,7 +97,7 @@ export function calculateFlooring(inputs: FlooringCalculatorInputs): FlooringCal
     includeUnderlayment,
     includeTransitions,
     transitionCount,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Calculate base room area
   const baseArea = roomLength * roomWidth;
@@ -110,19 +117,24 @@ export function calculateFlooring(inputs: FlooringCalculatorInputs): FlooringCal
   // Calculate area with waste factor
   const areaWithWaste = totalArea * (1 + wastePercentage);
 
-  // Calculate boxes needed (round up)
-  const boxesNeeded = Math.ceil(areaWithWaste / sqftPerBox);
+  // Drop floating point noise so an exact fit does not add a box
+  const boxesNeeded =
+    sqftPerBox > 0 ? Math.ceil(Number((areaWithWaste / sqftPerBox).toFixed(6))) : 0;
 
   // Actual coverage from boxes purchased
-  const actualCoverage = boxesNeeded * sqftPerBox;
+  const actualCoverage = sqftPerBox > 0 ? boxesNeeded * sqftPerBox : areaWithWaste;
 
   // Calculate costs
   const flooringCost = actualCoverage * pricePerSqft;
 
-  // Underlayment (covers same area as flooring)
+  // Underlayment (covers the floor area, not the spare planks in the last box)
   // Not needed for carpet (usually has attached pad) or tile (uses different substrate)
   const needsUnderlayment = includeUnderlayment && !['carpet', 'tile'].includes(flooringType);
-  const underlaymentCost = needsUnderlayment ? actualCoverage * UNDERLAYMENT_PRICES[currency] : 0;
+  const underlaymentRolls = needsUnderlayment
+    ? Math.ceil(Number((areaWithWaste / SQFT_PER_UNDERLAYMENT_ROLL).toFixed(6)))
+    : 0;
+  const underlaymentCost =
+    underlaymentRolls * SQFT_PER_UNDERLAYMENT_ROLL * UNDERLAYMENT_PRICES[currency];
 
   // Transition strips
   const transitionCost = includeTransitions ? transitionCount * TRANSITION_PRICES[currency] : 0;
@@ -143,8 +155,6 @@ export function calculateFlooring(inputs: FlooringCalculatorInputs): FlooringCal
 
   // Underlayment
   if (needsUnderlayment) {
-    // Underlayment usually comes in 100 sq ft rolls
-    const underlaymentRolls = Math.ceil(actualCoverage / 100);
     shoppingList.push({
       item: 'Underlayment/Padding',
       quantity: underlaymentRolls,

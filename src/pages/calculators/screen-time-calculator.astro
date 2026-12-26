@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import ScreenTimeCalculator from '../../components/calculators/ScreenTimeCalculator/ScreenTimeCalculator';
 
 // SEO Configuration
-const title = 'Screen Time Calculator | How Much Time Are You Spending? | Boring Math';
+const title = 'Screen Time Calculator | How Much Time Are You Spending?';
 const description =
   'Calculate your daily, weekly, and yearly screen time. See opportunity costs, compare to averages by age group, and discover what you could do with that time instead.';
 const keywords =
@@ -66,12 +66,12 @@ const faqs = [
   {
     question: 'What is the average screen time per day?',
     answer:
-      'Average daily screen time varies by age group. Children (6-12) average about 4.5 hours, teens (13-17) about 7 hours, and adults about 6.5 hours per day. These figures include phones, tablets, computers, and TV but exclude screen time for school or work.',
+      'Average daily screen time varies by age group. Children (6-12) average about 4.5 hours, teens (13-17) about 8 hours, and adults about 6.5 hours per day. These figures include phones, tablets, computers, and TV but exclude screen time for school or work, so the comparison leaves out your Productive hours.',
   },
   {
     question: 'How much screen time is too much?',
     answer:
-      'The American Academy of Pediatrics recommends no more than 1 hour per day for children aged 2-5, and consistent limits for children 6 and older. For adults, research suggests more than 2 hours of recreational screen time is associated with reduced wellbeing. The key is the type of usage: productive screen time has different effects than passive scrolling.',
+      'The American Academy of Pediatrics does not set one time limit for all children and teens. The American Academy of Child and Adolescent Psychiatry advises about 1 hour of non-educational screen time per weekday for children aged 2-5, and 3 hours on weekend days. For adults, research suggests more than 2 hours of recreational screen time is associated with reduced wellbeing. The key is the type of usage: productive screen time has different effects than passive scrolling.',
   },
   {
     question: 'How does screen time affect health?',
@@ -86,7 +86,7 @@ const faqs = [
   {
     question: 'How is the lifetime projection calculated?',
     answer:
-      'The lifetime projection multiplies your daily screen time by the remaining life expectancy for your age group (approximately 70 years for children, 63 for teens, 50 for adults). It then converts total hours into years. This is a rough projection assuming your current habits continue unchanged.',
+      'The lifetime projection multiplies your daily screen time by a fixed number of years for your age group (70 for children, 63 for teens, 50 for adults). It then converts total hours into years. If fewer years than that are ahead of you, your own total is smaller. This is a rough projection assuming your current habits continue unchanged.',
   },
   {
     question: 'How accurate are the opportunity cost estimates?',
@@ -141,16 +141,15 @@ const schemaBreadcrumbs = [
   <ContentSection title="How Much Screen Time Is Average">
     <p>
       Average daily screen time is <strong>4.5 hours for children (6-12)</strong>,
-      <strong>7 hours for teens (13-17)</strong>, and <strong>6.5 hours for adults</strong>, the
+      <strong>8 hours for teens (13-17)</strong>, and <strong>6.5 hours for adults</strong>, the
       age-group baselines this calculator uses to benchmark your own total. At 5 hours a day, that
       works out to over 76 days a year once you convert total hours into full 24-hour days.
     </p>
     <p>
-      The lifetime projection extends that yearly total across the years typically left at your
-      current rate: about <strong>70 remaining years for children</strong>,
-      <strong>63 for teens</strong>, and <strong>50 for adults</strong>. Multiply yearly hours by
-      those remaining years and convert to years, and habitual use adds up to several years of a
-      lifetime spent looking at a screen.
+      The lifetime projection extends that yearly total over a fixed number of years:
+      <strong>70 for children</strong>, <strong>63 for teens</strong>, and
+      <strong>50 for adults</strong>. At 5 hours a day, an adult spends 10.4 of the next 50 years
+      looking at a screen. Someone with fewer years ahead will see a smaller total.
     </p>
   </ContentSection>
 
@@ -170,7 +169,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Check the <strong>opportunity cost cards</strong> to see what you could accomplish with the same
-      amount of time, from reading books to learning a language.
+      amount of free time, from reading books to learning a language. Your Productive hours are left out.
     </p>
   </ContentSection>
 
@@ -181,8 +180,8 @@ const schemaBreadcrumbs = [
       per year, so you can see the annual footprint of your current habits at a glance.
     </p>
     <p>
-      <strong>Lifetime Projection</strong> estimates total screen years based on remaining life expectancy
-      for your age group, assuming your current habits continue.
+      <strong>Lifetime Projection</strong> estimates total screen years over the next 50 to 70 years,
+      depending on your age group, assuming your current habits continue.
     </p>
     <p>
       <strong>Productive Percent</strong> shows what fraction of your screen time goes toward productive
@@ -190,7 +189,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Compared to Average</strong> shows whether you are above or below the typical screen time
-      for your age group, helping you benchmark your habits.
+      for your age group, with your Productive hours left out, helping you benchmark your habits.
     </p>
   </ContentSection>
 

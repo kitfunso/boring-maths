@@ -29,16 +29,12 @@ function round(value: number, decimals: number = 2): number {
  * @returns Calculated salary breakdown
  */
 export function calculateHourlyToSalary(inputs: HourlyToSalaryInputs): HourlyToSalaryResult {
-  const {
-    currency,
-    hourlyRate,
-    hoursPerWeek,
-    weeksPerYear,
-    taxRate,
-    includeOvertime,
-    overtimeHours,
-    overtimeMultiplier,
-  } = inputs;
+  const { currency, includeOvertime, overtimeMultiplier } = inputs;
+  const hourlyRate = Math.max(0, inputs.hourlyRate);
+  const hoursPerWeek = Math.max(0, inputs.hoursPerWeek);
+  const weeksPerYear = Math.max(0, inputs.weeksPerYear);
+  const overtimeHours = Math.max(0, inputs.overtimeHours);
+  const taxRate = Math.min(1, Math.max(0, inputs.taxRate));
 
   // Calculate regular earnings
   const regularHoursPerYear = hoursPerWeek * weeksPerYear;
@@ -63,14 +59,15 @@ export function calculateHourlyToSalary(inputs: HourlyToSalaryInputs): HourlyToS
   const grossMonthly = grossAnnual / 12;
   const netMonthly = netAnnual / 12;
 
-  const grossBiWeekly = grossAnnual / 26;
-  const netBiWeekly = netAnnual / 26;
+  const grossWeekly = weeksPerYear > 0 ? grossAnnual / weeksPerYear : 0;
+  const netWeekly = weeksPerYear > 0 ? netAnnual / weeksPerYear : 0;
 
-  const grossWeekly = grossAnnual / weeksPerYear;
-  const netWeekly = netAnnual / weeksPerYear;
+  // Two weeks worked; annual / 26 would spread the unpaid weeks over each pay cheque
+  const grossBiWeekly = grossWeekly * 2;
+  const netBiWeekly = netWeekly * 2;
 
   // Effective hourly rate (including overtime premium)
-  const effectiveHourlyRate = grossAnnual / totalHoursPerYear;
+  const effectiveHourlyRate = totalHoursPerYear > 0 ? grossAnnual / totalHoursPerYear : 0;
 
   return {
     currency,

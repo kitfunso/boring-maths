@@ -8,11 +8,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Engineering Calculators 2026: CNC Speeds, Pipe Flow, Reynolds Number and Heat Transfer';
+const title = 'Best Free Engineering Calculators 2026: CNC, Pipe Flow, Heat';
 const description =
-  'The best free engineering calculators - CNC speeds and feeds, tap drill sizes, pipe flow rates, Reynolds number, pressure drop, tool deflection, LMTD, and ideal gas law. No signup required.';
+  'The best free engineering calculators: CNC speeds and feeds, tap drill sizes, pipe flow, Reynolds number, pressure drop, tool deflection, LMTD, and ideal gas law.';
 const canonicalURL = '/guides/best-engineering-calculators';
 
 const calculators = [
@@ -21,7 +21,7 @@ const calculators = [
     name: 'Speeds and Feeds Calculator',
     href: '/calculators/speeds-feeds-calculator/',
     description:
-      'Calculates optimal spindle speed (RPM) and feed rate for CNC milling and turning based on material, tool diameter, and number of flutes.',
+      'Calculates optimal spindle speed (RPM) and feed rate for CNC milling and drilling based on material, tool diameter, and number of flutes.',
     bestFor: 'CNC machinists and manufacturing engineers setting up cutting operations.',
   },
   {
@@ -37,7 +37,7 @@ const calculators = [
     name: 'Pipe Flow Calculator',
     href: '/calculators/pipe-flow-calculator/',
     description:
-      'Calculates flow rate, velocity, and pressure in pipes based on diameter, length, fluid properties, and pipe material.',
+      'Calculates flow rate, velocity, or pipe size in a full round pipe when you know the other two.',
     bestFor: 'Mechanical and civil engineers designing piping systems.',
   },
   {
@@ -53,7 +53,7 @@ const calculators = [
     name: 'Pressure Drop Calculator',
     href: '/calculators/pressure-drop-calculator/',
     description:
-      'Calculates pressure loss through pipes and fittings using the Darcy-Weisbach equation with Moody friction factor.',
+      'Calculates pressure loss in a straight pipe using the Darcy-Weisbach equation and a friction factor for the pipe roughness. Add the loss of fittings and valves yourself.',
     bestFor: 'Engineers sizing pumps or evaluating piping system performance.',
   },
   {
@@ -101,7 +101,7 @@ const faqs = [
   {
     question: 'How do I calculate pressure drop in a pipe?',
     answer:
-      'Use the Darcy-Weisbach equation: pressure drop equals the friction factor times pipe length divided by diameter, times fluid density times velocity squared divided by two. The friction factor depends on the Reynolds number and pipe roughness, typically found using the Moody chart or the Colebrook equation. The Pressure Drop Calculator handles all of this automatically including fittings and valves.',
+      'Use the Darcy-Weisbach equation: pressure drop equals the friction factor times pipe length divided by diameter, times fluid density times velocity squared divided by two. The friction factor depends on the Reynolds number and pipe roughness, typically found using the Moody chart or the Colebrook equation. The Pressure Drop Calculator does this for a straight pipe. Fittings and valves add their own loss, which you must add yourself.',
   },
   {
     question: 'What is LMTD and when is it used?',
@@ -149,7 +149,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -198,7 +198,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -232,7 +232,7 @@ const schemaData = {
         <h2>How to Choose</h2>
         <ul>
           <li>
-            If you are setting up a CNC milling or turning operation, the <a
+            If you are setting up a CNC milling or drilling operation, the <a
               href="/calculators/speeds-feeds-calculator/">Speeds and Feeds Calculator</a
             > gives you RPM and feed rate for your material and tool combination.
           </li>
@@ -271,12 +271,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering engineering, science, finance, and everyday
-          maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering engineering, science, finance, and
+          everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -301,7 +301,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -459,7 +459,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -505,7 +505,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

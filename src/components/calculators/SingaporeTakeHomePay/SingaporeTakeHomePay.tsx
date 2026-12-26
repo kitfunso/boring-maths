@@ -1,6 +1,7 @@
 /** Live updating, no submit button. Maths lives in calculations.ts so it can be unit tested. */
 
 import { useState } from 'preact/hooks';
+import { rateYear } from '../../../lib/rateYear';
 import {
   calculateSingaporeTakeHome,
   getDefaultInputs,
@@ -8,21 +9,16 @@ import {
   type SingaporeTakeHomeInputs,
   type CpfAgeBandKey,
 } from './calculations';
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 0,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+const formatCurrency = (value: number): string => formatSgd(value, 0);
 
 export default function SingaporeTakeHomePay() {
   const [inputs, setInputs] = useState<SingaporeTakeHomeInputs>(getDefaultInputs());
 
-  const result = calculateSingaporeTakeHome(inputs);
+  const year = rateYear();
+  const result = calculateSingaporeTakeHome(inputs, year);
 
   const updateInput = <K extends keyof SingaporeTakeHomeInputs>(
     field: K,
@@ -44,12 +40,11 @@ export default function SingaporeTakeHomePay() {
               Monthly gross wage
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 $
               </span>
-              <input
+              <NumberField
                 id="monthlyGrossWage"
-                type="number"
                 min={0}
                 step={100}
                 value={inputs.monthlyGrossWage}
@@ -73,7 +68,7 @@ export default function SingaporeTakeHomePay() {
               }
               class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
             >
-              {Object.entries(CPF_AGE_BANDS).map(([key, band]) => (
+              {Object.entries(CPF_AGE_BANDS[year]).map(([key, band]) => (
                 <option value={key}>{band.label}</option>
               ))}
             </select>
@@ -86,7 +81,10 @@ export default function SingaporeTakeHomePay() {
         {/* Results */}
         <div class="space-y-6">
           {/* Primary result: monthly take-home */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">Monthly take-home pay</p>
             <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
               {formatCurrency(result.monthlyTakeHome)}
@@ -120,7 +118,7 @@ export default function SingaporeTakeHomePay() {
 
           {/* Deduction breakdown */}
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Monthly breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Monthly breakdown</h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Gross wage</span>
@@ -144,10 +142,12 @@ export default function SingaporeTakeHomePay() {
           </div>
 
           <p class="text-xs text-[var(--color-muted)]">
-            Uses CPF contribution rates effective 1 January 2026. Only Ordinary Wages up to the
-            $8,000 monthly ceiling attract CPF; Additional Wages (bonuses) use a separate annual
-            ceiling and are not modelled here. This is a planning estimate, not payroll-grade output
-            or financial advice.
+            For citizens and permanent residents from their third year: foreigners on a work pass
+            pay no CPF, and new permanent residents pay lower rates for two years. Uses CPF
+            contribution rates effective 1 January {year}. Only Ordinary Wages up to the $8,000
+            monthly ceiling attract CPF; Additional Wages (bonuses) use a separate annual ceiling
+            and are not modelled here. This is a planning estimate, not payroll-grade output or
+            financial advice.
           </p>
         </div>
       </div>

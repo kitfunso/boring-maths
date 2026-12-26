@@ -19,12 +19,14 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
 const taxRegionOptions = [
   { value: 'england' as TaxRegion, label: 'England/NI/Wales' },
   { value: 'scotland' as TaxRegion, label: 'Scotland' },
 ];
 
 export default function UKEmployerCostCalculator() {
+  const taxYear = ukTaxYearLabel(ukTaxYear());
   const { inputs, result, updateInput } = useCalculatorBase<
     UKEmployerCostInputs,
     ReturnType<typeof calculateEmployerCost>
@@ -44,7 +46,7 @@ export default function UKEmployerCostCalculator() {
       <Card variant="elevated">
         <CalculatorHeader
           title="UK Employer Cost Calculator"
-          subtitle="See the true total cost of hiring someone in the UK (2026/27)"
+          subtitle={`See the true total cost of hiring someone in the UK (${taxYear})`}
         />
 
         <div className="p-6 md:p-8">
@@ -56,7 +58,7 @@ export default function UKEmployerCostCalculator() {
                 Annual Gross Salary
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -98,18 +100,31 @@ export default function UKEmployerCostCalculator() {
                 showValue
                 labels={{
                   min: '0%',
-                  mid: '3% min',
+                  mid: '12.5%',
                   max: '25%',
                   current: (v) => `${v}%`,
                 }}
               />
               <p className="text-xs text-[var(--color-muted)] mt-2">
-                Auto-enrolment minimum is 3% on qualifying earnings (£6,240 to £50,270).
+                Auto-enrolment minimum is 3% on qualifying earnings (£6,240 to £50,270). You must
+                enrol staff aged 22 up to State Pension age who earn at least £10,000 a year. Set 0%
+                if this person will not be in a scheme.
               </p>
             </div>
 
             {/* Toggles */}
             <div className="space-y-4">
+              <Toggle
+                checked={inputs.hasNICRelief}
+                onChange={(checked) => updateInput('hasNICRelief', checked)}
+                label="Under 21, apprentice under 25, or veteran"
+                description="No employer NIC on pay up to £50,270 a year"
+              />
+              <p className="text-xs text-[var(--color-muted)] ml-15 -mt-2">
+                You pay no employer NIC on pay up to £50,270 a year. For a veteran this covers the
+                first year of civilian work only.
+              </p>
+
               <Toggle
                 checked={inputs.includeApprenticeshipLevy}
                 onChange={(checked) => updateInput('includeApprenticeshipLevy', checked)}
@@ -117,17 +132,20 @@ export default function UKEmployerCostCalculator() {
                 description="Only applies to employers with a pay bill over £3 million"
               />
               <p className="text-xs text-[var(--color-muted)] ml-15 -mt-2">
-                0.5% of total pay bill, minus £15,000 allowance. Only for large employers.
+                Only for employers with a pay bill over £3 million. Adds 0.5% of this salary. The
+                £15,000 allowance is already used by the first £3 million of your pay bill.
               </p>
 
               <Toggle
                 checked={inputs.includeEmploymentAllowance}
                 onChange={(checked) => updateInput('includeEmploymentAllowance', checked)}
-                label="Apply Employment Allowance"
-                description="£10,500 NIC reduction for eligible small employers"
+                label="Use Employment Allowance for this hire"
+                description="Only if your other staff leave the £10,500 unused"
               />
               <p className="text-xs text-[var(--color-muted)] ml-15 -mt-2">
-                Reduces employer NIC by up to £10,500/year. Available to most small employers.
+                Turn this on only if your other staff leave some of it unused. You get one £10,500
+                allowance per employer each year, not one per employee. A company whose only
+                employee is its one director cannot claim it.
               </p>
             </div>
           </div>
@@ -136,7 +154,7 @@ export default function UKEmployerCostCalculator() {
           <div className="space-y-6">
             {/* Hero: Total Cost */}
             <div className="rounded-2xl p-6 bg-blue-950/50 border-2 border-blue-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Total Employer Cost</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-blue-400">
                   {formatCurrency(result.totalEmployerCost)}
@@ -205,16 +223,16 @@ export default function UKEmployerCostCalculator() {
                   {formatCurrency(result.apprenticeshipLevy)}
                 </p>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  {inputs.includeApprenticeshipLevy ? '0.5% of pay bill' : 'Not included'}
+                  {inputs.includeApprenticeshipLevy ? '0.5% of this salary' : 'Not included'}
                 </p>
               </div>
             </Grid>
 
             {/* Monthly Breakdown */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
                 Monthly Breakdown
-              </h4>
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
                   <span>Gross salary</span>
@@ -246,21 +264,26 @@ export default function UKEmployerCostCalculator() {
             </div>
 
             {/* Comparison Table - Hero Feature */}
-            <div className="bg-white/5 rounded-xl p-4 overflow-x-auto">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-4">
+            <div
+              className="bg-white/5 rounded-xl p-3 sm:p-4 overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Cost at different salaries, scrolls sideways"
+            >
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
                 Cost Comparison at Different Salary Levels
-              </h4>
-              <table className="w-full text-sm">
+              </h3>
+              <table className="w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="text-left text-[var(--color-muted)] border-b border-white/10">
-                    <th className="pb-3 pr-4 font-medium">Salary</th>
-                    <th className="pb-3 pr-4 font-medium">Employer NIC</th>
-                    <th className="pb-3 pr-4 font-medium">Pension</th>
+                    <th className="pb-3 pr-1 sm:pr-4 font-medium">Salary</th>
+                    <th className="pb-3 pr-1 sm:pr-4 font-medium">Total Cost</th>
+                    <th className="pb-3 pr-1 sm:pr-4 font-medium">Hidden %</th>
+                    <th className="pb-3 pr-1 sm:pr-4 font-medium">Employer NIC</th>
+                    <th className="pb-3 font-medium">Pension</th>
                     {inputs.includeApprenticeshipLevy && (
-                      <th className="pb-3 pr-4 font-medium">Levy</th>
+                      <th className="pb-3 pl-1 sm:pl-4 font-medium">Levy</th>
                     )}
-                    <th className="pb-3 pr-4 font-medium">Total Cost</th>
-                    <th className="pb-3 font-medium">Hidden %</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -275,23 +298,20 @@ export default function UKEmployerCostCalculator() {
                             : 'text-[var(--color-subtle)]'
                         }`}
                       >
-                        <td className="py-3 pr-4 font-medium text-[var(--color-cream)]">
+                        <td className="py-3 pr-1 sm:pr-4 font-medium text-[var(--color-cream)]">
                           {formatCurrency(row.salary)}
                           {isCurrentSalary && (
-                            <span className="ml-2 text-xs text-blue-400">(selected)</span>
+                            <span className="block text-[10px] sm:text-xs text-blue-400">
+                              (selected)
+                            </span>
                           )}
                         </td>
-                        <td className="py-3 pr-4">{formatCurrency(row.employerNIC)}</td>
-                        <td className="py-3 pr-4">{formatCurrency(row.pension)}</td>
-                        {inputs.includeApprenticeshipLevy && (
-                          <td className="py-3 pr-4">{formatCurrency(row.levy)}</td>
-                        )}
-                        <td className="py-3 pr-4 font-semibold text-[var(--color-cream)]">
+                        <td className="py-3 pr-1 sm:pr-4 font-semibold text-[var(--color-cream)]">
                           {formatCurrency(row.totalCost)}
                         </td>
-                        <td className="py-3">
+                        <td className="py-3 pr-1 sm:pr-4">
                           <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                            className={`inline-flex items-center rounded-full px-1 sm:px-2 py-0.5 text-xs font-medium ${
                               row.hiddenCostPct > 15
                                 ? 'bg-red-500/20 text-red-400'
                                 : row.hiddenCostPct > 10
@@ -302,6 +322,11 @@ export default function UKEmployerCostCalculator() {
                             +{row.hiddenCostPct}%
                           </span>
                         </td>
+                        <td className="py-3 pr-1 sm:pr-4">{formatCurrency(row.employerNIC)}</td>
+                        <td className="py-3">{formatCurrency(row.pension)}</td>
+                        {inputs.includeApprenticeshipLevy && (
+                          <td className="py-3 pl-1 sm:pl-4">{formatCurrency(row.levy)}</td>
+                        )}
                       </tr>
                     );
                   })}
@@ -326,12 +351,12 @@ export default function UKEmployerCostCalculator() {
                   />
                 </svg>
                 <div>
-                  <p className="text-blue-400 font-medium">2026/27 Employer NIC Changes</p>
+                  <p className="text-blue-400 font-medium">Employer NIC in {taxYear}</p>
                   <p className="text-sm text-[var(--color-subtle)] mt-1">
-                    From April 2025, employer NIC rose from 13.8% to 15%, and the threshold dropped
-                    from £9,100 to £5,000. This significantly increases the cost of employing
-                    someone, especially for lower-paid roles where the threshold change has a bigger
-                    proportional impact.
+                    In April 2025, employer NIC rose from 13.8% to 15%, and the threshold dropped
+                    from £9,100 to £5,000. Both still apply. This significantly increases the cost
+                    of employing someone, especially for lower-paid roles where the threshold change
+                    has a bigger proportional impact.
                   </p>
                 </div>
               </div>

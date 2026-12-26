@@ -68,8 +68,8 @@ export function calculateADS(inputs: ADSCalculatorInputs): ADSCalculatorResult {
   // Calculate ADS (8% on full purchase price)
   const adsAmount = adsApplies ? Math.round(propertyPrice * ADS_RATE) : 0;
 
-  // Get LBTT bands based on buyer type
-  const bands = getLBTTBands(buyerType);
+  // First-time buyer relief is lost when ADS applies (LBTT(S)A 2013 sch 4A para 1(e))
+  const bands = getLBTTBands(adsApplies ? 'additional' : buyerType);
   const lbttBands = calculateBandTax(propertyPrice, bands);
   const lbttAmount = lbttBands.reduce((sum, band) => sum + band.taxDue, 0);
 

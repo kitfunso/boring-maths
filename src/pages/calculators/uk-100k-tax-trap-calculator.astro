@@ -12,12 +12,19 @@ import SourcesSection from '../../components/calculators/shared/SourcesSection.a
 import { UK100kTaxTrapCalculator } from '../../components/calculators/UK100kTaxTrapCalculator';
 import AffiliateBox from '../../components/common/AffiliateBox.astro';
 import { getAffiliatesForCalculator } from '../../lib/affiliates';
+import { formatCurrency, UK_TAX_RATES } from '../../components/calculators/UKTaxCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
+
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+// Without the Personal Allowance and the top rate, which has no upper limit
+const scotlandBands = UK_TAX_RATES[year].scotlandBands.slice(1, -1);
 
 const affiliateConfig = getAffiliatesForCalculator('uk-100k-tax-trap-calculator');
 
 const title = '60% Tax Trap Calculator: Personal Allowance Over £100k';
 const description =
-  'Free £100,000 tax trap calculator. See the 60% effective tax rate between £100k and £125,140 personal allowance taper. Includes England, Scotland, and salary sacrifice escape routes.';
+  'Free £100,000 tax trap calculator. See the 60% effective tax rate between £100k and £125,140, for England and Scotland, and the salary sacrifice escape.';
 const keywords =
   'how to calculate personal allowance over 100k, loss of personal allowance calculator, 60% tax trap calculator, UK tax trap calculator, 100k tax trap, personal allowance calculator, pension sacrifice calculator, UK tax calculator, salary sacrifice calculator, high earner tax UK, tax trap 100k';
 const canonicalURL = '/calculators/uk-100k-tax-trap-calculator';
@@ -110,12 +117,17 @@ const faqs = [
   {
     question: 'Can I avoid the tax trap with other strategies?',
     answer:
-      'Besides pension contributions, you could: 1) Donate to charity via Gift Aid (reduces taxable income), 2) Use salary sacrifice for other benefits (cycle to work, childcare vouchers), 3) If self-employed, timing income/expenses across tax years. However, pension contributions are usually the most effective for employed high earners.',
+      'Besides pension contributions, you could: 1) Donate to charity via Gift Aid (reduces taxable income), 2) Use salary sacrifice for other benefits such as cycle to work, 3) If self-employed, timing income/expenses across tax years. However, pension contributions are usually the most effective for employed high earners.',
   },
   {
     question: 'Does my bonus push me into the tax trap?',
     answer:
       "Yes, bonuses count as taxable income. If your salary plus bonus exceeds £100,000, you'll lose Personal Allowance. A bonus paid directly into a pension via salary sacrifice reduces adjusted net income, keeping it out of the taper. Some employers allow one-off pension contributions from bonuses.",
+  },
+  {
+    question: 'Do I lose childcare help above £100,000?',
+    answer:
+      'Yes. You cannot get Tax-Free Childcare or the free childcare hours for working parents in England if your adjusted net income, or your partner’s, is over £100,000 in the tax year. This is a full loss at £100,001 and not a gradual one, and this calculator does not include it.',
   },
 ];
 
@@ -191,7 +203,7 @@ const schemaBreadcrumbs = [
     <p>
       If you want the long version, read our <a
         href="/guides/uk-100k-tax-trap-explained/"
-        class="text-[var(--color-accent)] hover:underline"
+        class="text-[var(--color-accent)] underline"
         >guide to calculating personal allowance over £100k</a
       >. If you want the exact number for your salary, use the calculator above.
     </p>
@@ -213,9 +225,9 @@ const schemaBreadcrumbs = [
       <li><strong>20%</strong> effective rate from Personal Allowance loss (50% of 40%)</li>
     </ul>
     <p>
-      By £125,140, your Personal Allowance is completely gone. The "trap zone" affects approximately
-      <strong>725,000 workers</strong> in 2024/25, projected to reach 2.3 million by 2029 as wage growth
-      drags more people across the threshold.
+      By £125,140, your Personal Allowance is completely gone. HMRC estimates, obtained by the
+      wealth manager Rathbones, put <strong>1.8 million taxpayers</strong> above £100,000 in 2024/25 and
+      2.29 million by 2028/29.
     </p>
   </ContentSection>
 
@@ -230,7 +242,10 @@ const schemaBreadcrumbs = [
       <li>You're £20,000 into the trap zone</li>
       <li>You've lost £10,000 of Personal Allowance (£20k × 50%)</li>
       <li>This costs you £4,000 extra tax (£10k × 40%)</li>
-      <li>Contributing £20,000 to pension restores the full PA and saves £4,000+ in tax</li>
+      <li>
+        Contributing £20,000 to pension restores the full PA and saves £12,000 in income tax (60%),
+        plus £400 of NI
+      </li>
     </ul>
     <p>
       The beauty of salary sacrifice is that you <strong
@@ -243,14 +258,19 @@ const schemaBreadcrumbs = [
     <p>
       While the Personal Allowance taper rules apply across the UK, <strong
         >Scotland has different income tax bands</strong
-      >:
+      > ({taxYear}):
     </p>
     <ul>
-      <li><strong>Starter Rate (19%):</strong> £12,571 - £16,537</li>
-      <li><strong>Basic Rate (20%):</strong> £16,538 - £29,526</li>
-      <li><strong>Intermediate Rate (21%):</strong> £29,527 - £43,662</li>
-      <li><strong>Higher Rate (42%):</strong> £43,663 - £75,000</li>
-      <li><strong>Advanced Rate (45%):</strong> £75,001 - £125,140</li>
+      {
+        scotlandBands.map(({ name, rate, from, to }) => (
+          <li>
+            <strong>
+              {name} ({Math.round(rate * 100)}%):
+            </strong>{' '}
+            {formatCurrency(from)} - {formatCurrency(to)}
+          </li>
+        ))
+      }
       <li><strong>Top Rate (48%):</strong> Over £125,140</li>
     </ul>
     <p>
@@ -287,14 +307,14 @@ const schemaBreadcrumbs = [
     <h3 class="text-lg font-semibold mt-6 mb-2">Worked example: earning £110,000 vs £99,000</h3>
     <p>
       Someone earning <strong>£99,000</strong> keeps their full £12,570 personal allowance. Their approximate
-      take-home (2024/25, England):
+      take-home ({taxYear}, England, no pension):
     </p>
     <ul class="list-disc list-inside space-y-1 mt-2">
       <li>Personal allowance: £12,570 tax-free</li>
       <li>Basic rate band: 20% on £37,700 = £7,540</li>
       <li>Higher rate: 40% on £48,730 = £19,492</li>
-      <li>National Insurance: approximately £5,490</li>
-      <li><strong>Take-home: approximately £64,478</strong></li>
+      <li>National Insurance: approximately £3,991</li>
+      <li><strong>Take-home: approximately £67,977</strong></li>
     </ul>
     <p class="mt-4">
       Someone earning <strong>£110,000</strong> has lost £5,000 of personal allowance (£10k above threshold,
@@ -303,14 +323,15 @@ const schemaBreadcrumbs = [
     <ul class="list-disc list-inside space-y-1 mt-2">
       <li>Personal allowance: only £7,570 tax-free (£12,570 - £5,000)</li>
       <li>
-        Tax and NI on the extra £11,000 of income: approximately £6,820 (at the 62% effective rate)
+        Tax and NI on the extra £11,000 of income: approximately £6,620 (42% on the first £1,000,
+        then 62%)
       </li>
-      <li><strong>Take-home: approximately £69,170</strong></li>
+      <li><strong>Take-home: approximately £72,357</strong></li>
     </ul>
     <p class="mt-4">
-      The person earning £110,000 takes home only about <strong>£4,692 more</strong> than the person on
+      The person earning £110,000 takes home only about <strong>£4,380 more</strong> than the person on
       £99,000 despite earning £11,000 more gross. That extra gross income was taxed at an average rate
-      of 57%.
+      of 60%.
     </p>
   </ContentSection>
 
@@ -327,13 +348,21 @@ const schemaBreadcrumbs = [
     </p>
     <ul class="list-disc list-inside space-y-1 mt-2">
       <li>Adjusted net income falls to £100,000</li>
-      <li>Full personal allowance restored: saves £5,040 in income tax</li>
+      <li>
+        Income tax falls by £12,000: 40% on the £20,000, plus 40% on the £10,000 of personal
+        allowance you get back
+      </li>
       <li>NI saving on £20,000 at 2%: saves £400</li>
-      <li><strong>Total saving: approximately £5,440 on a £20,000 pension contribution</strong></li>
+      <li><strong>Total saving: £12,400 on a £20,000 pension contribution</strong></li>
     </ul>
     <p class="mt-2">
-      The effective cost to you is £14,560 to put £20,000 into your pension - a 27% discount, before
+      The effective cost to you is £7,600 to put £20,000 into your pension, a 62% discount before
       investment growth.
+    </p>
+    <p class="mt-2">
+      From April 2029 only the first £2,000 a year that you sacrifice into a pension will be free of
+      National Insurance. The income tax saving does not change, so at today’s rates £20,000 would
+      then save about £12,040.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">
       2. Personal pension contributions (Relief at Source)
@@ -341,33 +370,36 @@ const schemaBreadcrumbs = [
     <p>
       If salary sacrifice is not available, you can pay into a personal pension directly. Basic-rate
       tax relief is added automatically (20%). You then claim the higher-rate relief and the
-      personal allowance restoration through Self Assessment. The cash saving is the same; you just
-      have to wait until your tax return.
+      personal allowance restoration through Self Assessment. The income tax saving is the same, but
+      you do not save the 2% National Insurance and you wait for part of the money until you claim
+      it.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">3. Gift Aid donations</h3>
     <p>
       Charitable donations under Gift Aid reduce your adjusted net income in the same way as pension
       contributions. If you donate £800 to charity via Gift Aid, HMRC treats it as a £1,000 donation
       and your adjusted net income falls by £1,000. This restores £500 of personal allowance, saving
-      £200 in tax - on top of the charity receiving tax relief. It is not as efficient as pensions
-      (you give the money away) but genuinely reduces your tax bill.
+      £200 in tax. You can also claim back the difference between the 40% and 20% rates on the
+      £1,000, another £200. The charity claims its own 20% tax relief on top. It is not as efficient
+      as pensions (you give the money away) but genuinely reduces your tax bill.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">4. Bonus sacrifice</h3>
     <p>
       If your bonus takes you over £100,000, ask whether your employer can pay it directly into your
-      pension as an employer contribution. Many do. This keeps you below the threshold without using
-      any of your annual allowance (employer contributions count separately under different rules).
-      Check with your payroll team well before bonus payment date.
+      pension as an employer contribution. Many do. This keeps you below the threshold. Employer
+      payments do count towards your £60,000 pension annual allowance. Check with your payroll team
+      well before bonus payment date.
     </p>
     <p class="mt-4">
-      The <strong>annual pension allowance</strong> is £60,000 for most people. High earners with total
-      adjusted income above £260,000 face a tapered allowance down to £10,000. These limits interact,
-      so the pension arithmetic is worth checking carefully near the thresholds.
+      The <strong>annual pension allowance</strong> is £60,000 for most people, and it counts what you,
+      your employer and anyone else pay in. You can add unused allowance from the previous three tax years.
+      High earners with total adjusted income above £260,000 face a tapered allowance down to £10,000.
+      These limits interact, so the pension arithmetic is worth checking carefully near the thresholds.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Income Tax rates and Personal Allowances',
@@ -379,8 +411,40 @@ const schemaBreadcrumbs = [
         href: 'https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027',
       },
       {
+        label: 'GOV.UK: Changes to salary sacrifice for pensions from April 2029',
+        href: 'https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029',
+      },
+      {
         label: 'GOV.UK: Tax on your private pension contributions: Annual allowance',
         href: 'https://www.gov.uk/tax-on-your-private-pension/annual-allowance',
+      },
+      {
+        label: 'GOV.UK: Tax relief when you donate to a charity: Gift Aid',
+        href: 'https://www.gov.uk/donating-to-charity/gift-aid',
+      },
+      {
+        label: 'GOV.UK: Check if you’re eligible for Tax-Free Childcare',
+        href: 'https://www.gov.uk/tax-free-childcare/check-if-youre-eligible',
+      },
+      {
+        label: 'Rathbones: £100k tax trap to hit 2.3m taxpayers by 2029',
+        href: 'https://www.rathbones.com/en-gb/wealth-management/media-centre/news-and-comment/100k-tax-trap-to-hit-2m-taxpayers',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+      },
+      {
+        label: 'Scottish Government: Scottish Income Tax, proposed bands for 2027 to 2028',
+        href: 'https://www.gov.scot/publications/scottish-income-tax-rates-and-bands/pages/2027-to-2028/',
+      },
+      {
+        label: 'GOV.UK: Student loan thresholds from 6 April 2027, Plan 1',
+        href: 'https://www.gov.uk/government/news/student-loans-interest-rates-and-repayment-threshold-announcement--7',
+      },
+      {
+        label: 'GOV.UK: Student loan thresholds from 6 April 2027, Plans 2, 5 and postgraduate',
+        href: 'https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement',
       },
     ]}
   />

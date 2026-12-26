@@ -5,8 +5,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'How to Calculate Personal Allowance Over £100k (2026/27 UK) | Boring Math';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `How to Calculate Personal Allowance Over £100k (${taxYear} UK)`;
 const description =
   'Calculate how much personal allowance you lose over £100k in the UK, how the £100k tax trap works, and how salary sacrifice or pension contributions can restore it.';
 const canonicalURL = '/guides/uk-100k-tax-trap-explained';
@@ -25,7 +28,7 @@ const faqs = [
   {
     question: 'How does a 60% tax rate happen at £100k?',
     answer:
-      'Between £100,000 and £125,140 you pay 40% income tax on earnings, plus you lose £1 of personal allowance for every £2 earned. That lost allowance was previously tax-free, so it effectively becomes taxable at 40%. 40% on the earnings + 40% on the lost allowance = 60% combined effective rate. Add 2% employee NIC and the real rate is 62%.',
+      'Between £100,000 and £125,140 you pay 40% income tax on earnings, plus you lose £1 of personal allowance for every £2 earned. That lost allowance was previously tax-free, so it effectively becomes taxable at 40%. On each extra £1 you pay 40p, plus 20p on the 50p of allowance you lose, which makes 60%. Add 2% employee NIC and the real rate is 62%.',
   },
   {
     question: 'How do I escape the 60% tax trap?',
@@ -35,7 +38,7 @@ const faqs = [
   {
     question: 'Does salary sacrifice actually work for the 100k trap?',
     answer:
-      'Yes. If your employer offers salary sacrifice, you save income tax at 40%, National Insurance at 2%, and you restore the personal allowance, giving an effective saving of 60% on every pound sacrificed. A £10,000 salary sacrifice by someone earning £110,000 saves approximately £6,200 in tax and NIC combined.',
+      'Yes. If your employer offers salary sacrifice, you save income tax at 40%, National Insurance at 2%, and you restore the personal allowance, giving an effective saving of 62% on every pound sacrificed. A £10,000 salary sacrifice by someone earning £110,000 saves £6,200 in tax and NIC combined.',
   },
   {
     question: 'What counts as "adjusted net income" for the taper?',
@@ -45,12 +48,12 @@ const faqs = [
   {
     question: 'Can I use a pension lump sum payment to get out of the trap?',
     answer:
-      'Yes. A personal pension contribution (not via salary sacrifice) also reduces your adjusted net income. If your employer does not offer salary sacrifice, paying a lump sum into a personal pension or SIPP before 5 April achieves the same effect. You claim higher-rate tax relief via self-assessment.',
+      'Yes. A personal pension contribution (not via salary sacrifice) also reduces your adjusted net income. If your employer does not offer salary sacrifice, paying a lump sum into a personal pension or SIPP by 5 April achieves the same effect. You claim higher-rate tax relief from HMRC.',
   },
   {
     question: 'Is the 100k trap the same in Scotland?',
     answer:
-      'The personal allowance taper applies to all UK taxpayers, including Scotland. However, Scottish income tax rates differ: the higher rate above £43,662 is 42% and the advanced rate above £75,000 is 45%. This means the effective rate in the taper zone is slightly different in Scotland, though the principle of salary sacrifice still reduces adjusted net income.',
+      'The personal allowance taper applies to all UK taxpayers, including Scotland. However, Scottish income tax rates differ: the higher rate above £43,662 is 42% and the advanced rate above £75,000 is 45%. This makes the effective rate in the taper zone 67.5% in Scotland, or 69.5% with National Insurance. Salary sacrifice reduces adjusted net income in the same way.',
   },
 ];
 
@@ -59,7 +62,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'Article',
-      headline: 'How to Calculate Personal Allowance Over £100k (2026/27 UK)',
+      headline: `How to Calculate Personal Allowance Over £100k (${taxYear} UK)`,
       description:
         'How the personal allowance taper creates the £100k tax trap, how to calculate your allowance loss, and what restores it.',
       url: 'https://boring-math.com/guides/uk-100k-tax-trap-explained/',
@@ -67,7 +70,7 @@ const schemaData = {
         '@type': 'Organization',
         name: 'Boring Math',
       },
-      dateModified: '2026-04-02',
+      dateModified: '2026-12-24',
     },
     {
       '@type': 'FAQPage',
@@ -87,7 +90,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -96,7 +99,7 @@ const schemaData = {
         </nav>
         <h1>{title}</h1>
         <p class="subtitle">
-          2026/27 tax year &bull; Updated April 2026 &bull; Applies to England, Wales, and Northern
+          {taxYear} tax year &bull; Updated December 2026 &bull; Applies to England, Wales, and Northern
           Ireland
         </p>
       </header>
@@ -104,11 +107,11 @@ const schemaData = {
       <section class="tldr-block" aria-label="Quick summary">
         <h2>TL;DR</h2>
         <p>
-          Earn between £100,000 and £125,140 in the UK and every pound is taxed at an effective rate
-          of 60% (62% including NIC). This happens because your personal allowance, normally
-          £12,570, is tapered away at a rate of £1 for every £2 earned above £100,000. The most
-          reliable fix is salary sacrifice into a pension, which reduces your adjusted net income
-          and restores the full allowance.
+          Earn between £100,000 and £125,140 in the UK and every pound above £100,000 is taxed at an
+          effective rate of 60% (62% including NIC). This happens because your personal allowance,
+          normally £12,570, is tapered away at a rate of £1 for every £2 earned above £100,000. The
+          most reliable fix is salary sacrifice into a pension, which reduces your adjusted net
+          income and restores the full allowance.
         </p>
       </section>
 
@@ -141,9 +144,9 @@ const schemaData = {
       <section class="content-section">
         <h2>How the Personal Allowance Taper Works</h2>
         <p>
-          In the 2026/27 tax year, everyone in the UK gets a personal allowance of £12,570. This is
-          the amount you can earn before paying any income tax. Above that, you pay 20% (basic
-          rate), then 40% (higher rate above £50,270), and 45% (additional rate above £125,140).
+          In the {taxYear} tax year, everyone in the UK gets a personal allowance of £12,570. This is
+          the amount you can earn before paying any income tax. Above that, you pay 20% (basic rate),
+          then 40% (higher rate above £50,270), and 45% (additional rate above £125,140).
         </p>
         <p>
           Here is the part most people miss: once your income exceeds £100,000, that personal
@@ -157,8 +160,8 @@ const schemaData = {
           <li>At £125,140: personal allowance gone entirely (£0)</li>
         </ul>
         <p>
-          Once the allowance is fully withdrawn at £125,140, you continue at the standard 40% and
-          45% rates. The trap only exists in that £25,140 corridor.
+          Once the allowance is fully withdrawn at £125,140, you pay the 45% additional rate and 2%
+          NIC. The trap only exists in that £25,140 corridor.
         </p>
       </section>
 
@@ -199,31 +202,31 @@ const schemaData = {
                 <td>£7,570 (reduced from £12,570)</td>
               </tr>
               <tr>
-                <td>Basic rate tax (20% on £7,571-£50,270)</td>
-                <td>£8,540</td>
+                <td>Basic rate tax (20% on £7,571-£45,270)</td>
+                <td>£7,540</td>
               </tr>
               <tr>
-                <td>Higher rate tax (40% on £50,271-£110,000)</td>
-                <td>£23,892</td>
+                <td>Higher rate tax (40% on £45,271-£110,000)</td>
+                <td>£25,892</td>
               </tr>
               <tr>
                 <td>Employee NIC</td>
-                <td>~£4,254</td>
+                <td>£4,211</td>
               </tr>
               <tr class="total-row">
                 <td><strong>Total tax and NIC</strong></td>
-                <td><strong>£36,686</strong></td>
+                <td><strong>£37,643</strong></td>
               </tr>
               <tr class="total-row">
                 <td><strong>Take-home pay</strong></td>
-                <td><strong>£73,314</strong></td>
+                <td><strong>£72,357</strong></td>
               </tr>
             </tbody>
           </table>
           <p>
-            Compare that to earning exactly £100,000, where your take-home is approximately £67,430.
-            The extra £10,000 gross only adds £5,884 net. Effective rate on that extra £10k: <strong
-              >41.2% before NIC, 58.8% after NIC</strong
+            Compare that to earning exactly £100,000, where your take-home is £68,557. The extra
+            £10,000 gross only adds £3,800 net. Effective rate on that extra £10k: <strong
+              >60% before NIC, 62% after NIC</strong
             >.
           </p>
         </div>
@@ -237,23 +240,23 @@ const schemaData = {
             <h3>Salary: £100,000</h3>
             <ul>
               <li>Personal allowance: £12,570</li>
-              <li>Income tax: ~£27,432</li>
-              <li>Employee NIC: ~£3,924</li>
-              <li><strong>Take-home: ~£68,644</strong></li>
+              <li>Income tax: £27,432</li>
+              <li>Employee NIC: £4,011</li>
+              <li><strong>Take-home: £68,557</strong></li>
             </ul>
           </div>
           <div class="comparison-card">
             <h3>Salary: £125,140</h3>
             <ul>
               <li>Personal allowance: £0</li>
-              <li>Income tax: ~£42,516</li>
-              <li>Employee NIC: ~£4,426</li>
-              <li><strong>Take-home: ~£78,198</strong></li>
+              <li>Income tax: £42,516</li>
+              <li>Employee NIC: £4,513</li>
+              <li><strong>Take-home: £78,111</strong></li>
             </ul>
           </div>
         </div>
         <p>
-          Earning £25,140 more gross adds only £9,554 net. That is an effective rate of 62% on every
+          Earning £25,140 more gross adds only £9,553 net. That is an effective rate of 62% on every
           pound in the trap zone. Most people would rather keep £25,140 in a pension, where it grows
           tax-free, than hand 62% to HMRC.
         </p>
@@ -274,23 +277,24 @@ const schemaData = {
         <ul>
           <li>£6,000 in income tax (40% on £15,000)</li>
           <li>£300 in employee NIC (2% on £15,000)</li>
-          <li>£2,514 from restored personal allowance (taxed at 40%)</li>
-          <li><strong>Total saving: approximately £8,814</strong></li>
+          <li>£3,000 from £7,500 of restored personal allowance (taxed at 40%)</li>
+          <li><strong>Total saving: £9,300</strong></li>
         </ul>
         <p>
           That £15,000 goes into your pension instead of HMRC. Use the <a
             href="/calculators/uk-salary-sacrifice-calculator/">UK Salary Sacrifice Calculator</a
           > to model the exact saving for your salary, or check the <a
             href="/calculators/uk-100k-tax-trap-calculator/">UK 100k Tax Trap Calculator</a
-          > to see your current exposure.
+          > to see your current exposure. From April 2029 only the first £2,000 a year that you sacrifice
+          into a pension will be free of National Insurance. The income tax saving does not change.
         </p>
         <h3>2. Personal pension contributions (SIPP)</h3>
         <p>
           If your employer does not offer salary sacrifice, you can pay into a personal pension or
-          SIPP. The contribution reduces your adjusted net income on your self-assessment return.
-          You claim 40% higher-rate relief on top of the 20% basic rate relief added automatically.
-          The NIC saving is not available here. Only salary sacrifice gets that, but the income tax
-          saving is identical.
+          SIPP. The contribution reduces your adjusted net income for the year. Your provider adds
+          20% basic rate relief automatically, and you claim the other 20% of higher-rate relief
+          from HMRC. The NIC saving is not available here. Only salary sacrifice gets that, but the
+          income tax saving is identical.
         </p>
         <h3>3. Gift Aid donations</h3>
         <p>
@@ -315,7 +319,7 @@ const schemaData = {
           The saving from salary sacrifice is largest in the taper zone. Here are the approximate
           savings for different salaries:
         </p>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -362,9 +366,10 @@ const schemaData = {
         <p>
           These are approximate figures. Use the <a
             href="/calculators/uk-salary-sacrifice-calculator/">Salary Sacrifice Calculator</a
-          > for precise numbers including your student loan, pension scheme type, and employer contribution.
-          For pension planning beyond the immediate tax saving, the <a
-            href="/calculators/uk-pension-calculator/">UK Pension Calculator</a
+          > for the income tax and NIC figures at your salary. It does not include a student loan; with
+          one, a sacrifice also cuts your repayment by 9% of the amount. For pension planning beyond the
+          immediate tax saving, the <a href="/calculators/uk-pension-calculator/"
+            >UK Pension Calculator</a
           > shows how this affects your retirement pot.
         </p>
       </section>
@@ -372,10 +377,10 @@ const schemaData = {
       <section class="content-section">
         <h2>What the Annual Pension Allowance Means for This Strategy</h2>
         <p>
-          You can contribute up to £60,000 per year to pensions (or 100% of your salary if lower).
-          For most people in the £100k-£125k range, sacrificing £5,000-£25,000 stays comfortably
-          within this limit. The £60,000 annual allowance includes employer contributions, so check
-          your employer is not already contributing heavily before planning a large sacrifice.
+          You can put up to £60,000 per year into pensions before a tax charge applies. For most
+          people in the £100k-£125k range, sacrificing £5,000-£25,000 stays comfortably within this
+          limit. The £60,000 annual allowance includes employer contributions, so check your
+          employer is not already contributing heavily before planning a large sacrifice.
         </p>
         <p>
           If you have unused allowance from previous years (you can carry forward up to 3 years),
@@ -403,21 +408,25 @@ const schemaData = {
             and the saving on a £5,000 bonus sacrifice at this level is around £3,100.
           </li>
           <li>
-            <strong>Not filing self-assessment.</strong> If you earn over £100,000, you must register
-            for self-assessment and file a tax return each year. HMRC does not always contact you; the
-            responsibility is yours.
+            <strong>Not claiming your relief.</strong> Income over £100,000 is no longer by itself on
+            the GOV.UK list of reasons to file a tax return. You still need a return, or a claim to HMRC,
+            to get higher-rate relief on personal pension payments and Gift Aid.
           </li>
           <li>
-            <strong>Thinking the trap disappears after £125,140.</strong> Above £125,140, you lose the
-            personal allowance entirely but the rate reverts to standard 40% and 45% rates. There is no
-            trap above that level, but you're also paying more tax overall.
+            <strong>Thinking the trap disappears after £125,140.</strong> Above £125,140, you have lost
+            the personal allowance entirely and the rate drops from 62% to 47% (45% tax plus 2% NIC).
+            There is no trap above that level, but you're also paying more tax overall.
+          </li>
+          <li>
+            <strong>Forgetting childcare help.</strong> If you or your partner has an adjusted net income
+            over £100,000, you lose Tax-Free Childcare and, in England, the 30 free hours for working
+            parents. You lose all of it at £100,001, not a part of it.
           </li>
           <li>
             <strong>Ignoring child benefit implications.</strong> If you or your partner receives child
             benefit and either of you earns over £60,000, the High Income Child Benefit Charge applies.
-            This is a separate taper and stacks on top of the personal allowance taper. The combined effect
-            above £60,000 can be significant for families. This is a reason to consider salary sacrifice
-            even before reaching £100,000.
+            It takes back all of the benefit by £80,000, so it is a separate taper below the £100,000
+            one. This is a reason to consider salary sacrifice even before reaching £100,000.
           </li>
         </ul>
       </section>
@@ -458,14 +467,14 @@ const schemaData = {
         <h2>Related Guides and Calculators</h2>
         <p>
           For a broader look at UK tax tools, see our <a
-            href="/guides/best-uk-tax-calculators-2026/">Best UK Tax Calculators 2026</a
+            href="/guides/best-uk-tax-calculators-2026/">Best UK Tax Calculators {taxYear}</a
           > guide. For the mechanics of salary sacrifice, read the <a
             href="/guides/salary-sacrifice-uk-guide/">Salary Sacrifice UK Guide</a
           >.
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -490,7 +499,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -566,7 +575,7 @@ const schemaData = {
 
   a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   a:hover {

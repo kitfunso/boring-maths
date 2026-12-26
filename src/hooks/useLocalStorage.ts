@@ -4,12 +4,11 @@
  * Persists state to localStorage and syncs across tabs.
  * Perfect for saving calculator inputs so users don't lose their work.
  *
- * When loading saved state that has a 'currency' field, it will automatically
- * sync with the global currency preference from 'boring-math-currency'.
+ * It does not touch a saved 'currency' field: CurrencySelector passes the shared
+ * preference to the calculator, which then swaps the amounts with the sign.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
-import { type Currency, getInitialCurrency } from '../lib/regions';
+import { useState, useEffect, useCallback } from 'preact/hooks';
 
 /** True for plain `{}` object literals; false for arrays, null, and class instances. */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -44,18 +43,6 @@ export function useLocalStorage<T>(
             ? { ...defaultsValue, ...parsed }
             : parsed;
 
-        // If the saved state has a currency field, sync it with the global preference
-        if (merged && typeof merged === 'object' && 'currency' in merged) {
-          const globalCurrency = getInitialCurrency();
-          const savedCurrency = (merged as { currency: Currency }).currency;
-
-          // If global currency differs from saved, update the currency field
-          // but keep all other saved values
-          if (globalCurrency !== savedCurrency) {
-            return { ...merged, currency: globalCurrency };
-          }
-        }
-
         return merged;
       }
     } catch (error) {
@@ -66,40 +53,6 @@ export function useLocalStorage<T>(
   };
 
   const [state, setState] = useState<T>(getInitialValue);
-
-  // Keep a ref to current state for use in event handlers
-  const stateRef = useRef(state);
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
-
-  // Re-sync currency on page navigation (for Astro View Transitions)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const syncCurrency = () => {
-      const currentState = stateRef.current;
-      // Only sync if state has a currency field
-      if (currentState && typeof currentState === 'object' && 'currency' in currentState) {
-        const globalCurrency = getInitialCurrency();
-        const currentCurrency = (currentState as { currency: Currency }).currency;
-
-        if (globalCurrency !== currentCurrency) {
-          setState((prev) => ({ ...prev, currency: globalCurrency }) as T);
-        }
-      }
-    };
-
-    // Sync on Astro page load (View Transitions)
-    document.addEventListener('astro:page-load', syncCurrency);
-
-    // Also sync immediately in case we just navigated
-    syncCurrency();
-
-    return () => {
-      document.removeEventListener('astro:page-load', syncCurrency);
-    };
-  }, [key]); // Only re-run if key changes
 
   // Persist to localStorage whenever state changes
   useEffect(() => {

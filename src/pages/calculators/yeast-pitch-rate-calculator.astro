@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { YeastPitchRateCalculator } from '../../components/calculators/YeastPitchRateCalculator';
 
-const title = 'Free Yeast Pitch Rate Calculator: Cell Count for Brewing | Boring Math';
+const title = 'Free Yeast Pitch Rate Calculator: Cell Count for Brewing';
 const description =
   'Free yeast pitch rate calculator for homebrewing. Calculate proper yeast cell counts, viability, and starter sizes for ales and lagers.';
 const keywords =
@@ -62,7 +62,7 @@ const faqs = [
   {
     question: 'How does yeast age affect viability?',
     answer:
-      'Liquid yeast loses about 21% viability per month after manufacture. A 2-month-old pack may only have 60% viable cells. Dry yeast is much more stable, losing only about 1% per month when stored properly. Always check manufacture dates.',
+      'Liquid yeast loses about 21% viability per month after manufacture. A 2-month-old pack may only have 60% viable cells. Dry yeast is much more stable, losing less than 1% per month when stored properly. Always check manufacture dates.',
   },
   {
     question: 'When do I need a yeast starter?',
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: 'Does a stir plate matter for starters?',
     answer:
-      'Yes significantly. A stir plate provides constant oxygen exposure and keeps yeast in suspension, roughly doubling cell growth compared to a static starter. Intermittent shaking is a middle ground. Stir plates are the most efficient method for growing yeast.',
+      'Yes significantly. A stir plate provides constant oxygen exposure and keeps yeast in suspension. This calculator counts about 1.4 billion new cells per gram of malt extract on a stir plate and 0.4 billion in a static starter, both with 100 g of extract per liter. Intermittent shaking is a middle ground. Stir plates are the most efficient method for growing yeast.',
   },
   {
     question: 'Should I decant my starter before pitching?',
@@ -121,21 +121,21 @@ const schemaBreadcrumbs = [
     </p>
     <div class="grid md:grid-cols-3 gap-4 mt-4">
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">Ales</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">Ales</h3>
         <div class="text-xl font-bold text-amber-300">0.75 M/mL/°P</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Standard for most ales. IPAs, pale ales, porters, stouts. ~175B cells for 5 gal at 1.050.
         </div>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Lagers</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Lagers</h3>
         <div class="text-xl font-bold text-blue-300">1.5 M/mL/°P</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Double the ale rate. Cold fermentation is stressful. ~350B cells for 5 gal at 1.050.
         </div>
       </div>
       <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">High Gravity</h4>
+        <h3 class="font-semibold text-purple-400 mb-2">High Gravity</h3>
         <div class="text-xl font-bold text-purple-300">1.0+ M/mL/°P</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Higher rates for OG > 1.075. Prevents stalls and off-flavors.
@@ -145,39 +145,54 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <ContentSection title="Yeast Viability by Format">
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scrolls sideways">
+      <table class="w-full text-xs sm:text-sm">
         <thead>
           <tr class="border-b border-white/10">
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Format</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">Cells/Package</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">Loss Rate</th>
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Notes</th>
+            <th class="text-left py-2 px-2 sm:px-3 text-[var(--color-subtle)]">Format</th>
+            <th class="text-right py-2 px-2 sm:px-3 text-[var(--color-subtle)]">Cells/Package</th>
+            <th class="text-right py-2 px-2 sm:px-3 text-[var(--color-subtle)]">Loss Rate</th>
+            <th class="hidden sm:table-cell text-left py-2 px-3 text-[var(--color-subtle)]"
+              >Notes</th
+            >
           </tr>
         </thead>
         <tbody>
           <tr class="border-b border-white/5">
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]"
-              >Liquid (White Labs/Wyeast)</td
+            <td class="py-2 px-2 sm:px-3 font-medium text-[var(--color-text)]"
+              >Liquid (White Labs/Wyeast)<span
+                class="block font-normal text-[var(--color-subtle)] sm:hidden"
+                >Best fresh, starter often needed</span
+              ></td
             >
-            <td class="py-2 px-3 text-right text-amber-400">100B</td>
-            <td class="py-2 px-3 text-right text-red-400">~21%/month</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]">Best fresh, starter often needed</td>
+            <td class="py-2 px-2 sm:px-3 text-right text-amber-400">100B</td>
+            <td class="py-2 px-2 sm:px-3 text-right text-red-400">~21%/month</td>
+            <td class="hidden sm:table-cell py-2 px-3 text-[var(--color-subtle)]"
+              >Best fresh, starter often needed</td
+            >
           </tr>
           <tr class="border-b border-white/5">
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]">Dry (Fermentis/Lallemand)</td
+            <td class="py-2 px-2 sm:px-3 font-medium text-[var(--color-text)]"
+              >Dry (Fermentis/Lallemand)<span
+                class="block font-normal text-[var(--color-subtle)] sm:hidden"
+                >Very stable, rehydrate before pitching</span
+              ></td
             >
-            <td class="py-2 px-3 text-right text-amber-400">200B</td>
-            <td class="py-2 px-3 text-right text-green-400">~1%/month</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
+            <td class="py-2 px-2 sm:px-3 text-right text-amber-400">200B</td>
+            <td class="py-2 px-2 sm:px-3 text-right text-green-400">&lt;1%/month</td>
+            <td class="hidden sm:table-cell py-2 px-3 text-[var(--color-subtle)]"
               >Very stable, rehydrate before pitching</td
             >
           </tr>
           <tr>
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]">Harvested Slurry</td>
-            <td class="py-2 px-3 text-right text-amber-400">~1000B/cup</td>
-            <td class="py-2 px-3 text-right text-yellow-400">~50%/month</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
+            <td class="py-2 px-2 sm:px-3 font-medium text-[var(--color-text)]"
+              >Harvested Slurry<span class="block font-normal text-[var(--color-subtle)] sm:hidden"
+                >Use within 2 weeks, starter recommended</span
+              ></td
+            >
+            <td class="py-2 px-2 sm:px-3 text-right text-amber-400">~1000B/cup</td>
+            <td class="py-2 px-2 sm:px-3 text-right text-yellow-400">~50%/month</td>
+            <td class="hidden sm:table-cell py-2 px-3 text-[var(--color-subtle)]"
               >Use within 2 weeks, starter recommended</td
             >
           </tr>
@@ -189,7 +204,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Making a Yeast Starter">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="space-y-2">
-        <h4 class="font-semibold text-amber-400">Starter Procedure</h4>
+        <h3 class="font-semibold text-amber-400">Starter Procedure</h3>
         <ol class="text-sm space-y-1 text-[var(--color-subtle)] list-decimal list-inside">
           <li>Boil 100g DME per liter of water (1.036-1.040)</li>
           <li>Cool to ~70°F, transfer to sanitized flask/jar</li>
@@ -201,13 +216,13 @@ const schemaBreadcrumbs = [
         </ol>
       </div>
       <div class="space-y-2">
-        <h4 class="font-semibold text-blue-400">Starter Size Guide</h4>
+        <h3 class="font-semibold text-blue-400">Starter Size Guide</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>• <strong>500mL-1L:</strong> Boost viability of old liquid yeast</li>
           <li>• <strong>1-2L:</strong> Standard for ales from single pack</li>
           <li>• <strong>2-4L:</strong> Lagers or high gravity beers</li>
-          <li>• <strong>Stir plate:</strong> ~2x growth vs static</li>
-          <li>• <strong>Shaken:</strong> ~1.5x growth, middle ground</li>
+          <li>• <strong>Stir plate:</strong> ~3.5x the new cells of a static starter</li>
+          <li>• <strong>Shaken:</strong> ~1.5x the new cells of a static starter</li>
         </ul>
       </div>
     </div>

@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SaaSMetrics from '../../components/calculators/SaaSMetrics/SaaSMetrics';
 
 // SEO Configuration
-const title = 'Free SaaS Metrics Calculator: MRR, LTV, CAC & Growth Analysis | Boring Math';
+const title = 'Free SaaS Metrics Calculator: MRR, LTV, CAC & Growth Analysis';
 const description =
   'Calculate key SaaS metrics including MRR, ARR, LTV, CAC payback, churn analysis, and Rule of 40. Get a health score based on industry benchmarks.';
 const keywords =
@@ -66,7 +66,7 @@ const faqs = [
   {
     question: 'What is the Rule of 40?',
     answer:
-      'The Rule of 40 states that growth rate plus profit margin should exceed 40%. A company growing 30% with 15% profit margins scores 45%, passing the test. This balances growth against profitability.',
+      'The Rule of 40 states that growth rate plus profit margin should exceed 40%. A company growing 30% with 15% profit margins scores 45%, passing the test. This balances growth against profitability. The calculator uses your net growth (new customers minus churn) compounded over 12 months.',
   },
   {
     question: 'What is a good churn rate for SaaS?',
@@ -143,6 +143,10 @@ const schemaBreadcrumbs = [
     <p>
       <strong>12-month projections</strong> show expected customer count, MRR, and ARR based on your current
       growth and churn rates.
+    </p>
+    <p>
+      <strong>LTV</strong> is ARPU times gross margin divided by monthly churn. It counts at most 120
+      months (10 years) per customer, so a very low churn rate does not give an endless value.
     </p>
     <p>
       <strong>Advanced metrics</strong> like Rule of 40, Quick Ratio, and Magic Number help you understand

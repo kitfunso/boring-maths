@@ -28,6 +28,17 @@ describe('llms.txt calculator entries resolve to registry pages', () => {
     expect(dead, `dead llms.txt entries:\n${dead.join('\n')}`).toEqual([]);
   });
 
+  it('every link ends in a slash, so it needs no redirect', () => {
+    const links = [...llms.matchAll(/\]\((https:\/\/boring-math\.com[^)]*)\)/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter((link) => !link.endsWith('/'))).toEqual([]);
+  });
+
+  it('says that the UK stamp duty tool covers all four nations, as the tool does', () => {
+    const line = llms.split('\n').find((l) => l.includes('uk-stamp-duty-calculator'));
+    for (const tax of ['SDLT', 'LBTT', 'LTT']) expect(line).toContain(tax);
+  });
+
   it('the "Browse all N calculators" count matches the registry', () => {
     const match = llms.match(/Browse all (\d+) calculators/);
     expect(match, 'llms.txt must keep the "Browse all N calculators" line').not.toBeNull();

@@ -4,13 +4,14 @@
  */
 
 import type { BatchCostInputs, BatchCostResults, MaterialItem } from './types';
+import { MAX_PROFIT_MARGIN } from './types';
 
 /**
  * Calculate total cost of all materials
  */
 function calculateMaterialCost(materials: MaterialItem[]): number {
   return materials.reduce((total, item) => {
-    return total + item.quantity * item.costPerUnit;
+    return total + Math.max(0, item.quantity) * Math.max(0, item.costPerUnit);
   }, 0);
 }
 
@@ -25,14 +26,15 @@ export function calculateBatchCost(inputs: BatchCostInputs): BatchCostResults {
   const materialCostPerUnit = totalMaterialCost / units;
 
   // Labor costs
-  const totalLaborCost = inputs.laborHours * inputs.laborRate;
+  const totalLaborCost = Math.max(0, inputs.laborHours) * Math.max(0, inputs.laborRate);
   const laborCostPerUnit = totalLaborCost / units;
 
   // Packaging
-  const packagingTotal = inputs.packagingCostPerUnit * units;
+  const packagingPerUnit = Math.max(0, inputs.packagingCostPerUnit);
+  const packagingTotal = packagingPerUnit * units;
 
   // Direct costs per unit
-  const directCostPerUnit = materialCostPerUnit + laborCostPerUnit + inputs.packagingCostPerUnit;
+  const directCostPerUnit = materialCostPerUnit + laborCostPerUnit + packagingPerUnit;
   const totalDirectCost = directCostPerUnit * units;
 
   // Overhead (percentage of direct costs)
@@ -45,8 +47,9 @@ export function calculateBatchCost(inputs: BatchCostInputs): BatchCostResults {
 
   // Pricing with profit margin
   // Retail Price = Cost / (1 - Margin%)
-  // This ensures the margin is calculated on the selling price, not cost
-  const suggestedRetailPrice = totalCostPerUnit / (1 - inputs.targetProfitMargin / 100);
+  // The margin is a share of the selling price, so 100% has no price and more would be negative
+  const margin = Math.min(MAX_PROFIT_MARGIN, Math.max(0, inputs.targetProfitMargin)) / 100;
+  const suggestedRetailPrice = totalCostPerUnit / (1 - margin);
 
   // Wholesale price (discounted from retail)
   const wholesalePrice = suggestedRetailPrice * (1 - inputs.wholesaleDiscount / 100);
@@ -58,30 +61,29 @@ export function calculateBatchCost(inputs: BatchCostInputs): BatchCostResults {
   // Break-even (fixed costs / contribution margin)
   // For simplicity, treating labor + overhead as semi-fixed
   const fixedCosts = totalLaborCost + totalOverhead;
-  const contributionMargin =
-    suggestedRetailPrice - materialCostPerUnit - inputs.packagingCostPerUnit;
+  const contributionMargin = suggestedRetailPrice - materialCostPerUnit - packagingPerUnit;
   const breakEvenUnits = contributionMargin > 0 ? Math.ceil(fixedCosts / contributionMargin) : 0;
 
   // Cost breakdown
   const costBreakdown = [
     {
       category: 'Materials',
-      amount: totalMaterialCost,
+      amount: Math.round(totalMaterialCost * 100) / 100,
       percent: (totalMaterialCost / totalBatchCost) * 100,
     },
     {
       category: 'Labor',
-      amount: totalLaborCost,
+      amount: Math.round(totalLaborCost * 100) / 100,
       percent: (totalLaborCost / totalBatchCost) * 100,
     },
     {
       category: 'Packaging',
-      amount: packagingTotal,
+      amount: Math.round(packagingTotal * 100) / 100,
       percent: (packagingTotal / totalBatchCost) * 100,
     },
     {
       category: 'Overhead',
-      amount: totalOverhead,
+      amount: Math.round(totalOverhead * 100) / 100,
       percent: (totalOverhead / totalBatchCost) * 100,
     },
   ].filter((item) => item.amount > 0);
@@ -98,6 +100,7 @@ export function calculateBatchCost(inputs: BatchCostInputs): BatchCostResults {
     totalBatchCost: Math.round(totalBatchCost * 100) / 100,
     suggestedRetailPrice: Math.round(suggestedRetailPrice * 100) / 100,
     wholesalePrice: Math.round(wholesalePrice * 100) / 100,
+    wholesaleProfitPerUnit: Math.round((wholesalePrice - totalCostPerUnit) * 100) / 100,
     profitPerUnit: Math.round(profitPerUnit * 100) / 100,
     totalProfit: Math.round(totalProfit * 100) / 100,
     breakEvenUnits,

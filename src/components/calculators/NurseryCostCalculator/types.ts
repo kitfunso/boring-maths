@@ -6,7 +6,7 @@ export type ChildAge = 'under-2' | '2-years' | '3-4-years';
 
 export type EmploymentStatus = 'both-working' | 'single-working' | 'one-working' | 'not-working';
 
-export type BenefitStatus = 'none' | 'universal-credit' | 'tax-credits';
+export type BenefitStatus = 'none' | 'universal-credit';
 
 export interface ChildInfo {
   id: string;
@@ -19,7 +19,10 @@ export interface NurseryCostInputs {
   region: UKRegion;
   children: ChildInfo[];
   employmentStatus: EmploymentStatus;
-  householdIncome: number;
+  /** Yearly income of the user, or of the working parent in a one-earner couple */
+  parentIncome: number;
+  /** Yearly income of the other parent, used only when both parents work */
+  partnerIncome: number;
   benefitStatus: BenefitStatus;
   useTaxFreeChildcare: boolean;
   /** Number of weeks childcare is used per year (38 term time, 52 full year) */
@@ -100,7 +103,8 @@ export function getDefaultInputs(): NurseryCostInputs {
       },
     ],
     employmentStatus: 'both-working',
-    householdIncome: 50000,
+    parentIncome: 25000,
+    partnerIncome: 25000,
     benefitStatus: 'none',
     useTaxFreeChildcare: true,
     weeksPerYear: 38,
@@ -111,11 +115,11 @@ export const UK_REGION_LABELS: Record<UKRegion, string> = {
   'inner-london': 'Inner London',
   'outer-london': 'Outer London',
   'south-east': 'South East England',
-  'rest-of-uk': 'Rest of UK',
+  'rest-of-uk': 'Rest of England',
 };
 
 export const CHILD_AGE_LABELS: Record<ChildAge, string> = {
-  'under-2': 'Under 2 years',
+  'under-2': '9 months to 2 years',
   '2-years': '2 years old',
   '3-4-years': '3-4 years old',
 };
@@ -130,5 +134,4 @@ export const EMPLOYMENT_STATUS_LABELS: Record<EmploymentStatus, string> = {
 export const BENEFIT_STATUS_LABELS: Record<BenefitStatus, string> = {
   none: 'No benefits',
   'universal-credit': 'Universal Credit',
-  'tax-credits': 'Tax Credits (legacy)',
 };

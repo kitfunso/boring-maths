@@ -4,9 +4,10 @@
  * Calculate monthly mortgage payments with principal, interest, taxes, and insurance.
  */
 
-import { useMemo, useEffect } from 'preact/hooks';
+import { useMemo, useEffect, useRef } from 'preact/hooks';
 import { useLocalStorage } from '../../../hooks/useLocalStorage';
 import { calculateMortgage, formatCurrency } from './calculations';
+import { loanToValue } from '../USMortgageCalculator/calculations';
 import { getDefaultInputs, type MortgageInputs, type MortgageResult } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
@@ -62,8 +63,11 @@ export default function MortgageCalculator() {
     if (inputs.homePrice <= 0) {
       return 'Please enter a valid home price';
     }
+    if (inputs.interestRate <= 0) {
+      return 'Please enter your interest rate';
+    }
     return null;
-  }, [inputs.downPayment, inputs.homePrice]);
+  }, [inputs.downPayment, inputs.homePrice, inputs.interestRate]);
 
   const result: MortgageResult = useMemo(() => {
     // Return safe defaults if validation fails
@@ -90,17 +94,29 @@ export default function MortgageCalculator() {
   };
 
   const handleCurrencyChange = (newCurrency: Currency) => {
+    depositShare.current = null;
     setInputs(getDefaultInputs(newCurrency));
   };
 
-  // Auto-calculate down payment when home price changes
+  // The handler runs on each key, so the share cannot be read back from the rounded deposit.
+  const depositShare = useRef<number | null>(null);
+
   const handleHomePriceChange = (newPrice: number) => {
-    const currentPercent = inputs.downPayment / inputs.homePrice;
+    const { homePrice, downPayment } = inputs;
+    if (depositShare.current === null && homePrice > 0 && downPayment <= homePrice) {
+      depositShare.current = downPayment / homePrice;
+    }
+    const share = depositShare.current;
     setInputs((prev) => ({
       ...prev,
       homePrice: newPrice,
-      downPayment: Math.round(newPrice * currentPercent),
+      downPayment: share === null ? prev.downPayment : Math.round(newPrice * share),
     }));
+  };
+
+  const handleDownPaymentChange = (newDownPayment: number) => {
+    depositShare.current = null;
+    updateInput('downPayment', newDownPayment);
   };
 
   return (
@@ -142,27 +158,41 @@ export default function MortgageCalculator() {
                   min={0}
                   step={1000}
                   value={inputs.downPayment}
-                  onChange={(e) => updateInput('downPayment', Number(e.currentTarget.value))}
+                  onChange={(e) => handleDownPaymentChange(Number(e.currentTarget.value))}
                 />
               </div>
             </Grid>
 
-            {/* Interest Rate Slider */}
-            <Slider
-              label="Interest Rate"
-              value={Math.round(inputs.interestRate * 1000) / 10}
-              onChange={(value) => updateInput('interestRate', value / 100)}
-              min={1}
-              max={15}
-              step={0.125}
-              showValue
-              labels={{
-                min: '1%',
-                mid: '8%',
-                max: '15%',
-                current: (v) => `${v.toFixed(3)}%`,
-              }}
-            />
+            {/* Interest Rate: the box takes any quoted rate, the slider moves in eighths */}
+            <div>
+              <Label htmlFor="interestRate" required>
+                Interest Rate
+              </Label>
+              <Input
+                id="interestRate"
+                variant="percentage"
+                min={0}
+                max={15}
+                step={0.125}
+                value={Math.round(inputs.interestRate * 100000) / 1000}
+                onChange={(e) => updateInput('interestRate', Number(e.currentTarget.value) / 100)}
+              />
+              <Slider
+                aria-label="Interest rate slider"
+                className="mt-3"
+                value={Math.round(inputs.interestRate * 100000) / 1000}
+                onChange={(value) => updateInput('interestRate', value / 100)}
+                min={1}
+                max={15}
+                step={0.125}
+                labels={{
+                  min: '1%',
+                  mid: '8%',
+                  max: '15%',
+                  current: (v) => `${v.toFixed(3)}%`,
+                }}
+              />
+            </div>
 
             {/* Loan Term Slider */}
             <Slider
@@ -175,7 +205,7 @@ export default function MortgageCalculator() {
               showValue
               labels={{
                 min: '5 yrs',
-                mid: '15 yrs',
+                mid: '17.5 yrs',
                 max: '30 yrs',
                 current: (v) => `${v} years`,
               }}
@@ -298,7 +328,9 @@ export default function MortgageCalculator() {
                       <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
                         {formatCurrency(result.totalPayments, result.currency)}
                       </p>
-                      <p className="text-sm text-[var(--color-muted)]">Total Payments</p>
+                      <p className="text-sm text-[var(--color-muted)]">
+                        Total Principal & Interest
+                      </p>
                     </div>
                     <div>
                       <p className="text-2xl font-bold text-red-400 tabular-nums">
@@ -316,22 +348,27 @@ export default function MortgageCalculator() {
                 </div>
 
                 {/* PMI Warning */}
-                {result.downPaymentPercent < 20 && (
-                  <Alert variant="warning" title="PMI Required">
-                    With less than 20% down, you'll likely need Private Mortgage Insurance (PMI),
-                    which adds 0.5-1% of the loan amount annually until you reach 20% equity.
-                  </Alert>
-                )}
+                {inputs.currency === 'USD' &&
+                  loanToValue(result.loanAmount, inputs.homePrice) > 80 && (
+                    <Alert variant="warning" title="PMI Required">
+                      With less than 20% down, you'll likely need Private Mortgage Insurance (PMI),
+                      which costs 0.5-1% of the loan amount a year until you reach 20% equity. This
+                      is not in the payment above. It adds about{' '}
+                      {formatCurrency((result.loanAmount * 0.005) / 12, result.currency)} to{' '}
+                      {formatCurrency((result.loanAmount * 0.01) / 12, result.currency)} a month
+                      here.
+                    </Alert>
+                  )}
 
                 <Alert variant="tip" title="Pro tip:">
-                  Making one extra payment per year can reduce a 30-year mortgage by 4-5 years and
-                  save tens of thousands in interest.
+                  Making one extra payment per year can clear a 30-year mortgage 4 to 7 years early
+                  at rates of 4.5% to 8%, and save tens of thousands in interest.
                 </Alert>
 
                 {/* Share & Print Results */}
                 <div className="flex justify-center gap-3 pt-4">
                   <ShareResults
-                    result={`Monthly mortgage payment: ${formatCurrency(result.monthlyTotal, result.currency)} for a ${formatCurrency(inputs.homePrice, inputs.currency)} home (${inputs.loanTermYears} years at ${(inputs.interestRate * 100).toFixed(2)}%)`}
+                    result={`Monthly mortgage payment: ${formatCurrency(result.monthlyTotal, result.currency)} for a ${formatCurrency(inputs.homePrice, inputs.currency)} home (${inputs.loanTermYears} years at ${(inputs.interestRate * 100).toFixed(3)}%)`}
                     calculatorName="Mortgage Calculator"
                     inputs={{
                       homePrice: inputs.homePrice,
@@ -361,7 +398,7 @@ export default function MortgageCalculator() {
                       },
                       {
                         label: 'Interest Rate',
-                        value: `${(inputs.interestRate * 100).toFixed(2)}%`,
+                        value: `${(inputs.interestRate * 100).toFixed(3)}%`,
                       },
                       { label: 'Loan Term', value: `${inputs.loanTermYears} years` },
                       {

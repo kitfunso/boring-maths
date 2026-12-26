@@ -102,10 +102,24 @@ describe('CompoundInterestCalculator', () => {
 
       // More frequent compounding = higher final balance
       expect(monthly.finalBalance).toBeGreaterThan(annual.finalBalance);
-      // Note: Daily compounding uses 30-day months approximation
-      // which can result in slightly lower returns than theoretical daily
-      // Both should be greater than annual
-      expect(daily.finalBalance).toBeGreaterThan(annual.finalBalance);
+      expect(daily.finalBalance).toBeGreaterThan(monthly.finalBalance);
+      // 10,000 x (1 + 0.12 / 365)^365
+      expect(daily.finalBalance).toBeCloseTo(11274.75, 1);
+    });
+
+    it('pays more, never less, as interest compounds more often', () => {
+      const balances = (['annually', 'semiannually', 'quarterly', 'monthly', 'daily'] as const).map(
+        (compoundFrequency) =>
+          calculateCompoundInterest({
+            currency: 'USD',
+            principal: 10000,
+            monthlyContribution: 500,
+            interestRate: 0.07,
+            years: 10,
+            compoundFrequency,
+          }).finalBalance
+      );
+      expect(balances).toEqual([105680.95, 106460.79, 106866.84, 107143.85, 107279.66]);
     });
 
     it('handles zero principal with contributions', () => {

@@ -23,6 +23,36 @@ describe('FlooringCalculator', () => {
       expect(result.boxesNeeded).toBe(10);
     });
 
+    it('does not add a box when the area fills the boxes exactly', () => {
+      const result = calculateFlooring({
+        ...getDefaultInputs(),
+        roomLength: 10,
+        roomWidth: 10,
+        closetCount: 0,
+        sqftPerBox: 22,
+      });
+
+      // 100 sq ft + 10% = 110 sq ft = 5 boxes of 22
+      expect(result.boxesNeeded).toBe(5);
+    });
+
+    it('covers the tread and riser of a code-minimum stair', () => {
+      const result = calculateFlooring({ ...getDefaultInputs(), stairSteps: 14 });
+
+      // IRC R311.7: 36 in wide, 10 in tread, 7 3/4 in riser = 4.4 sq ft a step
+      expect(result.stairArea / 14).toBeCloseTo((36 * 17.75) / 144, 1);
+    });
+
+    it('prices the whole underlayment rolls on the shopping list', () => {
+      const result = calculateFlooring({ ...getDefaultInputs(), includeUnderlayment: true });
+      const rolls = result.shoppingList.find((i) => i.unit === 'rolls');
+
+      expect(rolls?.quantity).toBe(3);
+      // 3 rolls x 100 sq ft x $0.50
+      expect(rolls?.estimatedPrice).toBe(150);
+      expect(result.underlaymentCost).toBe(150);
+    });
+
     it('should handle edge case: zero values', () => {
       const inputs = getDefaultInputs();
       inputs.roomLength = 0;

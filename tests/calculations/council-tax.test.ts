@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import { calculateCouncilTax } from '@/components/calculators/CouncilTaxCalculator/calculations';
 import {
   getDefaultInputs,
   PROPERTY_BAND_LABELS,
+  type CouncilTaxInputs,
 } from '@/components/calculators/CouncilTaxCalculator/types';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('calculateCouncilTax', () => {
   it('uses the 2026/27 England average Band D by default', () => {
@@ -33,15 +37,15 @@ describe('calculateCouncilTax', () => {
     expect(r.annualTax).toBe(expected);
   });
 
-  it('notes the higher Welsh cap on the second home premium', () => {
-    const wales = calculateCouncilTax({
-      ...getDefaultInputs(),
-      region: 'wales_average',
-      isSecondHome: true,
-    });
-    expect(wales.discountReason).toContain('up to 300%');
+  // Scotland dropped its 100% cap on 1 April 2026 (S.S.I. 2026/169); four councils charge 200%
+  it.each<[CouncilTaxInputs['region'], string]>([
+    ['wales_average', 'up to 300%'],
+    ['scotland_average', 'some Scottish councils charge 200%'],
+  ])('notes that the second home premium can be above 100%: %s', (region, note) => {
+    const r = calculateCouncilTax({ ...getDefaultInputs(), region, isSecondHome: true });
+    expect(r.discountReason).toContain(note);
     const england = calculateCouncilTax({ ...getDefaultInputs(), isSecondHome: true });
-    expect(england.discountReason).not.toContain('300%');
+    expect(england.discountReason).toBe('100% second home premium applied');
   });
 
   it('keeps the England ratio of 2x for Band H outside Scotland', () => {

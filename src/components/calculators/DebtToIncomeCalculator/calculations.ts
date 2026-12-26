@@ -1,4 +1,6 @@
-/** Debt-to-Income (DTI) Calculator: front-end DTI = housing payment / gross monthly income; back-end DTI = (housing payment + other debts) / gross monthly income, both as % of gross (pre-tax) income. Thresholds are lender conventions, not law; the only legal reference is the CFPB Qualified Mortgage back-end limit of 43% (12 CFR 1026.43, eff. 2014), a safe-harbour for lenders, not a hard cap on borrowers. */
+/** Debt-to-Income (DTI) Calculator: front-end DTI = housing payment / gross monthly income; back-end DTI = (housing payment + other debts) / gross monthly income, both as % of gross (pre-tax) income. Thresholds are lender conventions, not law. 43% was the CFPB General Qualified Mortgage limit until a price test replaced it (12 CFR 1026.43(e)(2)). */
+
+import { safe } from '../../../lib/nonNegative';
 
 // Front-end ratio at or below this is considered ideal by most conventional lenders.
 export const FRONT_END_IDEAL_MAX = 28;
@@ -6,7 +8,7 @@ export const FRONT_END_IDEAL_MAX = 28;
 // Back-end (all debt) ratio at or below this is the classic conventional comfort zone.
 export const BACK_END_IDEAL_MAX = 36;
 
-// Back-end ratio at or below this still qualifies under the CFPB QM Ability-to-Repay rule; above it is high risk.
+// The former General Qualified Mortgage limit, kept as the line between amber and red.
 export const BACK_END_QM_MAX = 43;
 
 export interface DebtToIncomeInputs {
@@ -19,7 +21,7 @@ export interface DebtToIncomeInputs {
 }
 
 // Plain-English rating buckets for the back-end ratio.
-export type DTIRating = 'ideal' | 'acceptable' | 'high';
+export type DTIRating = 'ideal' | 'acceptable' | 'high' | 'unknown';
 
 export interface DebtToIncomeResult {
   // Front-end ratio as a percentage, for example 25 means 25 percent.
@@ -33,7 +35,7 @@ export interface DebtToIncomeResult {
   ratingLabel: string;
   // True when the back-end ratio is within the conventional 36 percent zone.
   isWithinConventional: boolean;
-  // True when the back-end ratio is within the 43 percent Qualified Mortgage limit.
+  // True when the back-end ratio is within 43 percent, the former Qualified Mortgage limit.
   isWithinQualifiedMortgage: boolean;
 }
 
@@ -45,10 +47,10 @@ function rateBackEnd(backDTI: number): { rating: DTIRating; ratingLabel: string 
   if (backDTI <= BACK_END_QM_MAX) {
     return {
       rating: 'acceptable',
-      ratingLabel: 'Acceptable: above 36% but within the 43% Qualified Mortgage limit',
+      ratingLabel: 'Acceptable: above 36% but within 43%, the former Qualified Mortgage limit',
     };
   }
-  return { rating: 'high', ratingLabel: 'High: above the 43% Qualified Mortgage limit' };
+  return { rating: 'high', ratingLabel: 'High: above 43%, the former Qualified Mortgage limit' };
 }
 
 /** DTI is conventionally quoted to a tenth of a percent. */
@@ -56,10 +58,8 @@ function roundTo1dp(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** Negative inputs floor at zero so a cleared field can't produce a nonsensical ratio; zero income reports zero ratios instead of dividing by zero. */
+/** Negative inputs floor at zero so a cleared field can't produce a nonsensical ratio; zero income reports zero ratios and no rating. */
 export function calculateDebtToIncome(inputs: DebtToIncomeInputs): DebtToIncomeResult {
-  // Floor at 0 and treat non-finite (cleared/NaN) fields as 0 so the ratios stay finite.
-  const safe = (v: number) => (Number.isFinite(v) ? Math.max(0, v) : 0);
   const grossMonthlyIncome = safe(inputs.grossMonthlyIncome);
   const housingPayment = safe(inputs.housingPayment);
   const otherMonthlyDebts = safe(inputs.otherMonthlyDebts);
@@ -71,7 +71,13 @@ export function calculateDebtToIncome(inputs: DebtToIncomeInputs): DebtToIncomeR
   const backDTI =
     grossMonthlyIncome > 0 ? roundTo1dp((totalMonthlyDebt / grossMonthlyIncome) * 100) : 0;
 
-  const { rating, ratingLabel } = rateBackEnd(backDTI);
+  const hasIncome = grossMonthlyIncome > 0;
+  const { rating, ratingLabel } = hasIncome
+    ? rateBackEnd(backDTI)
+    : {
+        rating: 'unknown' as const,
+        ratingLabel: 'Enter your gross monthly income to see a rating',
+      };
 
   return {
     frontDTI,
@@ -79,8 +85,8 @@ export function calculateDebtToIncome(inputs: DebtToIncomeInputs): DebtToIncomeR
     totalMonthlyDebt,
     rating,
     ratingLabel,
-    isWithinConventional: backDTI <= BACK_END_IDEAL_MAX,
-    isWithinQualifiedMortgage: backDTI <= BACK_END_QM_MAX,
+    isWithinConventional: hasIncome && backDTI <= BACK_END_IDEAL_MAX,
+    isWithinQualifiedMortgage: hasIncome && backDTI <= BACK_END_QM_MAX,
   };
 }
 

@@ -3,7 +3,7 @@
  *
  * Calculate pregnancy due date using multiple methods.
  */
-import { calculateDueDate } from './calculations';
+import { calculateDueDate, describeTimeLeft, usableCycle } from './calculations';
 import { getDefaultInputs, type DueDateInputs, type CalculationMethod } from './types';
 import {
   ThemeProvider,
@@ -17,6 +17,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function DueDateCalculator() {
@@ -51,6 +52,8 @@ export default function DueDateCalculator() {
         return 'bg-orange-950/50 border-orange-500/30 text-orange-400';
     }
   };
+
+  const progress = `${plural(result.currentWeeks, 'week')}, ${plural(result.currentDays, 'day')}`;
 
   return (
     <ThemeProvider defaultColor="red">
@@ -100,7 +103,9 @@ export default function DueDateCalculator() {
                     }
                   />
                   <p className="text-xs text-[var(--color-muted)] mt-1">
-                    Default is 28 days. Adjust if your cycle is longer or shorter.
+                    {usableCycle(inputs.cycleLength) === inputs.cycleLength
+                      ? 'Default is 28 days. Adjust if your cycle is longer or shorter.'
+                      : `The calculator takes 21 to 45 days. It now uses ${usableCycle(inputs.cycleLength)} days.`}
                   </p>
                 </div>
               </>
@@ -207,10 +212,15 @@ export default function DueDateCalculator() {
 
           <Divider />
 
+          {result.message && <Alert variant="info">{result.message}</Alert>}
+
           {/* Results */}
-          <div className="space-y-6">
+          <div className="space-y-6" hidden={result.message !== null}>
             {/* Due Date Display */}
-            <div className="rounded-2xl p-8 text-center border-2 bg-coral-950/50 border-coral-500/30">
+            <div
+              role="status"
+              className="rounded-2xl p-8 text-center border-2 bg-coral-950/50 border-coral-500/30"
+            >
               <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
                 Estimated Due Date
               </p>
@@ -218,11 +228,7 @@ export default function DueDateCalculator() {
                 {result.dueDateFormatted}
               </p>
               <p className="text-lg text-[var(--color-cream)]">
-                {result.daysUntilDue > 0
-                  ? `${result.daysUntilDue} days to go`
-                  : result.daysUntilDue === 0
-                    ? 'Due today!'
-                    : `${Math.abs(result.daysUntilDue)} days past due date`}
+                {describeTimeLeft(result.daysUntilDue)}
               </p>
             </div>
 
@@ -230,9 +236,7 @@ export default function DueDateCalculator() {
             <div className={`rounded-xl p-6 border-2 ${getTrimesterColor(result.trimester)}`}>
               <div className="flex justify-between items-center mb-4">
                 <div>
-                  <p className="text-2xl font-bold">
-                    {result.currentWeeks} weeks, {result.currentDays} days
-                  </p>
+                  <p className="text-2xl font-bold">{progress}</p>
                   <p className="text-sm opacity-75">{result.trimesterName}</p>
                 </div>
                 <div className="text-right">
@@ -248,11 +252,18 @@ export default function DueDateCalculator() {
                   style={{ width: `${result.percentComplete}%` }}
                 />
               </div>
-              <div className="flex justify-between text-xs mt-2 opacity-75">
-                <span>Week 0</span>
-                <span>Week 13</span>
-                <span>Week 27</span>
-                <span>Week 40</span>
+              <div className="relative h-4 text-xs mt-2 opacity-75">
+                <span className="absolute left-0">Week 0</span>
+                {[13, 28].map((week) => (
+                  <span
+                    key={week}
+                    className="absolute -translate-x-1/2"
+                    style={{ left: `${(week / 40) * 100}%` }}
+                  >
+                    {week}
+                  </span>
+                ))}
+                <span className="absolute right-0">40</span>
               </div>
             </div>
 
@@ -271,7 +282,7 @@ export default function DueDateCalculator() {
                   Days Pregnant
                 </p>
                 <p className="text-lg font-bold text-[var(--color-cream)] tabular-nums">
-                  {result.daysPregnant} days
+                  {plural(result.daysPregnant, 'day')}
                 </p>
               </div>
             </Grid>
@@ -281,7 +292,12 @@ export default function DueDateCalculator() {
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 Pregnancy Milestones
               </h3>
-              <div className="space-y-3 max-h-80 overflow-y-auto">
+              <div
+                className="space-y-3 max-h-80 overflow-y-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Pregnancy milestones, scrolls"
+              >
                 {result.milestones.map((milestone) => (
                   <div
                     key={milestone.week}
@@ -322,7 +338,7 @@ export default function DueDateCalculator() {
             {/* Share & Print Results */}
             <div className="flex justify-center gap-3 pt-4">
               <ShareResults
-                result={`My due date: ${result.dueDateFormatted} - Currently ${result.currentWeeks} weeks, ${result.currentDays} days (${result.trimesterName})`}
+                result={`My due date: ${result.dueDateFormatted} - Currently ${progress} (${result.trimesterName})`}
                 calculatorName="Pregnancy Due Date Calculator"
               />
               <PrintResults
@@ -331,10 +347,10 @@ export default function DueDateCalculator() {
                   { label: 'Due Date', value: result.dueDateFormatted },
                   {
                     label: 'Current Progress',
-                    value: `${result.currentWeeks} weeks, ${result.currentDays} days`,
+                    value: progress,
                   },
                   { label: 'Trimester', value: result.trimesterName },
-                  { label: 'Days Until Due', value: result.daysUntilDue.toString() },
+                  { label: 'Time Left', value: describeTimeLeft(result.daysUntilDue) },
                   { label: 'Percent Complete', value: `${result.percentComplete}%` },
                   { label: 'Estimated Conception', value: result.conceptionDateEstimate },
                 ]}

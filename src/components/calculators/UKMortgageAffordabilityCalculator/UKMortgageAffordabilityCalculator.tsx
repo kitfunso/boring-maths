@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks';
+import { plural } from '../../../lib/plural';
 import {
   calculateMortgageAffordability,
   DEFAULT_INCOME_MULTIPLE,
   DEFAULT_TERM_YEARS,
   type MortgageAffordabilityInputs,
 } from './calculations';
+import { NumberField } from '../../ui';
 
 const gbp0 = new Intl.NumberFormat('en-GB', {
   style: 'currency',
@@ -29,7 +31,7 @@ export default function UKMortgageAffordabilityCalculator() {
   const [inputs, setInputs] = useState<MortgageAffordabilityInputs>(DEFAULT_INPUTS);
 
   const updateInput = (field: keyof MortgageAffordabilityInputs, value: number) => {
-    setInputs((prev) => ({ ...prev, [field]: value }));
+    setInputs((prev) => ({ ...prev, [field]: Math.max(0, value) }));
   };
 
   const result = calculateMortgageAffordability(inputs);
@@ -49,12 +51,11 @@ export default function UKMortgageAffordabilityCalculator() {
                 Your Annual Income
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
-                <input
+                <NumberField
                   id="annualIncome"
-                  type="number"
                   value={inputs.annualIncome}
                   onInput={(e) =>
                     updateInput('annualIncome', Number((e.target as HTMLInputElement).value))
@@ -76,12 +77,11 @@ export default function UKMortgageAffordabilityCalculator() {
                 Joint Applicant Income (optional)
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
-                <input
+                <NumberField
                   id="jointIncome"
-                  type="number"
                   value={inputs.jointIncome}
                   onInput={(e) =>
                     updateInput('jointIncome', Number((e.target as HTMLInputElement).value))
@@ -102,12 +102,11 @@ export default function UKMortgageAffordabilityCalculator() {
                 Deposit
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
-                <input
+                <NumberField
                   id="deposit"
-                  type="number"
                   value={inputs.deposit}
                   onInput={(e) =>
                     updateInput('deposit', Number((e.target as HTMLInputElement).value))
@@ -128,9 +127,8 @@ export default function UKMortgageAffordabilityCalculator() {
                 Income Multiple
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="incomeMultiple"
-                  type="number"
                   value={inputs.incomeMultiple}
                   onInput={(e) =>
                     updateInput('incomeMultiple', Number((e.target as HTMLInputElement).value))
@@ -159,9 +157,8 @@ export default function UKMortgageAffordabilityCalculator() {
                   Interest Rate
                 </label>
                 <div class="relative">
-                  <input
+                  <NumberField
                     id="interestRate"
-                    type="number"
                     value={inputs.interestRate}
                     onInput={(e) =>
                       updateInput('interestRate', Number((e.target as HTMLInputElement).value))
@@ -185,9 +182,8 @@ export default function UKMortgageAffordabilityCalculator() {
                   Mortgage Term
                 </label>
                 <div class="relative">
-                  <input
+                  <NumberField
                     id="termYears"
-                    type="number"
                     value={inputs.termYears}
                     onInput={(e) =>
                       updateInput('termYears', Number((e.target as HTMLInputElement).value))
@@ -209,7 +205,7 @@ export default function UKMortgageAffordabilityCalculator() {
           <div class="space-y-6">
             {/* Main Result: Max Borrow */}
             <div class="rounded-2xl p-6 border-2 border-[var(--color-accent)]/30 bg-[var(--color-accent)]/5">
-              <div class="text-center">
+              <div role="status" class="text-center">
                 <p class="text-sm text-[var(--color-muted)] mb-1">You could borrow up to</p>
                 <p class="text-4xl md:text-5xl font-display font-bold text-[var(--color-accent)]">
                   {formatMoney(result.maxBorrow)}
@@ -227,15 +223,19 @@ export default function UKMortgageAffordabilityCalculator() {
                 <p class="text-2xl font-semibold text-[var(--color-cream)]">
                   {formatMoney(result.maxPropertyPrice)}
                 </p>
-                <p class="text-xs text-[var(--color-muted)] mt-1">Borrowing plus your deposit</p>
+                <p class="text-xs text-[var(--color-muted)] mt-1">
+                  Borrowing plus your deposit, before stamp duty and fees
+                </p>
               </div>
               <div class="bg-white/5 rounded-xl p-4">
                 <p class="text-xs text-[var(--color-muted)]">Estimated Monthly Payment</p>
                 <p class="text-2xl font-semibold text-[var(--color-cream)]">
-                  {formatMoney(result.monthlyPayment)}
+                  {inputs.termYears > 0 ? formatMoney(result.monthlyPayment) : 'Enter a term'}
                 </p>
                 <p class="text-xs text-[var(--color-muted)] mt-1">
-                  At {inputs.interestRate}% over {inputs.termYears} years
+                  {inputs.termYears > 0
+                    ? `At ${inputs.interestRate}% over ${plural(inputs.termYears, 'year')}`
+                    : 'The payment depends on the number of years'}
                 </p>
               </div>
             </div>

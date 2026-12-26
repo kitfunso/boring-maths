@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { FishStockingCalculator } from '../../components/calculators/FishStockingCalculator';
 
-const title = 'Free Fish Stocking Calculator: Aquarium Capacity Guide | Boring Math';
+const title = 'Free Fish Stocking Calculator: Aquarium Capacity Guide';
 const description =
   'Free aquarium stocking calculator. Determine how many fish your tank can hold based on size, filtration, and plants. Better than the 1 inch per gallon rule.';
 const keywords =
@@ -64,12 +64,12 @@ const faqs = [
   {
     question: 'How does filtration affect stocking capacity?',
     answer:
-      'Better filtration means more biological capacity to process fish waste. A canister filter or sump can handle 20-30% more bioload than a basic hang-on-back filter. Multiple filters or oversized filtration lets you stock more heavily.',
+      'Better filtration means more biological capacity to process fish waste. As a rule of thumb, this tool allows 25% more fish with a canister filter than with a basic hang-on-back filter, and about 60% more with a sump or multiple filters.',
   },
   {
     question: 'Do live plants increase stocking capacity?',
     answer:
-      'Yes! Plants absorb ammonia and nitrates, provide oxygen, and create beneficial bacteria surface area. A heavily planted tank can safely hold 10-20% more fish than an unplanted one with the same filtration.',
+      'Yes! Plants absorb ammonia and nitrates, provide oxygen, and create beneficial bacteria surface area. As a rule of thumb, this tool allows about a third more fish in a heavily planted tank than in an unplanted one with the same filtration.',
   },
   {
     question: "What fish should I count as 'adult size'?",
@@ -129,26 +129,31 @@ const schemaBreadcrumbs = [
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">Factors That Affect Capacity</h3>
     <ul class="list-disc list-inside space-y-1">
-      <li><strong>Surface Area:</strong> Long, wide tanks support more fish than tall tanks</li>
+      <li>
+        <strong>Surface Area:</strong> Long, wide tanks support more fish than tall tanks. The tool counts
+        volume only, so stock a tall tank below the figure it shows
+      </li>
       <li><strong>Filtration:</strong> Good filtration increases biological capacity</li>
       <li><strong>Plants:</strong> Live plants help process waste</li>
-      <li><strong>Fish Type:</strong> Messy fish (goldfish, plecos) need more space</li>
+      <li>
+        <strong>Fish Type:</strong> Messy fish (goldfish, plecos) need more space than their length says
+      </li>
     </ul>
   </ContentSection>
 
   <ContentSection title="Stocking Guidelines by Tank Size">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="bg-cyan-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-cyan-400 mb-2">Small (10-20 gal)</h4>
+        <h3 class="font-semibold text-cyan-400 mb-2">Small (10-20 gal)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Betta + small cleanup crew</li>
-          <li>School of nano fish (6-10)</li>
+          <li>School of 6 nano fish under 1 inch (20 gal: 10)</li>
           <li>Shrimp colony</li>
-          <li>Single dwarf gourami + corys</li>
+          <li>Single dwarf gourami + snails</li>
         </ul>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Medium (30-55 gal)</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Medium (30-55 gal)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Community with multiple schools</li>
           <li>Angelfish pair</li>
@@ -157,7 +162,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Large (75+ gal)</h4>
+        <h3 class="font-semibold text-purple-400 mb-2">Large (75+ gal)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Oscar or other large cichlids</li>
           <li>Discus group</li>

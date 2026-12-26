@@ -67,30 +67,3 @@ export function formatCurrency(value: number): string {
 export function formatPercent(value: number): string {
   return `${value.toFixed(1)}%`;
 }
-
-export function getNetWorthPercentile(netWorth: number, age: number): string {
-  // Simplified net worth percentiles by age (US data approximation)
-  const percentiles: Record<string, number[]> = {
-    '20-29': [0, 10000, 30000, 75000, 200000],
-    '30-39': [0, 50000, 120000, 300000, 750000],
-    '40-49': [50000, 150000, 350000, 700000, 1500000],
-    '50-59': [100000, 300000, 600000, 1200000, 2500000],
-    '60+': [150000, 400000, 800000, 1500000, 3000000],
-  };
-
-  let ageGroup = '30-39';
-  if (age < 30) ageGroup = '20-29';
-  else if (age < 40) ageGroup = '30-39';
-  else if (age < 50) ageGroup = '40-49';
-  else if (age < 60) ageGroup = '50-59';
-  else ageGroup = '60+';
-
-  const brackets = percentiles[ageGroup];
-
-  if (netWorth < brackets[0]) return 'Bottom 20%';
-  if (netWorth < brackets[1]) return '20-40th percentile';
-  if (netWorth < brackets[2]) return '40-60th percentile';
-  if (netWorth < brackets[3]) return '60-80th percentile';
-  if (netWorth < brackets[4]) return '80-95th percentile';
-  return 'Top 5%';
-}

@@ -2,9 +2,17 @@
  * UsTaxBracketCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { calculateUSTaxBracket } from '../../src/components/calculators/USTaxBracketCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/USTaxBracketCalculator/types';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('UsTaxBracketCalculator', () => {
   describe('calculateUSTaxBracket', () => {
@@ -38,6 +46,24 @@ describe('UsTaxBracketCalculator', () => {
       expect(result.taxableIncome).toBe(59250);
       expect(result.federalTax).toBe(7949);
       expect(result.afterTaxIncome).toBe(67051);
+    });
+
+    it.each([
+      // Rev. Proc. 2026-35 tables 1 to 4 print the tax due where the 37% band starts
+      ['single', 677975, 661375, 199237.75],
+      ['married_jointly', 826850, 793650, 213290.5],
+      ['married_separately', 413425, 396825, 106645.25],
+      ['head_of_household', 686275, 661350, 197360],
+    ] as const)('uses the 2027 tables for %s', (filingStatus, grossIncome, taxable, tax) => {
+      const result = calculateUSTaxBracket({
+        ...getDefaultInputs(),
+        taxYear: 2027,
+        filingStatus,
+        grossIncome,
+      });
+      expect(result.taxableIncome).toBe(taxable);
+      expect(result.federalTax).toBeCloseTo(tax, 2);
+      expect(result.marginalRate).toBe(35);
     });
 
     it('should use the 2025 standard deduction for every filing status', () => {
@@ -101,6 +127,26 @@ describe('UsTaxBracketCalculator', () => {
       // Taxable 250,000 - 32,200 = 217,800: 35,932 + 24% x (217,800 - 211,400) = 37,468
       expect(result.federalTax).toBe(37468);
       expect(result.marginalRate).toBe(24);
+    });
+
+    it.each([0, 12000, 16100, -5000, NaN])(
+      'shows a 0%% bracket when %d leaves nothing taxable',
+      (gross) => {
+        const result = calculateUSTaxBracket({ ...getDefaultInputs(), grossIncome: gross });
+        expect(result.federalTax).toBe(0);
+        expect(result.marginalRate).toBe(0);
+        expect(result.marginalBracketLabel).toBe('0%');
+        expect(result.afterTaxIncome).toBe(gross > 0 ? gross : 0);
+      }
+    );
+
+    it.each([
+      [66500, 5800, 12], // taxable 50,400: the top of the 12% band
+      [66501, 5800.22, 22],
+    ])('moves to the next bracket one dollar above the line at %i', (gross, tax, rate) => {
+      const result = calculateUSTaxBracket({ ...getDefaultInputs(), grossIncome: gross });
+      expect(result.federalTax).toBeCloseTo(tax, 2);
+      expect(result.marginalRate).toBe(rate);
     });
 
     it('should handle edge case: zero values', () => {

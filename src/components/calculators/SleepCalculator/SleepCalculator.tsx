@@ -5,8 +5,8 @@
  */
 
 import type { ChangeEvent } from 'react';
-import { useMemo } from 'preact/hooks';
-import { calculateSleepTimes, calculateNapTimes } from './calculations';
+import { useEffect, useState } from 'preact/hooks';
+import { bestOption, calculateSleepTimes, calculateNapTimes } from './calculations';
 import { getDefaultInputs, type SleepInputs, type CalculationMode, type AgeGroup } from './types';
 import {
   ThemeProvider,
@@ -33,15 +33,18 @@ export default function SleepCalculator() {
     compute: calculateSleepTimes,
   });
 
-  const napResults = useMemo(() => {
-    if (inputs.mode === 'napTime') {
-      // Use current time for nap calculation
-      const now = new Date();
-      const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-      return calculateNapTimes(currentTime);
-    }
-    return [];
+  // The nap times start from now, so they move while the page stays open
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (inputs.mode !== 'napTime') return;
+    const timer = setInterval(() => tick((n) => n + 1), 10_000);
+    return () => clearInterval(timer);
   }, [inputs.mode]);
+
+  const now = new Date();
+  const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const napResults =
+    inputs.mode === 'napTime' ? calculateNapTimes(currentTime, inputs.fallAsleepMinutes) : [];
 
   const modeOptions = [
     { value: 'wakeTime' as const, label: 'I need to wake at...' },
@@ -93,12 +96,12 @@ export default function SleepCalculator() {
     if (inputs.mode === 'napTime') {
       return 'Check out this Sleep Calculator with nap recommendations!';
     }
-    const firstRec = result.recommendations[0];
-    if (!firstRec) return 'Calculate your optimal sleep schedule!';
+    const best = bestOption(result.recommendations);
+    if (!best) return 'Calculate your optimal sleep schedule!';
     if (inputs.mode === 'wakeTime') {
-      return `To wake at ${inputs.wakeTime}, I should go to bed at ${firstRec.bedTime} for ${firstRec.sleepDuration} of sleep (${firstRec.cycles} cycles)`;
+      return `To wake at ${inputs.wakeTime}, I should go to bed at ${best.bedTime} for ${best.sleepDuration} of sleep (${best.cycles} cycles)`;
     }
-    return `Going to bed at ${inputs.bedTime}, I should wake at ${firstRec.wakeTime} for ${firstRec.sleepDuration} of sleep (${firstRec.cycles} cycles)`;
+    return `Going to bed at ${inputs.bedTime}, I should wake at ${best.wakeTime} for ${best.sleepDuration} of sleep (${best.cycles} cycles)`;
   };
 
   // Generate print results
@@ -183,29 +186,35 @@ export default function SleepCalculator() {
               </div>
             )}
 
-            {/* Fall Asleep Time - Not shown for nap mode */}
-            {inputs.mode !== 'napTime' && (
-              <Slider
-                value={inputs.fallAsleepMinutes}
-                onChange={(value) => updateInput('fallAsleepMinutes', value)}
-                min={5}
-                max={30}
-                step={5}
-                label="Time to fall asleep"
-                showValue
-                labels={{
-                  min: '5 min',
-                  max: '30 min',
-                  current: (v) => `${v} minutes`,
-                }}
-              />
-            )}
+            {/* Fall Asleep Time */}
+            <Slider
+              value={inputs.fallAsleepMinutes}
+              onChange={(value) => updateInput('fallAsleepMinutes', value)}
+              min={5}
+              max={30}
+              step={5}
+              label="Time to fall asleep"
+              showValue
+              labels={{
+                min: '5 min',
+                max: '30 min',
+                current: (v) => `${v} minutes`,
+              }}
+            />
           </div>
 
           <Divider />
 
           {/* Results */}
           <div className="space-y-6">
+            <p role="status" className="sr-only">
+              {inputs.mode === 'napTime'
+                ? napResults.map((nap) => `${nap.napType} nap, ${nap.napDuration}`).join('. ')
+                : `${inputs.mode === 'wakeTime' ? 'Bed times' : 'Wake times'}: ${result.recommendations
+                    .map((rec) => (inputs.mode === 'wakeTime' ? rec.bedTime : rec.wakeTime))
+                    .join(', ')}`}
+            </p>
+
             {/* Sleep Cycle Results */}
             {inputs.mode !== 'napTime' && (
               <>
@@ -216,6 +225,9 @@ export default function SleepCalculator() {
                       : 'Recommended Wake Times'}
                   </h3>
                   <div className="space-y-3">
+                    {result.recommendations.length === 0 && (
+                      <p className="text-[var(--color-muted)]">Enter a time to see your options.</p>
+                    )}
                     {result.recommendations.map((rec, index) => (
                       <div
                         key={index}
@@ -282,7 +294,7 @@ export default function SleepCalculator() {
             {inputs.mode === 'napTime' && (
               <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Nap Options (starting now)
+                  Nap Options (if you lie down now)
                 </h3>
                 <div className="space-y-3">
                   {napResults.map((nap, index) => (

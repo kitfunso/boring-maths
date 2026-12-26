@@ -60,7 +60,7 @@ const faqs = [
   {
     question: 'What are the BMI categories?',
     answer:
-      'BMI categories are: Underweight (below 18.5), Normal weight (18.5-24.9), Overweight (25-29.9), and Obese (30 and above). These ranges are the same for all adults regardless of age or gender.',
+      'BMI categories are: Underweight (below 18.5), Normal weight (18.5-24.9), Overweight (25-29.9), and Obese (30 and above). These ranges are the same for adult men and women of any age. For adults with a South Asian, Chinese, other Asian, Middle Eastern, Black African or African-Caribbean background, the NHS uses lower limits: overweight from 23 and obese from 27.5. The calculator does not apply those lower limits.',
   },
   {
     question: 'Is BMI accurate for everyone?',
@@ -80,7 +80,7 @@ const faqs = [
   {
     question: 'What should I weigh for my height?',
     answer:
-      "For a normal BMI (18.5-24.9), healthy weight ranges vary by height. At 5'4\" it's 108-145 lbs, at 5'8\" it's 125-163 lbs, at 6'0\" it's 137-183 lbs. Our calculator shows your specific healthy weight range based on your height.",
+      "For a normal BMI (18.5-24.9), healthy weight ranges vary by height. At 5'4\" it's 108-145 lbs, at 5'8\" it's 122-164 lbs, at 6'0\" it's 136-184 lbs. Our calculator shows your specific healthy weight range based on your height.",
   },
   {
     question: 'Is BMI different for men and women?',
@@ -110,15 +110,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Enter your height', text: 'Input your height in feet and inches or centimeters.' },
-      { name: 'Enter your weight', text: 'Input your weight in pounds or kilograms.' },
-      {
-        name: 'View your BMI',
-        text: 'See your BMI score, category, and healthy weight range for your height.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection

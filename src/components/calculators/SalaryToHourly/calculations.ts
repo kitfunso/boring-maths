@@ -7,6 +7,7 @@
 import type { SalaryToHourlyInputs, SalaryToHourlyResult } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /** Standard weeks per year */
 const WEEKS_PER_YEAR = 52;
@@ -23,22 +24,28 @@ const STANDARD_HOURS_PER_YEAR = 2080;
 export function calculateSalaryToHourly(inputs: SalaryToHourlyInputs): SalaryToHourlyResult {
   const {
     currency,
+    includeBenefits,
     annualSalary,
     hoursPerWeek,
     ptoDays,
     paidHolidays,
     benefitsValue,
-    includeBenefits,
-    unpaidTimeOff,
-  } = inputs;
+    unpaidTimeOff: unpaidWeeks,
+  } = nonNegative(inputs);
+  const unpaidTimeOff = Math.min(WEEKS_PER_YEAR, unpaidWeeks);
+
+  // Unpaid weeks cut the pay for the year as well as the hours
+  const unpaidLeaveCost = (annualSalary * unpaidTimeOff) / WEEKS_PER_YEAR;
+  const paidSalary = annualSalary - unpaidLeaveCost;
 
   // Calculate total compensation
-  const totalCompensation = annualSalary + (includeBenefits ? benefitsValue : 0);
+  const totalCompensation = paidSalary + (includeBenefits ? benefitsValue : 0);
 
   // Calculate actual working time
   const totalPaidTimeOff = ptoDays + paidHolidays;
   const ptoWeeks = totalPaidTimeOff / 5; // Convert days to weeks
-  const effectiveWeeksWorked = WEEKS_PER_YEAR - ptoWeeks - unpaidTimeOff;
+  const effectiveWeeksWorked = Math.max(0, WEEKS_PER_YEAR - ptoWeeks - unpaidTimeOff);
+  const perHour = (pay: number, hours: number): number => (hours > 0 ? pay / hours : 0);
 
   // Standard hourly rate (40 hrs, 52 weeks, ignoring PTO)
   const standardHourlyRate = annualSalary / STANDARD_HOURS_PER_YEAR;
@@ -52,10 +59,10 @@ export function calculateSalaryToHourly(inputs: SalaryToHourlyInputs): SalaryToH
   const extraHoursPerYear = extraHoursPerWeek * effectiveWeeksWorked;
 
   // Actual hourly rate (based on real hours worked)
-  const actualHourlyRate = annualSalary / actualHoursPerYear;
+  const actualHourlyRate = perHour(paidSalary, actualHoursPerYear);
 
   // Total comp hourly rate (including benefits)
-  const totalCompHourlyRate = totalCompensation / actualHoursPerYear;
+  const totalCompHourlyRate = perHour(totalCompensation, actualHoursPerYear);
 
   // Unpaid overtime value (what you're "giving away")
   const unpaidOvertimeValue = extraHoursPerYear * standardHourlyRate;
@@ -72,10 +79,10 @@ export function calculateSalaryToHourly(inputs: SalaryToHourlyInputs): SalaryToH
 
   // Comparison at different hour levels
   const comparison = {
-    hourlyAt40: annualSalary / (40 * effectiveWeeksWorked),
-    hourlyAt45: annualSalary / (45 * effectiveWeeksWorked),
-    hourlyAt50: annualSalary / (50 * effectiveWeeksWorked),
-    hourlyAt55: annualSalary / (55 * effectiveWeeksWorked),
+    hourlyAt40: perHour(paidSalary, 40 * effectiveWeeksWorked),
+    hourlyAt45: perHour(paidSalary, 45 * effectiveWeeksWorked),
+    hourlyAt50: perHour(paidSalary, 50 * effectiveWeeksWorked),
+    hourlyAt55: perHour(paidSalary, 55 * effectiveWeeksWorked),
   };
 
   return {
@@ -86,6 +93,7 @@ export function calculateSalaryToHourly(inputs: SalaryToHourlyInputs): SalaryToH
     totalCompensation: Math.round(totalCompensation),
     actualHoursPerYear: Math.round(actualHoursPerYear),
     standardHoursPerYear: STANDARD_HOURS_PER_YEAR,
+    unpaidLeaveCost: Math.round(unpaidLeaveCost),
     extraHoursPerYear: Math.round(extraHoursPerYear),
     unpaidOvertimeValue: Math.round(unpaidOvertimeValue),
     dailyRate: Math.round(dailyRate * 100) / 100,

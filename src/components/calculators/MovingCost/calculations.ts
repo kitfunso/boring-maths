@@ -4,6 +4,8 @@
 
 import type { MovingCostInputs, MovingCostResult, CostItem } from './types';
 import { BASE_MOVING_COSTS, COST_PER_MILE, WEIGHT_BY_SIZE } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
+import { plural } from '../../../lib/plural';
 
 export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult {
   const {
@@ -20,47 +22,49 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
     needsCleaning,
     hasStairs,
     requiresElevator,
-  } = inputs;
+  } = nonNegative(inputs);
 
   const costItems: CostItem[] = [];
   const baseCost = BASE_MOVING_COSTS[currency][homeSize];
   const perMile = COST_PER_MILE[currency];
   const weight = WEIGHT_BY_SIZE[homeSize];
 
-  // Method multiplier
+  // Share of the full service price, distance included
   const methodMultiplier = moveMethod === 'diy' ? 0.3 : moveMethod === 'hybrid' ? 0.6 : 1.0;
 
   // Season multiplier (peak = summer months)
   const seasonMultiplier = season === 'peak' ? 1.25 : 1.0;
 
-  // Calculate base moving service cost
-  let movingServiceCost = baseCost * methodMultiplier;
+  // Calculate the full service cost
+  let fullServiceCost = baseCost;
 
   // Add distance-based costs
   if (moveType === 'long_distance' || moveType === 'cross_country') {
-    // Long distance is typically charged by weight and distance
-    const weightCost = (weight / 100) * perMile * distance;
-    movingServiceCost += weightCost;
+    // Weight and distance set the price past 50 miles, on top of the local price for the first 50
+    fullServiceCost += Math.min(distance, 50) * perMile * 10;
+    fullServiceCost += (weight / 1000) * perMile * Math.max(0, distance - 50);
   } else if (moveType === 'international') {
     // International moves are significantly more expensive
-    movingServiceCost *= 5;
-    movingServiceCost += distance * perMile * 0.5;
+    fullServiceCost *= 5;
+    fullServiceCost += distance * perMile * 0.5;
   } else {
     // Local moves - add hourly-based distance cost
-    movingServiceCost += Math.min(distance, 50) * perMile * 10;
+    fullServiceCost += Math.min(distance, 50) * perMile * 10;
   }
 
   // Apply season premium
-  movingServiceCost *= seasonMultiplier;
+  fullServiceCost *= seasonMultiplier;
+
+  const movingServiceCost = fullServiceCost * methodMultiplier;
 
   costItems.push({
     category: 'Moving Service',
     amount: Math.round(movingServiceCost),
     description:
       moveMethod === 'diy'
-        ? 'Truck rental and equipment'
+        ? 'Truck rental, fuel and equipment'
         : moveMethod === 'hybrid'
-          ? 'Labor only (you pack)'
+          ? `Loading help and truck${needsPacking ? '' : ' (you pack)'}`
           : 'Full service movers',
     isOptional: false,
   });
@@ -72,7 +76,7 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
     costItems.push({
       category: 'Professional Packing',
       amount: Math.round(packingCost),
-      description: 'Movers pack all your belongings',
+      description: 'Packers pack all your belongings',
       isOptional: true,
     });
   }
@@ -117,7 +121,7 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
     costItems.push({
       category: 'Storage',
       amount: Math.round(storageCost),
-      description: `${storageMonths} month(s) of storage`,
+      description: `${plural(storageMonths, 'month')} of storage`,
       isOptional: true,
     });
   }
@@ -143,9 +147,10 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
     });
   }
 
-  // Access fees
+  // Access fees: movers charge for stairs, and a DIY mover carries the boxes
+  const hasStairsFee = hasStairs && moveMethod !== 'diy';
   let accessFees = 0;
-  if (hasStairs) {
+  if (hasStairsFee) {
     accessFees += currency === 'USD' ? 75 : currency === 'GBP' ? 60 : 70;
   }
   if (requiresElevator) {
@@ -156,23 +161,25 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
       category: 'Access Fees',
       amount: Math.round(accessFees),
       description:
-        hasStairs && requiresElevator
+        hasStairsFee && requiresElevator
           ? 'Stairs + elevator fees'
-          : hasStairs
+          : hasStairsFee
             ? 'Stairs fee'
             : 'Elevator fee',
       isOptional: false,
     });
   }
 
-  // Insurance
-  const insuranceCost = Math.round(movingServiceCost * 0.03);
-  costItems.push({
-    category: 'Moving Insurance',
-    amount: insuranceCost,
-    description: 'Basic liability coverage (upgrade recommended)',
-    isOptional: false,
-  });
+  // Insurance: a DIY move has no movers to insure
+  const insuranceCost = moveMethod === 'diy' ? 0 : Math.round(movingServiceCost * 0.03);
+  if (insuranceCost > 0) {
+    costItems.push({
+      category: 'Moving Insurance',
+      amount: insuranceCost,
+      description: 'Cover above the basic liability that movers include (about 3%)',
+      isOptional: false,
+    });
+  }
 
   // Hidden costs estimate
   const hiddenCosts = Math.round(
@@ -203,7 +210,6 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
   const highEstimate = Math.round(totalCost * 1.2);
 
   // Calculate savings vs full service
-  const fullServiceCost = baseCost * 1.0 * seasonMultiplier;
   const savingsVsFullService =
     moveMethod !== 'full_service' ? Math.round(fullServiceCost - movingServiceCost) : 0;
 
@@ -211,7 +217,7 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
   const costPerMile = distance > 0 ? totalCost / distance : 0;
 
   // Peak season premium
-  const peakSeasonPremium = season === 'peak' ? Math.round(movingServiceCost * 0.25) : 0;
+  const peakSeasonPremium = Math.round(movingServiceCost * (1 - 1 / seasonMultiplier));
 
   // Tips
   const tips: string[] = [];
@@ -230,7 +236,9 @@ export function calculateMovingCost(inputs: MovingCostInputs): MovingCostResult 
   if (needsStorage) {
     tips.push('Declutter before storing - every box costs money monthly');
   }
-  tips.push('Book movers 4-6 weeks in advance for best rates');
+  tips.push(
+    `Book movers ${season === 'peak' ? '8-12' : moveType === 'local' ? '4-6' : '6-8'} weeks in advance for best rates`
+  );
 
   return {
     currency,

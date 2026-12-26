@@ -10,7 +10,7 @@ import { CARDS } from './cards';
 export const DEFAULT_POINT_VALUE_PENCE: Readonly<Record<PointCurrency, number>> = {
   // https://www.headforpoints.com/2026/05/30/what-is-an-avios-point-worth-8/ (fetched 2026-09-02): "we use 1p as a ball-park figure".
   avios: 1.0,
-  // https://awardtravelfinder.com/amex-points-value (fetched 2026-09-02): Amex Travel portal value fixed at 1.0 cent/point.
+  // https://www.headforpoints.com/2025/12/16/how-many-avios-do-i-need-to-fly-to-4/ (fetched 2026-12-24): "These points convert at 1:1 into Avios", so priced at the Avios rate above.
   membershipRewards: 1.0,
   // https://rewardflights.co.uk/guides/how-much-are-virgin-points-worth (fetched 2026-09-02): realistic redemptions run 1.0p-2.5p; low end used.
   virginPoints: 1.0,
@@ -34,9 +34,9 @@ export const POINT_VALUE_SOURCES: Readonly<
     note: 'Head for Points ball-park baseline.',
   },
   membershipRewards: {
-    url: 'https://awardtravelfinder.com/amex-points-value',
-    verified: '2026-09-02',
-    note: 'Amex Travel portal fixed value.',
+    url: 'https://www.headforpoints.com/2025/12/16/how-many-avios-do-i-need-to-fly-to-4/',
+    verified: '2026-12-24',
+    note: 'Priced at the 1:1 Avios transfer rate.',
   },
   virginPoints: {
     url: 'https://rewardflights.co.uk/guides/how-much-are-virgin-points-worth',
@@ -90,10 +90,12 @@ export function resolveVoucherBenchmarkAvios(destinations: readonly Destination[
 
 export const VOUCHER_BENCHMARK_AVIOS = resolveVoucherBenchmarkAvios(DESTINATIONS);
 
-// Two-leg New York economy off-peak Avios priced at the Avios point value above, rounded to the nearest GBP.
-export const DEFAULT_VOUCHER_VALUE = Math.round(
-  (VOUCHER_BENCHMARK_AVIOS * DEFAULT_POINT_VALUE_PENCE.avios) / 100
-);
+/** Two-leg New York economy off-peak Avios at the given point value, rounded to the nearest GBP. */
+export function benchmarkVoucherValue(aviosPence: number): number {
+  return Math.round((VOUCHER_BENCHMARK_AVIOS * aviosPence) / 100);
+}
+
+export const DEFAULT_VOUCHER_VALUE = benchmarkVoucherValue(DEFAULT_POINT_VALUE_PENCE.avios);
 
 export const DEFAULT_ASSUMPTIONS: DefaultAssumptions = {
   pointValuePence: DEFAULT_POINT_VALUE_PENCE,

@@ -7,9 +7,12 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title =
-  'Best Free Business and Startup Calculators 2026: Break Even, Margins, SaaS Metrics and Pricing';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = 'Best Free Business Calculators 2026: Break Even, Margins, SaaS';
 const description =
   'The best free business calculators - break even analysis, profit margins, SaaS metrics, startup costs, pricing strategy, and employee costs. No signup required.';
 const canonicalURL = '/guides/best-business-startup-calculators';
@@ -29,7 +32,7 @@ const calculators = [
     name: 'Margin Calculator',
     href: '/calculators/margin-calculator/',
     description:
-      'Calculates profit margin, markup, cost, and revenue from any two known values, with gross and net margin breakdowns.',
+      'Calculates profit margin, markup, cost, and revenue from cost and revenue, cost and margin, or revenue and margin, with a margin to markup table.',
     bestFor: 'Business owners setting prices or analysing profitability.',
   },
   {
@@ -86,7 +89,7 @@ const faqs = [
   {
     question: 'How do I calculate my break even point?',
     answer:
-      'Divide your total fixed costs by the difference between selling price per unit and variable cost per unit. For example, if your fixed costs are £10,000 per month, you sell at £50 per unit, and each unit costs £20 to produce, your break even is 10,000 / (50 - 20) = 334 units per month. The Break Even Calculator handles this instantly and shows a chart of profit vs volume.',
+      'Divide your total fixed costs by the difference between selling price per unit and variable cost per unit. For example, if your fixed costs are £10,000 per month, you sell at £50 per unit, and each unit costs £20 to produce, your break even is 10,000 / (50 - 20) = 334 units per month. The Break Even Calculator handles this instantly and shows a table of profit at different sales levels.',
   },
   {
     question: 'What is the difference between margin and markup?',
@@ -101,17 +104,16 @@ const faqs = [
   {
     question: 'How much does it cost to start a business in the UK?',
     answer:
-      'It varies enormously by type. Registering a company with Companies House costs £12 online. A home-based service business can launch for under £500. A physical retail business typically needs £10,000-£50,000 for lease, fit-out, stock, and working capital. The Startup Cost Calculator walks you through each category so you build a realistic total before you commit.',
+      'It varies enormously by type. Registering a company with Companies House costs £100 online. A home-based service business that needs no equipment can launch for under £500. A shop needs far more: the typical retail figures in our Startup Cost Calculator come to about £66,000 for equipment, stock, fit-out, and lease deposit, before monthly costs. The Startup Cost Calculator walks you through each category so you build a realistic total before you commit.',
   },
   {
     question: 'How do I set the right price for my product?',
     answer:
-      'Start with your cost per unit, add your target profit margin, then check that price against competitors and what customers are willing to pay. Cost-plus pricing ensures you cover costs, but value-based pricing (what the customer believes it is worth) usually delivers higher margins. The Pricing Calculator lets you model both approaches side by side.',
+      'Divide your cost per unit by 1 minus your target margin (a £60 cost at a 40% margin gives 60 / 0.6 = £100), then check that price against competitors and what customers are willing to pay. Cost-plus pricing ensures you cover costs, but value-based pricing (what the customer believes it is worth) usually delivers higher margins. The Pricing Calculator lets you model both approaches side by side.',
   },
   {
     question: 'What is the true cost of hiring an employee?',
-    answer:
-      'The true cost of an employee in the UK is typically 1.25 to 1.4 times their gross salary. On top of salary you pay employer National Insurance (15% above the secondary threshold from April 2025), pension contributions (minimum 3%), plus costs for equipment, software, training, office space, and recruitment. For a £35,000 salary, the total cost is usually £44,000-£49,000 per year. The Employee Cost Calculator breaks this down line by line.',
+    answer: `The true cost of an employee in the UK is typically 1.25 to 1.4 times their gross salary. On top of salary you pay employer National Insurance (15% on pay above £5,000 a year in ${taxYear}), pension contributions (minimum 3% of qualifying earnings), plus costs for equipment, software, training, office space, and recruitment. For a £35,000 salary, National Insurance adds £4,500 and the minimum pension about £860, so about £40,400 before those other costs, and £44,000-£49,000 with them. The Employee Cost Calculator breaks this down line by line.`,
   },
 ];
 
@@ -149,7 +151,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -198,7 +200,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -272,12 +274,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering business, startups, SaaS, finance, and
-          everyday maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering business, startups, SaaS, finance,
+          and everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -302,7 +304,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -460,7 +462,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -506,7 +508,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

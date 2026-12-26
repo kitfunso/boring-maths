@@ -15,12 +15,21 @@ describe('GraduationPartyPlannerCalculator', () => {
 
       expect(result.currency).toBe('USD');
       expect(result.totalFoodServings).toBe(250);
-      expect(result.totalDrinkServings).toBe(255);
+      // 50 x 1.5 x 4 = 300 needed: 25 coffee, then 275 / 3 = 92 of each cold drink, punch in 6 gallons
+      expect(result.totalDrinkServings).toBe(92 + 92 + 96 + 25);
       expect(result.estimatedFoodCost).toBe(700);
       expect(result.estimatedDrinkCost).toBe(200);
       expect(result.estimatedSuppliesCost).toBe(100);
       expect(result.totalEstimatedCost).toBe(1000);
       expect(result.costPerGuest).toBe(20);
+    });
+
+    it('gives the raw weight to buy for the cooked main protein', () => {
+      const { foodItems } = calculateGraduationParty({ ...getDefaultInputs(), guestCount: 60 });
+
+      // 60 x 5.6 oz x 1.15 / 16 = 24.15 lbs cooked, / 0.75 = 32.2 lbs raw
+      expect(foodItems[0].quantity).toBe(25);
+      expect(foodItems[0].notes).toContain('cooked weight. To cook it yourself, buy 33 lbs raw');
     });
 
     it('should handle edge case: zero values', () => {
@@ -48,6 +57,53 @@ describe('GraduationPartyPlannerCalculator', () => {
       const result2 = calculateGraduationParty(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    it('counts 55 servings of cake and of dessert for 50 guests, not 56', () => {
+      const { foodItems } = calculateGraduationParty({
+        ...getDefaultInputs(),
+        menuStyle: 'plated',
+      });
+      const servings = foodItems.filter((f) => /cake|dessert/i.test(f.item)).map((f) => f.quantity);
+      expect(servings).toEqual([55, 55]);
+    });
+
+    it('covers the drinks that the guests need when only coffee is on', () => {
+      const r = calculateGraduationParty({
+        ...getDefaultInputs(),
+        includeSoftDrinks: false,
+        includeWater: false,
+        includePunch: false,
+      });
+      expect(r.totalDrinkServings).toBe(300);
+      expect(r.drinkItems.find((d) => d.item === 'Water')?.quantity).toBe(18); // 275 / 16
+    });
+
+    it.each([
+      [2, 100],
+      [4, 200],
+      [6, 300],
+    ])('charges %i hours of drinks at $%i', (partyDuration, cost) => {
+      const r = calculateGraduationParty({ ...getDefaultInputs(), partyDuration });
+      expect(r.estimatedDrinkCost).toBe(cost);
+      expect(r.estimatedFoodCost).toBe(700);
+    });
+
+    it('does not charge for menu items that are off', () => {
+      const cakeOnly = calculateGraduationParty({
+        ...getDefaultInputs(),
+        includeMainDish: false,
+        includeSides: false,
+        includeAppetizers: false,
+        includeDessert: false,
+      });
+      expect(cakeOnly.estimatedFoodCost).toBe(53);
+    });
+
+    it.each([0, -10])('gives zeros for %i guests', (guestCount) => {
+      const r = calculateGraduationParty({ ...getDefaultInputs(), guestCount });
+      expect(r.costPerGuest).toBe(0);
+      expect(r.totalEstimatedCost).toBe(0);
     });
   });
 });

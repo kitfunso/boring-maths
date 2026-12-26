@@ -17,8 +17,10 @@ import {
   MetricCard,
   Alert,
   Toggle,
+  NumberField,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 const QUICK_SCALES = [
@@ -26,6 +28,10 @@ const QUICK_SCALES = [
   { label: '2x', factor: 2 },
   { label: '3x', factor: 3 },
 ] as const;
+
+/** "1 cup" and "\u00BD cup", but "2 cups". */
+const unitLabel = (amount: number, unit: string): string =>
+  amount > 0 && amount <= 1 ? unit.replace(/s$/, '') : unit;
 
 export default function RecipeScalerCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
@@ -40,7 +46,7 @@ export default function RecipeScalerCalculator() {
     (factor: number) => {
       setInputs((prev) => ({
         ...prev,
-        desiredServings: Math.round(prev.originalServings * factor),
+        desiredServings: prev.originalServings * factor,
       }));
     },
     [setInputs]
@@ -102,7 +108,7 @@ export default function RecipeScalerCalculator() {
                   step={1}
                   value={inputs.originalServings}
                   onChange={(e) =>
-                    updateInput('originalServings', Math.max(1, Number(e.currentTarget.value)))
+                    updateInput('originalServings', Math.max(0, Number(e.currentTarget.value)))
                   }
                 />
               </div>
@@ -114,10 +120,10 @@ export default function RecipeScalerCalculator() {
                   id="desiredServings"
                   type="number"
                   min={1}
-                  step={1}
+                  step="any"
                   value={inputs.desiredServings}
                   onChange={(e) =>
-                    updateInput('desiredServings', Math.max(1, Number(e.currentTarget.value)))
+                    updateInput('desiredServings', Math.max(0, Number(e.currentTarget.value)))
                   }
                 />
               </div>
@@ -128,8 +134,7 @@ export default function RecipeScalerCalculator() {
               <Label>Quick Scale</Label>
               <div className="flex flex-wrap gap-2">
                 {QUICK_SCALES.map(({ label, factor }) => {
-                  const isActive =
-                    inputs.desiredServings === Math.round(inputs.originalServings * factor);
+                  const isActive = inputs.desiredServings === inputs.originalServings * factor;
                   return (
                     <button
                       key={label}
@@ -155,7 +160,7 @@ export default function RecipeScalerCalculator() {
                 onChange={(checked) => updateInput('isBakingMode', checked)}
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Round to kitchen-friendly fractions (1/4 cup, whole eggs)
+                Round to cups and spoons you can measure, and to whole eggs. 1/8 cup is 2 tbsp.
               </p>
             </div>
 
@@ -175,12 +180,13 @@ export default function RecipeScalerCalculator() {
                 {inputs.ingredients.map((ing, index) => (
                   <div
                     key={index}
-                    className="flex gap-2 items-start bg-[var(--color-night)] rounded-xl p-3 border border-white/10"
+                    className="flex flex-wrap sm:flex-nowrap gap-2 items-start bg-[var(--color-night)] rounded-xl p-3 border border-white/10"
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                       <input
                         type="text"
                         placeholder="Ingredient name"
+                        aria-label="Ingredient name"
                         value={ing.name}
                         onChange={(e) =>
                           updateIngredient(index, 'name', (e.target as HTMLInputElement).value)
@@ -188,17 +194,17 @@ export default function RecipeScalerCalculator() {
                         className="w-full bg-transparent border-b border-white/10 pb-1 text-sm text-[var(--color-cream)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] outline-none"
                       />
                     </div>
-                    <div className="w-20">
-                      <input
-                        type="number"
+                    <div className="flex-1 sm:flex-none sm:w-20">
+                      <NumberField
                         min={0}
                         step={0.25}
                         value={ing.amount}
+                        aria-label={`Amount of ${ing.name || 'ingredient'}`}
                         onChange={(e) =>
                           updateIngredient(
                             index,
                             'amount',
-                            Number((e.target as HTMLInputElement).value)
+                            Math.max(0, Number((e.target as HTMLInputElement).value))
                           )
                         }
                         className="w-full bg-transparent border-b border-white/10 pb-1 text-sm text-[var(--color-cream)] text-right focus:border-[var(--color-accent)] outline-none"
@@ -207,6 +213,7 @@ export default function RecipeScalerCalculator() {
                     <div className="w-24">
                       <select
                         value={ing.unit}
+                        aria-label={`Unit for ${ing.name || 'ingredient'}`}
                         onChange={(e) =>
                           updateIngredient(index, 'unit', (e.target as HTMLSelectElement).value)
                         }
@@ -261,7 +268,7 @@ export default function RecipeScalerCalculator() {
                 <ResultCard
                   label="Scale Factor"
                   value={`${result.scaleFactor.toFixed(2)}x`}
-                  subtitle={`${inputs.originalServings} servings \u2192 ${inputs.desiredServings} servings`}
+                  subtitle={`${plural(inputs.originalServings, 'serving')} \u2192 ${plural(inputs.desiredServings, 'serving')}`}
                 />
 
                 {/* Metrics */}
@@ -291,33 +298,36 @@ export default function RecipeScalerCalculator() {
                 </Grid>
 
                 {/* Scaled Ingredients Table */}
-                <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6 border border-white/10">
                   <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                     Original vs Scaled
                   </h3>
                   <div className="space-y-2">
                     {/* Table header */}
-                    <div className="grid grid-cols-[1fr_auto_auto_auto] gap-4 text-xs text-[var(--color-muted)] uppercase tracking-wider pb-2 border-b border-white/5">
-                      <span>Ingredient</span>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:gap-4 text-xs text-[var(--color-muted)] uppercase tracking-wider pb-2 border-b border-white/5">
+                      <span className="truncate">Ingredient</span>
                       <span className="text-right w-20">Original</span>
                       <span className="text-right w-20">Scaled</span>
-                      <span className="w-16">Unit</span>
                     </div>
                     {result.scaledIngredients.map((ing, i) => (
                       <div
                         key={i}
-                        className="grid grid-cols-[1fr_auto_auto_auto] gap-4 items-center py-2 border-b border-white/5 last:border-0"
+                        className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:gap-4 items-center py-2 border-b border-white/5 last:border-0"
                       >
-                        <span className="text-sm text-[var(--color-cream)] truncate">
+                        <span className="text-sm text-[var(--color-cream)] break-words">
                           {ing.name || 'Unnamed'}
                         </span>
                         <span className="text-sm text-[var(--color-subtle)] text-right w-20">
-                          {ing.originalAmount}
+                          {ing.originalAmount} {unitLabel(ing.originalAmount, ing.unit)}
                         </span>
                         <span className="text-sm font-semibold text-[var(--color-accent)] text-right w-20">
-                          {ing.displayAmount}
+                          {ing.displayAmount} {unitLabel(ing.scaledAmount, ing.scaledUnit)}
+                          {ing.exactAmount && (
+                            <span className="block text-xs font-normal">
+                              exact {ing.exactAmount}
+                            </span>
+                          )}
                         </span>
-                        <span className="text-sm text-[var(--color-subtle)] w-16">{ing.unit}</span>
                       </div>
                     ))}
                   </div>
@@ -359,7 +369,7 @@ export default function RecipeScalerCalculator() {
             {showResults && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Recipe scaled ${result.scaleFactor.toFixed(1)}x: ${inputs.originalServings} \u2192 ${inputs.desiredServings} servings (${inputs.ingredients.length} ingredients)`}
+                  result={`Recipe scaled ${result.scaleFactor.toFixed(2)}x: ${inputs.originalServings} \u2192 ${plural(inputs.desiredServings, 'serving')} (${plural(inputs.ingredients.length, 'ingredient')})`}
                   calculatorName="Recipe Scaler Calculator"
                 />
               </div>

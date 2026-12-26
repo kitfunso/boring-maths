@@ -1,8 +1,10 @@
+import { less } from '../../../lib/regions';
 import { useMemo } from 'preact/hooks';
 import { calculateUKTax, formatCurrency } from './calculations';
 import {
   getDefaultInputs,
   PAY_DIVISORS,
+  UK_TAX_RATES,
   type UKTaxInputs,
   type TaxRegion,
   type PayFrequency,
@@ -23,6 +25,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
+
 const taxRegionOptions = [
   { value: 'england' as TaxRegion, label: 'England/NI/Wales' },
   { value: 'scotland' as TaxRegion, label: 'Scotland' },
@@ -58,6 +62,15 @@ export default function UKTaxCalculator() {
     defaults: getDefaultInputs,
     compute: calculateUKTax,
   });
+
+  const year = ukTaxYear();
+  const { personalAllowance, blindPersonsAllowance, nic, studentLoans } = UK_TAX_RATES[year];
+  const loanNote =
+    inputs.studentLoanPlan === 'none' ? undefined : studentLoans[inputs.studentLoanPlan].note;
+  const nicPay =
+    inputs.pensionType === 'salary_sacrifice'
+      ? result.grossSalary - result.pensionContribution
+      : result.grossSalary;
 
   const divisor = PAY_DIVISORS[inputs.payFrequency];
   const frequencyLabel =
@@ -112,11 +125,11 @@ export default function UKTaxCalculator() {
             },
           ]
         : []),
-      ...(result.pensionContribution > 0
+      ...(result.pensionFromPay > 0
         ? [
             {
               label: 'Pension',
-              value: result.pensionContribution,
+              value: result.pensionFromPay,
               color: 'bg-blue-500',
               textColor: 'text-blue-400',
             },
@@ -129,7 +142,7 @@ export default function UKTaxCalculator() {
     <ThemeProvider defaultColor="blue">
       <Card variant="elevated">
         <CalculatorHeader
-          title="UK Tax Calculator 2026/27"
+          title={`UK Tax Calculator ${ukTaxYearLabel(year)}`}
           subtitle="Calculate your take-home pay after income tax, NIC, student loans, and pension"
         />
 
@@ -142,7 +155,7 @@ export default function UKTaxCalculator() {
                 Annual Gross Salary
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -188,6 +201,17 @@ export default function UKTaxCalculator() {
                 value={inputs.studentLoanPlan}
                 onChange={(value) => updateInput('studentLoanPlan', value as StudentLoanPlan)}
               />
+              {loanNote && <p className="text-xs text-[var(--color-muted)] mt-2">{loanNote}</p>}
+              {!['none', 'postgraduate'].includes(inputs.studentLoanPlan) && (
+                <div className="mt-3">
+                  <Toggle
+                    checked={inputs.alsoPostgraduateLoan ?? false}
+                    onChange={(checked) => updateInput('alsoPostgraduateLoan', checked)}
+                    label="I also have a Postgraduate Loan"
+                    description={`Adds 6% of pay above ${formatCurrency(studentLoans.postgraduate.threshold)}`}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Pension Rate */}
@@ -202,13 +226,13 @@ export default function UKTaxCalculator() {
                 showValue
                 labels={{
                   min: '0%',
-                  mid: '5%',
+                  mid: '20%',
                   max: '40%',
                   current: (v) => `${v}%`,
                 }}
               />
               <p className="text-xs text-[var(--color-muted)] mt-2">
-                Percentage of gross salary contributed to your pension.
+                Percentage of gross salary that goes into your pension, with any tax relief.
               </p>
             </div>
 
@@ -223,9 +247,17 @@ export default function UKTaxCalculator() {
                 />
                 <p className="text-xs text-[var(--color-muted)] mt-2">
                   {inputs.pensionType === 'salary_sacrifice'
-                    ? 'Salary sacrifice reduces your gross pay before tax and NIC, saving you more.'
-                    : 'Relief at source: your pension provider claims basic rate tax relief for you.'}
+                    ? 'Salary sacrifice reduces your gross pay before tax and NIC, saving you more. Your pay after it cannot go below the National Minimum Wage.'
+                    : 'Relief at source: you pay 80% of the contribution and your provider claims the other 20% from HMRC.'}
                 </p>
+                {result.pensionContribution > result.pensionAnnualAllowance && (
+                  <p className="text-xs text-amber-400 mt-1" role="alert">
+                    {formatCurrency(result.pensionContribution)} is above your{' '}
+                    {formatCurrency(result.pensionAnnualAllowance)} pension annual allowance. You
+                    may pay a tax charge on the part above it, unless you have unused allowance from
+                    the last 3 tax years. The charge is not in this result.
+                  </p>
+                )}
               </div>
             )}
 
@@ -235,7 +267,7 @@ export default function UKTaxCalculator() {
                 checked={inputs.blindPersonsAllowance}
                 onChange={(checked) => updateInput('blindPersonsAllowance', checked)}
                 label="Blind Person's Allowance"
-                description="Adds £3,070 to your personal allowance"
+                description={`Adds ${formatCurrency(blindPersonsAllowance)} to your personal allowance`}
               />
             </div>
 
@@ -251,6 +283,19 @@ export default function UKTaxCalculator() {
               <p className="text-xs text-[var(--color-muted)] mt-1">
                 Default 1257L. Change only if you have a different tax code from HMRC.
               </p>
+
+              {!result.taxCodeKnown && (
+                <p className="text-xs text-amber-400 mt-1" role="alert">
+                  We do not know this tax code, so the result uses 1257L.
+                </p>
+              )}
+              {result.taxRegion !== inputs.taxRegion && (
+                <p className="text-xs text-amber-400 mt-1" role="alert">
+                  {result.taxRegion === 'scotland'
+                    ? 'A code that starts with S has the Scottish rates, so the result uses them.'
+                    : 'A code that starts with C has the Welsh rates, so the result uses them.'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -258,7 +303,7 @@ export default function UKTaxCalculator() {
           <div className="space-y-6">
             {/* Hero: Take Home Pay */}
             <div className="rounded-2xl p-6 bg-blue-950/50 border-2 border-blue-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Your Take-Home Pay</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-emerald-400">
                   {formatCurrency(Math.round(result.takeHomePay / divisor))}
@@ -288,16 +333,19 @@ export default function UKTaxCalculator() {
                 >
                   {result.marginalRate}%
                 </p>
-                <p className="text-xs text-[var(--color-muted)] mt-1">tax on your next £1 earned</p>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  tax on your next £1 earned
+                  {result.pensionReliefToClaim > 0 && ', after the pension relief you claim'}
+                </p>
               </div>
             </Grid>
 
             {/* Salary Breakdown Bar */}
             {result.grossSalary > 0 && (
               <div className="bg-white/5 rounded-xl p-4">
-                <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
-                  Where Your Salary Goes
-                </h4>
+                <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+                  Where Your Salary Goes (a year)
+                </h3>
                 <div className="flex rounded-lg overflow-hidden h-8 mb-3">
                   {barSegments.map((seg) => (
                     <div
@@ -325,10 +373,10 @@ export default function UKTaxCalculator() {
 
             {/* Full Breakdown */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
                 Full Breakdown (
                 {inputs.payFrequency === 'annual' ? 'Annual' : `Per ${frequencyLabel}`})
-              </h4>
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
                   <span>Gross salary</span>
@@ -339,13 +387,13 @@ export default function UKTaxCalculator() {
                 <div className="flex justify-between">
                   <span>Income tax</span>
                   <span className="text-red-400">
-                    -{formatCurrency(Math.round(result.incomeTax / divisor))}
+                    {less(formatCurrency(Math.round(result.incomeTax / divisor)))}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>National Insurance</span>
                   <span className="text-amber-400">
-                    -{formatCurrency(Math.round(result.nationalInsurance / divisor))}
+                    {less(formatCurrency(Math.round(result.nationalInsurance / divisor)))}
                   </span>
                 </div>
                 {result.studentLoanRepayment > 0 && (
@@ -364,11 +412,14 @@ export default function UKTaxCalculator() {
                     </span>
                   </div>
                 )}
-                {result.pensionContribution > 0 && (
-                  <div className="flex justify-between">
-                    <span>Pension ({inputs.pensionRate}%)</span>
-                    <span className="text-blue-400">
-                      -{formatCurrency(Math.round(result.pensionContribution / divisor))}
+                {result.pensionFromPay > 0 && (
+                  <div className="flex justify-between gap-4">
+                    <span>
+                      Pension ({inputs.pensionRate}%
+                      {inputs.pensionType === 'relief_at_source' && ', less 20% tax relief'})
+                    </span>
+                    <span className="text-blue-400 whitespace-nowrap">
+                      -{formatCurrency(Math.round(result.pensionFromPay / divisor))}
                     </span>
                   </div>
                 )}
@@ -378,6 +429,12 @@ export default function UKTaxCalculator() {
                     {formatCurrency(Math.round(result.takeHomePay / divisor))}
                   </span>
                 </div>
+                {result.pensionReliefToClaim > 0 && (
+                  <p className="text-xs text-[var(--color-muted)]">
+                    You can also claim {formatCurrency(result.pensionReliefToClaim)} a year of extra
+                    pension tax relief from HMRC. It is not in the take-home figure.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -410,7 +467,7 @@ export default function UKTaxCalculator() {
               <div
                 className={`bg-white/5 rounded-xl p-4 text-center ${inputs.payFrequency === 'daily' ? 'ring-1 ring-blue-500/30' : ''}`}
               >
-                <p className="text-xs text-[var(--color-muted)]">Daily</p>
+                <p className="text-xs text-[var(--color-muted)]">Daily (365 days)</p>
                 <p className="text-xl font-semibold text-[var(--color-cream)]">
                   {formatCurrency(result.daily)}
                 </p>
@@ -419,10 +476,15 @@ export default function UKTaxCalculator() {
 
             {/* Tax Band Breakdown Table */}
             {result.taxBands.length > 0 && (
-              <div className="bg-white/5 rounded-xl p-4 overflow-x-auto">
-                <h4 className="text-sm font-medium text-[var(--color-muted)] mb-4">
-                  Income Tax Band Breakdown
-                </h4>
+              <div
+                className="bg-white/5 rounded-xl p-4 overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Income tax bands, scrolls sideways"
+              >
+                <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
+                  Income Tax Band Breakdown (a year)
+                </h3>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-[var(--color-muted)] border-b border-white/10">
@@ -459,47 +521,36 @@ export default function UKTaxCalculator() {
 
             {/* NIC Breakdown */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
-                National Insurance Breakdown
-              </h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+                National Insurance Breakdown (a year)
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
-                  <span>Below threshold (first £12,570)</span>
+                  <span>Below threshold (first {formatCurrency(nic.primaryThreshold)})</span>
                   <span className="text-[var(--color-muted)]">0%: {formatCurrency(0)}</span>
                 </div>
-                {result.grossSalary > 12570 && (
+                {result.grossSalary > nic.primaryThreshold && (
                   <div className="flex justify-between">
-                    <span>Main rate (£12,570 to £50,270)</span>
+                    <span>
+                      Main rate ({formatCurrency(nic.primaryThreshold)} to{' '}
+                      {formatCurrency(nic.upperEarningsLimit)})
+                    </span>
                     <span className="text-amber-400">
                       8%:{' '}
                       {formatCurrency(
-                        Math.min(
-                          Math.max(
-                            0,
-                            (inputs.pensionType === 'salary_sacrifice'
-                              ? result.grossSalary - result.pensionContribution
-                              : result.grossSalary) - 12570
-                          ),
-                          37700
-                        ) * 0.08
+                        Math.max(
+                          0,
+                          Math.min(nicPay, nic.upperEarningsLimit) - nic.primaryThreshold
+                        ) * nic.mainRate
                       )}
                     </span>
                   </div>
                 )}
-                {(inputs.pensionType === 'salary_sacrifice'
-                  ? result.grossSalary - result.pensionContribution
-                  : result.grossSalary) > 50270 && (
+                {nicPay > nic.upperEarningsLimit && (
                   <div className="flex justify-between">
-                    <span>Upper rate (above £50,270)</span>
+                    <span>Upper rate (above {formatCurrency(nic.upperEarningsLimit)})</span>
                     <span className="text-amber-400">
-                      2%:{' '}
-                      {formatCurrency(
-                        ((inputs.pensionType === 'salary_sacrifice'
-                          ? result.grossSalary - result.pensionContribution
-                          : result.grossSalary) -
-                          50270) *
-                          0.02
-                      )}
+                      2%: {formatCurrency((nicPay - nic.upperEarningsLimit) * nic.upperRate)}
                     </span>
                   </div>
                 )}
@@ -534,9 +585,9 @@ export default function UKTaxCalculator() {
                       High Marginal Rate: {result.marginalRate}%
                     </p>
                     <p className="text-sm text-[var(--color-subtle)] mt-1">
-                      {result.marginalRate >= 60
+                      {result.inAllowanceTaper
                         ? 'You are in the personal allowance taper zone (£100k-£125,140). For every £2 you earn above £100k, you lose £1 of personal allowance, creating an effective 60%+ marginal tax rate. Consider salary sacrifice pension contributions to bring your income below £100k.'
-                        : 'Your marginal tax rate is above 50%. Consider tax-efficient strategies like salary sacrifice pension contributions or charitable giving to reduce your effective rate.'}
+                        : 'Your marginal tax rate is 50% or more. Consider tax-efficient strategies like salary sacrifice pension contributions or charitable giving to reduce your effective rate.'}
                     </p>
                   </div>
                 </div>
@@ -560,12 +611,14 @@ export default function UKTaxCalculator() {
                   />
                 </svg>
                 <div>
-                  <p className="text-blue-400 font-medium">2026/27 Tax Year</p>
+                  <p className="text-blue-400 font-medium">{ukTaxYearLabel(year)} Tax Year</p>
                   <p className="text-sm text-[var(--color-subtle)] mt-1">
-                    This calculator uses the 2026/27 tax year rates (April 2026 to April 2027).
-                    Personal allowance remains frozen at £12,570. Employee NIC is 8% between £12,570
-                    and £50,270, then 2% above.
-                    {inputs.taxRegion === 'scotland' &&
+                    This calculator uses the {ukTaxYearLabel(year)} tax year rates (April {year} to
+                    April {year + 1}). Personal allowance remains frozen at{' '}
+                    {formatCurrency(personalAllowance)}. Employee NIC is 8% between{' '}
+                    {formatCurrency(nic.primaryThreshold)} and{' '}
+                    {formatCurrency(nic.upperEarningsLimit)}, then 2% above.
+                    {result.taxRegion === 'scotland' &&
                       ' Scotland has its own income tax bands with rates from 19% to 48%.'}
                   </p>
                 </div>
@@ -574,7 +627,7 @@ export default function UKTaxCalculator() {
 
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`Take-home pay on ${formatCurrency(result.grossSalary)}: ${formatCurrency(result.takeHomePay)}/year (${formatCurrency(result.monthly)}/month). Income tax: ${formatCurrency(result.incomeTax)}. NIC: ${formatCurrency(result.nationalInsurance)}.${result.pensionContribution > 0 ? ` Pension: ${formatCurrency(result.pensionContribution)}.` : ''}${result.studentLoanRepayment > 0 ? ` Student loan: ${formatCurrency(result.studentLoanRepayment)}.` : ''} Effective rate: ${result.effectiveTaxRate}%.`}
+                result={`Take-home pay on ${formatCurrency(result.grossSalary)}: ${formatCurrency(result.takeHomePay)}/year (${formatCurrency(result.monthly)}/month). Income tax: ${formatCurrency(result.incomeTax)}. NIC: ${formatCurrency(result.nationalInsurance)}.${result.pensionFromPay > 0 ? ` Pension: ${formatCurrency(result.pensionFromPay)} from pay.` : ''}${result.studentLoanRepayment > 0 ? ` Student loan: ${formatCurrency(result.studentLoanRepayment)}.` : ''}${result.postgraduateLoanRepayment > 0 ? ` Postgraduate loan: ${formatCurrency(result.postgraduateLoanRepayment)}.` : ''} Effective rate: ${result.effectiveTaxRate}%.`}
                 calculatorName="UK Tax Calculator"
               />
             </div>

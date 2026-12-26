@@ -5,6 +5,9 @@
 import {
   HISTORICAL_INFLATION,
   DEFAULT_INFLATION_RATE,
+  FIRST_YEAR,
+  MAX_YEAR,
+  LAST_YEAR,
   type InflationInputs,
   type InflationResult,
 } from './types';
@@ -16,38 +19,30 @@ export function getInflationRate(year: number): number {
 export function calculateInflation(inputs: InflationInputs): InflationResult {
   const { amount, startYear, endYear, customRate, useCustomRate } = inputs;
 
-  const yearsElapsed = Math.abs(endYear - startYear);
   const isForward = endYear >= startYear;
-  const fromYear = Math.min(startYear, endYear);
-  const toYear = Math.max(startYear, endYear);
+  // Half-typed and huge years stay in a range where the sum is finite and quick
+  const inRange = (year: number) => Math.min(Math.max(year, FIRST_YEAR), LAST_YEAR);
+  const fromYear = inRange(Math.min(startYear, endYear));
+  const toYear = inRange(Math.max(startYear, endYear));
 
-  let adjustedAmount = amount;
+  const yearsElapsed = toYear - fromYear;
 
+  // Growth in prices from the earlier year to the later one
+  let factor = 1;
   if (useCustomRate && customRate !== undefined) {
-    // Use custom fixed rate
-    const rate = customRate / 100;
-    if (isForward) {
-      adjustedAmount = amount * Math.pow(1 + rate, yearsElapsed);
-    } else {
-      adjustedAmount = amount / Math.pow(1 + rate, yearsElapsed);
-    }
+    factor = Math.pow(1 + customRate / 100, yearsElapsed);
   } else {
-    // Use historical rates
-    for (let year = fromYear; year < toYear; year++) {
-      const rate = getInflationRate(year) / 100;
-      adjustedAmount *= 1 + rate;
-    }
-
-    // If going backwards (what was $X worth in the past?)
-    if (!isForward) {
-      adjustedAmount = (amount * amount) / adjustedAmount;
+    // Each rate is the rise from the year before, so the first year's own rate does not count
+    for (let year = fromYear + 1; year <= toYear; year++) {
+      factor *= 1 + getInflationRate(year) / 100;
     }
   }
+  if (!isForward) factor = 1 / factor;
 
-  const totalInflation = ((adjustedAmount - amount) / amount) * 100;
-  const averageAnnualRate =
-    yearsElapsed > 0 ? (Math.pow(adjustedAmount / amount, 1 / yearsElapsed) - 1) * 100 : 0;
-  const purchasingPowerLost = isForward ? (1 - amount / adjustedAmount) * 100 : 0;
+  const adjustedAmount = amount * factor;
+  const totalInflation = (factor - 1) * 100;
+  const averageAnnualRate = yearsElapsed > 0 ? (Math.pow(factor, 1 / yearsElapsed) - 1) * 100 : 0;
+  const purchasingPowerLost = isForward ? (1 - 1 / factor) * 100 : 0;
 
   return {
     originalAmount: amount,
@@ -76,7 +71,7 @@ export function getDecadeAverages(): { decade: string; rate: number }[] {
   const decades: { decade: string; rate: number }[] = [];
 
   for (let startYear = 1920; startYear <= 2020; startYear += 10) {
-    const endYear = Math.min(startYear + 9, 2024);
+    const endYear = Math.min(startYear + 9, MAX_YEAR);
     let sum = 0;
     let count = 0;
 

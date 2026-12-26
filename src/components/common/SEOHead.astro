@@ -3,7 +3,7 @@
  * SEO Head Component
  *
  * Generates comprehensive Schema.org markup for calculator pages.
- * Includes WebApplication, FAQPage, BreadcrumbList, HowTo, and Organization schemas.
+ * Includes WebApplication, FAQPage, and BreadcrumbList schemas.
  */
 
 export interface FAQ {
@@ -16,12 +16,8 @@ export interface BreadcrumbItem {
   url: string;
 }
 
-export interface HowToStep {
-  name: string;
-  text: string;
-}
-
 import { withTrailingSlash } from '../../lib/url';
+import { languageOf } from '../../lib/hreflang';
 
 export interface Props {
   /** Calculator name for WebApplication schema */
@@ -36,10 +32,8 @@ export interface Props {
   breadcrumbs?: BreadcrumbItem[];
   /** Category for applicationSubCategory */
   category?: string;
-  /** HowTo steps for DIY/instructional calculators */
-  howToSteps?: HowToStep[];
-  /** Estimated time to use the calculator */
-  estimatedTime?: string;
+  /** Set to false on a guide page that has no calculator on it */
+  isCalculator?: boolean;
 }
 
 const {
@@ -49,8 +43,7 @@ const {
   faqs = [],
   breadcrumbs = [],
   category = 'Calculator',
-  howToSteps = [],
-  estimatedTime = 'PT2M',
+  isCalculator = true,
 } = Astro.props;
 
 const siteUrl = Astro.site?.origin || 'https://boring-math.com';
@@ -86,7 +79,7 @@ const appSchema = {
     'Privacy-focused - all calculations in browser',
   ],
   softwareVersion: '1.0',
-  inLanguage: 'en-US',
+  inLanguage: languageOf(canonicalUrl),
 };
 
 // WebPage schema for better page understanding
@@ -104,10 +97,6 @@ const webPageSchema = {
   about: {
     '@type': 'Thing',
     name: category,
-  },
-  speakable: {
-    '@type': 'SpeakableSpecification',
-    cssSelector: ['.calculator-header', '.result-card'],
   },
 };
 
@@ -151,32 +140,11 @@ const breadcrumbSchema = {
     item: item.url,
   })),
 };
-
-// HowTo schema (for DIY/instructional calculators)
-const howToSchema =
-  howToSteps.length > 0
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'HowTo',
-        name: `How to Use the ${name}`,
-        description: description,
-        totalTime: estimatedTime,
-        tool: {
-          '@type': 'HowToTool',
-          name: 'Web Browser',
-        },
-        step: howToSteps.map((step, index) => ({
-          '@type': 'HowToStep',
-          position: index + 1,
-          name: step.name,
-          text: step.text,
-        })),
-      }
-    : null;
 ---
 
-<!-- WebApplication Schema (primary calculator schema) -->
-<script type="application/ld+json" set:html={JSON.stringify(appSchema)} />
+<!-- WebApplication Schema (primary calculator schema) -->{
+  isCalculator && <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />
+}
 
 <!-- WebPage Schema -->
 <script type="application/ld+json" set:html={JSON.stringify(webPageSchema)} />
@@ -187,6 +155,3 @@ const howToSchema =
 <!-- FAQPage Schema (if FAQs provided) -->{
   faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 }
-
-<!-- HowTo Schema (if steps provided) -->
-{howToSchema && <script type="application/ld+json" set:html={JSON.stringify(howToSchema)} />}

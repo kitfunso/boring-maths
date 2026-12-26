@@ -1,20 +1,88 @@
 ---
-/**
- * Event Seating Calculator Page
- */
+/** Event Seating Calculator page. Table counts and room sizes come from the calculator's own function. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import EventSeatingCalculator from '../../components/calculators/EventSeatingCalculator/EventSeatingCalculator';
+import { calculateEventSeating } from '../../components/calculators/EventSeatingCalculator/calculations';
+import {
+  SEATS_BY_TABLE,
+  SQFT_PER_DANCER,
+  getDefaultInputs,
+  type EventSeatingInputs,
+} from '../../components/calculators/EventSeatingCalculator/types';
 
-const title = 'Event Seating Calculator: How Many Tables & Chairs Do You Need?';
-const description =
-  'Free event seating calculator, no signup. See how many tables and chairs you need, dance floor space, and room size for weddings, banquets, and corporate events.';
+const num = (n: number): string => n.toLocaleString('en-US');
+
+/** Guest tables only: no head table, dance floor, DJ or buffet. A 60 inch round is size 5. */
+const seating = (guestCount: number, changes: Partial<EventSeatingInputs> = {}) =>
+  calculateEventSeating({
+    ...getDefaultInputs(),
+    guestCount,
+    tableSize: 5,
+    danceFloorPercent: 0,
+    includeDJSpace: false,
+    includeBuffetArea: false,
+    includeHeadTable: false,
+    ...changes,
+  });
+/** The calculator's own defaults: head table for 8, 35% dancing, DJ and buffet */
+const reception = (guestCount: number) =>
+  calculateEventSeating({ ...getDefaultInputs(), guestCount, tableSize: 5 });
+
+const tables = (guestCount: number, tableShape: 'round' | 'rectangular', tableSize: number) =>
+  seating(guestCount, { tableShape, tableSize }).tablesNeeded;
+
+const tableRows = [25, 50, 75, 100, 125, 150, 200, 250, 300].map((n) => [
+  n,
+  tables(n, 'round', 5),
+  tables(n, 'round', 6),
+  tables(n, 'rectangular', 6),
+  tables(n, 'rectangular', 8),
+]);
+
+const seatRows = [
+  ['48 in (4 ft) round', SEATS_BY_TABLE.round[4], '4-6'],
+  ['60 in (5 ft) round', SEATS_BY_TABLE.round[5], '8-10'],
+  ['72 in (6 ft) round', SEATS_BY_TABLE.round[6], '10-12'],
+  ['96 in (8 ft) round', SEATS_BY_TABLE.round[8], '12-14'],
+  ['6 ft rectangular', SEATS_BY_TABLE.rectangular[6], '8, using the ends'],
+  ['8 ft rectangular', SEATS_BY_TABLE.rectangular[8], '10, using the ends'],
+  ['4 ft square', SEATS_BY_TABLE.square[4], '4-6'],
+];
+
+const roomRows = [50, 100, 150, 200, 300].map((n) => {
+  const full = reception(n);
+  return [
+    n,
+    `${num(seating(n).totalRoomSqFt)} sq ft`,
+    `${num(full.totalRoomSqFt)} sq ft`,
+    `${full.minimumRoomLength} x ${full.minimumRoomWidth} ft`,
+  ];
+});
+
+const s100 = seating(100);
+const seats60 = SEATS_BY_TABLE.round[5];
+const seats72 = SEATS_BY_TABLE.round[6];
+const full100 = reception(100);
+
+// Worked example
+const guests = 150;
+const ex = reception(guests);
+const headGuests = getDefaultInputs().headTableGuests;
+const exTableGuests = guests - headGuests;
+const exArea = (area: string): number =>
+  ex.spaceRequirements.find((s) => s.area === area)?.sqFt ?? 0;
+
+const title = 'Event Seating Calculator: How Many Tables and Chairs?';
+const description = `100 guests need ${s100.tablesNeeded} round 60-inch tables at ${seats60} seats each, or ${tables(100, 'round', 6)} at 72 inches. Get tables, chairs, dance floor and room size for your event.`;
 const keywords =
-  'event seating calculator, wedding seating chart, venue capacity calculator, table layout planner, banquet room calculator, how many tables fit';
+  'event seating calculator, how many tables and chairs do I need, how many people fit at a 60 inch round table, tables for 100 guests';
 const canonicalURL = '/calculators/event-seating-calculator';
 
 const siteUrl = 'https://boring-math.com';
@@ -57,55 +125,66 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'How much space per person at an event?',
-    answer:
-      'For seated dinner with dancing: 15-17 sq ft per person. Cocktail reception: 8-10 sq ft per person. Conference/meeting: 10-12 sq ft per person. Wedding ceremony: 6-8 sq ft per person. These include circulation space.',
+    question: 'How many tables do I need for 100 guests?',
+    answer: `For 100 guests you need ${s100.tablesNeeded} round 60-inch tables at ${seats60} seats each, or ${tables(100, 'round', 6)} round 72-inch tables at ${seats72} seats each. With rectangular tables it is ${tables(100, 'rectangular', 6)} at 6 feet or ${tables(100, 'rectangular', 8)} at 8 feet. A separate head table takes its guests off that count.`,
   },
   {
     question: 'How many people fit at a 60-inch round table?',
+    answer: `A 60-inch round table seats ${seats60} people comfortably and 10 at a squeeze. Rental firms list it as 8 to 10. The calculator uses ${seats60}.`,
+  },
+  {
+    question: 'How many people fit at a 72-inch round table?',
+    answer: `A 72-inch round table seats ${seats72} people comfortably and 12 at a squeeze. Rental firms list it as 10 to 12. The calculator uses ${seats72}.`,
+  },
+  {
+    question: 'How many people fit at a 6-foot or 8-foot table?',
+    answer: `Along the two long sides, a 6-foot table seats ${SEATS_BY_TABLE.rectangular[6]} and an 8-foot table seats ${SEATS_BY_TABLE.rectangular[8]}. One more person can sit at each end, which makes 8 and 10. The calculator leaves the ends empty, so tables can be pushed together in a row.`,
+  },
+  {
+    question: 'How many chairs do I need?',
+    answer: `Order one chair per guest, then add spares. If you want every place filled, count seats and not guests: ${s100.tablesNeeded} tables of ${seats60} hold ${s100.totalSeats}, so 100 guests leave ${s100.extraSeats} spare places. The Extra Seats figure in the results shows this for your event.`,
+  },
+  {
+    question: 'How much room do I need for 100 guests?',
+    answer: `With 60-inch round tables, the calculator gives ${num(s100.totalRoomSqFt)} square feet for seated dining alone, about ${(s100.totalRoomSqFt / 100).toFixed(0)} per guest. With a head table, dance floor, DJ and buffet it gives ${num(full100.totalRoomSqFt)}, about ${(full100.totalRoomSqFt / 100).toFixed(0)} per guest.`,
+  },
+  {
+    question: 'How much space should I leave between tables?',
     answer:
-      '60-inch (5ft) round tables comfortably seat 8 guests. You can squeeze 10, but place settings will be tight. 72-inch rounds seat 10-12 comfortably. Allow 24 inches of table space per guest.',
+      'Leave about 5 feet between table edges. Stuart Event Rentals advises about 54 to 60 inches between tables to leave aisle space. The calculator starts at 6 feet, and you can change it from 4 to 10. In public venues, the ADA standards also need accessible routes at least 36 inches wide.',
   },
   {
     question: 'What size dance floor do I need?',
-    answer:
-      'Plan for 4.5 sq ft per dancer. Typically 30-40% of guests dance at any time. For 100 guests: about 35 guests dancing = 157 sq ft minimum, so a 12x14 or 15x15 dance floor works well.',
+    answer: `The calculator allows ${SQFT_PER_DANCER} square feet for each person dancing at once. For 100 guests with 35% dancing, that is ${full100.danceFloorSqFt} square feet, so a 12 x 15 foot floor is enough.`,
   },
   {
-    question: 'How much space between tables?',
-    answer:
-      'Minimum 5-6 feet between table edges (not centers) for comfortable movement and service. Main aisles should be at least 4 feet wide. Allow more space for wheelchair accessibility.',
-  },
-  {
-    question: 'What is the best table shape for my event?',
-    answer:
-      'Round tables: Best for conversation, fit more guests, classic look. Rectangular: Better space efficiency, good for long rooms, formal feel. Square: Modern look, great for small groups. Mix shapes for visual interest.',
-  },
-  {
-    question: 'How do I plan a head table?',
-    answer:
-      'Traditional head tables face guests and seat 8-12. Rectangular tables work best. Allow 30 inches per person for comfort. Consider a sweetheart table (just couple) or kings table (long table with wedding party on both sides).',
-  },
-  {
-    question: 'What about space for a DJ or band?',
-    answer:
-      'DJ booth: 6x8 feet minimum. Live band (4-5 piece): 12x8 feet minimum. Add space for speakers if not included. Place away from dinner tables to allow conversation during speeches.',
-  },
-  {
-    question: 'How do I maximize capacity in my venue?',
-    answer:
-      'Use rectangular tables for maximum seating. Minimize dance floor or schedule it after dinner when tables clear. Consider cocktail tables for some guests. Remove any unnecessary furniture or decor taking up floor space.',
-  },
-  {
-    question: 'How many tables do I need for 192 guests if each table seats 8?',
-    answer:
-      'Divide guests by seats per table: 192 ÷ 8 = 24 tables. When the division is not exact, always round up. For example, 174 guests at 8 per table is 174 ÷ 8 = 21.75, so you need 22 tables. Enter your guest count above to get the table count plus the floor space they need.',
+    question: 'How many tables do I need for 192 guests at 8 per table?',
+    answer: `Divide guests by seats: 192 / 8 = ${seating(192).tablesNeeded} tables. When it does not divide evenly, round up. For 174 guests, 174 / 8 = 21.75, so you need ${seating(174).tablesNeeded} tables.`,
   },
 ];
 
 const schemaBreadcrumbs = [
   { name: 'Calculators', url: '/calculators' },
   { name: 'Event Seating Calculator', url: canonicalURL },
+];
+
+const sources = [
+  {
+    label: 'Stuart Event Rentals: Seating Arrangement Guide (seats per table, spacing, room area)',
+    href: 'https://www.stuartrental.com/resources/seating-arrangements/',
+  },
+  {
+    label: 'PartyRentals.US: Round tables (seats by diameter)',
+    href: 'https://www.partyrentals.us/tables/round-table',
+  },
+  {
+    label: 'American Tent: Tent Sizes and Capacity Calculator (square feet per table and guest)',
+    href: 'https://www.americantent.com/pages/tent-sizes',
+  },
+  {
+    label: 'ADA.gov: 2010 Standards for Accessible Design (sections 226 and 403.5.1)',
+    href: 'https://www.ada.gov/law-and-regs/design-standards/2010-stds/',
+  },
 ];
 ---
 
@@ -128,8 +207,8 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Event Seating Calculator"
-    description="Plan your venue layout with confidence. Calculate how many tables you need, minimum room size required, and get layout suggestions for weddings, banquets, corporate events, and parties."
-    quickAnswer="A 60-inch round table seats 8 guests comfortably and a 72-inch round seats 10-12. Allow 15-17 sq ft per person for a seated dinner with dancing, and keep 5-6 feet between table edges."
+    description="How many tables and chairs you need, and how big a room, for your guest count."
+    quickAnswer={`A 60-inch round table seats ${seats60} people, so 100 guests need ${s100.tablesNeeded} tables. With 72-inch rounds that seat ${seats72}, 100 guests need ${tables(100, 'round', 6)}.`}
     faqs={faqs}
   />
 
@@ -137,39 +216,92 @@ const schemaBreadcrumbs = [
     <EventSeatingCalculator client:load />
   </section>
 
-  <ContentSection title="How to Use This Calculator">
+  <ContentSection title="How Many Tables Do I Need by Guest Count">
+    <ValueTable
+      caption={`Tables needed with no head table: ${seats60} seats at a 60-inch round, ${seats72} at a 72-inch round, ${SEATS_BY_TABLE.rectangular[6]} at a 6-foot and ${SEATS_BY_TABLE.rectangular[8]} at an 8-foot table`}
+      headers={['Guests', '60 in round', '72 in round', '6 ft rectangular', '8 ft rectangular']}
+      rows={tableRows}
+    />
     <p>
-      Enter your <strong>guest count</strong> to start. This is the total number of people who need seats
-      at your event.
-    </p>
-    <p>
-      Select the <strong>table shape and size</strong> you plan to use. Round tables are popular for weddings
-      and banquets, while rectangular tables work well for corporate events.
-    </p>
-    <p>
-      Adjust the <strong>dance floor percentage</strong> based on your event. Weddings typically need
-      15-20% for dancing, while corporate dinners may need none.
-    </p>
-    <p>
-      Add <strong>additional spaces</strong> like DJ area, buffet stations, or a head table to get accurate
-      room size requirements.
+      In the calculator, a 60-inch round is the 5ft choice and a 72-inch round is the 6ft choice.
+      The head table is on when the page opens. Switch it off to match this table.
     </p>
   </ContentSection>
 
-  <ContentSection title="Understanding Your Results">
+  <ContentSection title="How Many People Fit at Each Table Size">
+    <ValueTable
+      caption="Seats the calculator uses, next to the range a rental firm lists"
+      headers={['Table', 'Calculator', 'Stuart Event Rentals']}
+      rows={seatRows}
+    />
     <p>
-      The <strong>minimum room size</strong> includes all seating, aisles, and special areas. Look for
-      venues at least this size, though larger is always better for comfort.
+      The calculator uses the roomy end of the range for round and rectangular tables, so guests are
+      not elbow to elbow. The 4-foot square is the exception: we count 8, two on each side, and the
+      rental guide lists 4 to 6. For a full dinner at 4-foot squares, plan on 4 and order more
+      tables than the tool shows.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="Worked Example: Wedding Reception for 150">
+    <p>
+      150 guests at 60-inch round tables, with a head table for {headGuests}, 35% of guests dancing
+      at once, a DJ and a buffet.
+    </p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        Guests at round tables: 150 - {headGuests} = {exTableGuests}.
+      </li>
+      <li>
+        Tables: {exTableGuests} / {seats60} = {(exTableGuests / seats60).toFixed(2)}, so <strong
+          >{ex.tablesNeeded} tables</strong
+        >. They hold {ex.totalSeats} with the head table, which leaves {ex.extraSeats} spare seats.
+      </li>
+      <li>
+        Seating area: {ex.tablesNeeded} tables at about {ex.tableConfig.tableFootprint} sq ft each = {
+          num(ex.seatingAreaSqFt)
+        } sq ft. The head table adds {exArea('Head Table')}.
+      </li>
+      <li>
+        Dance floor: 150 x 35% x {SQFT_PER_DANCER} = {guests * 0.35 * SQFT_PER_DANCER}, rounded up
+        to {ex.danceFloorSqFt} sq ft.
+      </li>
+      <li>
+        DJ {ex.djAreaSqFt}, buffet {ex.buffetAreaSqFt} and aisles {ex.aislesSqFt} sq ft.
+      </li>
+      <li>
+        Total: <strong>{num(ex.totalRoomSqFt)} sq ft</strong>, a room of about {
+          ex.minimumRoomLength
+        } x {ex.minimumRoomWidth} feet.
+      </li>
+    </ol>
+  </ContentSection>
+
+  <ContentSection title="How Big a Room Do I Need">
+    <ValueTable
+      caption="60-inch round tables, 6 feet between tables, 4-foot aisles. Full reception adds a head table for 8, 35% dancing, a DJ and a buffet."
+      headers={['Guests', 'Dining only', 'Full reception', 'Room for full reception']}
+      rows={roomRows}
+    />
+    <p>
+      This is on the roomy side. Stuart Event Rentals divides the room area by 10 square feet per
+      person for round tables at maximum seating, and adds 2 more for comfort. American Tent allows
+      100 square feet for each 60-inch table, the same as our figure, but we then add 20% for
+      aisles. For dancing, American Tent allows 2 to 4 square feet per guest, and our 35% setting
+      works out at about {(full100.danceFloorSqFt / 100).toFixed(1)}. The slider stops at 40%, so
+      add floor space by hand if most of your guests dance.
     </p>
     <p>
-      The <strong>space breakdown</strong> shows how your room will be divided. Use this to discuss layout
-      options with your venue coordinator.
-    </p>
-    <p>
-      <strong>Layout suggestions</strong> are based on your event type and guest count. These are starting
-      points - your venue may have specific recommendations.
+      Hiring a public venue? The ADA standards need at least 5% of dining places to be accessible,
+      spread around the room, with routes at least 36 inches wide. A room also has a fire code
+      occupancy limit, so ask the venue for it before you send invitations.
     </p>
   </ContentSection>
 
   <FAQSection faqs={faqs} />
+
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Seats per table and space per person compared with these published guides"
+  />
 </CalculatorLayout>

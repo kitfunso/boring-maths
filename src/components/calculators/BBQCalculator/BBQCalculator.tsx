@@ -28,6 +28,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function BBQCalculator() {
   const { inputs, result, updateInput } = useCalculatorState<
@@ -122,46 +123,26 @@ export default function BBQCalculator() {
               />
             </div>
 
-            {/* Sides and Duration */}
-            <Grid responsive={{ sm: 1, md: 2 }} gap="lg">
-              <div>
-                <Slider
-                  label="Number of Side Dishes"
-                  value={inputs.sideCount}
-                  onChange={(value) => updateInput('sideCount', value)}
-                  min={1}
-                  max={6}
-                  showValue
-                  labels={{
-                    min: '1 side',
-                    max: '6 sides',
-                    current: (v) => `${v} sides`,
-                  }}
-                />
-              </div>
-
-              <div>
-                <Slider
-                  label="Event Duration"
-                  value={inputs.eventDuration}
-                  onChange={(value) => updateInput('eventDuration', value)}
-                  min={2}
-                  max={8}
-                  showValue
-                  labels={{
-                    min: '2 hrs',
-                    max: '8 hrs',
-                    current: (v) => `${v} hours`,
-                  }}
-                />
-              </div>
-            </Grid>
+            {/* Sides */}
+            <Slider
+              label="Number of Side Dishes"
+              value={inputs.sideCount}
+              onChange={(value) => updateInput('sideCount', value)}
+              min={1}
+              max={6}
+              showValue
+              labels={{
+                min: '1 side',
+                max: '6 sides',
+                current: (v) => plural(v, 'side'),
+              }}
+            />
 
             {/* Vegetarian Option */}
             <Checkbox
               checked={inputs.includeVegetarian}
               onChange={(checked) => updateInput('includeVegetarian', checked)}
-              label="Include vegetarian options (veggie burgers for ~15% of guests)"
+              label="Include vegetarian options (veggie burgers in place of meat for ~15% of guests)"
             />
           </div>
 
@@ -173,7 +154,7 @@ export default function BBQCalculator() {
             <ResultCard
               label="Total Meat Needed"
               value={formatPounds(result.totalMeatPounds)}
-              subtitle={`For ${inputs.guestCount} guests (${inputs.guestCount - inputs.childrenCount} adults, ${inputs.childrenCount} kids)`}
+              subtitle={`For ${plural(inputs.guestCount, 'guest')} (${plural(result.guests.adults, 'adult')}, ${plural(result.guests.children, 'kid')})`}
               footer={
                 <>
                   Grill time: <span className="font-semibold">{result.grillingInfo.grillTime}</span>
@@ -195,7 +176,9 @@ export default function BBQCalculator() {
                     <span className="text-red-800">{item.type}</span>
                     <div className="text-right">
                       <span className="font-bold text-red-700">{formatPounds(item.pounds)}</span>
-                      <span className="text-red-500 text-sm ml-2">({item.servings} servings)</span>
+                      <span className="text-red-500 text-sm ml-2">
+                        ({plural(item.servings, 'serving')})
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -223,14 +206,17 @@ export default function BBQCalculator() {
                 Supplies Checklist
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {result.supplies.map((item, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded border-2 border-white/20 flex-shrink-0" />
+                {result.supplies.map((item) => (
+                  <label key={item.item} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-5 h-5 rounded cursor-pointer flex-shrink-0"
+                    />
                     <div>
                       <span className="text-[var(--color-cream)]">{item.item}:</span>
                       <span className="font-medium ml-1">{item.quantity}</span>
                     </div>
-                  </div>
+                  </label>
                 ))}
               </div>
             </div>
@@ -242,29 +228,25 @@ export default function BBQCalculator() {
                 value={`${result.grillingInfo.charcoalPounds} lbs`}
                 sublabel="if using charcoal"
               />
-              <MetricCard
-                label="Propane"
-                value={`${result.grillingInfo.propaneTanks} tank${result.grillingInfo.propaneTanks > 1 ? 's' : ''}`}
-                sublabel="20lb tanks"
-              />
+              <MetricCard label="Propane" value="1 tank" sublabel="20 lb, lasts 18-20 hours" />
               <MetricCard
                 label="Per Person"
                 value={`${result.perPerson.meat} oz`}
-                sublabel={`+ ${result.perPerson.sides} sides`}
+                sublabel={`+ ${plural(result.perPerson.sides, 'side')}`}
               />
             </Grid>
 
             {/* Tips */}
             <Alert variant="tip" title="Grill master tip:">
-              Buy 10% extra meat to account for trimming and hungry guests coming back for seconds.
-              Start grilling larger cuts (ribs, whole chickens) first, as they take longer. Keep
-              cooked meat warm in a 200°F oven or covered on the cool side of the grill.
+              The meat total already has 10% extra for trimming and hungry guests coming back for
+              seconds. Start grilling larger cuts (ribs, whole chickens) first, as they take longer.
+              Keep cooked meat warm in a 200°F oven or covered on the cool side of the grill.
             </Alert>
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`BBQ for ${inputs.guestCount} guests: ${formatPounds(result.totalMeatPounds)} of meat needed (${result.meatBreakdown.map((m) => `${m.type}: ${formatPounds(m.pounds)}`).join(', ')})`}
+                result={`BBQ for ${plural(inputs.guestCount, 'guest')}: ${formatPounds(result.totalMeatPounds)} of meat needed (${result.meatBreakdown.map((m) => `${m.type}: ${formatPounds(m.pounds)}`).join(', ')})`}
                 calculatorName="BBQ Calculator"
               />
             </div>

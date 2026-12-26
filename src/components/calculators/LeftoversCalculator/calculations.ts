@@ -5,7 +5,7 @@
  * calculates expiry from the prepared date, and determines safety.
  */
 
-import type { LeftoversInputs, LeftoversResult } from './types';
+import type { LeftoversInputs, LeftoversResult, StorageMethod } from './types';
 import { FOOD_SAFETY_DATA } from './types';
 
 /**
@@ -15,8 +15,10 @@ export function calculateLeftovers(inputs: LeftoversInputs): LeftoversResult {
   const { foodCategory, storageMethod, preparedDate } = inputs;
   const entry = FOOD_SAFETY_DATA[foodCategory];
 
-  const prepared = parseDate(preparedDate);
   const now = new Date();
+  // A date in the future would give the food more days than it can have
+  const typedDate = parseDate(preparedDate);
+  const prepared = new Date(Math.min(typedDate.getTime(), now.getTime()));
 
   // Calculate expiry based on storage method
   const expiryDate = calculateExpiryDate(prepared, storageMethod, entry);
@@ -29,18 +31,16 @@ export function calculateLeftovers(inputs: LeftoversInputs): LeftoversResult {
     expiryDate.getMonth(),
     expiryDate.getDate()
   );
-  const daysRemaining = Math.floor(
+  // Round, because a day with a clock change has 23 or 25 hours
+  const daysRemaining = Math.round(
     (expiryMidnight.getTime() - nowMidnight.getTime()) / (1000 * 60 * 60 * 24)
   );
 
-  // For counter storage, check hours-based safety
-  let isSafe: boolean;
-  if (storageMethod === 'counter') {
-    const hoursElapsed = (now.getTime() - prepared.getTime()) / (1000 * 60 * 60);
-    isSafe = hoursElapsed <= entry.counterHours;
-  } else {
-    isSafe = daysRemaining >= 0;
-  }
+  const hoursRemaining = entry.counterHours - Math.max(0, inputs.hoursOnCounter || 0);
+
+  let isSafe = daysRemaining >= 0;
+  if (storageMethod === 'counter') isSafe = hoursRemaining >= 0;
+  if (storageMethod === 'freezer') isSafe = true;
 
   return {
     fridgeDays: entry.fridgeDays,
@@ -49,6 +49,9 @@ export function calculateLeftovers(inputs: LeftoversInputs): LeftoversResult {
     expiryDate: expiryDateStr,
     daysRemaining,
     isSafe,
+    isFutureDate: storageMethod !== 'counter' && typedDate > nowMidnight,
+    isPastBest: storageMethod === 'freezer' && daysRemaining < 0,
+    hoursRemaining,
     spoilageSigns: entry.spoilageSigns,
     freezingTips: entry.freezingTips,
     reheatingTemp: entry.reheatingTemp,
@@ -61,7 +64,7 @@ export function calculateLeftovers(inputs: LeftoversInputs): LeftoversResult {
 function calculateExpiryDate(
   prepared: Date,
   method: string,
-  entry: { fridgeDays: number; freezerMonths: number; counterHours: number }
+  entry: { fridgeDays: number; freezerMonths: number }
 ): Date {
   const expiry = new Date(prepared);
 
@@ -71,9 +74,8 @@ function calculateExpiryDate(
       break;
     case 'freezer':
       expiry.setMonth(expiry.getMonth() + entry.freezerMonths);
-      break;
-    case 'counter':
-      expiry.setHours(expiry.getHours() + entry.counterHours);
+      // 31 December plus 2 months rolls into March, so go back to the last day of February
+      if (expiry.getDate() !== prepared.getDate()) expiry.setDate(0);
       break;
   }
 
@@ -109,6 +111,50 @@ export function formatDisplayDate(dateStr: string): string {
     month: 'short',
     day: 'numeric',
   });
+}
+
+/**
+ * Label, value and subtitle of the main result card.
+ */
+export function describeStatus(
+  storageMethod: StorageMethod,
+  result: LeftoversResult
+): { label: string; value: string; subtitle: string } {
+  const { isSafe, isPastBest, freezerMonths, counterHours, hoursRemaining } = result;
+  if (storageMethod === 'counter') {
+    const left = Math.round(hoursRemaining * 10) / 10;
+    return {
+      label: isSafe ? 'Safe to Eat' : 'Discard - Not Safe',
+      value: `${counterHours}h limit on counter`,
+      subtitle: isSafe
+        ? `${left} ${left === 1 ? 'hour' : 'hours'} left to eat or refrigerate it`
+        : 'This food has exceeded its safe storage time',
+    };
+  }
+  if (storageMethod === 'freezer' && freezerMonths === 0) {
+    return {
+      label: 'Does Not Freeze Well',
+      value: 'Not recommended',
+      subtitle: 'Freezing keeps it safe, but the texture suffers',
+    };
+  }
+  const value = formatDisplayDate(result.expiryDate);
+  if (storageMethod === 'freezer') {
+    return {
+      label: isPastBest ? 'Safe, Past Best Quality' : 'Best Quality Until',
+      value,
+      subtitle: isPastBest
+        ? 'Food kept frozen at 0\u00B0F (-18\u00B0C) stays safe, but taste and texture drop'
+        : formatDaysRemaining(result.daysRemaining),
+    };
+  }
+  return {
+    label: isSafe ? 'Safe to Eat' : 'Discard - Not Safe',
+    value,
+    subtitle: isSafe
+      ? formatDaysRemaining(result.daysRemaining)
+      : 'This food has exceeded its safe storage time',
+  };
 }
 
 /**

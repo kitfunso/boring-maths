@@ -50,6 +50,14 @@ export const OVERHEAD_LABELS: Readonly<Record<keyof Overheads, string>> = {
   other: 'Other Expenses',
 };
 
+/** GOV.UK 2026/27 income tax plus Class 4, as a share of the profit that leaves each take-home. */
+export const UK_TAX_SHARE: readonly (readonly [takeHome: number, percent: number])[] = [
+  [30000, 17],
+  [40000, 19],
+  [50000, 25],
+  [60000, 29],
+];
+
 export function getDefaultInputs(currency: Currency = 'USD'): TradesHourlyRateInputs {
   const incomes: Record<Currency, number> = {
     USD: 60000,
@@ -93,6 +101,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): TradesHourlyRateIn
     workingWeeksPerYear: 48,
     billableHoursPerWeek: 30,
     overheads: overheadDefaults[currency],
-    taxRate: currency === 'GBP' ? 28 : currency === 'EUR' ? 32 : 30,
+    // UK: income tax plus Class 4 NI on the 50,000 profit behind the 40,000 take-home
+    taxRate: currency === 'GBP' ? 20 : currency === 'EUR' ? 32 : 30,
   };
 }

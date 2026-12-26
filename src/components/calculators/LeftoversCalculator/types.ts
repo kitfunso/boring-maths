@@ -27,7 +27,8 @@ export type StorageMethod = 'fridge' | 'freezer' | 'counter';
 export interface LeftoversInputs {
   readonly foodCategory: FoodCategory;
   readonly storageMethod: StorageMethod;
-  readonly preparedDate: string; // ISO date string
+  readonly preparedDate: string; // ISO date string; for the freezer, the date it was frozen
+  readonly hoursOnCounter?: number; // counter storage only
 }
 
 export interface LeftoversResult {
@@ -37,6 +38,10 @@ export interface LeftoversResult {
   readonly expiryDate: string; // ISO date string
   readonly daysRemaining: number;
   readonly isSafe: boolean;
+  readonly isFutureDate: boolean; // true: the date is a slip, so there is no result
+  /** Frozen food stays safe, so past its date only the quality drops */
+  readonly isPastBest: boolean;
+  readonly hoursRemaining: number; // counter storage only
   readonly spoilageSigns: readonly string[];
   readonly freezingTips: readonly string[];
   readonly reheatingTemp: string;
@@ -66,7 +71,7 @@ export interface FoodSafetyEntry {
  */
 export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> = {
   'cooked-meat': {
-    label: 'Cooked Meat (beef, pork, lamb)',
+    label: 'Cooked Meat',
     icon: '\uD83E\uDD69',
     fridgeDays: 4,
     freezerMonths: 3,
@@ -86,7 +91,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
     reheatingTemp: '165\u00B0F (74\u00B0C)',
   },
   'cooked-poultry': {
-    label: 'Cooked Poultry (chicken, turkey)',
+    label: 'Cooked Poultry',
     icon: '\uD83C\uDF57',
     fridgeDays: 4,
     freezerMonths: 4,
@@ -101,7 +106,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
       'Remove meat from bones before freezing',
       'Store in airtight containers or heavy-duty freezer bags',
       'Freeze gravy separately from meat',
-      'Cool completely before placing in freezer',
+      'Divide into shallow containers and chill or freeze at once',
     ],
     reheatingTemp: '165\u00B0F (74\u00B0C)',
   },
@@ -123,7 +128,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
       'Freeze in a single layer before stacking',
       'Thaw in refrigerator, never at room temperature',
     ],
-    reheatingTemp: '145\u00B0F (63\u00B0C)',
+    reheatingTemp: '165\u00B0F (74\u00B0C)',
   },
   'cooked-rice': {
     label: 'Cooked Rice',
@@ -271,12 +276,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
     fridgeDays: 7,
     freezerMonths: 0,
     counterHours: 2,
-    spoilageSigns: [
-      'Strong sulfur or rotten smell',
-      'Slimy or chalky egg white',
-      'Green or grey ring around yolk (if extreme)',
-      'Off taste',
-    ],
+    spoilageSigns: ['Strong sulfur or rotten smell', 'Slimy or chalky egg white', 'Off taste'],
     freezingTips: [
       'Whole hard-boiled eggs do not freeze well (whites become rubbery)',
       'Yolks can be frozen: place in single layer in water, bring to boil, cover, and let stand',
@@ -298,7 +298,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
       'Bubbly or foamy texture when not heated',
     ],
     freezingTips: [
-      'Cool completely before freezing',
+      'Divide into shallow containers and chill or freeze at once',
       'Cover tightly with foil and plastic wrap',
       'Freeze in oven-safe dish for easy reheat',
       'Slightly undercook if you plan to freeze (will cook more when reheated)',
@@ -326,7 +326,7 @@ export const FOOD_SAFETY_DATA: Readonly<Record<FoodCategory, FoodSafetyEntry>> =
     reheatingTemp: 'Toast at 350\u00B0F (177\u00B0C) until warm',
   },
   dairy: {
-    label: 'Dairy (yogurt, soft cheese)',
+    label: 'Yogurt & Soft Cheese',
     icon: '\uD83E\uDDC0',
     fridgeDays: 7,
     freezerMonths: 1,
@@ -390,5 +390,6 @@ export function getDefaultInputs(): LeftoversInputs {
     foodCategory: 'cooked-poultry',
     storageMethod: 'fridge',
     preparedDate: `${yyyy}-${mm}-${dd}`,
+    hoursOnCounter: 1,
   };
 }

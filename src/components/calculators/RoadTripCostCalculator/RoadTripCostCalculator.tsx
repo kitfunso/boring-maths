@@ -4,7 +4,14 @@
 
 import { useMemo } from 'preact/hooks';
 import { calculateRoadTripCost, formatCurrency, formatNumber } from './calculations';
-import { getDefaultInputs, type RoadTripInputs, type DistanceUnit, type FuelUnit } from './types';
+import {
+  changeDistanceUnit,
+  changeFuelUnit,
+  getDefaultInputs,
+  type RoadTripInputs,
+  type DistanceUnit,
+  type FuelUnit,
+} from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
@@ -21,6 +28,7 @@ import {
   ButtonGroup,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 const DISTANCE_OPTIONS = [
@@ -50,57 +58,32 @@ export default function RoadTripCostCalculator() {
     [inputs.unit]
   );
 
-  const fuelPriceLabel = inputs.fuelUnit === 'mpg' ? 'Price per Gallon' : 'Price per Liter';
+  const gallonName = inputs.currency === 'USD' ? 'US' : 'UK';
+  const fuelEconomyLabel = { mpg: `${gallonName} MPG`, l100km: 'L/100km', kmpl: 'km/L' }[
+    inputs.fuelUnit
+  ];
+  const fuelPriceLabel =
+    inputs.fuelUnit === 'mpg' ? `Price per ${gallonName} Gallon` : 'Price per Liter';
 
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
 
   const handleDistanceUnitChange = (newUnit: DistanceUnit) => {
-    setInputs((prev) => {
-      // Convert distance when switching units
-      const converted =
-        newUnit === 'km'
-          ? Math.round(prev.totalDistance * 1.60934)
-          : Math.round(prev.totalDistance / 1.60934);
-
-      // Switch fuel unit to match
-      const newFuelUnit: FuelUnit = newUnit === 'miles' ? 'mpg' : 'l100km';
-      // Convert fuel economy
-      let newFuelEconomy = prev.fuelEconomy;
-      if (prev.fuelUnit === 'mpg' && newFuelUnit === 'l100km') {
-        newFuelEconomy =
-          prev.fuelEconomy > 0 ? Math.round((235.215 / prev.fuelEconomy) * 10) / 10 : 8;
-      } else if (
-        (prev.fuelUnit === 'l100km' || prev.fuelUnit === 'kmpl') &&
-        newFuelUnit === 'mpg'
-      ) {
-        newFuelEconomy =
-          prev.fuelUnit === 'l100km' && prev.fuelEconomy > 0
-            ? Math.round((235.215 / prev.fuelEconomy) * 10) / 10
-            : 25;
-      }
-
-      // Convert fuel price
-      const newFuelPrice =
-        prev.fuelUnit === 'mpg' && newFuelUnit !== 'mpg'
-          ? Math.round((prev.fuelPrice / 3.78541) * 100) / 100
-          : prev.fuelUnit !== 'mpg' && newFuelUnit === 'mpg'
-            ? Math.round(prev.fuelPrice * 3.78541 * 100) / 100
-            : prev.fuelPrice;
-
-      return {
-        ...prev,
-        unit: newUnit,
-        totalDistance: converted,
-        fuelUnit: newFuelUnit,
-        fuelEconomy: newFuelEconomy,
-        fuelPrice: newFuelPrice,
-      };
-    });
+    setInputs((prev) => changeDistanceUnit(prev, newUnit));
   };
 
-  const drivingSavings = result.comparisonToFlying - result.totalTripCost;
+  // The sum counts at least 1 day and 1 person.
+  const days = Math.max(1, inputs.tripDays);
+  const people = Math.max(1, inputs.passengers);
+  const missing = !(inputs.totalDistance > 0)
+    ? 'trip distance'
+    : !(inputs.fuelEconomy > 0)
+      ? 'fuel economy'
+      : !(inputs.fuelPrice > 0)
+        ? 'fuel price'
+        : null;
+  const { drivingSavings } = result;
   const isDrivingCheaper = drivingSavings > 0;
 
   return (
@@ -146,7 +129,7 @@ export default function RoadTripCostCalculator() {
             <Grid responsive={{ sm: 2 }} gap="md">
               <div>
                 <Label htmlFor="fuelEconomy" required>
-                  Fuel Economy ({inputs.fuelUnit.toUpperCase()})
+                  Fuel Economy ({fuelEconomyLabel})
                 </Label>
                 <Input
                   id="fuelEconomy"
@@ -161,7 +144,7 @@ export default function RoadTripCostCalculator() {
                     <ButtonGroup
                       options={fuelUnitOptions}
                       value={inputs.fuelUnit}
-                      onChange={(v) => updateInput('fuelUnit', v)}
+                      onChange={(v) => setInputs((prev) => changeFuelUnit(prev, v))}
                       columns={2}
                       size="sm"
                       aria-label="Fuel economy unit"
@@ -271,13 +254,13 @@ export default function RoadTripCostCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.totalDistance > 0 ? (
+            {!missing ? (
               <>
                 {/* Primary Result - Cost Per Person */}
                 <ResultCard
                   label="Cost Per Person"
                   value={formatCurrency(result.costPerPerson, inputs.currency)}
-                  subtitle={`Split between ${inputs.passengers} passenger${inputs.passengers > 1 ? 's' : ''}`}
+                  subtitle={`Split between ${plural(people, 'passenger')}`}
                   footer={
                     <>
                       Total trip cost:{' '}
@@ -299,16 +282,16 @@ export default function RoadTripCostCalculator() {
                   <MetricCard
                     label="Food"
                     value={formatCurrency(result.totalFoodCost, inputs.currency)}
-                    sublabel={`${inputs.tripDays} days`}
+                    sublabel={plural(days, 'day')}
                   />
                   <MetricCard
                     label="Hotels"
                     value={formatCurrency(result.totalHotelCost, inputs.currency)}
-                    sublabel={`${Math.max(0, inputs.tripDays - 1)} night${inputs.tripDays - 1 !== 1 ? 's' : ''}`}
+                    sublabel={plural(days - 1, 'night')}
                   />
                   <MetricCard
                     label="Tolls"
-                    value={formatCurrency(inputs.tolls, inputs.currency)}
+                    value={formatCurrency(Math.max(0, inputs.tolls), inputs.currency)}
                     sublabel="total"
                   />
                 </Grid>
@@ -367,11 +350,9 @@ export default function RoadTripCostCalculator() {
                         Driving
                       </div>
                       <div className="text-2xl font-bold text-[var(--color-accent)]">
-                        {formatCurrency(result.totalTripCost, inputs.currency)}
+                        {formatCurrency(result.drivingFare, inputs.currency)}
                       </div>
-                      <div className="text-sm text-[var(--color-subtle)] mt-1">
-                        {inputs.passengers} passenger{inputs.passengers > 1 ? 's' : ''}
-                      </div>
+                      <div className="text-sm text-[var(--color-subtle)] mt-1">fuel and tolls</div>
                     </div>
                     <div className="text-center p-4 rounded-lg bg-[var(--color-void)]">
                       <div className="text-xs uppercase tracking-wider text-[var(--color-subtle)] mb-2">
@@ -380,7 +361,9 @@ export default function RoadTripCostCalculator() {
                       <div className="text-2xl font-bold text-blue-400">
                         {formatCurrency(result.comparisonToFlying, inputs.currency)}
                       </div>
-                      <div className="text-sm text-[var(--color-subtle)] mt-1">economy class</div>
+                      <div className="text-sm text-[var(--color-subtle)] mt-1">
+                        {plural(people, 'economy fare')}
+                      </div>
                     </div>
                   </Grid>
                   <div className="mt-4 text-center">
@@ -392,28 +375,29 @@ export default function RoadTripCostCalculator() {
                         : `Flying saves ${formatCurrency(Math.abs(drivingSavings), inputs.currency)}`}
                     </span>
                     <span className="text-xs text-[var(--color-muted)] block mt-1">
-                      Flight estimate is approximate and excludes baggage, hotels at destination,
-                      etc.
+                      Food and hotels are left out on both sides. Extra hotel nights and time on a
+                      long drive can change the answer. The flight estimate is rough and excludes
+                      baggage and airport transport.
                     </span>
                   </div>
                 </div>
 
                 <Alert variant="tip" title="Budget tip:">
-                  Adding passengers reduces your per-person cost significantly. A road trip with 4
-                  people costs each person roughly half what 2 travelers pay.
+                  Adding passengers reduces your per-person cost significantly. At the USD starting
+                  figures, 4 people in one room each pay about three quarters of what 2 pay.
                 </Alert>
               </>
             ) : (
-              <Alert variant="info" title="Enter trip details">
-                Enter your trip distance to calculate road trip costs.
+              <Alert variant="info" title={`Enter your ${missing}`}>
+                We need it to work out the cost of your road trip.
               </Alert>
             )}
 
             {/* Share Results */}
-            {inputs.totalDistance > 0 && (
+            {!missing && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Road trip: ${inputs.totalDistance} ${inputs.unit}, ${inputs.tripDays} days, ${inputs.passengers} passengers. Total: ${formatCurrency(result.totalTripCost, inputs.currency)} (${formatCurrency(result.costPerPerson, inputs.currency)}/person). Fuel: ${formatCurrency(result.totalFuelCost, inputs.currency)}, CO2: ${formatNumber(result.co2Emissions, 0)} kg`}
+                  result={`Road trip: ${inputs.totalDistance} ${inputs.unit}, ${plural(days, 'day')}, ${plural(people, 'passenger')}. Total: ${formatCurrency(result.totalTripCost, inputs.currency)} (${formatCurrency(result.costPerPerson, inputs.currency)}/person). Fuel: ${formatCurrency(result.totalFuelCost, inputs.currency)}, CO2: ${formatNumber(result.co2Emissions, 0)} kg`}
                   calculatorName="Road Trip Cost Calculator"
                 />
               </div>

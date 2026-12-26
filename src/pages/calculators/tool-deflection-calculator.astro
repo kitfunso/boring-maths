@@ -11,9 +11,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { ToolDeflectionCalculator } from '../../components/calculators/ToolDeflectionCalculator';
 
-const title = 'Free Tool Deflection Calculator: End Mill Deflection for CNC | Boring Math';
+const title = 'Free Tool Deflection Calculator: End Mill Deflection for CNC';
 const description =
-  'Free tool deflection calculator for CNC machining. Calculate end mill deflection, maximum depth of cut, and cutting force limits using cantilever beam formulas.';
+  'Free tool deflection calculator for CNC machining. Calculate how far an end mill bends from its stickout, diameter and cut, using the cantilever beam formula.';
 const keywords =
   'tool deflection calculator, end mill deflection, CNC machining, cantilever beam, cutting force, stickout, deflection limit, carbide, HSS';
 const canonicalURL = '/calculators/tool-deflection-calculator';
@@ -45,7 +45,7 @@ const faqs = [
   {
     question: 'Why does tool deflection matter?',
     answer:
-      'Tool deflection causes dimensional inaccuracy, poor surface finish, chatter, and can lead to tool breakage. Even 0.001" deflection affects finish quality. For precision work, keep deflection under 0.0005" (0.0127mm). This calculator helps you stay within safe limits.',
+      'Tool deflection causes dimensional inaccuracy, poor surface finish, chatter, and can lead to tool breakage. Even 0.001" deflection affects finish quality. For finishing work, keep deflection under 0.0005" (0.0127mm). This calculator helps you stay within safe limits.',
   },
   {
     question: 'How does stickout affect deflection?',
@@ -65,7 +65,7 @@ const faqs = [
   {
     question: 'What is a safe deflection limit?',
     answer:
-      'General guidelines: Roughing - up to 0.002" (0.05mm), Finishing - under 0.0005" (0.013mm), Precision - under 0.0002" (0.005mm). This calculator provides warnings when you exceed typical limits for your operation type.',
+      'General guidelines: Roughing - up to 0.002" (0.05mm), Finishing - under 0.0005" (0.013mm), Precision - under 0.0002" (0.005mm). This calculator uses one strict limit for every cut: 0.1% of the tool diameter, which is 0.00025" for a 1/4" tool. A roughing cut can accept more than that.',
   },
   {
     question: 'How do I reduce tool deflection?',
@@ -115,21 +115,22 @@ const schemaBreadcrumbs = [
     </p>
     <div class="grid md:grid-cols-3 gap-4 mt-4">
       <div class="bg-gray-900/40 rounded-lg p-4">
-        <h4 class="font-semibold text-gray-300 mb-2">Cantilever Formula</h4>
+        <h3 class="font-semibold text-gray-300 mb-2">Cantilever Formula</h3>
         <div class="text-lg font-mono text-gray-400">δ = FL³ / 3EI</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           δ = deflection, F = force, L = length, E = modulus, I = moment of inertia
         </div>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Moment of Inertia</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Moment of Inertia</h3>
         <div class="text-lg font-mono text-blue-300">I = πd⁴ / 64</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
-          For solid round tools. Diameter has the most impact (4th power).
+          For solid round tools. The flutes make an end mill bend like a bar of 80% of its diameter,
+          so the calculator uses 0.8d.
         </div>
       </div>
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">Key Insight</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">Key Insight</h3>
         <div class="text-lg font-bold text-amber-300">L³ vs d⁴</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Stickout length cubed in numerator, diameter to 4th power in denominator.
@@ -138,8 +139,21 @@ const schemaBreadcrumbs = [
     </div>
   </ContentSection>
 
+  <ContentSection title="Where the Cutting Force Comes From">
+    <p>
+      With cutting parameters, force = kc × depth × width × feed ÷ (π × diameter × RPM). The value
+      kc is the force needed to cut 1 mm² of chip: about 2,100 N in mild steel and 800 N in
+      aluminum. For the default cut (1/4" carbide tool, 1" stickout, 0.1" deep, 0.125" wide, 10 ipm
+      at 3,600 RPM in mild steel) that is about 13.5 lbs, and the tool bends about 0.00066".
+    </p>
+    <p>
+      This is the mean force, taken at the tip of the tool. A dull tool or a hard grade needs more.
+      If you know the force from your tool maker, use Direct Force.
+    </p>
+  </ContentSection>
+
   <ContentSection title="Tool Material Properties">
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scrolls sideways">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-white/10">

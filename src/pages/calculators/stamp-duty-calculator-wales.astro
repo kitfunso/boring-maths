@@ -10,8 +10,11 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { LTTCalculator } from '../../components/calculators/LTTCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'Stamp Duty Calculator Wales 2026/27: LTT (Land Transaction Tax)';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `Stamp Duty Calculator Wales ${taxYear}: LTT (Land Transaction Tax)`;
 const description =
   'Free Wales stamp duty (LTT) calculator. Calculate Land Transaction Tax with higher rates for additional properties and second homes.';
 const keywords =
@@ -27,7 +30,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'UK Stamp Duty Guide',
-    description: 'Complete SDLT, LBTT & LTT guide 2026/27.',
+    description: `Complete SDLT, LBTT & LTT guide ${taxYear}.`,
     href: '/calculators/uk-tax/stamp-duty/',
     icon: 'chart' as const,
     color: 'blue' as const,
@@ -93,7 +96,7 @@ const faqs = [
   {
     question: 'How does LTT compare to SDLT in England?',
     answer:
-      'Wales has a higher nil-rate threshold (£225,000 vs £250,000 for England) and different band structures. However, Wales has no first-time buyer relief. For higher-value properties, Wales tends to have slightly higher rates at some bands.',
+      'Wales has a higher nil-rate threshold (£225,000 vs £125,000 for England) and different band structures. However, Wales has no first-time buyer relief. For higher-value properties, Wales tends to have slightly higher rates at some bands.',
   },
   {
     question: 'When do I need to pay LTT?',
@@ -177,11 +180,15 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'Welsh Revenue Authority: Land Transaction Tax rates and bands',
         href: 'https://www.gov.wales/land-transaction-tax-rates-and-bands',
+      },
+      {
+        label: 'Welsh Government: draft Budget 2027 to 2028, devolved Welsh taxes',
+        href: 'https://www.gov.wales/written-statement-draft-budget-2027-28-devolved-welsh-taxes',
       },
       {
         label: 'Welsh Revenue Authority: Higher rates of Land Transaction Tax: overview',

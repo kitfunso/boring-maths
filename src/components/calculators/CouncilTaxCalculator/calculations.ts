@@ -1,8 +1,9 @@
 /**
  * UK Council Tax Calculations
- * Based on 2026/27 average Band D rates by region
+ * Based on average Band D rates by region
  */
 
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 import { nationOf } from './types';
 import type {
   CouncilTaxInputs,
@@ -39,27 +40,43 @@ const BAND_MULTIPLIERS: Record<Nation, Partial<Record<PropertyBand, number>>> = 
   },
 };
 
-// 2026/27. England, London, Scotland and Wales are the official averages; other English regions
-// are the simple mean of each council's area Band D (MHCLG live table 5). Scotland excludes water.
-const BAND_D_RATES: Record<CouncilRegion, number> = {
-  england_average: 2392,
-  london: 2068,
-  south_east: 2475,
-  south_west: 2511,
-  east: 2391,
-  west_midlands: 2400,
-  east_midlands: 2457,
-  north_west: 2483,
-  north_east: 2526,
-  yorkshire: 2374,
-  scotland_average: 1653,
-  wales_average: 2283,
+// England, London, Scotland and Wales are the official averages; other English regions are the
+// simple mean of each council's area Band D (MHCLG live table 5). Scotland excludes water.
+const Y2026: { year: RateYear; bandD: Record<CouncilRegion, number> } = {
+  year: 2026,
+  bandD: {
+    england_average: 2392,
+    london: 2068,
+    south_east: 2475,
+    south_west: 2511,
+    east: 2391,
+    west_midlands: 2400,
+    east_midlands: 2457,
+    north_west: 2483,
+    north_east: 2526,
+    yorkshire: 2374,
+    scotland_average: 1653,
+    wales_average: 2283,
+  },
 };
 
-export function calculateCouncilTax(inputs: CouncilTaxInputs): CouncilTaxResult {
+/** From 1 April. Councils set the 2027/28 rates in early 2027, so until then the old ones stay. */
+export const COUNCIL_TAX_RATES: Record<RateYear, typeof Y2026> = { 2026: Y2026, 2027: Y2026 };
+
+// 2026/27. Scotland has had no legal cap since 1 April 2026 (S.S.I. 2026/169).
+const HIGHER_PREMIUM_NOTES: Record<Nation, string> = {
+  england: '',
+  scotland: ' (some Scottish councils charge 200%)',
+  wales: ' (Welsh councils can charge up to 300%)',
+};
+
+export function calculateCouncilTax(
+  inputs: CouncilTaxInputs,
+  year: RateYear = rateYear('04-01')
+): CouncilTaxResult {
   const { propertyBand, region, singlePersonDiscount, isSecondHome } = inputs;
 
-  const bandDRate = BAND_D_RATES[region];
+  const bandDRate = COUNCIL_TAX_RATES[year].bandD[region];
   const bands = BAND_MULTIPLIERS[nationOf(region)];
   // A saved Band I carried over from a Welsh region falls back to the nation's top band.
   const bandMultiplier = bands[propertyBand] ?? (bands.H as number);
@@ -75,14 +92,11 @@ export function calculateCouncilTax(inputs: CouncilTaxInputs): CouncilTaxResult 
   }
 
   if (isSecondHome) {
-    // 100% is the England and Scotland maximum; Welsh councils may go to 300%, so Wales says so
+    // 100% is the England maximum and the Scottish default; Wales and Scotland can go higher
     const premium = Math.round(annualTax * 1.0);
     annualTax += premium;
     discount = -premium;
-    discountReason =
-      nationOf(region) === 'wales'
-        ? '100% second home premium applied (Welsh councils can charge up to 300%)'
-        : '100% second home premium applied';
+    discountReason = `100% second home premium applied${HIGHER_PREMIUM_NOTES[nationOf(region)]}`;
   }
 
   return {

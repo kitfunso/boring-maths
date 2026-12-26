@@ -1,7 +1,7 @@
 /**
  * Compound Interest Calculator - Calculation Logic
  *
- * A = P(1 + r/n)^(nt) + PMT × [((1 + r/n)^(nt) - 1) / (r/n)]
+ * A = P(1 + r/n)^(nt), plus each deposit grown from the start of its month
  */
 
 import type { CompoundInterestInputs, CompoundInterestResult, CompoundFrequency } from './types';
@@ -35,7 +35,6 @@ function getPeriodsPerYear(frequency: CompoundFrequency): number {
 
 /**
  * Calculate compound interest with monthly contributions
- * Properly handles different compound frequencies
  */
 export function calculateCompoundInterest(inputs: CompoundInterestInputs): CompoundInterestResult {
   const { currency, principal, monthlyContribution, interestRate, years, compoundFrequency } =
@@ -52,34 +51,15 @@ export function calculateCompoundInterest(inputs: CompoundInterestInputs): Compo
   let totalContributions = principal;
   let totalInterest = 0;
 
-  // Determine compound period in months
-  const monthsPerCompound = 12 / n;
-  const ratePerPeriod = r / n;
+  // Same yearly yield as n compoundings, so a deposit made mid-period earns only from then on
+  const monthlyGrowth = Math.pow(1 + r / n, n / 12);
 
   for (let year = 1; year <= t; year++) {
     const annualContribution = pmt * 12;
     const startBalance = balance;
 
-    // Simulate month by month, applying compound interest at the right frequency
     for (let month = 1; month <= 12; month++) {
-      // Add monthly contribution first
-      balance += pmt;
-
-      // Apply compound interest if this is a compounding period
-      // Daily: compound every month (approximated as monthly for simplicity with daily rate)
-      // Monthly: compound every month
-      // Quarterly: compound every 3 months
-      // Semi-annually: compound every 6 months
-      // Annually: compound every 12 months
-      if (compoundFrequency === 'daily') {
-        // For daily compounding, use daily rate applied ~30 times per month
-        const dailyRate = r / 365;
-        const daysInMonth = 30; // Approximation
-        balance = balance * Math.pow(1 + dailyRate, daysInMonth);
-      } else if (month % monthsPerCompound === 0) {
-        // Apply compound interest for this period
-        balance = balance * (1 + ratePerPeriod);
-      }
+      balance = (balance + pmt) * monthlyGrowth;
     }
 
     const yearInterest = balance - startBalance - annualContribution;

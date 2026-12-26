@@ -6,7 +6,9 @@
  */
 
 import { useState } from 'preact/hooks';
+import { Alert } from '../../ui';
 import { calculateUSMortgage, getDefaultInputs, type USMortgageInputs } from './calculations';
+import { NumberField } from '../../ui';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -41,12 +43,11 @@ export default function USMortgageCalculator() {
                 Home price
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="homePrice"
-                  type="number"
                   min={0}
                   step={5000}
                   value={inputs.homePrice}
@@ -66,12 +67,11 @@ export default function USMortgageCalculator() {
                 Down payment
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="downPayment"
-                  type="number"
                   min={0}
                   step={1000}
                   value={inputs.downPayment}
@@ -93,9 +93,8 @@ export default function USMortgageCalculator() {
                 Interest rate
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="interestRate"
-                  type="number"
                   min={0}
                   step={0.1}
                   value={inputs.interestRate}
@@ -118,9 +117,8 @@ export default function USMortgageCalculator() {
                 Loan term
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="termYears"
-                  type="number"
                   min={1}
                   step={1}
                   value={inputs.termYears}
@@ -145,9 +143,8 @@ export default function USMortgageCalculator() {
                 Property tax rate
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="propertyTaxRate"
-                  type="number"
                   min={0}
                   step={0.05}
                   value={inputs.propertyTaxRate}
@@ -170,12 +167,11 @@ export default function USMortgageCalculator() {
                 Annual home insurance
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="annualInsurance"
-                  type="number"
                   min={0}
                   step={100}
                   value={inputs.annualInsurance}
@@ -197,12 +193,11 @@ export default function USMortgageCalculator() {
                 Monthly HOA dues
               </label>
               <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
-                <input
+                <NumberField
                   id="monthlyHOA"
-                  type="number"
                   min={0}
                   step={25}
                   value={inputs.monthlyHOA}
@@ -219,9 +214,8 @@ export default function USMortgageCalculator() {
                 PMI rate
               </label>
               <div class="relative">
-                <input
+                <NumberField
                   id="pmiRate"
-                  type="number"
                   min={0}
                   step={0.05}
                   value={inputs.pmiRate}
@@ -242,79 +236,94 @@ export default function USMortgageCalculator() {
         </div>
 
         {/* Results */}
-        <div class="space-y-6">
-          {/* Primary result: total monthly payment */}
-          <div class="rounded-2xl p-6 border-2 border-violet-500/30 bg-violet-950/30 text-center">
-            <p class="text-sm text-[var(--color-muted)] mb-1">Total monthly payment</p>
-            <p class="text-4xl md:text-5xl font-display font-bold text-violet-400 tabular-nums">
-              {formatCurrency(result.totalMonthly)}
-            </p>
-            <p class="text-sm text-[var(--color-muted)] mt-2">
-              {formatCurrency(result.loanAmount)} loan at {result.ltv.toFixed(0)} percent LTV
-            </p>
-          </div>
-
-          {/* Payment breakdown */}
-          <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Monthly breakdown</h3>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Principal and interest</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.principalAndInterest)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Property tax</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.propertyTaxMonthly)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">Home insurance</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.insuranceMonthly)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">HOA dues</span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.hoaMonthly)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[var(--color-subtle)]">
-                  PMI {result.pmiRequired ? '' : '(not required)'}
-                </span>
-                <span class="text-[var(--color-cream)] tabular-nums">
-                  {formatCurrency(result.pmiMonthly)}
-                </span>
-              </div>
-              <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
-                <span class="text-[var(--color-subtle)]">Total monthly</span>
-                <span class="text-violet-400 font-medium tabular-nums">
-                  {formatCurrency(result.totalMonthly)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* PMI note */}
-          {result.pmiRequired && (
-            <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/30">
-              <p class="text-sm text-[var(--color-subtle)]">
-                Your down payment is under 20 percent, so this estimate includes private mortgage
-                insurance (PMI). PMI typically falls away as your loan balance drops toward 78 to 80
-                percent of the home value. This is a conventional loan convention, not legal advice.
+        {!(inputs.homePrice > 0) ? (
+          <Alert variant="info" title="Enter the home price">
+            Enter the price of the home to see your monthly payment.
+          </Alert>
+        ) : result.loanAmount > 0 && result.principalAndInterest === 0 ? (
+          <Alert variant="info" title="Enter the loan term in years">
+            Without a term there is no monthly payment to show.
+          </Alert>
+        ) : (
+          <div class="space-y-6">
+            {/* Primary result: total monthly payment */}
+            <div
+              role="status"
+              class="rounded-2xl p-6 border-2 border-violet-500/30 bg-violet-950/30 text-center"
+            >
+              <p class="text-sm text-[var(--color-muted)] mb-1">Total monthly payment</p>
+              <p class="text-4xl md:text-5xl font-display font-bold text-violet-400 tabular-nums">
+                {formatCurrency(result.totalMonthly)}
+              </p>
+              <p class="text-sm text-[var(--color-muted)] mt-2">
+                {formatCurrency(result.loanAmount)} loan at {Number(result.ltv.toFixed(2))} percent
+                LTV
               </p>
             </div>
-          )}
 
-          <p class="text-xs text-[var(--color-muted)]">
-            Estimates assume a fixed rate, fully amortising loan. Property tax, insurance and PMI
-            rates vary widely by location and lender. Adjust the inputs to match your own quote.
-          </p>
-        </div>
+            {/* Payment breakdown */}
+            <div class="bg-white/5 rounded-xl p-4">
+              <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Monthly breakdown</h2>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Principal and interest</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.principalAndInterest)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Property tax</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.propertyTaxMonthly)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">Home insurance</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.insuranceMonthly)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">HOA dues</span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.hoaMonthly)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[var(--color-subtle)]">
+                    PMI {result.pmiRequired ? '' : '(not required)'}
+                  </span>
+                  <span class="text-[var(--color-cream)] tabular-nums">
+                    {formatCurrency(result.pmiMonthly)}
+                  </span>
+                </div>
+                <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
+                  <span class="text-[var(--color-subtle)]">Total monthly</span>
+                  <span class="text-violet-400 font-medium tabular-nums">
+                    {formatCurrency(result.totalMonthly)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* PMI note */}
+            {result.pmiRequired && (
+              <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/30">
+                <p class="text-sm text-[var(--color-subtle)]">
+                  Your down payment is under 20 percent, so this estimate includes private mortgage
+                  insurance (PMI). You can usually ask to stop PMI when your loan balance reaches 80
+                  percent of the original value of the home, and the servicer must end it at 78
+                  percent. This is not legal advice.
+                </p>
+              </div>
+            )}
+
+            <p class="text-xs text-[var(--color-muted)]">
+              Estimates assume a fixed rate, fully amortising loan. Property tax, insurance and PMI
+              rates vary widely by location and lender. Adjust the inputs to match your own quote.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
  * Net shown is net AVANT impot sur le revenu (before income tax at source).
  */
 
+import { less } from '../../../lib/regions';
 import { useState } from 'preact/hooks';
 import {
   calculateFranceSalary,
@@ -13,6 +14,8 @@ import {
   type FranceSalaryInputs,
   type FranceStatus,
 } from './calculations';
+import { NumberField } from '../../ui';
+import { rateYear } from '../../../lib/rateYear';
 
 const currencyFormatter = new Intl.NumberFormat('en-IE', {
   style: 'currency',
@@ -31,7 +34,8 @@ function formatPercent(value: number): string {
 export default function FranceSalaryCalculator() {
   const [inputs, setInputs] = useState<FranceSalaryInputs>(getDefaultInputs());
 
-  const result = calculateFranceSalary(inputs);
+  const year = rateYear();
+  const result = calculateFranceSalary(inputs, year);
 
   const updateGross = (value: number) => {
     setInputs((prev) => ({ ...prev, grossAnnualSalary: value }));
@@ -54,12 +58,11 @@ export default function FranceSalaryCalculator() {
               Annual gross salary (salaire brut)
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 €
               </span>
-              <input
+              <NumberField
                 id="grossAnnualSalary"
-                type="number"
                 min={0}
                 step={1000}
                 value={inputs.grossAnnualSalary}
@@ -91,7 +94,10 @@ export default function FranceSalaryCalculator() {
         {/* Results */}
         <div class="space-y-6">
           {/* Primary result: net annual */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">
               Net annual salary (before income tax)
             </p>
@@ -127,7 +133,7 @@ export default function FranceSalaryCalculator() {
 
           {/* Breakdown */}
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Breakdown</h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Gross salary</span>
@@ -137,8 +143,8 @@ export default function FranceSalaryCalculator() {
               </div>
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Social contributions (cotisations)</span>
-                <span class="text-red-400 tabular-nums">
-                  -{formatCurrency(result.totalContributions)}
+                <span class="text-red-400 tabular-nums whitespace-nowrap">
+                  {less(formatCurrency(result.totalContributions))}
                 </span>
               </div>
               <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
@@ -153,8 +159,8 @@ export default function FranceSalaryCalculator() {
           <p class="text-xs text-[var(--color-muted)]">
             This is your net salary before income tax (net avant impot sur le revenu). Since 2019,
             French income tax is withheld at source (prelevement a la source) and depends on your
-            full household, so it is not included here. Figures use 2026 rates and the 2026 social
-            security ceiling. Estimate only, not financial advice.
+            full household, so it is not included here. Figures use {year} rates and the {year}{' '}
+            social security ceiling. Estimate only, not financial advice.
           </p>
         </div>
       </div>

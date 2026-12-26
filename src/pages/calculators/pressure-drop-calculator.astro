@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import PressureDropCalculator from '../../components/calculators/PressureDropCalculator/PressureDropCalculator';
 
 // SEO Configuration
-const title = 'Free Pressure Drop Calculator: Darcy-Weisbach Equation | Boring Math';
+const title = 'Free Pressure Drop Calculator: Darcy-Weisbach Equation';
 const description =
-  'Calculate pressure drop in pipes using Darcy-Weisbach equation. Automatic friction factor calculation with Colebrook-White. Supports multiple pipe materials and fluids.';
+  'Calculate pressure drop in pipes using Darcy-Weisbach equation. Automatic friction factor calculation with Colebrook-White.';
 const keywords =
   'pressure drop calculator, Darcy Weisbach calculator, friction factor calculator, head loss calculator, pipe pressure loss, Colebrook White, chemical engineering, fluid mechanics';
 const canonicalURL = '/calculators/pressure-drop-calculator';
@@ -76,7 +76,7 @@ const faqs = [
   {
     question: 'What pressure drop is acceptable for piping systems?',
     answer:
-      'Typical design limits: 0.5-2 kPa/100m for water, 0.1-0.5 kPa/100m for gases. Total pressure drop should allow pumps/compressors to operate efficiently. Balance capital cost (larger pipes) vs operating cost (pumping energy).',
+      'It depends on the system. The ASHRAE Handbook gives 1 to 4 ft of water per 100 ft of pipe (about 10-40 kPa per 100 m) as the general design range for water in heating and cooling systems, with 2.5 ft per 100 ft as the mean. Low pressure gas lines are sized for much less. Total pressure drop should allow pumps/compressors to operate efficiently. Balance capital cost (larger pipes) vs operating cost (pumping energy).',
   },
 ];
 

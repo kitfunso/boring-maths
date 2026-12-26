@@ -6,6 +6,7 @@ import {
   type SalesTaxMode,
 } from './calculations';
 import ShareResults from '../../ui/ShareResults';
+import { NumberField } from '../../ui';
 
 const currencyFormat = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -82,16 +83,17 @@ export default function USSalesTaxCalculator() {
             {isAdd ? 'Pre-tax amount' : 'Tax-inclusive total'}
           </label>
           <div class="relative">
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
               $
             </span>
-            <input
+            <NumberField
               id="amount"
-              type="number"
               min={0}
               step={1}
               value={inputs.amount}
-              onInput={(e) => updateInput('amount', Number((e.target as HTMLInputElement).value))}
+              onInput={(e) =>
+                updateInput('amount', Math.max(0, Number((e.target as HTMLInputElement).value)))
+              }
               class="w-full rounded-xl bg-white/5 border border-white/10 pl-8 pr-4 py-3 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)]"
             />
           </div>
@@ -110,14 +112,16 @@ export default function USSalesTaxCalculator() {
             Combined sales tax rate
           </label>
           <div class="relative">
-            <input
+            <NumberField
               id="salesTaxRate"
-              type="number"
               min={0}
               step={0.25}
               value={inputs.salesTaxRate}
               onInput={(e) =>
-                updateInput('salesTaxRate', Number((e.target as HTMLInputElement).value))
+                updateInput(
+                  'salesTaxRate',
+                  Math.max(0, Number((e.target as HTMLInputElement).value))
+                )
               }
               class="w-full rounded-xl bg-white/5 border border-white/10 pl-4 pr-8 py-3 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)]"
             />
@@ -140,7 +144,7 @@ export default function USSalesTaxCalculator() {
             borderColor: 'rgba(16, 185, 129, 0.3)',
           }}
         >
-          <div class="text-center">
+          <div role="status" class="text-center">
             <p class="text-sm text-[var(--color-muted)] mb-1">
               {isAdd ? 'Total with sales tax' : 'Pre-tax amount'}
             </p>
@@ -175,7 +179,7 @@ export default function USSalesTaxCalculator() {
             <span class="text-[var(--color-subtle)]">Sales tax rate applied</span>
             <span class="text-[var(--color-cream)]">{formatRate(inputs.salesTaxRate)}</span>
           </div>
-          <div class="flex justify-between text-sm mt-2 pt-2 border-t border-white/10">
+          <div class="flex justify-between gap-4 text-sm mt-2 pt-2 border-t border-white/10">
             <span class="text-[var(--color-subtle)]">Effective rate on pre-tax amount</span>
             <span class="text-[var(--color-cream)]">{formatRate(result.effectiveRate)}</span>
           </div>

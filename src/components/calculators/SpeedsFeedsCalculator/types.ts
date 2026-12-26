@@ -19,6 +19,8 @@ export type OperationType = 'roughing' | 'finishing' | 'slotting' | 'drilling';
 export type ToolMaterial = 'hss' | 'cobalt' | 'carbide-uncoated' | 'carbide-coated';
 
 export interface SpeedsFeedsResult {
+  /** False without a tool diameter. */
+  isValid: boolean;
   rpm: number;
   feedRate: number;
   feedRateUnit: string;

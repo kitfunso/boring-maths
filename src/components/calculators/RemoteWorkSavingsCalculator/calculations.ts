@@ -6,6 +6,7 @@
  */
 
 import { type Currency, getCurrencySymbol } from '../../../lib/regions';
+import { LITRES_PER_US_GALLON, litresPerGallon } from '../../../lib/fuelUnits';
 import {
   type RemoteWorkSavingsInputs,
   type RemoteWorkSavingsResult,
@@ -14,21 +15,16 @@ import {
   type TimeAnalysis,
   type ArrangementComparison,
 } from './types';
+import { safe } from '../../../lib/nonNegative';
 
 /**
  * CO2 emissions constants
- * Average car emits ~19.6 lbs CO2 per gallon of gas
+ * Average car emits ~19.6 lbs CO2 per US gallon of gas
  * A mature tree absorbs ~48 lbs CO2 per year
  */
 const CO2_LBS_PER_GALLON = 19.6;
 const CO2_LBS_PER_TREE_YEAR = 48;
 const LBS_PER_TON = 2000;
-
-/**
- * Floor a numeric input to 0 when it is non-finite (NaN/Infinity from a
- * cleared or partial field). Valid finite values pass through unchanged.
- */
-const safe = (value: number): number => (Number.isFinite(value) ? value : 0);
 
 /**
  * Calculate transportation savings
@@ -162,9 +158,11 @@ function calculateTimeAnalysis(inputs: RemoteWorkSavingsInputs): TimeAnalysis {
  */
 function calculateEnvironmentalImpact(
   milesAvoided: number,
-  gallonsSaved: number
+  gallonsSaved: number,
+  currency: Currency
 ): EnvironmentalImpact {
-  const co2PoundsSavedAnnual = gallonsSaved * CO2_LBS_PER_GALLON;
+  const usGallons = (gallonsSaved * litresPerGallon(currency)) / LITRES_PER_US_GALLON;
+  const co2PoundsSavedAnnual = usGallons * CO2_LBS_PER_GALLON;
   const co2TonsSavedAnnual = co2PoundsSavedAnnual / LBS_PER_TON;
   const treesEquivalent = Math.round(co2PoundsSavedAnnual / CO2_LBS_PER_TREE_YEAR);
 
@@ -189,7 +187,8 @@ export function calculateRemoteWorkSavings(
   const time = calculateTimeAnalysis(inputs);
   const environmental = calculateEnvironmentalImpact(
     transport.milesAvoided,
-    transport.gallonsSaved
+    transport.gallonsSaved,
+    inputs.currency
   );
 
   // Build savings breakdown
@@ -261,7 +260,7 @@ export function formatCurrency(amount: number, currency: Currency): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  return amount < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
+  return Math.round(amount) < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
 }
 
 /**

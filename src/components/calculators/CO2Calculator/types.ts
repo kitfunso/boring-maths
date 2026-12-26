@@ -12,19 +12,15 @@ export interface CO2Inputs {
 
 export interface CO2Results {
   co2ppm: number;
-  co2Level: 'low' | 'optimal' | 'high' | 'dangerous';
+  co2Level: 'low' | 'light' | 'optimal' | 'high' | 'dangerous' | 'invalid';
   suggestedBubbleRate: number;
   dropCheckerColor: string;
   adjustmentNeeded: string;
 }
 
-// CO2 level thresholds
-export const CO2_LEVELS = {
-  low: { min: 0, max: 15, color: 'blue', label: 'Low - Increase CO2' },
-  optimal: { min: 15, max: 35, color: 'green', label: 'Optimal Range' },
-  high: { min: 35, max: 50, color: 'yellow', label: 'High - Monitor fish' },
-  dangerous: { min: 50, max: Infinity, color: 'red', label: 'Dangerous - Reduce immediately' },
-};
+// CO2 limits in ppm. Practical Fishkeeping: 30 ppm is safe for most fish, never go over it
+// https://www.practicalfishkeeping.co.uk/features/co2-striking-the-balance/
+export const CO2_LIMITS = { low: 15, green: 20, high: 30, dangerous: 40 };
 
 // Common tank sizes with suggested bubble rates (bubbles per second)
 export const TANK_PRESETS = [

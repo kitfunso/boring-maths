@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GUIDES, guideBreadcrumbSchema } from '@/lib/guides';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '@/lib/rateYear';
 
 // A guide page missing from the registry gets no hub link and no breadcrumb schema.
 const GUIDES_DIR = path.resolve(__dirname, '..', '..', 'src', 'pages', 'guides');
@@ -20,7 +21,10 @@ describe('guides registry matches the guide pages', () => {
     for (const guide of GUIDES) {
       const source = fs.readFileSync(path.join(GUIDES_DIR, `${guide.slug}.astro`), 'utf8');
       const label = source.match(/<a href="\/guides\/">Guides<\/a>\s*›\s*([\s\S]*?)<\/nav>/)?.[1];
-      expect(label?.replace(/\s+/g, ' ').trim(), guide.slug).toBe(guide.name);
+      const shown = label
+        ?.replace(/\{\s*year\s*\}/, String(rateYear()))
+        .replace(/\{\s*taxYear\s*\}/, ukTaxYearLabel(ukTaxYear()));
+      expect(shown?.replace(/\s+/g, ' ').trim(), guide.slug).toBe(guide.name);
     }
   });
 

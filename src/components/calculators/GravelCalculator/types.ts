@@ -65,7 +65,7 @@ export interface GravelCalculatorResult {
   /** Estimated cost (tonnes x pricePerTonne), 0 when no price entered. */
   cost: number;
 
-  /** True when dimensions are degenerate (any dimension <= 0). */
+  /** True when a dimension or the density is 0 or less. */
   isInvalid: boolean;
 }
 

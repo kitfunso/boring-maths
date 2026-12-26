@@ -12,8 +12,11 @@
  * calculator has its own tests/calculations/us-capital-gains-tax.test.ts.
  */
 
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { calculateUKCGT } from '../../src/components/calculators/UKCapitalGainsTaxCalculator/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('UKCapitalGainsTaxCalculator', () => {
   describe('calculateUKCGT', () => {
@@ -143,6 +146,26 @@ describe('UKCapitalGainsTaxCalculator', () => {
       expect(result.basicRateTax).toBe(3649);
       expect(result.higherRateTax).toBe(6415);
       expect(result.totalTax).toBe(10064);
+    });
+
+    // GOV.UK "Work out your rate": taxable income £20,000 (£32,570 less the £12,570 allowance)
+    it.each([
+      ['GOV.UK example, £12,600 gains', 12600, 0, 1728, 540],
+      ['GOV.UK example, £52,600 gains', 52600, 0, 10842, 720],
+      ['exemption crosses the band edge', 19700, 0, 3006, 660],
+      ['a negative cost is read as zero', 12600, -5000, 1728, 540],
+    ])('%s', (_name, gain, costs, totalTax, saving) => {
+      const result = calculateUKCGT({
+        salePrice: 200000 + gain,
+        purchasePrice: 200000,
+        costs,
+        assetType: 'property',
+        taxBand: 'basic',
+        annualIncome: 32570,
+        useAnnualExemption: true,
+      });
+      expect(result.totalTax).toBe(totalTax);
+      expect(result.exemptionSaving).toBe(saving);
     });
   });
 });

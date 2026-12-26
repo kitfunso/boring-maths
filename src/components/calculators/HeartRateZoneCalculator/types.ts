@@ -23,6 +23,7 @@ export interface HeartRateZone {
 }
 
 export interface HeartRateZoneResult {
+  readonly message: string | null; // What to correct before the zones mean anything
   readonly maxHR: number;
   readonly zones: readonly HeartRateZone[];
   readonly targetZoneForGoal: {
@@ -86,7 +87,7 @@ export function getDefaultInputs(): HeartRateZoneInputs {
   return {
     age: 30,
     restingHeartRate: 65,
-    maxHeartRate: 190,
+    maxHeartRate: 0, // Empty until typed: a preset passed for the user's own measurement
     useCustomMaxHR: false,
     method: 'percentage',
   };

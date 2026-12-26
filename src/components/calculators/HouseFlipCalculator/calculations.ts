@@ -7,6 +7,7 @@
 
 import type { HouseFlipInputs, HouseFlipResult } from './types';
 import type { Currency } from '../../../lib/regions';
+import { calculateSDLT } from '../SDLTCalculator/calculations';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
 
 /**
@@ -14,6 +15,7 @@ import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
  */
 export function calculateHouseFlip(inputs: HouseFlipInputs): HouseFlipResult {
   const {
+    currency,
     purchasePrice,
     renovationBudget,
     holdingMonths,
@@ -26,7 +28,8 @@ export function calculateHouseFlip(inputs: HouseFlipInputs): HouseFlipResult {
   } = inputs;
 
   // Financing breakdown
-  const downPayment = (purchasePrice * downPaymentPercent) / 100;
+  // Above 100% the loan would turn negative and pay interest to the buyer
+  const downPayment = (purchasePrice * Math.min(100, downPaymentPercent)) / 100;
   const loanAmount = purchasePrice - downPayment;
   const monthlyRate = financingRate / 100 / 12;
 
@@ -37,7 +40,17 @@ export function calculateHouseFlip(inputs: HouseFlipInputs): HouseFlipResult {
   const totalHoldingCosts = monthlyHoldingCosts * holdingMonths;
 
   // Closing costs on purchase
-  const purchaseClosingCosts = (purchasePrice * closingCostsPercent) / 100;
+  // A flip is an additional property for most buyers, so a UK purchase pays the higher rates
+  const stampDuty =
+    currency === 'GBP'
+      ? calculateSDLT({
+          propertyPrice: purchasePrice,
+          location: 'england',
+          buyerType: 'additional',
+          isNonResident: false,
+        }).sdltAmount
+      : 0;
+  const purchaseClosingCosts = (purchasePrice * closingCostsPercent) / 100 + stampDuty;
 
   // Selling costs (agent commissions + seller closing costs)
   const sellingCosts = (afterRepairValue * sellingCostsPercent) / 100;
@@ -62,8 +75,9 @@ export function calculateHouseFlip(inputs: HouseFlipInputs): HouseFlipResult {
   // 70% rule: max purchase = ARV * 0.7 - repairs
   const seventyPercentRuleMax = afterRepairValue * 0.7 - renovationBudget;
 
-  // Break-even ARV: the minimum ARV needed to not lose money
-  const breakEvenARV = totalInvestment;
+  // Selling costs follow the sale price, so the break-even price must cover its own share; 0 when none can
+  const keptShare = 1 - sellingCostsPercent / 100;
+  const breakEvenARV = keptShare > 0 ? (totalInvestment - sellingCosts) / keptShare : 0;
 
   // Monthly carry cost (financing + holding)
   const monthlyCarryCost = loanAmount * monthlyRate + monthlyHoldingCosts;
@@ -72,6 +86,7 @@ export function calculateHouseFlip(inputs: HouseFlipInputs): HouseFlipResult {
   const isGoodDeal = purchasePrice <= seventyPercentRuleMax && estimatedProfit > 0;
 
   return {
+    stampDuty,
     totalInvestment: Math.round(totalInvestment),
     totalCosts: Math.round(totalCosts),
     estimatedProfit: Math.round(estimatedProfit),

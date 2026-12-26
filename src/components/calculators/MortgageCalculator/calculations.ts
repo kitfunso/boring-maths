@@ -66,8 +66,8 @@ export function calculateMortgage(inputs: MortgageInputs): MortgageResult {
   const totalInterest = totalPayments - loanAmount;
 
   // Ratios
-  const downPaymentPercent = (downPayment / homePrice) * 100;
-  const ltvRatio = (loanAmount / homePrice) * 100;
+  const downPaymentPercent = homePrice > 0 ? (downPayment / homePrice) * 100 : 0;
+  const ltvRatio = homePrice > 0 ? (loanAmount / homePrice) * 100 : 0;
 
   return {
     currency,

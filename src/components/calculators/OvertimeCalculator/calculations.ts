@@ -5,12 +5,9 @@
  */
 
 import type { OvertimeCalculatorInputs, OvertimeCalculatorResult, TaxBracket } from './types';
-import { US_TAX_BRACKETS, UK_TAX_BRACKETS, OVERTIME_STATUS_MAP } from './types';
-import {
-  type FederalFilingStatus,
-  STANDARD_DEDUCTION_2026,
-  employeeFica,
-} from '../../../lib/us-tax-2026';
+import { usTaxBrackets, UK_TAX_BRACKETS, OVERTIME_STATUS_MAP } from './types';
+import { type FederalFilingStatus, STANDARD_DEDUCTION, employeeFica } from '../../../lib/us-tax';
+import { rateYear, ukTaxYear, type RateYear } from '../../../lib/rateYear';
 import { calculateUKTax } from '../UKTaxCalculator/calculations';
 import { getDefaultInputs as getUKTaxDefaults } from '../UKTaxCalculator/types';
 import type { Currency } from '../../../lib/regions';
@@ -61,7 +58,8 @@ interface IncomeTaxModel {
 
 function incomeTaxModel(
   currency: Currency,
-  filingStatus: OvertimeCalculatorInputs['filingStatus']
+  filingStatus: OvertimeCalculatorInputs['filingStatus'],
+  year: RateYear
 ): IncomeTaxModel {
   if (currency === 'GBP') {
     // The UK calculator adds National Insurance and the allowance taper above 100,000
@@ -69,7 +67,8 @@ function incomeTaxModel(
       brackets: UK_TAX_BRACKETS,
       taxableIncome: (income) => income,
       tax: (income) => {
-        const uk = calculateUKTax({ ...getUKTaxDefaults(), grossSalary: income, pensionRate: 0 });
+        const pay = { ...getUKTaxDefaults(), grossSalary: income, pensionRate: 0 };
+        const uk = calculateUKTax(pay, year);
         return uk.incomeTax + uk.nationalInsurance;
       },
     };
@@ -82,8 +81,8 @@ function incomeTaxModel(
       tax: (income) => bracketTax(income, UK_TAX_BRACKETS),
     };
   }
-  const brackets = US_TAX_BRACKETS[filingStatus];
-  const standardDeduction = STANDARD_DEDUCTION_2026[OVERTIME_STATUS_MAP[filingStatus]];
+  const brackets = usTaxBrackets(filingStatus, year);
+  const standardDeduction = STANDARD_DEDUCTION[year][OVERTIME_STATUS_MAP[filingStatus]];
   const joint = filingStatus === 'married';
   const taxableIncome = (income: number, qualifiedOvertime: number) =>
     Math.max(0, income - standardDeduction - overtimeDeduction(qualifiedOvertime, income, joint));
@@ -104,7 +103,8 @@ function calculateMarginalTax(
   qualifiedOvertime: number,
   model: IncomeTaxModel,
   stateTaxRate: number,
-  ficaStatus: FederalFilingStatus | null // null when FICA does not apply
+  ficaStatus: FederalFilingStatus | null, // null when FICA does not apply
+  year: RateYear
 ): { tax: number; effectiveRate: number } {
   let totalTax = 0;
 
@@ -115,8 +115,8 @@ function calculateMarginalTax(
   // Social Security stops at the wage base; the 0.9% Additional Medicare starts at the threshold
   if (ficaStatus) {
     totalTax +=
-      employeeFica(baseIncome + additionalIncome, ficaStatus) -
-      employeeFica(baseIncome, ficaStatus);
+      employeeFica(baseIncome + additionalIncome, ficaStatus, 0, year) -
+      employeeFica(baseIncome, ficaStatus, 0, year);
   }
 
   totalTax +=
@@ -130,19 +130,16 @@ function calculateMarginalTax(
 /**
  * Calculate overtime earnings and taxes
  */
-export function calculateOvertime(inputs: OvertimeCalculatorInputs): OvertimeCalculatorResult {
-  const {
-    currency,
-    hourlyRate,
-    overtimeMultiplier,
-    overtimeHours,
-    currentAnnualIncome,
-    filingStatus,
-    stateTaxRate,
-    includeFICA,
-  } = inputs;
+export function calculateOvertime(
+  inputs: OvertimeCalculatorInputs,
+  year: RateYear = inputs.currency === 'GBP' ? ukTaxYear() : rateYear()
+): OvertimeCalculatorResult {
+  const { currency, overtimeMultiplier, overtimeHours, filingStatus, includeFICA } = inputs;
+  const hourlyRate = Math.max(0, inputs.hourlyRate);
+  const currentAnnualIncome = Math.max(0, inputs.currentAnnualIncome);
+  const stateTaxRate = Math.max(0, inputs.stateTaxRate);
 
-  const model = incomeTaxModel(currency, filingStatus);
+  const model = incomeTaxModel(currency, filingStatus, year);
   const ficaStatus = includeFICA && currency === 'USD' ? OVERTIME_STATUS_MAP[filingStatus] : null;
 
   // Calculate gross overtime
@@ -164,13 +161,28 @@ export function calculateOvertime(inputs: OvertimeCalculatorInputs): OvertimeCal
     qualifiedOvertime,
     model,
     stateTaxRate,
-    ficaStatus
+    ficaStatus,
+    year
   );
 
   // Net calculations
   const annualNetOT = annualGrossOT - totalOTTax;
   const weeklyNetOT = annualNetOT / WEEKS_PER_YEAR;
   const effectiveHourlyRate = overtimeHours > 0 ? weeklyNetOT / overtimeHours : 0;
+
+  // One more hour at the regular rate, taxed the same way, so the verdict compares net with net
+  const regularPay = hourlyRate * overtimeHours * WEEKS_PER_YEAR;
+  const regularTax = calculateMarginalTax(
+    currentAnnualIncome,
+    regularPay,
+    0,
+    model,
+    stateTaxRate,
+    ficaStatus,
+    year
+  ).tax;
+  const regularHourNet =
+    overtimeHours > 0 ? (regularPay - regularTax) / WEEKS_PER_YEAR / overtimeHours : 0;
 
   // Get brackets
   const currentBracket = getTaxBracket(model.taxableIncome(currentAnnualIncome, 0), model.brackets);
@@ -181,11 +193,12 @@ export function calculateOvertime(inputs: OvertimeCalculatorInputs): OvertimeCal
   const pushesIntoBracket = bracketAfterOT.rate > currentBracket.rate;
 
   // Break-even analysis
-  const effectiveRate = effectiveHourlyRate > 0 ? effectiveHourlyRate : 1;
+  const hoursFor = (amount: number): number | null =>
+    effectiveHourlyRate > 0 ? Math.ceil(amount / effectiveHourlyRate) : null;
   const breakEven = {
-    hours100: Math.ceil(100 / effectiveRate),
-    hours500: Math.ceil(500 / effectiveRate),
-    hours1000: Math.ceil(1000 / effectiveRate),
+    hours100: hoursFor(100),
+    hours500: hoursFor(500),
+    hours1000: hoursFor(1000),
   };
 
   return {
@@ -193,6 +206,7 @@ export function calculateOvertime(inputs: OvertimeCalculatorInputs): OvertimeCal
     weeklyGrossOT: Math.round(weeklyGrossOT * 100) / 100,
     weeklyNetOT: Math.round(weeklyNetOT * 100) / 100,
     effectiveHourlyRate: Math.round(effectiveHourlyRate * 100) / 100,
+    regularHourNet: Math.round(regularHourNet * 100) / 100,
     annualGrossOT: Math.round(annualGrossOT),
     annualNetOT: Math.round(annualNetOT),
     totalOTTax: Math.round(totalOTTax),

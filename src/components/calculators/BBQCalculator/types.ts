@@ -26,9 +26,6 @@ export interface BBQCalculatorInputs {
   /** Number of side dishes */
   sideCount: number;
 
-  /** Event duration in hours */
-  eventDuration: number;
-
   /** Include vegetarian option */
   includeVegetarian: boolean;
 }
@@ -37,6 +34,9 @@ export interface BBQCalculatorInputs {
  * Calculated results from the BBQ Calculator
  */
 export interface BBQCalculatorResult {
+  /** Guests after the children are limited to the total */
+  guests: { adults: number; children: number };
+
   /** Total meat needed in pounds */
   totalMeatPounds: number;
 
@@ -69,7 +69,6 @@ export interface BBQCalculatorResult {
   /** Grilling info */
   grillingInfo: {
     charcoalPounds: number;
-    propaneTanks: number;
     grillTime: string;
   };
 }
@@ -98,7 +97,6 @@ export function getDefaultInputs(): BBQCalculatorInputs {
     appetiteLevel: 'moderate',
     meatPreference: 'mixed',
     sideCount: 3,
-    eventDuration: 4,
     includeVegetarian: true,
   };
 }

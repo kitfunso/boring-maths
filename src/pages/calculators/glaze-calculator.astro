@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { GlazeCalculator } from '../../components/calculators/GlazeCalculator';
 
-const title = 'Free Glaze Recipe Calculator: Pottery Batch Calculator | Boring Math';
+const title = 'Free Glaze Recipe Calculator: Pottery Batch Calculator';
 const description =
   'Free glaze calculator for potters. Scale glaze recipes to any batch size. Includes common materials and starter recipes for cone 6 and cone 10.';
 const keywords =
@@ -32,13 +32,7 @@ const relatedCalculators = [
     icon: 'cube' as const,
     color: 'orange' as const,
   },
-  {
-    title: 'Clay Shrinkage Calculator',
-    description: 'Calculate thrown vs fired sizes for your clay body.',
-    href: '/calculators/clay-shrinkage-calculator/',
-    icon: 'cube' as const,
-    color: 'amber' as const,
-  },
+
   {
     title: 'Kiln Cost Calculator',
     description: 'Estimate electricity costs for kiln firings.',
@@ -59,7 +53,7 @@ const faqs = [
   {
     question: 'Why must glaze recipes add up to 100%?',
     answer:
-      "Glaze recipes are expressed as percentages of dry materials. 100% means all the ingredients are included once. If your recipe doesn't add to 100%, it's either missing something or has a calculation error. Colorants and additives are often added 'on top' of 100%.",
+      "Glaze recipes are expressed as percentages of dry materials. 100% means all the ingredients are included once. If your recipe doesn't add to 100%, it's either missing something or has a calculation error. Colorants and additives are often added 'on top' of 100%; this calculator then scales all the weights so that they add up to your target dry weight.",
   },
   {
     question: "What's the difference between a flux and a glass former?",
@@ -74,7 +68,7 @@ const faqs = [
   {
     question: 'How much water should I add?',
     answer:
-      'Start with 40-50% water by weight of dry materials. For dipping, aim for heavy cream consistency. For brushing, add more water. Too thick = drips and crawling. Too thin = runs and multiple coats needed. Test and adjust.',
+      'For a dipping glaze, use about as much water as dry material by weight (85-115%), which gives a specific gravity of about 1.4 to 1.5. A thick brushing glaze takes less, about 70% (350 g of water to 500 g of powder). Add the last of the water slowly. Too thick = drips and crawling. Too thin = runs and multiple coats needed. Test and adjust.',
   },
   {
     question: 'What if a material is discontinued?',
@@ -140,40 +134,40 @@ const schemaBreadcrumbs = [
   <ContentSection title="Worked example">
     <p>
       Say you want <strong>2,000 g</strong> of dry glaze from four materials: Custer Feldspar 40%, Silica
-      30%, Whiting 20% and EPK Kaolin 10%. The water ratio stays at the default 50% of dry weight.
+      30%, Whiting 20% and EPK Kaolin 10%. The water ratio stays at the default 100% of dry weight.
     </p>
     <p>
       Each weight is its percentage of 2,000 g: <strong>800 g</strong> feldspar,
       <strong>600 g</strong> silica, <strong>400 g</strong> whiting and <strong>200 g</strong>
-      kaolin. Water is 50% of 2,000 g, so <strong>1,000 g</strong>, and the total batch is
-      <strong>3,000 g</strong>. The percentages add up to 100%, so the tool marks the recipe valid.
+      kaolin. Water is 100% of 2,000 g, so <strong>2,000 g</strong>, and the total batch is
+      <strong>4,000 g</strong>. The percentages add up to 100%, so the tool marks the recipe valid.
     </p>
   </ContentSection>
 
   <ContentSection title="Firing Temperature Guide">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">Low Fire (Cone 06-1)</h4>
+        <h3 class="font-semibold text-red-400 mb-2">Low Fire (Cone 06-1)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>1830-2109°F</li>
+          <li>1828-2079°F</li>
           <li>Earthenware, terra cotta</li>
           <li>Requires more flux</li>
           <li>Often use frits</li>
         </ul>
       </div>
       <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Mid Fire (Cone 4-7)</h4>
+        <h3 class="font-semibold text-orange-400 mb-2">Mid Fire (Cone 4-7)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>2167-2295°F</li>
+          <li>2124-2262°F</li>
           <li>Stoneware, most studios</li>
           <li>Cone 6 most common</li>
           <li>Wide glaze variety</li>
         </ul>
       </div>
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">High Fire (Cone 8-12)</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">High Fire (Cone 8-12)</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>2305-2419°F</li>
+          <li>2280-2383°F</li>
           <li>Porcelain, stoneware</li>
           <li>Natural ash glazes</li>
           <li>Most durable</li>

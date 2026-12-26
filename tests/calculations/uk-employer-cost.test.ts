@@ -9,8 +9,11 @@
  * confirmed unchanged against GOV.UK, so these pins carried over unchanged.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import { calculateEmployerCost } from '../../src/components/calculators/UKEmployerCostCalculator/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('UKEmployerCostCalculator', () => {
   describe('calculateEmployerCost', () => {
@@ -21,6 +24,7 @@ describe('UKEmployerCostCalculator', () => {
         pensionRate: 3,
         includeApprenticeshipLevy: false,
         includeEmploymentAllowance: false,
+        hasNICRelief: false,
       });
 
       expect(result.employerNIC).toBe(0);
@@ -39,6 +43,7 @@ describe('UKEmployerCostCalculator', () => {
         pensionRate: 3,
         includeApprenticeshipLevy: false,
         includeEmploymentAllowance: false,
+        hasNICRelief: false,
       });
 
       expect(result.employerNIC).toBe(8250);
@@ -50,6 +55,42 @@ describe('UKEmployerCostCalculator', () => {
       expect(result.hiddenCostPercentage).toBe(16);
     });
 
+    // GOV.UK, Rates and thresholds for employers 2026 to 2027: upper secondary threshold (under 21),
+    // apprentice under 25 and veterans, each £50,270 per year, with 0% employer NIC up to it.
+    it.each([
+      { grossSalary: 25000, nic: 0 },
+      { grossSalary: 50270, nic: 0 },
+      { grossSalary: 60000, nic: 1459.5 },
+    ])(
+      'charges no employer NIC up to £50,270 for young staff, apprentices and veterans: $grossSalary gives $nic',
+      ({ grossSalary, nic }) => {
+        const result = calculateEmployerCost({
+          grossSalary,
+          taxRegion: 'england',
+          pensionRate: 0,
+          includeApprenticeshipLevy: false,
+          includeEmploymentAllowance: false,
+          hasNICRelief: true,
+        });
+
+        expect(result.employerNIC).toBe(nic);
+      }
+    );
+
+    it('treats a negative salary as no salary', () => {
+      const result = calculateEmployerCost({
+        grossSalary: -5000,
+        taxRegion: 'england',
+        pensionRate: 3,
+        includeApprenticeshipLevy: true,
+        includeEmploymentAllowance: false,
+        hasNICRelief: false,
+      });
+
+      expect(result.totalEmployerCost).toBe(0);
+      expect(result.apprenticeshipLevy).toBe(0);
+    });
+
     it('with employment allowance: pins EMPLOYMENT_ALLOWANCE=10500 at types.ts:57 fully offsetting employer NIC', () => {
       const result = calculateEmployerCost({
         grossSalary: 60000,
@@ -57,6 +98,7 @@ describe('UKEmployerCostCalculator', () => {
         pensionRate: 3,
         includeApprenticeshipLevy: false,
         includeEmploymentAllowance: true,
+        hasNICRelief: false,
       });
 
       // (60000 - 5000) * 0.15 = 8250, minus 10500 allowance, floored at 0
@@ -67,37 +109,30 @@ describe('UKEmployerCostCalculator', () => {
       expect(result.hiddenCostPercentage).toBe(2.2);
     });
 
-    it('boundary-exact: apprenticeship levy exactly zero when 0.5% of pay bill equals the £15,000 allowance (pins APPRENTICESHIP_LEVY at types.ts:68-69)', () => {
-      const result = calculateEmployerCost({
-        grossSalary: 3000000,
-        taxRegion: 'england',
-        pensionRate: 3,
-        includeApprenticeshipLevy: true,
-        includeEmploymentAllowance: false,
-      });
+    // GOV.UK, Pay Apprenticeship Levy: 0.5% of the annual pay bill, less £15,000 across the year,
+    // so the levy starts at a £3 million pay bill. An employer past that point has used the £15,000,
+    // and each extra salary adds the full 0.5%.
+    it.each([
+      { grossSalary: 60000, levy: 300 },
+      { grossSalary: 100000, levy: 500 },
+      { grossSalary: 0, levy: 0 },
+    ])(
+      'apprenticeship levy adds 0.5% of this salary: $grossSalary gives $levy',
+      ({ grossSalary, levy }) => {
+        const inputs = {
+          grossSalary,
+          taxRegion: 'england' as const,
+          pensionRate: 3,
+          includeEmploymentAllowance: false,
+          hasNICRelief: false,
+        };
+        const without = calculateEmployerCost({ ...inputs, includeApprenticeshipLevy: false });
+        const result = calculateEmployerCost({ ...inputs, includeApprenticeshipLevy: true });
 
-      // 3,000,000 * 0.005 = 15,000 exactly, minus the 15,000 allowance = 0
-      expect(result.apprenticeshipLevy).toBe(0);
-      expect(result.employerNIC).toBe(449250);
-      expect(result.totalEmployerCost).toBeCloseTo(3450570.9, 2);
-      expect(result.hiddenCostPercentage).toBe(15);
-    });
-
-    it('apprenticeship levy above allowance: pins APPRENTICESHIP_LEVY.rate=0.005 at types.ts:68 producing a non-zero levy', () => {
-      const result = calculateEmployerCost({
-        grossSalary: 4000000,
-        taxRegion: 'england',
-        pensionRate: 3,
-        includeApprenticeshipLevy: true,
-        includeEmploymentAllowance: false,
-      });
-
-      // 4,000,000 * 0.005 = 20,000, minus the 15,000 allowance = 5,000
-      expect(result.apprenticeshipLevy).toBe(5000);
-      expect(result.employerNIC).toBe(599250);
-      expect(result.totalEmployerCost).toBeCloseTo(4605570.9, 2);
-      expect(result.hiddenCostPercentage).toBe(15.1);
-    });
+        expect(result.apprenticeshipLevy).toBe(levy);
+        expect(result.totalEmployerCost - without.totalEmployerCost).toBeCloseTo(levy, 2);
+      }
+    );
 
     it('boundary-exact: employer NIC before the allowance exactly equals EMPLOYMENT_ALLOWANCE=10500 at types.ts:57, leaving zero slack', () => {
       const result = calculateEmployerCost({
@@ -106,6 +141,7 @@ describe('UKEmployerCostCalculator', () => {
         pensionRate: 3,
         includeApprenticeshipLevy: false,
         includeEmploymentAllowance: true,
+        hasNICRelief: false,
       });
 
       // (75000 - 5000) * 0.15 = 10500, exactly equal to EMPLOYMENT_ALLOWANCE

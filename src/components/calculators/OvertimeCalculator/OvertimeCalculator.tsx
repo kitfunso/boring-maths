@@ -10,7 +10,7 @@ import {
   type OvertimeCalculatorInputs,
   type OvertimeCalculatorResult,
 } from './types';
-import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
+import { type Currency, getCurrencySymbol, getInitialCurrency, less } from '../../../lib/regions';
 import {
   ThemeProvider,
   Card,
@@ -169,7 +169,7 @@ export default function OvertimeCalculator() {
                     min={0}
                     max={15}
                     step={0.5}
-                    value={Math.round(inputs.stateTaxRate * 100)}
+                    value={Number((inputs.stateTaxRate * 100).toFixed(2))}
                     onChange={(e) =>
                       updateInput('stateTaxRate', Number(e.currentTarget.value) / 100)
                     }
@@ -191,205 +191,205 @@ export default function OvertimeCalculator() {
           <Divider />
 
           {/* Results Section */}
-          <div className="space-y-6">
-            {/* Primary Result */}
-            <ResultCard
-              label="Your Overtime Actually Pays"
-              value={`${formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr`}
-              subtitle={`After all taxes (you keep ${keepPercentage.toFixed(1)}%)`}
-              footer={
-                <>
-                  Gross OT rate:{' '}
-                  {formatCurrency(
-                    inputs.hourlyRate * inputs.overtimeMultiplier,
-                    result.currency,
-                    2
-                  )}
-                  /hr → Net:{' '}
-                  <span className="font-semibold text-amber-500">
-                    {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr
-                  </span>
-                </>
-              }
-            />
-
-            {/* Weekly/Annual breakdown */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Weekly Gross OT"
-                value={formatCurrency(result.weeklyGrossOT, result.currency)}
-                sublabel={`${inputs.overtimeHours} hrs`}
-              />
-              <MetricCard
-                label="Weekly Net OT"
-                value={formatCurrency(result.weeklyNetOT, result.currency)}
-                sublabel="after taxes"
-                valueColor="success"
-              />
-              <MetricCard
-                label="Annual Gross OT"
-                value={formatCurrency(result.annualGrossOT, result.currency)}
-                sublabel="52 weeks"
-              />
-              <MetricCard
-                label="Annual Net OT"
-                value={formatCurrency(result.annualNetOT, result.currency)}
-                sublabel="take-home"
-                valueColor="success"
-              />
-            </Grid>
-
-            {/* Tax breakdown */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Tax Impact
-              </h3>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-[var(--color-subtle)]">Current Tax Bracket</span>
-                  <span className="font-medium text-[var(--color-cream)]">
-                    {result.currentBracket.label}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[var(--color-subtle)]">Bracket with Overtime</span>
-                  <span
-                    className={`font-medium ${
-                      result.pushesIntoBracket ? 'text-red-400' : 'text-[var(--color-cream)]'
-                    }`}
-                  >
-                    {result.bracketAfterOT.label}
-                    {result.pushesIntoBracket && ' ⚠️'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[var(--color-subtle)]">Total Tax on Overtime</span>
-                  <span className="font-medium text-red-400">
-                    -{formatCurrency(result.totalOTTax, result.currency)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[var(--color-subtle)]">Effective Tax Rate on OT</span>
-                  <span className="font-medium text-[var(--color-cream)]">
-                    {result.effectiveTaxRate.toFixed(1)}%
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Visual comparison */}
-            <div className="bg-amber-900/20 rounded-xl p-6 border border-amber-500/30">
-              <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-4">
-                What You Actually Keep
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-[var(--color-subtle)]">Gross Overtime Pay</span>
-                    <span className="text-[var(--color-cream)]">
-                      {formatCurrency(result.annualGrossOT, result.currency)}
-                    </span>
-                  </div>
-                  <div className="h-4 bg-white/10 rounded overflow-hidden">
-                    <div className="h-full bg-amber-500/30 w-full" />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-[var(--color-subtle)]">Net After Taxes</span>
-                    <span className="text-amber-400 font-medium">
-                      {formatCurrency(result.annualNetOT, result.currency)}
-                    </span>
-                  </div>
-                  <div className="h-4 bg-white/10 rounded overflow-hidden">
-                    <div
-                      className="h-full bg-amber-500 transition-all"
-                      style={{ width: `${keepPercentage}%` }}
-                    />
-                  </div>
-                </div>
-                <p className="text-sm text-[var(--color-muted)] mt-2">
-                  You keep <strong className="text-amber-400">{keepPercentage.toFixed(1)}%</strong>{' '}
-                  of every overtime dollar
-                </p>
-              </div>
-            </div>
-
-            {/* Break-even analysis */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Hours Needed for Extra Cash
-              </h3>
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <div className="text-2xl font-bold text-amber-400">
-                    {result.breakEven.hours100}
-                  </div>
-                  <div className="text-sm text-[var(--color-muted)]">
-                    hours for {formatCurrency(100, result.currency)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-amber-400">
-                    {result.breakEven.hours500}
-                  </div>
-                  <div className="text-sm text-[var(--color-muted)]">
-                    hours for {formatCurrency(500, result.currency)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-amber-400">
-                    {result.breakEven.hours1000}
-                  </div>
-                  <div className="text-sm text-[var(--color-muted)]">
-                    hours for {formatCurrency(1000, result.currency)}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bracket warning */}
-            {result.pushesIntoBracket && (
-              <Alert variant="warning" title="Bracket Bump Warning">
-                Your overtime income pushes you into the {result.bracketAfterOT.label} bracket. This
-                doesn't mean all your income is taxed at the higher rate - only the{' '}
-                {result.currency === 'USD' ? 'taxable income (after deductions)' : 'income'} above{' '}
-                {formatCurrency(result.currentBracket.max, result.currency)} is taxed at the higher
-                rate.
-              </Alert>
-            )}
-
-            {/* Tips */}
-            <Alert variant="tip" title="Is it worth it?">
-              {result.effectiveHourlyRate >= inputs.hourlyRate ? (
-                <>
-                  Yes! Even after taxes, your overtime (
-                  {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr) pays more
-                  than your regular rate. The extra money is worth the extra time.
-                </>
-              ) : result.effectiveHourlyRate >= inputs.hourlyRate * 0.75 ? (
-                <>
-                  Probably. Your effective rate is{' '}
-                  {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr after taxes.
-                  Not as good as it looks on paper, but still decent extra income.
-                </>
-              ) : (
-                <>
-                  Consider carefully. After taxes, you're only making{' '}
-                  {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr. Make sure the
-                  extra money is worth the time away from other activities.
-                </>
+          {inputs.hourlyRate > 0 ? (
+            <div className="space-y-6">
+              {inputs.currency === 'EUR' && (
+                <Alert variant="warning" title="Not your country's tax rates">
+                  There is no single euro tax scale. This uses UK income tax bands as a stand-in and
+                  leaves out social contributions, so your real take-home pay will differ.
+                </Alert>
               )}
-            </Alert>
 
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`My overtime: ${formatCurrency(inputs.hourlyRate * inputs.overtimeMultiplier, result.currency, 2)}/hr gross → ${formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr after taxes (keep ${keepPercentage.toFixed(0)}%) - ${inputs.overtimeHours} hrs/week = ${formatCurrency(result.annualNetOT, result.currency)}/year`}
-                calculatorName="Overtime Calculator"
+              {/* Primary Result */}
+              <ResultCard
+                label="Your Overtime Actually Pays"
+                value={`${formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr`}
+                subtitle={`${inputs.currency === 'EUR' ? 'After income tax at UK bands' : 'After all taxes'} (you keep ${keepPercentage.toFixed(1)}%)`}
+                footer={
+                  <>
+                    Gross OT rate:{' '}
+                    {formatCurrency(
+                      inputs.hourlyRate * inputs.overtimeMultiplier,
+                      result.currency,
+                      2
+                    )}
+                    /hr → Net:{' '}
+                    <span className="font-semibold text-amber-500">
+                      {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr
+                    </span>
+                  </>
+                }
               />
+
+              {/* Weekly/Annual breakdown */}
+              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                <MetricCard
+                  label="Weekly Gross OT"
+                  value={formatCurrency(result.weeklyGrossOT, result.currency)}
+                  sublabel={`${inputs.overtimeHours} hrs`}
+                />
+                <MetricCard
+                  label="Weekly Net OT"
+                  value={formatCurrency(result.weeklyNetOT, result.currency)}
+                  sublabel="after taxes"
+                  valueColor="success"
+                />
+                <MetricCard
+                  label="Annual Gross OT"
+                  value={formatCurrency(result.annualGrossOT, result.currency)}
+                  sublabel="52 weeks"
+                />
+                <MetricCard
+                  label="Annual Net OT"
+                  value={formatCurrency(result.annualNetOT, result.currency)}
+                  sublabel="take-home"
+                  valueColor="success"
+                />
+              </Grid>
+
+              {/* Tax breakdown */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Tax Impact
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[var(--color-subtle)]">Current Tax Bracket</span>
+                    <span className="font-medium text-[var(--color-cream)]">
+                      {result.currentBracket.label}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[var(--color-subtle)]">Bracket with Overtime</span>
+                    <span
+                      className={`font-medium ${
+                        result.pushesIntoBracket ? 'text-red-400' : 'text-[var(--color-cream)]'
+                      }`}
+                    >
+                      {result.bracketAfterOT.label}
+                      {result.pushesIntoBracket && ' ⚠️'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[var(--color-subtle)]">Total Tax on Overtime</span>
+                    <span className="font-medium text-red-400">
+                      {less(formatCurrency(result.totalOTTax, result.currency))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[var(--color-subtle)]">Effective Tax Rate on OT</span>
+                    <span className="font-medium text-[var(--color-cream)]">
+                      {result.effectiveTaxRate.toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Visual comparison */}
+              <div className="bg-amber-900/20 rounded-xl p-6 border border-amber-500/30">
+                <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-4">
+                  What You Actually Keep
+                </h3>
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-[var(--color-subtle)]">Gross Overtime Pay</span>
+                      <span className="text-[var(--color-cream)]">
+                        {formatCurrency(result.annualGrossOT, result.currency)}
+                      </span>
+                    </div>
+                    <div className="h-4 bg-white/10 rounded overflow-hidden">
+                      <div className="h-full bg-amber-500/30 w-full" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-[var(--color-subtle)]">Net After Taxes</span>
+                      <span className="text-amber-400 font-medium">
+                        {formatCurrency(result.annualNetOT, result.currency)}
+                      </span>
+                    </div>
+                    <div className="h-4 bg-white/10 rounded overflow-hidden">
+                      <div
+                        className="h-full bg-amber-500 transition-all"
+                        style={{ width: `${keepPercentage}%` }}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-sm text-[var(--color-muted)] mt-2">
+                    You keep{' '}
+                    <strong className="text-amber-400">{keepPercentage.toFixed(1)}%</strong> of your
+                    overtime pay
+                  </p>
+                </div>
+              </div>
+
+              {/* Break-even analysis */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Hours Needed for Extra Cash
+                </h3>
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div>
+                    <div className="text-2xl font-bold text-amber-400">
+                      {result.breakEven.hours100 ?? '-'}
+                    </div>
+                    <div className="text-sm text-[var(--color-muted)]">
+                      hours for {formatCurrency(100, result.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-amber-400">
+                      {result.breakEven.hours500 ?? '-'}
+                    </div>
+                    <div className="text-sm text-[var(--color-muted)]">
+                      hours for {formatCurrency(500, result.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-amber-400">
+                      {result.breakEven.hours1000 ?? '-'}
+                    </div>
+                    <div className="text-sm text-[var(--color-muted)]">
+                      hours for {formatCurrency(1000, result.currency)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bracket warning */}
+              {result.pushesIntoBracket && (
+                <Alert variant="warning" title="Bracket Bump Warning">
+                  Your overtime income pushes you into the {result.bracketAfterOT.label} bracket.
+                  This doesn't mean all your income is taxed at the higher rate - only the{' '}
+                  {result.currency === 'USD' ? 'taxable income (after deductions)' : 'income'} above{' '}
+                  {formatCurrency(result.bracketAfterOT.min, result.currency)} is taxed at the
+                  higher rate.
+                </Alert>
+              )}
+
+              {/* Tips */}
+              <Alert variant="tip" title="Is it worth it?">
+                After taxes, each overtime hour adds{' '}
+                {formatCurrency(result.effectiveHourlyRate, result.currency, 2)}. One more hour at
+                your regular rate would add{' '}
+                {formatCurrency(result.regularHourNet, result.currency, 2)} after the same taxes.
+                Weigh that against the time you give up.
+              </Alert>
+
+              {/* Share Results */}
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`My overtime: ${formatCurrency(inputs.hourlyRate * inputs.overtimeMultiplier, result.currency, 2)}/hr gross → ${formatCurrency(result.effectiveHourlyRate, result.currency, 2)}/hr after taxes (keep ${keepPercentage.toFixed(0)}%) - ${inputs.overtimeHours} hrs/week = ${formatCurrency(result.annualNetOT, result.currency)}/year`}
+                  calculatorName="Overtime Calculator"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <Alert variant="info" title="Enter your hourly rate">
+              Fill in your regular hourly rate to see what overtime pays after taxes.
+            </Alert>
+          )}
         </div>
       </Card>
     </ThemeProvider>

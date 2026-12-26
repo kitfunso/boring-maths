@@ -19,7 +19,7 @@ export interface InflationResult {
   yearsElapsed: number;
 }
 
-// Historical US CPI data (average annual inflation rates by decade)
+// US CPI-U: change of the yearly average from the year before, in percent
 export const HISTORICAL_INFLATION: Record<number, number> = {
   1920: 15.6,
   1921: -10.5,
@@ -126,11 +126,15 @@ export const HISTORICAL_INFLATION: Record<number, number> = {
   2022: 8.0,
   2023: 4.1,
   2024: 2.9,
-  2025: 2.5, // Projected
+  2025: 2.6, // BLS CPI-U yearly average, 313.689 to 321.943
 };
 
 export const MIN_YEAR = 1920;
 export const MAX_YEAR = 2025;
+/** Latest year the boxes take: 100 years after the price data ends */
+export const LAST_YEAR = MAX_YEAR + 100;
+/** Earliest year the sum can count from. An earlier year is a cleared or half-typed box. */
+export const FIRST_YEAR = 1500;
 export const DEFAULT_INFLATION_RATE = 3.0;
 
 export function getDefaultInputs(): InflationInputs {

@@ -101,8 +101,7 @@ export const REGION_DEFAULTS: Record<Region, RegionDefaults> = {
   UK: {
     region: 'UK',
     currency: 'GBP',
-    // Basic rate (20%) + National Insurance (12% employee equiv, but as self-employed: 9% Class 4)
-    // Higher rate starts at £50,270. Average freelancer: ~25-30%
+    // Tax on the next pound of pay below £50,270: 20% income tax + 8% employee National Insurance
     typicalTaxRate: 0.28,
     // UK statutory: 28 days including bank holidays, or 20 days + 8 bank holidays
     // For freelancers, we separate these
@@ -111,7 +110,7 @@ export const REGION_DEFAULTS: Record<Region, RegionDefaults> = {
     publicHolidays: 8,
     weekdaysPerYear: 260,
     workingDaysPerMonth: 21.67,
-    taxRateDescription: 'Income Tax + National Insurance Class 2 & 4 (typically 25-30%)',
+    taxRateDescription: 'Income Tax + National Insurance (typically 20-30%)',
     vacationDescription: 'UK statutory minimum: 28 days (including bank holidays)',
   },
   EU: {
@@ -161,12 +160,20 @@ export function formatCurrency(
   decimals: number = 0
 ): string {
   const config = CURRENCIES[currency];
-  return new Intl.NumberFormat(config.locale, {
+  const text = new Intl.NumberFormat(config.locale, {
     style: 'currency',
     currency: config.code,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
+  return isZero(text) ? text.replace('-', '') : text;
+}
+
+const isZero = (amount: string): boolean => !/[1-9]/.test(amount);
+
+/** A formatted amount as a deduction: "-£500", but "£0" and not "-£0". */
+export function less(amount: string): string {
+  return isZero(amount) ? amount : `-${amount}`;
 }
 
 /**

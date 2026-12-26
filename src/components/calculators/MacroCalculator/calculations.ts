@@ -5,7 +5,8 @@
  */
 
 import type { MacroCalculatorInputs, MacroCalculatorResult } from './types';
-import { activityMultipliers, goalCalorieAdjustment } from './types';
+import { activityMultipliers, BODY_LIMITS, goalCalorieAdjustment, MIN_AGE } from './types';
+import { loseWeightNote, loseWeightTarget, restingCalories } from '../../../lib/calorieFloor';
 
 export function calculateMacros(inputs: MacroCalculatorInputs): MacroCalculatorResult {
   const {
@@ -32,28 +33,19 @@ export function calculateMacros(inputs: MacroCalculatorInputs): MacroCalculatorR
     heightCm = heightFeet; // In metric mode, heightFeet stores cm
   }
 
-  // Calculate BMR using Mifflin-St Jeor Equation (most accurate for modern populations)
-  let bmr: number;
-  if (gender === 'male') {
-    bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
-  } else {
-    bmr = 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
-  }
+  const bmr = restingCalories(weightKg, heightCm, age, gender);
 
   // Calculate TDEE (Total Daily Energy Expenditure)
   const tdee = bmr * activityMultipliers[activityLevel];
 
   // Adjust calories based on goal
-  const targetCalories = Math.max(1200, tdee + goalCalorieAdjustment[goal]);
+  let targetCalories = 0;
+  if (goal === 'lose') targetCalories = loseWeightTarget(tdee, gender, age);
+  else if (tdee > 0) targetCalories = tdee + goalCalorieAdjustment[goal];
 
   // Calculate protein based on body weight
   // proteinRatio is grams per lb (imperial) or grams per kg (metric)
-  let protein: number;
-  if (unitSystem === 'imperial') {
-    protein = weight * proteinRatio;
-  } else {
-    protein = weight * proteinRatio;
-  }
+  const protein = targetCalories > 0 ? weight * Math.max(0, proteinRatio) : 0;
 
   // Protein provides 4 calories per gram
   const proteinCalories = protein * 4;
@@ -77,9 +69,8 @@ export function calculateMacros(inputs: MacroCalculatorInputs): MacroCalculatorR
   const carbs = carbsCalories / 4; // Carbs provide 4 calories per gram
 
   // Calculate actual percentages
-  const actualProteinPercent = (proteinCalories / targetCalories) * 100;
-  const actualCarbsPercent = (carbsCalories / targetCalories) * 100;
-  const actualFatPercent = (fatCalories / targetCalories) * 100;
+  const percentOfTarget = (calories: number): number =>
+    targetCalories > 0 ? (calories / targetCalories) * 100 : 0;
 
   return {
     bmr: Math.round(bmr),
@@ -91,10 +82,25 @@ export function calculateMacros(inputs: MacroCalculatorInputs): MacroCalculatorR
     proteinCalories: Math.round(proteinCalories),
     carbsCalories: Math.max(0, Math.round(carbsCalories)),
     fatCalories: Math.round(fatCalories),
-    proteinPercent: Math.round(actualProteinPercent),
-    carbsPercent: Math.max(0, Math.round(actualCarbsPercent)),
-    fatPercent: Math.round(actualFatPercent),
+    proteinPercent: Math.round(percentOfTarget(proteinCalories)),
+    carbsPercent: Math.max(0, Math.round(percentOfTarget(carbsCalories))),
+    fatPercent: Math.round(percentOfTarget(fatCalories)),
+    note:
+      carbsCalories < -1
+        ? 'Protein and fat alone are above your calorie target. Lower the protein target.'
+        : goal === 'lose'
+          ? loseWeightNote(tdee, gender, age)
+          : null,
   };
+}
+
+/** The first body number that is empty or too small to give a real target, or null. */
+export function findMissing(inputs: MacroCalculatorInputs): 'age' | 'weight' | 'height' | null {
+  const limits = BODY_LIMITS[inputs.unitSystem];
+  if (!(inputs.age >= MIN_AGE)) return 'age';
+  if (!(inputs.weight >= limits.weight.min)) return 'weight';
+  if (!(inputs.heightFeet >= limits.height.min)) return 'height';
+  return null;
 }
 
 export function formatNumber(value: number): string {

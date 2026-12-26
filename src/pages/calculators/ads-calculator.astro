@@ -10,14 +10,74 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { ADSCalculator } from '../../components/calculators/ADSCalculator';
+import {
+  calculateADS,
+  formatCurrency as gbp,
+  formatPercent,
+} from '../../components/calculators/ADSCalculator/calculations';
+import {
+  ADS_MIN_PRICE,
+  ADS_RATE,
+  LBTT_FIRST_TIME_BANDS,
+  LBTT_STANDARD_BANDS,
+} from '../../components/calculators/ADSCalculator/types';
+import { calculateSDLT } from '../../components/calculators/SDLTCalculator/calculations';
+import { ADDITIONAL_PROPERTY_SURCHARGE_RATE } from '../../components/calculators/SDLTCalculator/types';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title =
-  'Additional Dwelling Supplement Calculator (Scotland ADS + LBTT 2026/27) | Boring Math';
-const description =
-  "Calculate Scotland's Additional Dwelling Supplement (ADS) and LBTT in seconds. See your exact 8% ADS bill on second homes and buy-to-let purchases with worked examples.";
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+// Every figure below runs through the calculator, so the page cannot drift from it
+const secondHome = (propertyPrice: number) =>
+  calculateADS({ propertyPrice, isAdditionalProperty: true, buyerType: 'additional' });
+const firstHome = (propertyPrice: number) =>
+  calculateADS({ propertyPrice, isAdditionalProperty: false, buyerType: 'first-time' });
+const englandSecondHome = (propertyPrice: number) =>
+  calculateSDLT({
+    propertyPrice,
+    location: 'england',
+    buyerType: 'additional',
+    isNonResident: false,
+  }).sdltAmount;
+
+const PRICES = [100000, 150000, 200000, 250000, 300000, 400000, 500000];
+const adsRate = formatPercent(ADS_RATE * 100, 0);
+const minPrice = gbp(ADS_MIN_PRICE);
+const firstTimeLimit = gbp(LBTT_FIRST_TIME_BANDS[0].to);
+const bandText = LBTT_STANDARD_BANDS.map(({ to, rate }) =>
+  to === Infinity
+    ? `and ${formatPercent(rate * 100, 0)} above`
+    : `${formatPercent(rate * 100, 0)} to ${gbp(to)}`
+).join(', ');
+
+const examplePrice = 250000;
+const example = secondHome(examplePrice);
+const exampleFirst = firstHome(examplePrice);
+
+const taxRows = PRICES.map((price) => {
+  const r = secondHome(price);
+  return [
+    gbp(price),
+    gbp(r.lbttAmount),
+    gbp(r.adsAmount),
+    gbp(r.totalTax),
+    formatPercent(r.effectiveRate),
+  ];
+});
+const compareRows = PRICES.map((price) => [
+  gbp(price),
+  gbp(firstHome(price).totalTax),
+  gbp(secondHome(price).lbttAmount),
+  gbp(secondHome(price).totalTax),
+  gbp(englandSecondHome(price)),
+]);
+
+const title = `Additional Dwelling Supplement Calculator Scotland ${taxYear}`;
+const description = `A ${gbp(examplePrice)} second home in Scotland costs ${gbp(example.totalTax)} in tax: ${adsRate} ADS plus LBTT. Enter your price to see ADS, LBTT and the total to pay.`;
 const keywords =
-  'additional dwelling supplement calculator, additional dwelling supplement, ads calculator scotland, scotland property tax, lbtt calculator, scotland stamp duty, second home tax scotland, buy to let scotland, ads tax rate, scotland additional dwelling';
+  'additional dwelling supplement calculator, ads calculator scotland, lbtt calculator second home, lbtt and ads calculator, buy to let tax scotland';
 const canonicalURL = '/calculators/ads-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -25,92 +85,75 @@ const breadcrumbs = [{ label: 'Calculators', href: '/calculators/' }, { label: '
 
 const relatedCalculators = [
   {
+    title: 'LBTT Calculator (Scotland)',
+    description: 'LBTT on a main home, with first-time buyer relief.',
+    href: '/calculators/stamp-duty-calculator-scotland/',
+    icon: 'calculator' as const,
+    color: 'amber' as const,
+  },
+  {
     title: 'ADS Guide (Scotland)',
-    description: 'Worked examples for additional dwelling supplement bills.',
+    description: 'When the supplement is due and how to claim it back.',
     href: '/calculators/uk-tax/additional-dwelling-supplement-explained/',
     icon: 'chart' as const,
     color: 'amber' as const,
   },
   {
-    title: 'UK Stamp Duty Guide',
-    description: 'Complete SDLT, LBTT & LTT guide 2026/27.',
-    href: '/calculators/uk-tax/stamp-duty/',
-    icon: 'chart' as const,
-    color: 'blue' as const,
-  },
-  {
-    title: 'UK Stamp Duty Calculator',
-    description: 'Calculate SDLT for England, Scotland & Wales.',
-    href: '/calculators/uk-stamp-duty-calculator/',
-    icon: 'calculator' as const,
-    color: 'blue' as const,
-  },
-  {
     title: 'SDLT Calculator',
-    description: 'England & NI Stamp Duty Land Tax.',
+    description: 'Stamp duty in England and Northern Ireland.',
     href: '/calculators/sdlt-calculator/',
     icon: 'calculator' as const,
     color: 'blue' as const,
   },
   {
-    title: 'Mortgage Calculator',
-    description: 'Calculate monthly mortgage payments with PMI and taxes.',
-    href: '/calculators/mortgage-calculator/',
-    icon: 'calculator' as const,
+    title: 'UK Stamp Duty Guide',
+    description: `SDLT, LBTT and LTT rates for ${taxYear}.`,
+    href: '/calculators/uk-tax/stamp-duty/',
+    icon: 'chart' as const,
     color: 'blue' as const,
   },
 ];
 
 const faqs = [
   {
-    question: 'What is the Additional Dwelling Supplement (ADS)?',
-    answer:
-      "The Additional Dwelling Supplement is an extra tax charged on purchases of additional residential properties in Scotland. It's 8% of the full purchase price, payable on top of the standard Land and Buildings Transaction Tax (LBTT). It applies to second homes, buy-to-let properties, and holiday homes.",
+    question: `How much is ADS in Scotland in ${taxYear}?`,
+    answer: `The Additional Dwelling Supplement is ${adsRate} of the whole purchase price, paid on top of LBTT. On a ${gbp(examplePrice)} second home that is ${gbp(example.adsAmount)} of ADS plus ${gbp(example.lbttAmount)} of LBTT, ${gbp(example.totalTax)} in total. It applies to homes bought for ${minPrice} or more. The rate went up from 6% to 8% on 5 December 2024.`,
   },
   {
-    question: 'What is the current ADS rate in Scotland?',
+    question: 'Will LBTT or ADS change in 2027/28?',
     answer:
-      'The ADS rate is 8% of the full purchase price for additional residential properties. It rose to 8% on 5 December 2024 (previously 6%). Unlike LBTT which is banded, ADS is charged on the entire property value.',
+      'No change is planned. The Scottish Budget for 2027/28, set out in December 2026, keeps the LBTT rates and bands, the first-time buyer relief and the 8% ADS as they are. The Scottish Government also said it will consult early in 2027 on how ADS works in difficult or exceptional cases.',
   },
   {
-    question: 'When do I have to pay ADS?',
+    question: 'I am buying a new home before my old one sells. Do I pay ADS?',
     answer:
-      'You pay ADS when buying an additional residential property in Scotland worth £40,000 or more if you already own another property anywhere in the world. This includes second homes, buy-to-let investments, and properties bought for family members if you retain an interest in another property.',
+      'Usually yes, because you own two homes at the end of the day you buy. You can get the ADS back if you sell the old home within 36 months (18 months if you bought before 1 April 2024), it was your main home at some point in the 36 months before you bought, and you have lived in the new one as your main home.',
   },
   {
-    question: 'Can I get an ADS refund?',
+    question: 'How do I claim ADS back?',
     answer:
-      'Yes, you may be eligible for an ADS refund if you sell your previous main residence within 18 months of buying your new home. You must claim the refund within 3 years of the ADS payment date. The property sold must have been your only or main residence.',
+      'Once the old home is sold, amend your LBTT return if you are still within 12 months of its filing date, because Revenue Scotland can refuse a later claim if you could have amended in time. If you sell after that, claim repayment within 5 years of the date the return was due. You need the sale date and price of the old home. Only the ADS comes back. The LBTT stays paid.',
   },
   {
-    question: 'What is LBTT in Scotland?',
-    answer:
-      "Land and Buildings Transaction Tax (LBTT) is Scotland's property purchase tax, replacing UK Stamp Duty since 2015. Standard rates are: 0% up to £145,000, 2% from £145,001-£250,000, 5% from £250,001-£325,000, 10% from £325,001-£750,000, and 12% above £750,000.",
+    question: 'Do I pay ADS if my other home is outside Scotland?',
+    answer: `Yes. Homes anywhere in the world count, not only homes in Scotland. A home does not count if your share of it is worth less than ${minPrice}.`,
   },
   {
-    question: 'Is there first-time buyer relief in Scotland?',
+    question: 'We are buying together and only one of us owns a home. Is ADS due?',
     answer:
-      'Yes, first-time buyers in Scotland benefit from an increased nil-rate band of £175,000 (compared to £145,000 for other buyers). This means first-time buyers pay no LBTT on properties up to £175,000, potentially saving up to £600.',
+      'Usually yes. If ADS would apply to one buyer, it applies to the whole purchase. A home owned by your husband, wife, civil partner or live-in partner also counts as yours, even if they are not buying with you. The rule for husbands, wives and civil partners stops once you have separated.',
   },
   {
-    question: 'How is ADS different from the English additional property surcharge?',
-    answer:
-      "Scotland's ADS is 8% while England's additional property surcharge is 5%. Both are charged on the full purchase price. However, LBTT bands in Scotland are different from SDLT bands in England, so the total tax can vary significantly between the two nations.",
+    question: 'Do first-time buyers pay ADS?',
+    answer: `Not when they buy one home to live in and own no other. They also pay no LBTT on the first ${firstTimeLimit}, so a ${gbp(examplePrice)} first home costs ${gbp(exampleFirst.totalTax)} in tax. If ADS does apply to a purchase, the first-time buyer relief is lost.`,
   },
   {
     question: 'Do companies pay ADS?',
-    answer:
-      'Yes, companies purchasing residential property in Scotland are subject to both LBTT and ADS. The 8% ADS applies to all additional residential property purchases, regardless of whether the buyer is an individual or a company.',
+    answer: `Yes. A company pays ADS on any home it buys in Scotland for ${minPrice} or more, even if it is the first one it has owned.`,
   },
   {
-    question: 'Are there any ADS exemptions?',
-    answer:
-      'Yes. ADS does not apply if: you are buying your only or main residence and selling your previous one at the same time; the property costs less than £40,000; you are a registered social landlord; or the purchase is of a mixed property (part residential, part commercial). Inherited properties may also be exempt in certain circumstances - Revenue Scotland publishes detailed guidance on their website.',
-  },
-  {
-    question: 'How do I claim an ADS refund and what is the deadline?',
-    answer:
-      'If you paid ADS but then sold your previous main residence within 18 months, you can reclaim the ADS. Submit an amendment to your original LBTT return via the Revenue Scotland online portal or by post. The deadline is 3 years from the date of the original ADS payment, not from the date of sale. You will need to provide the sale date and price of the previous property.',
+    question: 'Does an inherited home count?',
+    answer: `A home you inherited and still own counts like any other, unless your share is worth less than ${minPrice}. There is a relief if you inherited it after signing the contract for your new home but before the purchase date.`,
   },
 ];
 
@@ -130,31 +173,17 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="ADS Calculator"
+    name="Additional Dwelling Supplement Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter property price',
-        text: 'Input the full purchase price of the property you are buying in Scotland.',
-      },
-      {
-        name: 'Select buyer type',
-        text: 'Choose whether you are a first-time buyer, moving home, or purchasing an additional property.',
-      },
-      {
-        name: 'Toggle additional property',
-        text: 'Enable this if the property is a second home, buy-to-let, or you own property elsewhere to add the 8% ADS.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection
-    title="Additional Dwelling Supplement Calculator"
-    description="Free Scotland ADS calculator. Calculate the Additional Dwelling Supplement (8%) and LBTT for Scottish property purchases."
+    title="Additional Dwelling Supplement (ADS) Calculator for Scotland"
+    description="Enter the price to see the ADS and LBTT on a second home or buy-to-let. The calculator opens on Additional Property."
+    quickAnswer={`A ${gbp(examplePrice)} second home in Scotland costs ${gbp(example.totalTax)} in tax: ${gbp(example.adsAmount)} ADS (${adsRate} of the whole price) plus ${gbp(example.lbttAmount)} LBTT. ADS applies from ${minPrice}.`}
     faqs={faqs}
   />
 
@@ -162,117 +191,120 @@ const schemaBreadcrumbs = [
     <ADSCalculator client:load />
   </section>
 
-  <ContentSection title="How to Use This Calculator">
-    <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
+  <ContentSection title="ADS and LBTT on Common Prices">
+    <p>
+      These are the calculator's results with <strong>Additional Property</strong> chosen.
+    </p>
+    <ValueTable
+      caption={`Tax on a second home or buy-to-let in Scotland, ${taxYear}`}
+      headers={['Price', 'LBTT', `ADS (${adsRate})`, 'Total tax', 'Share of price']}
+      rows={taxRows}
+    />
+  </ContentSection>
+
+  <ContentSection title={`Worked Example: ${gbp(examplePrice)} Buy-to-Let`}>
+    <p>You own your home and buy a flat to let for {gbp(examplePrice)}.</p>
+    <ol class="list-decimal list-inside space-y-1">
+      {
+        example.lbttBands.map((band) => (
+          <li>
+            LBTT at {formatPercent(band.rate * 100, 0)} on the part from{' '}
+            {gbp(band.from === 0 ? 0 : band.from - 1)} to {gbp(band.to)}: {gbp(band.taxDue)}
+          </li>
+        ))
+      }
+      <li>ADS at {adsRate} on the full {gbp(examplePrice)}: {gbp(example.adsAmount)}</li>
       <li>
-        <strong class="text-[var(--color-cream)]">Enter the property price</strong> - The full purchase
-        price of the property you're buying in Scotland.
-      </li>
-      <li>
-        <strong class="text-[var(--color-cream)]">Select your buyer type</strong> - Choose whether you're
-        a first-time buyer, moving home, or purchasing an additional property.
-      </li>
-      <li>
-        <strong class="text-[var(--color-cream)]">Toggle additional property</strong> - If this is a second
-        home, buy-to-let, or you own property elsewhere, enable this to add ADS.
+        <strong
+          >Total: {gbp(example.lbttAmount)} + {gbp(example.adsAmount)} = {
+            gbp(example.totalTax)
+          }</strong
+        >, or {formatPercent(example.effectiveRate)} of the price
       </li>
     </ol>
+    <p>
+      LBTT is charged in bands, so each rate applies only to its part of the price: {bandText}. ADS
+      has no bands and no free part.
+    </p>
   </ContentSection>
 
-  <ContentSection title="Understanding Your Results">
-    <div class="space-y-4 text-[var(--color-subtle)]">
-      <p>
-        The calculator shows your <strong class="text-[var(--color-cream)]">total tax due</strong>
-        combining both LBTT and ADS where applicable.
-      </p>
-      <p>
-        <strong class="text-purple-400">ADS (8%)</strong> is charged on the full purchase price for additional
-        properties. This is separate from and in addition to the standard LBTT rates.
-      </p>
-      <p>
-        The <strong class="text-[var(--color-cream)]">LBTT band breakdown</strong> shows how much tax
-        applies at each rate tier. First-time buyers benefit from a higher nil-rate band of £175,000.
-      </p>
-    </div>
+  <ContentSection title="Second Home, Main Home or First Home?">
+    <ValueTable
+      caption={`Total tax on the same price by type of buyer, ${taxYear}`}
+      headers={[
+        'Price',
+        'First-time buyer (Scotland)',
+        'Moving home (Scotland)',
+        'Second home (Scotland)',
+        'Second home (England)',
+      ]}
+      rows={compareRows}
+    />
+    <p>
+      England adds a {formatPercent(ADDITIONAL_PROPERTY_SURCHARGE_RATE * 100, 0)} surcharge to its own
+      stamp duty bands, where Scotland adds {adsRate}. The England column is for UK residents.
+      Buyers from abroad usually pay 2% more there.
+    </p>
   </ContentSection>
 
-  <ContentSection title="Worked Example: Buying a Buy-to-Let in Edinburgh">
+  <ContentSection title="When You Pay ADS">
     <p>
-      Say you already own your home and you buy a buy-to-let flat in Edinburgh for <strong
-        >£250,000</strong
-      >. Here is what you pay:
+      You pay ADS when you buy a home in Scotland for <strong>{minPrice} or more</strong> and own more
+      than one home at the end of that day. Typical cases:
     </p>
-    <h3 class="text-lg font-semibold mt-6 mb-2">LBTT (standard rates)</h3>
-    <ul class="list-disc list-inside space-y-1">
-      <li>0% on first £145,000 = £0</li>
-      <li>2% on £145,001-£250,000 (£105,000) = £2,100</li>
-      <li><strong>LBTT total: £2,100</strong></li>
-    </ul>
-    <h3 class="text-lg font-semibold mt-6 mb-2">ADS (8% on full purchase price)</h3>
-    <ul class="list-disc list-inside space-y-1">
-      <li>8% x £250,000 = £20,000</li>
-    </ul>
-    <h3 class="text-lg font-semibold mt-6 mb-2">Total tax due</h3>
-    <p>
-      £2,100 + £20,000 = <strong>£22,100</strong> - that is 8.84% of the purchase price.
-    </p>
-    <p class="mt-4">
-      Compare that to a first-time buyer purchasing the same property as their only home: they would
-      pay £0 LBTT (under the £175,000 nil-rate) if the price were lower, or just £1,500 LBTT on a
-      £250,000 property with the first-time buyer relief. No ADS applies. The additional property
-      premium is substantial.
-    </p>
-    <p class="mt-4">
-      At <strong>£400,000</strong> - closer to Edinburgh's average - the figures are:
-    </p>
-    <ul class="list-disc list-inside space-y-1 mt-2">
-      <li>LBTT: £2,100 + £3,750 + £7,500 (2%, 5% and 10% bands) = £13,350</li>
-      <li>ADS: 8% x £400,000 = £32,000</li>
-      <li><strong>Total: £45,350</strong> (11.34% of purchase price)</li>
-    </ul>
-  </ContentSection>
-
-  <ContentSection title="When ADS Applies - and When It Does Not">
-    <p>
-      ADS applies when you are buying a <strong
-        >second residential property in Scotland worth £40,000 or more</strong
-      > and you already own at least one other property anywhere in the world at the end of the day of
-      purchase.
-    </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Common situations where ADS applies</h3>
     <ul class="list-disc list-inside space-y-2">
-      <li>Buying a rental property while still owning your home</li>
-      <li>Buying a holiday home in Scotland</li>
-      <li>Buying a property for a family member while retaining ownership of your own home</li>
-      <li>A company buying residential property</li>
+      <li>a flat to let while you keep your own home</li>
+      <li>a holiday home</li>
+      <li>a new main home before the old one is sold</li>
+      <li>any home bought by a company</li>
     </ul>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Common situations where ADS does not apply</h3>
+    <p>You do not pay it when:</p>
     <ul class="list-disc list-inside space-y-2">
+      <li>the home you buy is the only one you own</li>
       <li>
-        You are replacing your main residence (selling the old one on or before the purchase date)
+        you sold your old main home in the 36 months before and this home replaces it, even if you
+        own other property such as a buy-to-let
       </li>
-      <li>The property costs less than £40,000</li>
-      <li>The property is entirely non-residential (commercial)</li>
-      <li>You are a first-time buyer with no other properties</li>
+      <li>the price is under {minPrice}</li>
     </ul>
-    <p class="mt-4">
-      The current ADS rate is <strong>8%</strong>, raised from 6% on 5 December 2024. Unlike LBTT
-      which uses a tiered band system, ADS is a flat percentage applied to the <strong
-        >whole purchase price</strong
-      > - so a small increase in property value means a proportionally higher ADS bill.
+    <p>
+      The return and the tax are due <a
+        href="https://www.legislation.gov.uk/asp/2013/11/section/29"
+        rel="noopener"
+        class="text-[var(--color-accent)] underline">within 30 days</a
+      > of the purchase date. This page covers the usual cases. Trusts, mixed property and purchases of
+      six or more homes have their own rules, so ask your solicitor.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
-        label: 'Revenue Scotland: The Additional Dwelling Supplement (ADS)',
-        href: 'https://revenue.scot/taxes/land-buildings-transaction-tax/additional-dwelling-supplement-ads',
+        label:
+          'legislation.gov.uk: LBTT (Scotland) Act 2013, schedule 2A (ADS rate, £40,000 limit, repayment)',
+        href: 'https://www.legislation.gov.uk/asp/2013/11/schedule/2A',
       },
       {
-        label: 'Revenue Scotland: Residential property',
-        href: 'https://revenue.scot/taxes/land-buildings-transaction-tax/residential-property',
+        label:
+          'legislation.gov.uk: Revenue Scotland and Tax Powers Act 2014, section 115 (repayment claims)',
+        href: 'https://www.legislation.gov.uk/asp/2014/16/section/115',
+      },
+      {
+        label: 'Scottish Government: Scottish Budget 2027 to 2028, taxes',
+        href: 'https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/2/',
+      },
+      {
+        label: 'legislation.gov.uk: LBTT Tax Rates and Tax Bands Order 2015, schedule',
+        href: 'https://www.legislation.gov.uk/ssi/2015/126/schedule',
+      },
+      {
+        label: 'Scottish Parliament: Scottish Budget 2027-28 briefing (LBTT and ADS unchanged)',
+        href: 'https://www.parliament.scot/chamber-and-committees/research-prepared-for-parliament/research-briefings/2026/12/6/sb-2678',
+      },
+      {
+        label: 'GOV.UK: Stamp Duty Land Tax, residential property rates (England)',
+        href: 'https://www.gov.uk/stamp-duty-land-tax/residential-property-rates',
       },
     ]}
   />

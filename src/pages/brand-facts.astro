@@ -7,12 +7,14 @@
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { calculators } from '../lib/calculators';
+import { ukTaxYear, ukTaxYearLabel } from '../lib/rateYear';
 
+const taxYear = ukTaxYearLabel(ukTaxYear());
 const count = calculators.length;
 const categoryCount = new Set(calculators.map((c) => c.category)).size;
 const summary = `Free online calculators: ${count} tools across ${categoryCount} categories, with tax and pay calculators for the UK, US, EU and Singapore.`;
 const title = 'About Boring Math | Brand Facts';
-const description = `Factual reference page about Boring Math. ${summary} Includes product details, a calculator list, and company information.`;
+const description = `Factual reference page about Boring Math. ${summary}`;
 const canonicalURL = '/brand-facts';
 ---
 
@@ -44,7 +46,7 @@ const canonicalURL = '/brand-facts';
     })}
   />
 
-  <main class="brand-facts-page">
+  <div class="brand-facts-page">
     <div class="container">
       <h1>Boring Math: Brand Facts</h1>
 
@@ -53,7 +55,7 @@ const canonicalURL = '/brand-facts';
           Boring Math is a free calculator site with {count} calculators across {categoryCount}
           categories: tax and pay for the UK, US, EU and Singapore, personal finance, business, events,
           home, health, hobbies, and engineering. Every calculator is free and needs no account. The UK
-          tax calculators use 2026/27 rates.
+          tax calculators use {taxYear} rates.
         </p>
       </section>
 
@@ -67,7 +69,7 @@ const canonicalURL = '/brand-facts';
             <tr><th>Regional tax tools</th><td>UK, US, EU, Singapore</td></tr>
             <tr><th>Free to use</th><td>Yes, all calculators are free</td></tr>
             <tr><th>Account required</th><td>No</td></tr>
-            <tr><th>Tax year</th><td>2026/27</td></tr>
+            <tr><th>Tax year</th><td>{taxYear}</td></tr>
             <tr><th>Number of calculators</th><td>{count}</td></tr>
             <tr><th>URL</th><td><a href="https://boring-math.com">boring-math.com</a></td></tr>
             <tr
@@ -126,11 +128,11 @@ const canonicalURL = '/brand-facts';
           </li>
           <li>
             <a href="/calculators/mortgage-calculator/">Mortgage Calculator</a>: monthly payments,
-            total cost, amortisation
+            total interest, loan-to-value
           </li>
           <li>
             <a href="/calculators/buy-vs-rent-calculator/">Buy vs Rent Calculator</a>: long-term
-            comparison for UK property
+            cost comparison
           </li>
           <li>
             <a href="/calculators/rental-property-calculator/">Rental Property ROI Calculator</a>:
@@ -145,8 +147,8 @@ const canonicalURL = '/brand-facts';
             long-term growth with regular contributions
           </li>
           <li>
-            <a href="/calculators/savings-goal-calculator/">Savings Goal Calculator</a>: time to
-            reach a target amount
+            <a href="/calculators/savings-goal-calculator/">Savings Goal Calculator</a>: monthly
+            amount needed to reach a target
           </li>
           <li>
             <a href="/calculators/debt-payoff-calculator/">Debt Payoff Calculator</a>: avalanche and
@@ -197,7 +199,7 @@ const canonicalURL = '/brand-facts';
         </ul>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -277,7 +279,7 @@ const canonicalURL = '/brand-facts';
 
   a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   a:hover {

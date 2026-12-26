@@ -4,12 +4,7 @@
  * Calculate room capacity and setup requirements.
  */
 import { calculateConferenceRoom } from './calculations';
-import {
-  getDefaultInputs,
-  type ConferenceRoomInputs,
-  type SeatingStyle,
-  type RoomShape,
-} from './types';
+import { getDefaultInputs, type ConferenceRoomInputs, type SeatingStyle } from './types';
 import {
   ThemeProvider,
   Card,
@@ -33,11 +28,6 @@ const SEATING_STYLE_OPTIONS = [
   { value: 'u_shape', label: 'U-Shape' },
   { value: 'boardroom', label: 'Boardroom' },
   { value: 'cocktail', label: 'Cocktail' },
-];
-
-const ROOM_SHAPE_OPTIONS = [
-  { value: 'rectangular', label: 'Rectangular' },
-  { value: 'square', label: 'Square' },
 ];
 
 export default function ConferenceRoomCalculator() {
@@ -72,7 +62,6 @@ export default function ConferenceRoomCalculator() {
                   onChange={(value) => updateInput('roomLength', value)}
                   min={15}
                   max={100}
-                  step={5}
                   showValue
                   labels={{
                     min: '15 ft',
@@ -86,7 +75,6 @@ export default function ConferenceRoomCalculator() {
                   onChange={(value) => updateInput('roomWidth', value)}
                   min={15}
                   max={80}
-                  step={5}
                   showValue
                   labels={{
                     min: '15 ft',
@@ -95,16 +83,6 @@ export default function ConferenceRoomCalculator() {
                   }}
                 />
               </Grid>
-
-              {/* Room Shape */}
-              <div>
-                <Label>Room Shape</Label>
-                <ButtonGroup
-                  options={ROOM_SHAPE_OPTIONS}
-                  value={inputs.roomShape}
-                  onChange={(value) => updateInput('roomShape', value as RoomShape)}
-                />
-              </div>
 
               {/* Seating Style */}
               <div>
@@ -185,7 +163,7 @@ export default function ConferenceRoomCalculator() {
                 { key: 'includeProjectorScreen', label: 'Projector & Screen' },
                 { key: 'includeWhiteboard', label: 'Whiteboard' },
                 { key: 'includePodium', label: 'Podium/Lectern' },
-                { key: 'adaAccessible', label: 'ADA Accessible' },
+                { key: 'adaAccessible', label: 'Wheelchair access allowance (5%)' },
               ].map(({ key, label }) => (
                 <Toggle
                   key={key}
@@ -218,7 +196,11 @@ export default function ConferenceRoomCalculator() {
                 />
                 <MetricCard
                   label="Sq Ft/Person"
-                  value={`${Math.round(result.usableSqFt / Math.max(1, result.primaryCapacity))}`}
+                  value={
+                    result.primaryCapacity > 0
+                      ? `${Math.round(result.usableSqFt / result.primaryCapacity)}`
+                      : '-'
+                  }
                   sublabel="per attendee"
                 />
                 {(result.layoutInfo.tableCount ?? 0) > 0 && (
@@ -236,7 +218,7 @@ export default function ConferenceRoomCalculator() {
                   Capacity by Seating Style
                 </h3>
                 <div className="space-y-2">
-                  {result.capacitiesByStyle.slice(0, 6).map((style, index) => (
+                  {result.capacitiesByStyle.map((style, index) => (
                     <div
                       key={index}
                       className="flex justify-between items-center py-2 border-b border-cyan-200 last:border-0"
@@ -277,10 +259,10 @@ export default function ConferenceRoomCalculator() {
                 </div>
               </div>
 
-              {/* Recommended Setup */}
+              {/* What the style is good for */}
               <div className="bg-blue-50 rounded-xl p-6">
                 <h3 className="text-sm font-semibold text-blue-700 uppercase tracking-wider mb-4">
-                  Recommended Setup: {result.recommendedSetup}
+                  {result.primaryStyle} Style Is Good For
                 </h3>
                 <ul className="space-y-2">
                   {result.setupNotes.map((note, i) => (
@@ -307,7 +289,7 @@ export default function ConferenceRoomCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Conference Room: ${inputs.roomLength}' x ${inputs.roomWidth}' = ${result.totalSqFt} sq ft. ${result.primaryStyle} capacity: ${result.primaryCapacity} people. Recommended: ${result.recommendedSetup}`}
+                  result={`Conference Room: ${inputs.roomLength}' x ${inputs.roomWidth}' = ${result.totalSqFt} sq ft. ${result.primaryStyle} capacity: ${result.primaryCapacity} people.`}
                   calculatorName="Conference Room Calculator"
                 />
               </div>

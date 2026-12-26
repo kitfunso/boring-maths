@@ -107,7 +107,7 @@ export default function USTaxBracketCalculator() {
                 Annual Gross Income
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -121,7 +121,12 @@ export default function USTaxBracketCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Total income before deductions (W-2 wages, 1099 income, etc.)
+                Total income before deductions (W-2 wages, 1099 profit, etc.). Leave out long-term
+                capital gains: they have{' '}
+                <a href="/calculators/us-capital-gains-tax-calculator/" className="underline">
+                  their own rates
+                </a>
+                .
               </p>
             </div>
 
@@ -147,7 +152,7 @@ export default function USTaxBracketCalculator() {
                   Total Itemized Deductions
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     $
                   </span>
                   <Input
@@ -163,7 +168,9 @@ export default function USTaxBracketCalculator() {
                   />
                 </div>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  Mortgage interest, state taxes (up to $10k), charitable donations, etc.
+                  Mortgage interest, charitable donations, and state and local taxes (up to $40,000
+                  for 2025, $40,400 for 2026 and $40,804 for 2027, half if married filing
+                  separately, less at high incomes)
                 </p>
               </div>
             )}
@@ -173,7 +180,7 @@ export default function USTaxBracketCalculator() {
           <div className="space-y-6">
             {/* Main Result - Federal Tax */}
             <div className="rounded-2xl p-6 bg-blue-950/50 border-2 border-blue-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Federal Income Tax</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-blue-400">
                   {formatCurrency(result.federalTax)}
@@ -214,12 +221,14 @@ export default function USTaxBracketCalculator() {
                 </svg>
                 <div>
                   <p className="text-amber-400 font-medium">
-                    You're in the {result.marginalBracketLabel} Tax Bracket
+                    {result.marginalRate === 0
+                      ? 'No Taxable Income'
+                      : `You're in the ${result.marginalBracketLabel} Tax Bracket`}
                   </p>
                   <p className="text-sm text-[var(--color-subtle)] mt-1">
-                    This doesn't mean all your income is taxed at {result.marginalBracketLabel}.
-                    Only income above the bracket threshold is taxed at this rate. Your effective
-                    rate of {formatPercent(result.effectiveRate)} is what you actually pay overall.
+                    {result.marginalRate === 0
+                      ? 'Your deduction covers all of this income, so no federal income tax is due.'
+                      : `This doesn't mean all your income is taxed at ${result.marginalBracketLabel}. Only income above the bracket threshold is taxed at this rate. Your effective rate of ${formatPercent(result.effectiveRate)} is what you actually pay overall.`}
                   </p>
                 </div>
               </div>
@@ -228,9 +237,9 @@ export default function USTaxBracketCalculator() {
             {/* Tax Bracket Visualization */}
             {result.bracketBreakdown.length > 0 && (
               <div className="bg-white/5 rounded-xl p-4">
-                <h4 className="text-sm font-medium text-[var(--color-muted)] mb-4">
+                <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
                   Tax Bracket Breakdown
-                </h4>
+                </h3>
 
                 {/* Visual Bar */}
                 <div className="h-8 rounded-lg overflow-hidden flex mb-4">
@@ -295,12 +304,13 @@ export default function USTaxBracketCalculator() {
                 </p>
               </div>
               <div className="bg-white/5 rounded-xl p-4">
-                <p className="text-xs text-[var(--color-muted)]">After-Tax Income</p>
+                <p className="text-xs text-[var(--color-muted)]">Income After Federal Income Tax</p>
                 <p className="text-2xl font-semibold text-emerald-400">
                   {formatCurrency(result.afterTaxIncome)}
                 </p>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  {formatCurrency(Math.round(result.afterTaxIncome / 12))}/month
+                  {formatCurrency(Math.round(result.afterTaxIncome / 12))}/month, before Social
+                  Security, Medicare and state tax. 1099 profit also owes self-employment tax.
                 </p>
               </div>
             </Grid>
@@ -339,9 +349,9 @@ export default function USTaxBracketCalculator() {
 
             {/* Tax Brackets Reference */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
                 {inputs.taxYear} Federal Tax Brackets ({FILING_STATUS_LABELS[inputs.filingStatus]})
-              </h4>
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 {TAX_BRACKETS[inputs.taxYear][inputs.filingStatus].map((bracket) => (
                   <div key={bracket.rate} className="flex justify-between">
@@ -358,7 +368,7 @@ export default function USTaxBracketCalculator() {
 
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`${inputs.taxYear} federal tax: ${formatCurrency(result.federalTax)} on ${formatCurrency(inputs.grossIncome)} income. Marginal bracket: ${result.marginalBracketLabel}, effective rate: ${formatPercent(result.effectiveRate)}. After-tax: ${formatCurrency(result.afterTaxIncome)}.`}
+                result={`${inputs.taxYear} federal tax: ${formatCurrency(result.federalTax)} on ${formatCurrency(inputs.grossIncome)} income. Marginal bracket: ${result.marginalBracketLabel}, effective rate: ${formatPercent(result.effectiveRate)}. After federal income tax: ${formatCurrency(result.afterTaxIncome)}.`}
                 calculatorName="US Tax Bracket Calculator"
               />
             </div>

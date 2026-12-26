@@ -15,7 +15,7 @@ import FreelanceDayRateCalculator from '../../components/calculators/FreelanceDa
 // SEO Configuration
 const title = 'Free Freelance Day Rate Calculator: vs Salary + Tax | Boring Math';
 const description =
-  'A £60,000 employee salary converts to roughly a £350/day contractor rate once you account for holidays, sick days, pension, employer NIC, and business costs. Calculator converts any salary to equivalent day rate.';
+  'A £60,000 salary needs about £259 a day from a freelancer who takes 28 days off a year, before sick days, pension and business costs.';
 const keywords =
   'freelance day rate calculator, freelance rate calculator, day rate vs salary, freelance tax calculator, contractor day rate, consulting rate calculator';
 const canonicalURL = '/calculators/freelance-day-rate-calculator';
@@ -80,12 +80,12 @@ const faqs = [
   {
     question: 'How do I calculate my freelance day rate?',
     answer:
-      "To calculate your freelance day rate, start with your target annual income. Add any benefits you'll need to self-fund (health insurance, retirement contributions). Divide this total by your number of billable working days (typically 220-235 after accounting for vacation, holidays, and unbillable time). Then adjust for your tax bracket to ensure you're comparing net-to-net with employment.",
+      "To calculate your freelance day rate, start with your target annual income. Add any benefits you'll need to self-fund (health insurance, retirement contributions). Divide this total by your number of billable working days (225-235 after vacation and holidays, and fewer once you take out sick days and unbilled time). The result is the rate to invoice before tax. Compare what is left after tax with your take-home pay as an employee.",
   },
   {
-    question: "What's a good freelance day rate in 2024?",
+    question: "What's a good freelance day rate?",
     answer:
-      'A good freelance day rate depends heavily on your industry, experience, and location. As a general rule, freelance day rates should be 1.5-2x the equivalent employee daily rate. This accounts for self-employment taxes, benefits, unpaid time off, and the overhead of running your own business. For example, a $75,000 salary translates to roughly $300-400 per day as a freelancer.',
+      'A good freelance day rate depends heavily on your industry, experience, and location. As a general rule, freelance day rates should be 1.5-2x the equivalent employee daily rate. This accounts for self-employment taxes, benefits, unpaid time off, and the overhead of running your own business. For example, a $75,000 salary is about $288 per weekday, so that rule gives roughly $430-580 per day. The calculator shows the lowest rate that matches the salary, about $319 per day with 25 days off and no benefits.',
   },
   {
     question: 'Should I charge hourly or daily as a freelancer?',
@@ -105,7 +105,7 @@ const faqs = [
   {
     question: 'How many billable days should I plan for per year?',
     answer:
-      'Most freelancers realistically bill 200-230 days per year. Start with 260 weekdays, then subtract: vacation days (15-20), holidays (10-12), sick days (5-10), admin/marketing time (20-30 days), and gaps between projects (10-20 days). Planning for 220 billable days is a safe, realistic target.',
+      'Start with 260 weekdays, then subtract: vacation days (15-20), holidays (10-12), sick days (5-10), admin/marketing time (20-30 days), and gaps between projects (10-20 days). That leaves about 170 to 200 billable days. The calculator only takes off vacation days and holidays, so add your sick, admin and gap days to the vacation box to plan for them.',
   },
   {
     question: 'Should my freelance rate include benefits?',
@@ -182,24 +182,27 @@ const schemaBreadcrumbs = [
   <!-- Understanding Results Section -->
   <ContentSection title="Understanding Your Results">
     <p>
-      The <strong>Net Day Rate</strong> is your recommended minimum daily rate - this is what you should
-      charge to match your target salary after accounting for taxes. The calculator shows both gross (before
-      tax) and net (after tax) rates so you know exactly what to invoice.
+      <strong>Your Recommended Day Rate</strong> is the gross rate: the amount to invoice for each working
+      day to match your target salary. The figure under it is what you keep of that rate after tax. Do
+      not invoice the after-tax figure, because tax is still due on whatever you bill.
     </p>
     <p>
-      The <strong>Hourly Rate</strong> is calculated based on an 8-hour workday. Some clients prefer hourly
-      billing for smaller projects or ongoing support work. You can use this as a starting point for hourly
-      negotiations.
+      The <strong>Hourly Rate</strong> is the day rate before tax divided by an 8-hour workday. Some clients
+      prefer hourly billing for smaller projects or ongoing support work. You can use this as a starting
+      point for hourly negotiations.
     </p>
     <p>
-      <strong>Monthly and Weekly Income</strong> figures assume full utilization - billing every working
-      day. In reality, most freelancers achieve 70-80% utilization due to administrative tasks, business
-      development, gaps between projects, and occasional slow periods. Consider this when planning your
-      budget.
+      <strong>Weekly Income</strong> is five billed days after tax. <strong>Monthly Income</strong> is
+      the after-tax year divided by 12, so it already leaves out your vacation and holidays. Both assume
+      that you bill every other working day. In reality, most freelancers achieve 70-80% utilization due
+      to administrative tasks, business development, gaps between projects, and occasional slow periods.
+      Consider this when planning your budget.
     </p>
     <p>
-      The <strong>Annual Comparison</strong> shows what you'd earn as an employee versus as a freelancer
-      at your calculated rate. This helps you understand whether your rate truly matches your target income.
+      The <strong>Annual Comparison</strong> shows what you'd keep as an employee versus as a freelancer
+      at your calculated rate if you bill every working day. The calculator uses one tax rate for both.
+      In the US a freelancer also pays the employer's share of Social Security and Medicare, so add a
+      margin for that. If you entered benefits, the extra freelance income is there to pay for them.
     </p>
   </ContentSection>
 

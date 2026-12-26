@@ -10,9 +10,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import BirthdayPartyBudget from '../../components/calculators/BirthdayPartyBudget/BirthdayPartyBudget';
 
-const title = 'Birthday Party Cost Calculator: What Will Your Party Actually Cost?';
+const title = 'Birthday Party Cost Calculator: What Will It Cost?';
 const description =
-  "Enter your child's age and guest count. Get a realistic cost breakdown for venue, food, entertainment, and goody bags. A typical kids birthday party runs $300-$600, but yours might be different.";
+  'Enter your guest count, venue and party style to see a cost breakdown. At its prices, a party for 12 kids at home comes to about $320-$650.';
 const keywords =
   'birthday party budget calculator, kids birthday party cost, average cost of kids birthday party, kids birthday party cost by age, children birthday budget, party planning calculator, how much for birthday party, how much does it cost to throw a party, party expense planner';
 const canonicalURL = '/calculators/birthday-party-calculator';
@@ -66,22 +66,22 @@ const faqs = [
   {
     question: 'What is the average cost of a kids birthday party?',
     answer:
-      'A typical kids birthday party costs $300-$600 at home and $400-$1,000 or more at a venue in the US. In the UK, most parties run roughly £200-£500. The biggest cost drivers are guest count, venue hire, and paid entertainment; food, cake, and decorations are usually smaller line items.',
+      "At this calculator's prices, a simple to themed party for 12 kids costs $320-$650 at home and $620-$1,050 at a paid venue in the US. In the UK it costs £250-£520 at home and £500-£870 at a venue. The biggest cost drivers are guest count, venue hire, and paid entertainment; food, cake, and decorations are usually smaller line items.",
   },
   {
     question: 'How much should I spend on a kids birthday party?',
     answer:
-      'The average kids birthday party costs $300-$600. A simple home party can be done for $100-$200. Venue parties at activity centers range from $300-$800. Elaborate themed parties with entertainment can exceed $1,000. The key is setting a budget that works for your family.',
+      "At this calculator's prices, 12 kids at home cost about $320 for a simple party and $650 for a themed one. A simple home party can be done for $100-$200 if you bake the cake and skip the goody bags. An activity center adds $400. Elaborate themed parties with entertainment can exceed $1,000. The key is setting a budget that works for your family.",
   },
   {
     question: 'How much does it cost to throw a party?',
     answer:
-      'For a kids birthday party, typical totals are $300-$600 at home or $400-$1,000+ at a venue (UK: roughly £200-£500). The math is the same for any party: venue cost, plus food and drink per guest, plus entertainment, plus extras like decorations and favors. Multiply the per-guest items by your headcount and add the fixed costs.',
+      "For a kids birthday party of 12, this calculator's prices give $320-$650 at home or $620-$1,050 at a paid venue (UK: £250-£520 or £500-£870). The math is the same for any party: venue cost, plus food and drink per guest, plus entertainment, plus extras like decorations and favors. Multiply the per-guest items by your headcount and add the fixed costs.",
   },
   {
     question: 'How does the cost of a kids birthday party change by age?',
     answer:
-      'Toddler parties (ages 1-3) are the cheapest, often $100-$250 / £80-£180, with small guest lists and no paid entertainment. Costs peak between ages 4 and 10 as guest lists grow and venues or entertainers get added, typically $300-$600 / £150-£450. From age 11, guest lists shrink but per-head activities like escape rooms or laser tag cost more, so totals stay similar with fewer guests.',
+      "Toddler parties (ages 1-3) are the cheapest, often $100-$250 / £80-£180, with small guest lists and no paid entertainment. Costs peak between ages 4 and 10 as guest lists grow and venues or entertainers get added: $250-$650 / £190-£520 for 8 to 12 kids at home at this calculator's prices. From age 11, guest lists shrink but per-head activities like escape rooms or laser tag cost more, so totals stay similar with fewer guests.",
   },
   {
     question: 'How much should I charge for hosting kids parties?',
@@ -96,7 +96,7 @@ const faqs = [
   {
     question: 'What should I put in goody bags?',
     answer:
-      'Budget-friendly options: stickers, bubbles, small toys, candy, play-doh, temporary tattoos. Skip goody bags entirely and do a take-home craft instead. Dollar stores are great for supplies. Aim for $3-8 per bag depending on party style.',
+      'Budget-friendly options: stickers, bubbles, small toys, candy, play-doh, temporary tattoos. Skip goody bags entirely and do a take-home craft instead. Dollar stores are great for supplies. Aim for $5-$10 per bag depending on party style.',
   },
   {
     question: 'How much cake do I need?',
@@ -150,7 +150,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Birthday Party Budget Calculator"
-    description="Plan the perfect birthday party without overspending. Estimate all your costs including venue, food, cake, decorations, entertainment, and goody bags based on your child's age and party style."
+    description="Plan the perfect birthday party without overspending. Estimate all your costs including venue, food, cake, decorations, entertainment, and goody bags based on your guest count, venue and party style."
     faqs={faqs}
   />
 
@@ -160,11 +160,13 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="Average Cost of a Kids Birthday Party">
     <p>
-      A typical kids birthday party costs <strong>$300-$600 at home</strong> and <strong
-        >$400-$1,000+ at a venue</strong
-      > in the US. In the UK, most parties land between <strong>£200 and £500</strong>. Treat these
-      as typical ranges, not targets: guest count, venue hire, and paid entertainment drive most of
-      the difference between a cheap party and an expensive one.
+      At this calculator's prices, a party for 12 kids costs <strong>$320-$650 at home</strong> and <strong
+        >$620-$1,050 at a paid venue</strong
+      > in the US, from a simple to a themed style. In the UK it costs <strong
+        >£250-£520 at home</strong
+      > and <strong>£500-£870 at a venue</strong>. Treat these as estimates, not targets: guest
+      count, venue hire, and paid entertainment drive most of the difference between a cheap party
+      and an expensive one.
     </p>
     <p>
       Age changes the shape of the budget more than the total. Toddler parties are the cheapest:
@@ -183,7 +185,7 @@ const schemaBreadcrumbs = [
     <p>
       Enter the <strong>number of kids</strong> expected at the party and your child's <strong
         >age</strong
-      >. The calculator provides age-appropriate suggestions based on these inputs.
+      >. The number of kids drives the cost; the age only changes the party tips.
     </p>
     <p>
       Select your <strong>venue type</strong>. Home parties are most affordable, while activity
@@ -191,7 +193,9 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Choose your <strong>party style</strong>: simple (basic decorations), themed (coordinated
-      colors and characters), or elaborate (professional-level decorations and activities).
+      colors and characters), or elaborate (professional-level decorations and activities). The
+      style sets the starting prices for food, goody bags, decorations and entertainment; a simple
+      party starts with no paid entertainment.
     </p>
     <p>
       Adjust individual budget categories based on your priorities. Some families splurge on
@@ -235,7 +239,7 @@ const schemaBreadcrumbs = [
     </p>
     <div class="space-y-4 mt-4">
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-1">Ages 1-3: Keep it tiny</h4>
+        <h3 class="font-semibold text-blue-400 mb-1">Ages 1-3: Keep it tiny</h3>
         <p class="text-sm text-[var(--color-subtle)]">
           Toddlers don't know it's their birthday. The party is really for the parents and close
           family. Keep it to 6-10 guests, 1-1.5 hours, and entirely at home. Typical spend: <strong
@@ -244,28 +248,28 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-1">Ages 4-6: First "real" parties</h4>
+        <h3 class="font-semibold text-green-400 mb-1">Ages 4-6: First "real" parties</h3>
         <p class="text-sm text-[var(--color-subtle)]">
           Kids this age remember the party and care about themes. A soft play centre or home party
-          works well. Invite 8-12 children, expect 2 hours. Typical spend: <strong
-            class="text-[var(--color-cream)]">£150-£350</strong
-          >. Venue soft play parties often include food, which simplifies planning significantly. If
-          home-based, spend about £7-£10 per child on food and goody bags.
+          works well. Invite 8-12 children, expect 2 hours. At this calculator's prices, a home
+          party costs <strong class="text-[var(--color-cream)]">£190-£520</strong>. Venue soft play
+          parties often include food, which simplifies planning significantly. If home-based, allow
+          about £10 per child on food and goody bags for a simple party, or £20 for a themed one.
         </p>
       </div>
       <div class="bg-yellow-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-yellow-400 mb-1">Ages 7-10: Activity parties</h4>
+        <h3 class="font-semibold text-yellow-400 mb-1">Ages 7-10: Activity parties</h3>
         <p class="text-sm text-[var(--color-subtle)]">
           This is when bowling, trampolining, laser tag, and cinema parties become popular. Activity
           venues charge £8-£18 per child for the activity, plus you'll likely add pizza or party
-          food. Typical spend for 12 guests: <strong class="text-[var(--color-cream)]"
-            >£200-£450</strong
-          >. Home parties with organised games (pass the parcel, treasure hunt) cost £100-£200 for
-          the same number.
+          food. The calculator starts an activity centre at £350, which makes about <strong
+            class="text-[var(--color-cream)]">£600</strong
+          > for 12 guests at a simple party, so type in your own quote. A simple home party with organised
+          games (pass the parcel, treasure hunt) costs about £250 for the same number.
         </p>
       </div>
       <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-1">Ages 11+: Experience over stuff</h4>
+        <h3 class="font-semibold text-purple-400 mb-1">Ages 11+: Experience over stuff</h3>
         <p class="text-sm text-[var(--color-subtle)]">
           Older kids prefer smaller, more grown-up experiences: escape rooms (£15-£25 per person),
           cinema trips, bowling, or a sleepover with 4-6 close friends. Guest lists get smaller but
@@ -284,17 +288,18 @@ const schemaBreadcrumbs = [
     </p>
     <div class="space-y-3 mt-4 text-[var(--color-subtle)]">
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
+        <h3 class="font-semibold text-[var(--color-cream)]">
           Host at home or a free outdoor space
-        </h4>
+        </h3>
         <p>
-          Venue hire is the single biggest cost. A park, your garden, or your living room costs
-          nothing. You save £80-£300 compared to soft play or activity centres. Add a rented bouncy
-          castle (£60-£100) and you still come out ahead.
+          Venue hire is the single biggest cost. Your garden or living room costs nothing, and a
+          park costs little or nothing (the calculator allows £40). At this calculator's prices you
+          save £250-£350 compared to a rented venue or an activity centre. A bouncy castle is extra:
+          hire often runs £80-£200, and the calculator allows £200.
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Buy supermarket cake, not bakery</h4>
+        <h3 class="font-semibold text-[var(--color-cream)]">Buy supermarket cake, not bakery</h3>
         <p>
           A decorated supermarket birthday cake for 20 serves costs £12-£25. The equivalent from an
           independent bakery runs £40-£80. Kids are impressed by candles and singing, not fondant
@@ -302,26 +307,26 @@ const schemaBreadcrumbs = [
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">
+        <h3 class="font-semibold text-[var(--color-cream)]">
           Replace goody bags with one activity
-        </h4>
+        </h3>
         <p>
-          Goody bags cost £3-£6 per child and are often binned within a day. Replace them with a
+          Goody bags cost £4-£8 per child and are often binned within a day. Replace them with a
           take-home craft made at the party (slime, decorated biscuits, painted flowerpots) for
-          roughly the same cost but far more memorable. For 10 children, you spend the same £30-£60
+          roughly the same cost but far more memorable. For 10 children, you spend the same £40-£80
           but the children actually remember it.
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Limit the guest list ruthlessly</h4>
+        <h3 class="font-semibold text-[var(--color-cream)]">Limit the guest list ruthlessly</h3>
         <p>
-          Every child added costs £7-£15 more in food, goody bag, and venue space. Going from 15 to
-          10 guests saves £35-£75 and makes the party easier to manage. Younger children genuinely
-          prefer smaller parties where they can see their close friends more easily.
+          Every child added costs £10-£20 more in food and goody bag. Going from 15 to 10 guests
+          saves £50-£100 and makes the party easier to manage. Younger children genuinely prefer
+          smaller parties where they can see their close friends more easily.
         </p>
       </div>
       <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Skip the entertainer for under-5s</h4>
+        <h3 class="font-semibold text-[var(--color-cream)]">Skip the entertainer for under-5s</h3>
         <p>
           Hiring a children's entertainer (magician, party host) costs £100-£250 for an hour.
           Children under 5 often find performances overstimulating or confusing. Free party games

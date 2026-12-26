@@ -2,7 +2,12 @@
  * Coffee Spend Calculator - Preact Component
  */
 
-import { calculateCoffeeSpend, formatCurrency, formatCurrencyWhole } from './calculations';
+import {
+  buyingDaysPerYear,
+  calculateCoffeeSpend,
+  formatCurrency,
+  formatCurrencyWhole,
+} from './calculations';
 import { getDefaultInputs, type CoffeeSpendInputs } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
@@ -140,7 +145,7 @@ export default function CoffeeSpendCalculator() {
                 <ResultCard
                   label="You spend on coffee each year"
                   value={formatCurrencyWhole(result.yearlySpend, inputs.currency)}
-                  subtitle={`${formatCurrency(result.dailySpend, inputs.currency)}/day across ${inputs.workDaysPerWeek * 52} buying days`}
+                  subtitle={`${formatCurrency(result.dailySpend, inputs.currency)}/day across ${buyingDaysPerYear(inputs.workDaysPerWeek)} buying days`}
                 />
 
                 {/* Spending breakdown */}
@@ -169,7 +174,7 @@ export default function CoffeeSpendCalculator() {
                 </Grid>
 
                 {/* Savings vs home brew */}
-                {result.yearlySavings > 0 && (
+                {result.yearlySavings > 0 ? (
                   <>
                     <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
                       <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
@@ -179,7 +184,7 @@ export default function CoffeeSpendCalculator() {
                         <MetricCard
                           label="Home brew cost/year"
                           value={formatCurrencyWhole(result.homeBrewYearlyCost, inputs.currency)}
-                          sublabel={`${formatCurrency(inputs.homeBrewCostPerCup, inputs.currency)}/cup`}
+                          sublabel={`${formatCurrency(Math.max(0, inputs.homeBrewCostPerCup), inputs.currency)}/cup`}
                         />
                         <MetricCard
                           label="Yearly savings"
@@ -240,6 +245,8 @@ export default function CoffeeSpendCalculator() {
                       </div>
                     )}
                   </>
+                ) : (
+                  <Alert variant="info">Home brew at this cost does not save money.</Alert>
                 )}
 
                 <Alert variant="tip" title="The Latte Factor:">
@@ -258,7 +265,11 @@ export default function CoffeeSpendCalculator() {
             {inputs.pricePerCoffee > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`I spend ${formatCurrencyWhole(result.yearlySpend, inputs.currency)}/year on coffee! Switching to home brew could save ${formatCurrencyWhole(result.yearlySavings, inputs.currency)}/year, or ${formatCurrencyWhole(result.savingsOver30Years, inputs.currency)} over 30 years invested.`}
+                  result={`I spend ${formatCurrencyWhole(result.yearlySpend, inputs.currency)}/year on coffee!${
+                    result.yearlySavings > 0
+                      ? ` Switching to home brew could save ${formatCurrencyWhole(result.yearlySavings, inputs.currency)}/year, or ${formatCurrencyWhole(result.savingsOver30Years, inputs.currency)} over 30 years invested.`
+                      : ''
+                  }`}
                   calculatorName="Coffee Spend Calculator"
                 />
               </div>

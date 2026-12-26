@@ -5,6 +5,8 @@
 
 import type { CandleWaxInputs, CandleWaxResults } from './types';
 import { WAX_TYPES, WICK_GUIDE } from './types';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 /**
  * Calculate container volume based on shape and dimensions
@@ -49,6 +51,16 @@ function flOzToMl(flOz: number): number {
   return flOz * 29.5735;
 }
 
+/** The same volume in the other unit, short enough to read and to switch back. */
+export function convertVolume(
+  value: number,
+  from: CandleWaxInputs['volumeUnit'],
+  to: CandleWaxInputs['volumeUnit']
+): number {
+  if (from === to) return value;
+  return tidyNumber(to === 'ml' ? flOzToMl(value) : value / 29.5735);
+}
+
 /**
  * Get wick recommendation based on diameter
  */
@@ -60,7 +72,16 @@ function getWickRecommendation(diameter: number): string {
 /**
  * Main wax calculation
  */
-export function calculateCandleWax(inputs: CandleWaxInputs): CandleWaxResults {
+export function calculateCandleWax(rawInputs: CandleWaxInputs): CandleWaxResults {
+  // The number boxes accept a minus sign
+  const inputs = {
+    ...rawInputs,
+    containerDiameter: Math.max(0, rawInputs.containerDiameter),
+    containerHeight: Math.max(0, rawInputs.containerHeight),
+    ovalWidth: Math.max(0, rawInputs.ovalWidth),
+    directVolume: Math.max(0, rawInputs.directVolume),
+    numberOfContainers: Math.max(0, rawInputs.numberOfContainers),
+  };
   const wax = WAX_TYPES.find((w) => w.value === inputs.waxType);
   const waxDensity = wax?.density || 0.86;
   const burnRate = wax?.burnRate || 0.12; // oz per hour
@@ -96,7 +117,7 @@ export function calculateCandleWax(inputs: CandleWaxInputs): CandleWaxResults {
 
   // Calculate wax weight
   // Wax weight = Volume × Density
-  // For candles, density is ratio of wax weight to water weight
+  // The densities are oz of wax per fl oz, not a ratio to water (a fl oz of water weighs 1.04 oz)
   const waxWeightOz = usableVolumeOz * waxDensity;
 
   // Total for all containers
@@ -137,6 +158,12 @@ export function calculateCandleWax(inputs: CandleWaxInputs): CandleWaxResults {
   // Get wick recommendation
   const suggestedWickSize = getWickRecommendation(diameter);
 
+  // A tenth of a pound is 1.6 oz, too coarse for one candle
+  const roundWeight = (weight: number): number => {
+    const steps = inputs.weightUnit === 'pounds' ? 100 : 10;
+    return Math.round(weight * steps) / steps;
+  };
+
   // Format container volume for display
   let displayVolume = containerVolumeOz;
   if (inputs.volumeUnit === 'ml') {
@@ -148,26 +175,24 @@ export function calculateCandleWax(inputs: CandleWaxInputs): CandleWaxResults {
     usableVolume:
       Math.round((inputs.volumeUnit === 'ml' ? flOzToMl(usableVolumeOz) : usableVolumeOz) * 10) /
       10,
-    waxWeight: Math.round(displayWeight * 10) / 10,
-    waxWeightPerContainer: Math.round(weightPerContainer * 10) / 10,
-    wickedWeight:
-      Math.round(
-        (inputs.weightUnit === 'grams'
-          ? wickedWeight * 28.3495
-          : inputs.weightUnit === 'pounds'
-            ? wickedWeight / 16
-            : wickedWeight) * 10
-      ) / 10,
+    waxWeight: roundWeight(displayWeight),
+    waxWeightPerContainer: roundWeight(weightPerContainer),
+    wickedWeight: roundWeight(
+      inputs.weightUnit === 'grams'
+        ? wickedWeight * 28.3495
+        : inputs.weightUnit === 'pounds'
+          ? wickedWeight / 16
+          : wickedWeight
+    ),
     suggestedWickSize,
     burnTime: Math.round(burnTime),
-    waxNeededWithOverpour:
-      Math.round(
-        (inputs.weightUnit === 'grams'
-          ? waxWithOverpour * 28.3495
-          : inputs.weightUnit === 'pounds'
-            ? waxWithOverpour / 16
-            : waxWithOverpour) * 10
-      ) / 10,
+    waxNeededWithOverpour: roundWeight(
+      inputs.weightUnit === 'grams'
+        ? waxWithOverpour * 28.3495
+        : inputs.weightUnit === 'pounds'
+          ? waxWithOverpour / 16
+          : waxWithOverpour
+    ),
     weightUnit,
   };
 }
@@ -179,5 +204,5 @@ export function formatBurnTime(hours: number): string {
   if (hours < 1) {
     return `~${Math.round(hours * 60)} min`;
   }
-  return `~${hours} hours`;
+  return `~${plural(hours, 'hour')}`;
 }

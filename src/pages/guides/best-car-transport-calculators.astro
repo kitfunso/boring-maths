@@ -3,15 +3,31 @@
  * Answer Hub: Best Car and Transport Calculators 2026
  * Designed to be cited by ChatGPT, Perplexity, and Claude.
  * Target queries: "ev vs petrol calculator", "fuel cost calculator",
- * "car buy vs lease calculator", "co2 calculator", "electric car cost calculator"
+ * "car buy vs lease calculator", "road trip cost calculator", "electric car cost calculator"
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
+import { ofgemPriceCap } from '../../lib/ofgemPriceCap';
+import { evCarTax } from '../../lib/evCarTax';
+import { rateYear } from '../../lib/rateYear';
 
-const title =
-  'Best Free Car and Transport Calculators 2026: EV vs Petrol, Fuel Cost, Buy vs Lease and CO2';
+const cap = ofgemPriceCap();
+const pence = cap.electricityPence;
+const carTax = evCarTax();
+const carTaxEnds = rateYear('04-01') + 1;
+
+const chargeCost = (rate: number) => `£${((60 * rate) / 100).toFixed(2)}`;
+const mileCost = (rate: number, share = 1) => `${Math.round((60 * rate) / 200 / share)}p`;
+const mileRange = (rate: number) => `${Math.round(rate / 4)}-${Math.round(rate / 3)}p`;
+
+// The January 2027 cap is named beside the present one until it begins
+const january = ofgemPriceCap(new Date(2027, 0, 1)).electricityPence;
+const beforeJanuary = (text: string) => (january === pence ? '' : ` (${text})`);
+
+const title = 'Best Free Car Calculators 2026: EV vs Petrol, Fuel, Buy vs Lease';
 const description =
-  'The best free car and transport calculators - electric vs petrol cost comparison, fuel costs, car buy vs lease, and CO2 emissions. No signup required.';
+  'The best free car and transport calculators - electric vs petrol cost comparison, fuel costs, car buy vs lease, and road trip cost with CO2. No signup required.';
 const canonicalURL = '/guides/best-car-transport-calculators';
 
 const calculators = [
@@ -20,7 +36,7 @@ const calculators = [
     name: 'EV vs Petrol Calculator',
     href: '/calculators/ev-vs-gas-calculator/',
     description:
-      'Compares the total cost of ownership between an electric vehicle and a petrol or diesel car, including purchase price, fuel/charging, tax, insurance, and depreciation.',
+      'Compares the cost of an electric vehicle and a petrol car over your chosen period: purchase price, fuel or charging, maintenance, insurance, and any grant. It leaves out road tax and resale value.',
     bestFor:
       "Anyone considering switching to an electric car and wanting to see if it's cheaper long-term.",
   },
@@ -42,24 +58,23 @@ const calculators = [
   },
   {
     rank: 4,
-    name: 'CO2 Calculator',
-    href: '/calculators/co2-calculator/',
+    name: 'Road Trip Cost Calculator',
+    href: '/calculators/road-trip-cost-calculator/',
     description:
-      'Estimates your carbon footprint from driving, flying, home energy use, and diet, with comparison to national averages.',
-    bestFor: 'Anyone wanting to understand and reduce their carbon footprint.',
+      'Adds up fuel, food, hotels, and tolls for a trip, splits the cost between passengers, and estimates the CO2 from the fuel.',
+    bestFor: 'Groups who share the cost of a trip, and anyone who wants the CO2 of a drive.',
   },
 ];
 
 const faqs = [
   {
     question: 'Is it cheaper to own an electric car or petrol car?',
-    answer:
-      'Over a typical 5-year ownership period, electric cars are often cheaper despite higher purchase prices. Electricity costs roughly 3-5p per mile compared to 12-18p per mile for petrol. EVs have lower maintenance costs (no oil changes, fewer brake replacements) and lower insurance in some cases. From April 2025, EVs are subject to road tax (VED), but the rates remain lower than petrol and diesel vehicles. The breakeven point depends on annual mileage and how you charge.',
+    answer: `It depends on the price gap, your mileage, and how you charge. Home electricity costs about ${mileRange(pence)} per mile at the price cap${beforeJanuary(`${mileRange(january)} from 1 January 2027`)}, or 2-3p on an overnight tariff, against about 16-21p per mile for petrol. EVs also need less maintenance (no oil changes, fewer brake replacements). Road tax gives little help after year one: a new EV pays £${carTax.firstYear} for the first year and then the standard £${carTax.standard} a year (rates to 31 March ${carTaxEnds}), and from 1 April 2028 EVs also pay 3p per mile. At its UK starting figures, the EV vs Petrol Calculator puts the petrol car ahead over 5 years, so enter your own prices and mileage.`,
   },
   {
     question: 'How do I calculate fuel cost for a journey?',
     answer:
-      "Divide the journey distance by your car's fuel efficiency (miles per gallon or litres per 100km), then multiply by the fuel price per litre or gallon. For example, a 200-mile trip in a car doing 40 mpg at £1.40/litre: 200 / 40 = 5 gallons = 22.7 litres, so 22.7 x £1.40 = £31.82.",
+      "Divide the journey distance by your car's fuel efficiency (miles per gallon or litres per 100km), then multiply by the fuel price per litre or gallon. For example, a 200-mile trip in a car doing 40 mpg at £1.48/litre: 200 / 40 = 5 UK gallons = 22.73 litres, so 22.73 x £1.48 = £33.64.",
   },
   {
     question: 'Is it better to buy or lease a car?',
@@ -69,17 +84,16 @@ const faqs = [
   {
     question: 'How do I calculate my carbon footprint from driving?',
     answer:
-      "A typical petrol car emits around 120-180g of CO2 per km. Multiply your annual mileage by your car's CO2 emissions rating (found in the V5C or on the manufacturer's spec sheet) to get your annual driving emissions. The CO2 Calculator does this automatically and compares your footprint to national averages.",
+      "A typical petrol car emits around 120-180g of CO2 per km. Multiply your annual miles by 1.609 to get km, then by your car's CO2 emissions rating (found in the V5C or on the manufacturer's spec sheet). For example, 10,000 miles at 150g per km is about 2,414 kg a year. The Road Trip Cost Calculator estimates the CO2 for any distance from your fuel economy.",
   },
   {
     question: 'How much does it cost to charge an electric car at home?',
-    answer:
-      'On a standard home tariff of around 24p/kWh, a full charge for a 60kWh battery costs about £14.40 and gives roughly 200 miles of range. That works out to about 7p per mile. On an EV-specific overnight tariff (around 7-10p/kWh), the cost drops to about 2-3p per mile, making home charging significantly cheaper than petrol.',
+    answer: `At the Ofgem price cap of ${pence}p/kWh (${cap.period}${january === pence ? '' : `; ${january}p from 1 January 2027`}), 60kWh costs about ${chargeCost(pence)}${beforeJanuary(`${chargeCost(january)} from January`)} and gives roughly 200 miles of range. That works out to about ${mileCost(pence)} per mile, or about ${mileCost(pence, 0.9)} with charging losses${beforeJanuary(`${mileCost(january)} and ${mileCost(january, 0.9)} from January`)}. On an EV-specific overnight tariff (around 7-10p/kWh), the cost drops to about 2-3p per mile, making home charging significantly cheaper than petrol.`,
   },
   {
     question: 'How do I compare EV running costs to petrol?',
     answer:
-      "Compare cost per mile: divide your electricity cost per kWh by your EV's efficiency (miles per kWh), and divide your fuel cost per litre by your petrol car's efficiency (miles per litre). A typical EV does 3-4 miles per kWh; a typical petrol car does 7-9 miles per litre. The EV vs Petrol Calculator automates this with total cost of ownership over your chosen period.",
+      "Compare cost per mile: divide your electricity cost per kWh by your EV's efficiency (miles per kWh), and divide your fuel cost per litre by your petrol car's efficiency (miles per litre). A typical EV does 3-4 miles per kWh; a typical petrol car does 7-9 miles per litre. The EV vs Petrol Calculator automates this with total cost over your chosen period.",
   },
 ];
 
@@ -117,7 +131,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -134,9 +148,9 @@ const schemaData = {
         <p>
           For car and transport decisions in 2026, the most useful calculators compare EV vs petrol
           total cost of ownership, trip fuel costs, and buy vs lease over time. Boring Math's EV vs
-          Petrol Calculator includes purchase price, fuel/charging costs, tax, and depreciation. For
-          journey planning, the Fuel Cost Calculator shows trip cost from distance and fuel
-          efficiency. All calculators are free with no signup.
+          Petrol Calculator includes purchase price, fuel/charging costs, maintenance, and
+          insurance. For journey planning, the Fuel Cost Calculator shows trip cost from distance
+          and fuel efficiency. All calculators are free with no signup.
         </p>
       </section>
 
@@ -165,7 +179,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -204,7 +218,7 @@ const schemaData = {
             > to compare total cost of ownership over your expected ownership period.
           </li>
           <li>
-            If you're planning a road trip or commute, the <a
+            If you're planning a journey or commute, the <a
               href="/calculators/fuel-cost-calculator/">Fuel Cost Calculator</a
             > shows exact journey costs from distance and fuel efficiency.
           </li>
@@ -214,9 +228,9 @@ const schemaData = {
             > compares total cost including depreciation, interest, and monthly payments.
           </li>
           <li>
-            If you want to understand your environmental impact, the <a
-              href="/calculators/co2-calculator/">CO2 Calculator</a
-            > estimates your carbon footprint from driving, flying, and home energy use.
+            If you share a trip or want its CO2, the <a
+              href="/calculators/road-trip-cost-calculator/">Road Trip Cost Calculator</a
+            > splits the cost between passengers and estimates the CO2 from the fuel.
           </li>
         </ul>
       </section>
@@ -236,12 +250,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -266,7 +280,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -424,7 +438,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -470,7 +484,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

@@ -10,7 +10,7 @@
  * scheduler keeps its real timers) so "today" and the disabled-past-day cutoff
  * are deterministic and every date the tests click is in the future. September
  * 2026 is the default visible month; its dates are unambiguous vs the peak
- * calendar. Peak reference: PEAK_RANGES_2026 includes { from: '2026-09-11',
+ * calendar. Peak reference: PEAK_RANGES includes { from: '2026-09-11',
  * to: '2026-09-13' }, so 2026-09-12 is peak and 2026-09-16 (between the
  * 09-13 and 09-18 peak blocks) is off-peak.
  */
@@ -76,7 +76,7 @@ describe('DateRangePicker', () => {
   it('tints a peak day amber and leaves an off-peak day plain', () => {
     const { getByRole } = renderPicker();
     fireEvent.click(getByRole('button', { name: 'Any dates' }));
-    // 2026-09-12 is inside PEAK_RANGES_2026 { from: '2026-09-11', to: '2026-09-13' }.
+    // 2026-09-12 is inside PEAK_RANGES { from: '2026-09-11', to: '2026-09-13' }.
     const peakDay = getByRole('button', { name: '12 September 2026, peak pricing' });
     const offPeakDay = getByRole('button', { name: '16 September 2026' });
     expect(peakDay.className).toContain('bg-amber-500/20');
@@ -98,5 +98,17 @@ describe('DateRangePicker', () => {
     expect(getByRole('dialog')).toBeInTheDocument();
     fireEvent.keyDown(getByRole('dialog'), { key: 'Escape' });
     expect(queryByRole('dialog')).toBeNull();
+  });
+
+  it('says that peak days are not loaded in a month past the calendar', () => {
+    const { getByRole, getByLabelText, getByText, queryByText } = renderPicker({
+      valueFrom: '2027-12-12',
+      valueTo: '2027-12-16',
+    });
+    fireEvent.click(getByRole('button', { name: /12 Dec 2027/ }));
+    expect(getByText('BA peak pricing')).toBeInTheDocument();
+    fireEvent.click(getByLabelText('Next month'));
+    expect(queryByText('BA peak pricing')).toBeNull();
+    expect(getByText('Peak days for 2028 are not loaded')).toBeInTheDocument();
   });
 });

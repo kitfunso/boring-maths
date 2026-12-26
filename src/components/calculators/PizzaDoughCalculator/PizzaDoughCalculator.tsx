@@ -27,6 +27,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 
 const PIZZA_SIZE_OPTIONS = [
   { value: '10', label: '10" (Small / Personal)' },
@@ -53,8 +54,8 @@ export default function PizzaDoughCalculator() {
   const activeStyle = DOUGH_STYLES.find((s) => s.value === inputs.doughStyle) ?? DOUGH_STYLES[1];
 
   const shareText = [
-    `${inputs.numberOfPizzas}x ${inputs.pizzaSize}" ${activeStyle.label} Pizza Dough:`,
-    `Flour ${formatWeight(result.flour)}, Water ${formatWeight(result.water)},`,
+    `${inputs.numberOfPizzas}x ${inputs.pizzaSize}" ${activeStyle.label} Pizza Dough: `,
+    `Flour ${formatWeight(result.flour)}, Water ${formatWeight(result.water)}, `,
     `Salt ${result.salt}g, Yeast ${result.yeast}g`,
     result.oil > 0 ? `, Oil ${formatWeight(result.oil)}` : '',
     ` | Total: ${formatWeight(result.totalDoughWeight)}`,
@@ -107,7 +108,7 @@ export default function PizzaDoughCalculator() {
                   onChange={(e) =>
                     updateInput(
                       'numberOfPizzas',
-                      Math.min(20, Math.max(1, Number(e.currentTarget.value)))
+                      Math.min(20, Math.max(1, Math.round(Number(e.currentTarget.value))))
                     )
                   }
                 />
@@ -164,10 +165,10 @@ export default function PizzaDoughCalculator() {
             <ResultCard
               label="Total Dough"
               value={formatWeight(result.totalDoughWeight)}
-              subtitle={`${inputs.numberOfPizzas} balls at ${result.doughBallWeight}g each`}
+              subtitle={`${plural(inputs.numberOfPizzas, 'ball')} at ${result.doughBallWeight}g each`}
               footer={
                 <>
-                  {activeStyle.label} style, {inputs.hydration}% hydration
+                  {activeStyle.label}, {inputs.hydration}% hydration
                 </>
               }
             />
@@ -214,7 +215,7 @@ export default function PizzaDoughCalculator() {
                     ? `${result.riseTimeHours / 24} day`
                     : `${result.riseTimeHours} hr`
                 }
-                sublabel="room temp (~22 C)"
+                sublabel={result.riseInFridge ? 'in the fridge (4 C)' : 'room temp (~22 C)'}
                 valueColor="themed"
               />
               <MetricCard
@@ -232,9 +233,9 @@ export default function PizzaDoughCalculator() {
 
             {/* Tips */}
             <Alert variant="tip" title="Rise time tips">
-              Room temperature (~22 C / 72 F) rise times are shown above. For a cold ferment in the
-              fridge (4 C / 40 F), multiply the rise time by 3-4x. Cold fermentation develops more
-              flavor. Neapolitan dough benefits greatly from 24-72 hours in the fridge.
+              {result.riseInFridge
+                ? 'This dough has enough yeast for a cold rise: 24-72 hours in the fridge (4 C / 40 F). Do not leave it out for a day, or it will over-ferment and collapse. Take it out 1-2 hours before you bake.'
+                : 'The rise time above is for room temperature (~22 C / 72 F). For more flavor, let the dough rise in the fridge (4 C / 40 F) for 24-72 hours instead, and take it out 1-2 hours before you bake.'}
             </Alert>
 
             {inputs.hydration > activeStyle.hydrationRange[1] && (

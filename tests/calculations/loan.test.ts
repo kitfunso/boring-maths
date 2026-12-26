@@ -2,7 +2,7 @@
  * LoanCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { calculateLoan } from '../../src/components/calculators/LoanCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/LoanCalculator/types';
 
@@ -21,6 +21,24 @@ describe('LoanCalculator', () => {
       expect(result.payoffDate).toMatch(
         /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/
       );
+    });
+
+    // UK and EU APR is X in sum of payments x (1 + X)^-years = loan, so 1.075^(1/12) - 1 a month.
+    it.each([
+      ['GBP', 20000, 7.5, 60, 398.42],
+      ['GBP', 10000, 14.9, 36, 341.63],
+      ['EUR', 22000, 7.5, 60, 438.27],
+      ['GBP', 20000, 0, 60, 333.33],
+      ['USD', 20000, 7.5, 60, 400.76],
+    ] as const)('%s %i at %s% for %i months', (currency, loanAmount, rate, loanTerm, payment) => {
+      const result = calculateLoan({
+        ...getDefaultInputs(currency),
+        loanAmount,
+        interestRate: rate,
+        loanTerm,
+      });
+      expect(result.monthlyPayment).toBeCloseTo(payment, 2);
+      expect(result.amortization.at(-1)!.balance).toBe(0);
     });
 
     it('should handle edge case: zero values', () => {
@@ -51,6 +69,18 @@ describe('LoanCalculator', () => {
       const result2 = calculateLoan(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    it('names the right payoff month when today is the 31st', () => {
+      vi.useFakeTimers({ now: new Date(2027, 0, 31) });
+      const r = calculateLoan({ ...getDefaultInputs(), loanTerm: 13 });
+      vi.useRealTimers();
+      expect(r.payoffDate).toBe('February 2028');
+      vi.useFakeTimers({ now: new Date(2027, 7, 31) });
+      expect(calculateLoan({ ...getDefaultInputs(), loanTerm: 13 }).payoffDate).toBe(
+        'September 2028'
+      );
+      vi.useRealTimers();
     });
   });
 });

@@ -7,6 +7,22 @@
 
 import { useState, useEffect, useRef } from 'preact/hooks';
 
+// Browsers block the Clipboard API inside another site's iframe; execCommand still works there
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) {
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.style.position = 'fixed';
+    document.body.appendChild(box);
+    box.select();
+    const done = document.execCommand('copy');
+    box.remove();
+    if (!done) throw err;
+  }
+}
+
 interface ShareResultsProps {
   result: string;
   calculatorName: string;
@@ -61,7 +77,8 @@ export default function ShareResults({
   // Build URL with input parameters for sharing
   const buildShareUrl = () => {
     if (typeof window === 'undefined') return '';
-    const url = new URL(window.location.href.split('?')[0]);
+    // An embed page has no site around it, so share the full calculator page
+    const url = new URL(window.location.href.split('?')[0].replace('/embed/', '/calculators/'));
     if (inputs) {
       Object.entries(inputs).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
@@ -84,7 +101,7 @@ export default function ShareResults({
 
   const copyLinkToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await copyText(shareUrl);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     } catch (err) {
@@ -94,7 +111,7 @@ export default function ShareResults({
 
   const copyToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      await copyText(`${shareText}\n${shareUrl}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

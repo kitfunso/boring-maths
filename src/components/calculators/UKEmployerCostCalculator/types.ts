@@ -1,7 +1,9 @@
 /**
  * UK Employer Cost Calculator Types
- * 2026/27 tax year rates for employer NIC, auto-enrolment pension, and apprenticeship levy
+ * Employer NIC, auto-enrolment pension and apprenticeship levy, by tax year
  */
+
+import type { RateYear } from '../../../lib/rateYear';
 
 export type TaxRegion = 'england' | 'scotland';
 
@@ -11,6 +13,8 @@ export interface UKEmployerCostInputs {
   pensionRate: number; // percentage 0-25
   includeApprenticeshipLevy: boolean;
   includeEmploymentAllowance: boolean;
+  /** Under 21, an apprentice under 25, or a veteran in the first year of civilian work */
+  hasNICRelief: boolean;
 }
 
 export interface UKEmployerCostResult {
@@ -44,30 +48,25 @@ export function getDefaultInputs(): UKEmployerCostInputs {
     pensionRate: 3,
     includeApprenticeshipLevy: false,
     includeEmploymentAllowance: false,
+    hasNICRelief: false,
   };
 }
 
-// 2026/27 Employer National Insurance rates (15% from 6 April 2025, maintained)
-export const EMPLOYER_NIC_2025 = {
-  rate: 0.15, // 15% (up from 13.8%)
-  threshold: 5000, // Secondary threshold: £5,000 (down from £9,100)
+const Y2026 = {
+  nic: {
+    rate: 0.15,
+    threshold: 5000, // Secondary threshold
+    reliefThreshold: 50270, // Upper secondary threshold: under 21, apprentice under 25, veteran
+  },
+  employmentAllowance: 10500,
+  // Auto-enrolment qualifying earnings band
+  autoEnrolment: { lowerLimit: 6240, upperLimit: 50270 },
+  // 0.5% of the pay bill, less one £15,000 allowance per employer
+  apprenticeshipLevyRate: 0.005,
 };
 
-// Employment Allowance for eligible small employers
-export const EMPLOYMENT_ALLOWANCE = 10500;
-
-// Auto-enrolment qualifying earnings band 2026/27 (maintained at 2025/26 levels)
-export const AUTO_ENROLMENT = {
-  lowerLimit: 6240,
-  upperLimit: 50270,
-  minimumEmployerRate: 0.03, // 3% minimum
-};
-
-// Apprenticeship Levy 2026/27
-export const APPRENTICESHIP_LEVY = {
-  rate: 0.005, // 0.5% of total pay bill
-  allowance: 15000, // £15,000 annual allowance
-};
+/** 2027/28 is the same: Budget 2026 annex A and the DWP earnings review of 3 November 2026. */
+export const EMPLOYER_RATES: Record<RateYear, typeof Y2026> = { 2026: Y2026, 2027: Y2026 };
 
 // Default salary levels for comparison table
 export const COMPARISON_SALARIES = [25000, 35000, 50000, 60000, 80000, 100000];

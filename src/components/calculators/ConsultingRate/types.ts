@@ -14,8 +14,8 @@ export interface ConsultingRateInputs {
   /** Desired annual income (take-home) */
   desiredAnnualIncome: number;
 
-  /** Target billable hours per week */
-  billableHoursPerWeek: number;
+  /** Hours worked per week, before non-billable time is taken off */
+  workingHoursPerWeek: number;
 
   /** Weeks worked per year */
   weeksPerYear: number;
@@ -35,7 +35,7 @@ export interface ConsultingRateInputs {
   /** Income tax rate (effective) */
   incomeTaxRate: number;
 
-  /** Desired profit margin on top of costs */
+  /** Desired profit margin, as a share of revenue */
   profitMargin: number;
 
   /** Non-billable time percentage (admin, marketing, etc.) */
@@ -92,21 +92,28 @@ export interface ConsultingRateResult {
   insights: string[];
 }
 
+/** GOV.UK 2026/27 income tax and Class 4, each as a share of the profit that leaves the take-home. */
+export const UK_TAX_SHARES = [
+  { takeHome: 40000, incomeTax: 15, class4: 4.5 },
+  { takeHome: 60000, incomeTax: 25, class4: 3.5 },
+  { takeHome: 80000, incomeTax: 34, class4: 3 },
+] as const;
+
 export function getDefaultInputs(currency: Currency = 'USD'): ConsultingRateInputs {
   const multiplier = currency === 'GBP' ? 0.8 : currency === 'EUR' ? 0.9 : 1;
 
   return {
     currency,
     desiredAnnualIncome: Math.round(100000 * multiplier),
-    billableHoursPerWeek: 25,
+    workingHoursPerWeek: 40,
     weeksPerYear: 48,
     businessExpenses: Math.round(12000 * multiplier),
     healthInsurance: currency === 'USD' ? 6000 : currency === 'GBP' ? 0 : 3000,
     retirementContributions: Math.round(10000 * multiplier),
-    selfEmploymentTaxRate: currency === 'USD' ? 15.3 : currency === 'GBP' ? 9 : 15,
-    incomeTaxRate: 25,
+    selfEmploymentTaxRate: currency === 'USD' ? 15.3 : currency === 'GBP' ? 3 : 15,
+    incomeTaxRate: currency === 'GBP' ? 34 : 25,
     profitMargin: 20,
-    nonBillablePercent: 20,
+    nonBillablePercent: 35,
   };
 }
 

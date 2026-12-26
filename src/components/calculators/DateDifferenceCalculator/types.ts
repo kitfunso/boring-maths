@@ -34,6 +34,9 @@ export interface DateBreakdown {
  * Calculated results from the Date Difference Calculator
  */
 export interface DateDifferenceResult {
+  /** False until both dates are entered */
+  valid: boolean;
+
   /** Total calendar days between the two dates */
   totalDays: number;
 

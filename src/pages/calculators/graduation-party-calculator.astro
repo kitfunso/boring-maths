@@ -1,43 +1,97 @@
 ---
-/**
- * Graduation Party Planner Page
- */
+/** Graduation Party Food Calculator page. Every figure comes from the calculator's own function. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import GraduationPartyPlanner from '../../components/calculators/GraduationPartyPlanner/GraduationPartyPlanner';
+import { calculateGraduationParty } from '../../components/calculators/GraduationPartyPlanner/calculations';
+import {
+  COST_PER_PERSON,
+  DRINKS_PER_HOUR,
+  FOOD_PER_PERSON,
+  getDefaultInputs,
+  type GraduationPartyInputs,
+  type GraduationPartyResult,
+} from '../../components/calculators/GraduationPartyPlanner/types';
+import { MEAT_COOKING_YIELD } from '../../components/calculators/CateringCalculator/types';
 
-const title = 'Graduation Party Calculator: Food, Drinks & Budget for 10-200 Guests | Boring Math';
-const description =
-  'Plan your graduation party for 10-200 guests. Calculate food quantities, drinks, seating, and total budget in seconds. Free tool for open houses, BBQs, and sit-down meals.';
+const num = (n: number): string => n.toLocaleString('en-US');
+const usd = (n: number): string => `$${num(n)}`;
+
+/** Base case for the page: every food and drink switched on, 4 hours */
+const party = (changes: Partial<GraduationPartyInputs> = {}): GraduationPartyResult =>
+  calculateGraduationParty({ ...getDefaultInputs('USD'), ...changes });
+const food = (r: GraduationPartyResult, name: string): number =>
+  r.foodItems.find((f) => f.item.startsWith(name))?.quantity ?? 0;
+const drink = (r: GraduationPartyResult, name: string): number =>
+  r.drinkItems.find((d) => d.item.startsWith(name))?.quantity ?? 0;
+
+const GUESTS = [25, 50, 75, 100, 150, 200];
+const foodRow = (guestCount: number, menuStyle: 'buffet' | 'finger_food', main: string) => {
+  const r = party({ guestCount, menuStyle });
+  return [
+    guestCount,
+    food(r, main),
+    food(r, 'Mixed Side'),
+    food(r, 'Rolls'),
+    num(food(r, 'Assorted Appetizers')),
+    food(r, 'Graduation Cake'),
+    usd(r.totalEstimatedCost),
+  ];
+};
+const buffetRows = GUESTS.map((n) => foodRow(n, 'buffet', 'Main Protein'));
+const fingerRows = GUESTS.map((n) => foodRow(n, 'finger_food', 'Sliders'));
+
+const buffet50 = party({ guestCount: 50 });
+const finger50 = party({ guestCount: 50, menuStyle: 'finger_food' });
+const catered50 = party({ guestCount: 50, menuStyle: 'catered' });
+const buffet100 = party({ guestCount: 100 });
+const finger100 = party({ guestCount: 100, menuStyle: 'finger_food' });
+
+// 40% of the food weight is the main item and 35% is sides
+const buffetMeatOz = FOOD_PER_PERSON.buffet * 0.4;
+const buffetSideOz = FOOD_PER_PERSON.buffet * 0.35;
+const buffetRaw50 = Math.ceil((50 * buffetMeatOz * 1.15) / 16 / MEAT_COOKING_YIELD);
+const sliderOz = FOOD_PER_PERSON.finger_food * 0.4;
+const fingerSideOz = FOOD_PER_PERSON.finger_food * 0.35;
+
+// Worked example: an open house where a typical guest stays 2 hours
+const example = { guestCount: 50, menuStyle: 'finger_food', partyDuration: 2 } as const;
+const ex = party(example);
+const exDrinks = example.guestCount * DRINKS_PER_HOUR * example.partyDuration;
+
+const title = 'Graduation Party Food Calculator: How Much for 10-200 Guests';
+const description = `A graduation buffet for 50 takes about ${food(buffet50, 'Main Protein')} lb of meat, ${food(buffet50, 'Mixed Side')} lb of sides and ${food(buffet50, 'Rolls')} rolls. Get food, drinks and cost for your guest count.`;
 const keywords =
-  'graduation party planner, graduation food calculator, how much food for graduation party, graduation party budget, open house food calculator, graduation celebration planner';
+  'graduation party food calculator, how much food for a graduation party, graduation open house food for 50';
 const canonicalURL = '/calculators/graduation-party-calculator';
 
 const siteUrl = 'https://boring-math.com';
 
 const breadcrumbs = [
   { label: 'Calculators', href: '/calculators/' },
-  { label: 'Graduation Party Calculator' },
+  { label: 'Graduation Party Food Calculator' },
 ];
 
 const relatedCalculators = [
   {
-    title: 'Catering Calculator',
-    description: 'Detailed food quantity planning.',
-    href: '/calculators/catering-calculator/',
-    icon: 'chart' as const,
-    color: 'red' as const,
-  },
-  {
     title: 'Party Drink Calculator',
-    description: 'Plan non-alcoholic beverages.',
+    description: 'Soda, juice, water and ice by guest count and weather.',
     href: '/calculators/party-drink-calculator/',
     icon: 'trending' as const,
     color: 'blue' as const,
+  },
+  {
+    title: 'Birthday Party Calculator',
+    description: 'Estimate the cost of a birthday party.',
+    href: '/calculators/birthday-party-calculator/',
+    icon: 'glass' as const,
+    color: 'coral' as const,
   },
   {
     title: 'Cooking Time Calculator',
@@ -47,81 +101,69 @@ const relatedCalculators = [
     color: 'coral' as const,
   },
   {
-    title: 'UK Student Loan Calculator',
-    description: 'Project repayments and write-off timeline after graduation.',
-    href: '/calculators/uk-student-loan-calculator/',
-    icon: 'calculator' as const,
-    color: 'violet' as const,
-  },
-  {
-    title: 'W2 to 1099 Calculator',
-    description: 'Compare first-job salary versus contractor offers.',
-    href: '/calculators/w2-to-1099-calculator/',
-    icon: 'swap' as const,
-    color: 'blue' as const,
-  },
-  {
     title: 'Wedding and Event Planning Guide',
     description: 'Compare all wedding and event planning calculators in one place.',
     href: '/guides/best-wedding-event-calculators/',
     icon: 'calendar' as const,
     color: 'violet' as const,
   },
-  {
-    title: 'Birthday Party Calculator',
-    description: 'Estimate the cost of a birthday party.',
-    href: '/calculators/birthday-party-calculator/',
-    icon: 'glass' as const,
-    color: 'coral' as const,
-  },
 ];
 
 const faqs = [
   {
     question: 'How much food do I need for a graduation party?',
-    answer:
-      'For an open house style party (guests come and go): plan 8-10 finger food pieces per person. For a sit-down meal: 1-1.25 pounds of food per person total. Include a mix of proteins, sides, and appetizers. Always have 10-15% extra.',
+    answer: `For a buffet, plan about ${buffetMeatOz.toFixed(1)} ounces of cooked meat and ${buffetSideOz.toFixed(1)} ounces of sides per guest, plus 1.5 rolls, 6 appetizer pieces and cake. For a finger food open house, plan ${sliderOz.toFixed(1)} ounces of sliders, ${fingerSideOz.toFixed(1)} ounces of sides, 1.5 rolls and 10 appetizer pieces. The calculator then adds 15% spare for a buffet and 10% for finger food.`,
   },
   {
-    question: 'What is the best time to have a graduation open house?',
-    answer:
-      "2-5 PM is ideal for an open house - it bridges lunch and dinner so guests aren't expecting a full meal. This also allows you to attend other graduation parties. Weekend afternoons see the best attendance.",
+    question: 'How much food do I need for a graduation open house for 50?',
+    answer: `With a finger food menu, 50 guests need about ${food(finger50, 'Sliders')} pounds of sliders or mini sandwiches, ${food(finger50, 'Mixed Side')} pounds of sides, ${food(finger50, 'Rolls')} rolls and ${num(food(finger50, 'Assorted Appetizers'))} appetizer pieces. With a full buffet, plan ${food(buffet50, 'Main Protein')} pounds of cooked meat, ${food(buffet50, 'Mixed Side')} pounds of sides and ${food(buffet50, 'Rolls')} rolls.`,
   },
   {
-    question: 'How much does a graduation party cost?',
-    answer:
-      'A simple home open house: $200-$500. A catered backyard party: $500-$1,500. A venue party: $1,000-$3,000+. Per-person costs range from $10-35 depending on food choices and whether you DIY or hire caterers.',
+    question: 'How much food do I need for 100 graduation party guests?',
+    answer: `A buffet for 100 takes about ${food(buffet100, 'Main Protein')} pounds of cooked meat, ${food(buffet100, 'Mixed Side')} pounds of sides and ${food(buffet100, 'Rolls')} rolls. A finger food menu takes about ${food(finger100, 'Sliders')} pounds of sliders, ${food(finger100, 'Mixed Side')} pounds of sides and ${num(food(finger100, 'Assorted Appetizers'))} appetizer pieces.`,
   },
   {
-    question: 'What food should I serve at a graduation party?',
-    answer:
-      'Popular options: sandwich/slider bar, taco bar, BBQ, pasta salads, fruit and veggie trays, chips and dips. Include a graduation cake or cupcakes. Easy finger foods work best for open house style parties.',
+    question: 'How many drinks do I need for a graduation party of 50?',
+    answer: `The calculator plans ${DRINKS_PER_HOUR} drinks per guest per hour. If each of 50 guests stays 2 hours, that is ${exDrinks} drinks and ${drink(ex, 'Ice')} ten-pound bags of ice. If they all stay 4 hours, it is ${exDrinks * 2} drinks and ${drink(finger50, 'Ice')} bags.`,
   },
   {
-    question: 'How many people should I invite?',
-    answer:
-      'Consider: family, close friends, classmates, teachers, neighbors, coworkers of parents. For open houses, invite more than you expect - typically 60-70% will attend. Stagger invitation times if space is limited.',
+    question: 'How much does a graduation party for 50 cost?',
+    answer: `The calculator estimates ${usd(finger50.totalEstimatedCost)} for finger food, ${usd(buffet50.totalEstimatedCost)} for a buffet and ${usd(catered50.totalEstimatedCost)} for a catered meal. That covers food, 4 hours of drinks and supplies. It does not cover a venue, tables, decorations or a photographer. The per-guest prices are our own planning figures, not quotes.`,
   },
   {
-    question: 'What decorations do I need?',
+    question: 'How long can food sit out at a graduation open house?',
     answer:
-      'Essential: congratulations banner, balloons in school colors, photo display of graduate. Nice to have: themed tablecloths and napkins, memory board, achievement display, centerpieces. School colors make decorating easy.',
+      'Two hours at room temperature. The FDA says to throw out perishable food left out longer than that unless you keep it hot at 140F or above, or cold at 40F or below. For a long open house, put out small dishes and swap in fresh ones from the refrigerator or oven.',
   },
   {
-    question: 'Should I hire a caterer?',
+    question: 'What food should I serve at a graduation open house?',
     answer:
-      'Caterers make sense for 40+ guests or if you want to enjoy the party. DIY works well for smaller gatherings and saves 40-60%. Consider a hybrid: cater the main dishes, DIY the sides and desserts.',
-  },
-  {
-    question: 'How do I handle gifts at a graduation party?',
-    answer:
-      'Set up a card/gift table near the entrance with a basket for cards. Some families provide addressed thank-you cards for guests to fill out. Open gifts after the party, not during. Send thank-you notes within 2 weeks.',
+      'Food that does not need heating is the easiest, because guests eat at different times: cold cuts, mini sandwiches, pasta and potato salad, fruit, vegetables and dip, then cake. If you want hot food, pick something that holds well in a slow cooker, such as pulled pork or meatballs.',
   },
 ];
 
 const schemaBreadcrumbs = [
   { name: 'Calculators', url: '/calculators' },
-  { name: 'Graduation Party Calculator', url: canonicalURL },
+  { name: 'Graduation Party Food Calculator', url: canonicalURL },
+];
+
+const sources = [
+  {
+    label: 'WebstaurantStore: A Guide to Catering Portion Sizes',
+    href: 'https://www.webstaurantstore.com/article/1013/catering-portion-size-guide.html',
+  },
+  {
+    label: 'Punchbowl: Planning for an Open House Graduation Party',
+    href: 'https://www.punchbowl.com/p/tips-for-planning-for-an-open-house-graduation-party',
+  },
+  {
+    label: "Ellen's Kitchen: Food quantities for 100 (raw and cooked meat weights)",
+    href: 'https://www.ellenskitchen.com/bigpots/plan/quan100.html',
+  },
+  {
+    label: 'FDA: Serving Up Safe Buffets (2-hour rule, hot and cold holding)',
+    href: 'https://www.fda.gov/food/buy-store-serve-safe-food/serving-safe-buffets',
+  },
 ];
 ---
 
@@ -135,7 +177,7 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="Graduation Party Calculator"
+    name="Graduation Party Food Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -143,8 +185,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Graduation Party Calculator"
-    description="Calculate food, drinks, and total budget for your graduation celebration. Enter your guest count and party style to get a complete shopping list with quantities and costs. Works for open houses, BBQs, and sit-down meals."
+    title="Graduation Party Food Calculator"
+    description="How much food and drink to buy for your guest count, and what it may cost."
+    quickAnswer={`A graduation buffet for 50 guests takes about ${food(buffet50, 'Main Protein')} pounds of cooked meat, ${food(buffet50, 'Mixed Side')} pounds of sides and ${food(buffet50, 'Rolls')} rolls. A finger food open house for 50 takes about ${food(finger50, 'Sliders')} pounds of sliders, ${food(finger50, 'Mixed Side')} pounds of sides and ${num(food(finger50, 'Assorted Appetizers'))} appetizer pieces.`}
     faqs={faqs}
   />
 
@@ -152,314 +195,129 @@ const schemaBreadcrumbs = [
     <GraduationPartyPlanner client:load />
   </section>
 
-  <ContentSection title="How to Use This Calculator">
+  <ContentSection title="Food for a Graduation Open House by Guest Count">
+    <ValueTable
+      caption="Finger food menu, 10% spare included. Cost covers food, 4 hours of drinks and supplies."
+      headers={[
+        'Guests',
+        'Sliders or mini sandwiches, lb',
+        'Sides, lb',
+        'Rolls',
+        'Appetizer pieces',
+        'Cake servings',
+        'Estimated cost',
+      ]}
+      rows={fingerRows}
+    />
+    <ValueTable
+      caption="Buffet menu, 15% spare included. Meat is cooked weight. Cost covers food, 4 hours of drinks and supplies."
+      headers={[
+        'Guests',
+        'Meat, lb',
+        'Sides, lb',
+        'Rolls',
+        'Appetizer pieces',
+        'Cake servings',
+        'Estimated cost',
+      ]}
+      rows={buffetRows}
+    />
     <p>
-      Enter your expected <strong>guest count</strong> and <strong>party duration</strong>. For open
-      houses, estimate based on RSVPs plus 10-20% extra.
-    </p>
-    <p>
-      Select the <strong>graduation type</strong> and <strong>party style</strong>. High school
-      graduation parties are often more casual, while graduate school celebrations may be more
-      formal.
-    </p>
-    <p>
-      Choose your <strong>menu style</strong>: finger food for mingling, buffet for a full meal, or
-      catered for a premium experience.
-    </p>
-    <p>
-      Toggle individual <strong>menu items</strong> on or off to customize your food and beverage offerings.
+      The tool also adds a tray of cookies, brownies or fruit for every guest. If the cake is
+      dessert enough, switch Desserts off.
     </p>
   </ContentSection>
 
-  <ContentSection title="Worked example">
+  <ContentSection title="Worked Example: Open House for 50">
     <p>
-      A high school graduation open house for <strong>60 guests</strong>, lasting 4 hours, with a
-      buffet menu. Every food and drink option stays on, as in the default setup.
+      The invitation says 1 to 5 PM, but a typical guest stays about 2 hours. So the inputs are
+      <strong>50 guests, Finger Food, 2 hours</strong>, with every food and drink left on.
     </p>
-    <p>
-      A buffet plans 14 oz of food per guest, and 40% of that is protein: 5.6 oz. With 15% waste, 60
-      x 5.6 x 1.15 / 16 = 24.15, so <strong>25 lbs</strong> of main protein. Sides come to 22 lbs and
-      rolls to 104. Drinks start at 60 x 1.5 x 4 = 360, shared across the drink types, plus 9 bags of
-      ice. At $20 per guest for a buffet, the estimate is <strong>$1,200</strong>: $840 for food,
-      $240 for drinks and $120 for supplies.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Understanding Your Results">
-    <p>
-      The <strong>food shopping list</strong> provides specific quantities for each item you need to purchase
-      or prepare.
-    </p>
-    <p>
-      <strong>Cost estimates</strong> are based on typical grocery store prices. Actual costs may vary
-      based on your location and where you shop.
-    </p>
-    <p>
-      The <strong>planning timeline</strong> helps you stay organized leading up to the party, ensuring
-      nothing is forgotten at the last minute.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="What Does a Graduation Party Actually Cost?">
-    <p>
-      Costs vary enormously depending on whether you host at home or book a venue, and how many
-      guests you invite. Here are realistic ranges based on party type:
-    </p>
-    <div class="grid md:grid-cols-3 gap-4 mt-4">
-      <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Home Open House</h4>
-        <p class="text-2xl font-bold text-[var(--color-cream)] mb-1">£150-£400</p>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>25-50 guests</li>
-          <li>DIY food and drinks</li>
-          <li>Basic decorations</li>
-          <li>£6-£10 per head</li>
-        </ul>
-      </div>
-      <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Backyard or Garden Party</h4>
-        <p class="text-2xl font-bold text-[var(--color-cream)] mb-1">£400-£900</p>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>30-80 guests</li>
-          <li>BBQ or buffet spread</li>
-          <li>Hired tables and chairs</li>
-          <li>£10-£18 per head</li>
-        </ul>
-      </div>
-      <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Venue Party</h4>
-        <p class="text-2xl font-bold text-[var(--color-cream)] mb-1">£800-£2,500+</p>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>40-120 guests</li>
-          <li>Venue hire + catering</li>
-          <li>Full service included</li>
-          <li>£20-£40 per head</li>
-        </ul>
-      </div>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      The biggest variable is labour. If you cook everything yourself, you can feed 40 guests for
-      around £120-£180. Hiring a caterer for the same number adds £300-£600 on top. For most home
-      parties, the food bill lands between £5 and £12 per person when you shop and cook yourself.
-    </p>
-    <p class="mt-3 text-[var(--color-subtle)]">
-      Don't forget one-off costs: a graduation cake for 40 people runs £40-£80 from a supermarket,
-      or £80-£180 from a bakery. Balloons, banners, and table decorations add another £20-£60. If
-      you hire a marquee or gazebo, budget £80-£200 on top.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Food and Drink Quantities Per Person">
-    <p>
-      Getting quantities right is the most practical part of party planning. Too little and you're
-      embarrassed; too much and you've wasted money. These figures are for an open house where
-      guests arrive and leave over 2-3 hours, not a sit-down meal.
-    </p>
-    <div class="overflow-x-auto mt-4">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Food Item</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Per Person (open house)</th>
-            <th class="text-left py-2 text-[var(--color-cream)]">For 40 guests</th>
-          </tr>
-        </thead>
-        <tbody class="text-[var(--color-subtle)]">
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Finger sandwiches or rolls</td>
-            <td class="py-2 pr-4">3-4 pieces</td>
-            <td class="py-2">120-160 pieces</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Sausage rolls or pastries</td>
-            <td class="py-2 pr-4">2-3 pieces</td>
-            <td class="py-2">80-120 pieces</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Crisps and nibbles</td>
-            <td class="py-2 pr-4">30g</td>
-            <td class="py-2">1.2 kg (6-8 sharing bags)</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Fruit and vegetable platter</td>
-            <td class="py-2 pr-4">80-100g</td>
-            <td class="py-2">3.5-4 kg prepared</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Cake or dessert</td>
-            <td class="py-2 pr-4">1 slice</td>
-            <td class="py-2">40 portions (1 large sheet cake)</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Soft drinks</td>
-            <td class="py-2 pr-4">2 glasses (500ml)</td>
-            <td class="py-2">20 litres (10 x 2L bottles)</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Prosecco or wine (if serving)</td>
-            <td class="py-2 pr-4">1.5 glasses (225ml)</td>
-            <td class="py-2">9 litres (12 standard bottles)</td>
-          </tr>
-          <tr>
-            <td class="py-2 pr-4">Tea and coffee</td>
-            <td class="py-2 pr-4">1.5 cups</td>
-            <td class="py-2">60 cups (400g coffee, 80 tea bags)</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      Add 15% to all quantities as a buffer. If you have an afternoon open house (2-5pm), guests
-      usually eat less than at a lunchtime event because many will have eaten before arriving.
-      Conversely, an evening party expects more substantial food. Always have a mix of hot and cold
-      options, and label anything with allergens clearly.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Indoor vs Outdoor Graduation Party Planning">
-    <p>
-      Where you host changes almost everything about quantities and costs. Here is what to adjust
-      depending on your setup.
-    </p>
-    <div class="grid md:grid-cols-2 gap-6 mt-4">
-      <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Outdoor (Garden, Park, Marquee)</h4>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-2 list-disc list-inside">
-          <li>
-            Increase drink quantities by 30-50% in warm weather. Guests drink faster outdoors,
-            especially if there is direct sun.
-          </li>
-          <li>
-            Budget an extra 1-2 lbs of ice per person beyond what you need for chilling bottles.
-            Coolers in sunlight burn through ice.
-          </li>
-          <li>
-            Finger foods and BBQ work better than plated meals. Wind and insects make formal table
-            settings harder to manage.
-          </li>
-          <li>
-            Expect 10-15% higher attendance than RSVPs. Outdoor parties feel more casual and people
-            are more likely to drop in.
-          </li>
-          <li>
-            A gazebo or pop-up tent costs about £80-£200 to hire but protects food from sun and
-            light rain.
-          </li>
-        </ul>
-      </div>
-      <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Indoor (Home, Hall, Restaurant)</h4>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-2 list-disc list-inside">
-          <li>
-            Space is the binding constraint. Allow 10-15 sq ft per person for a mingling party, or 8
-            sq ft for seated.
-          </li>
-          <li>
-            Drink consumption is steadier indoors. Use the calculator's standard quantities without
-            a weather adjustment.
-          </li>
-          <li>
-            Hot food is easier to serve and keep at temperature. Buffet setups with chafing dishes
-            work well for 30+ guests.
-          </li>
-          <li>
-            Venue hire adds £200-£600 depending on location and duration, but eliminates setup and
-            cleanup time.
-          </li>
-          <li>
-            Noise carries. If you are at home, warn neighbours and set a clear end time on the
-            invitation.
-          </li>
-        </ul>
-      </div>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      A hybrid approach is common: set up food and drinks indoors with overflow seating in the
-      garden or patio. This gives guests options and spreads the crowd so the space does not feel
-      cramped. If weather is uncertain, have a backup plan for moving the drinks station inside.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Graduation Party Budget Per Person">
-    <p>
-      Knowing your per-head cost makes it easy to scale up or down as the guest list changes. These
-      figures assume you are cooking and setting up yourself. Hiring a caterer adds roughly £8-£15
-      per person on top.
-    </p>
-    <div class="overflow-x-auto mt-4">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Party Style</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Cost Per Person</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Includes</th>
-            <th class="text-left py-2 text-[var(--color-cream)]">Best For</th>
-          </tr>
-        </thead>
-        <tbody class="text-[var(--color-subtle)]">
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Light finger food</td>
-            <td class="py-2 pr-4">£5-£8</td>
-            <td class="py-2 pr-4">Sandwiches, crisps, fruit, soft drinks</td>
-            <td class="py-2">Open house, 2-3 hours</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">BBQ or buffet</td>
-            <td class="py-2 pr-4">£10-£16</td>
-            <td class="py-2 pr-4">Burgers, sides, salads, cake, drinks</td>
-            <td class="py-2">Garden party, 3-5 hours</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Full catered meal</td>
-            <td class="py-2 pr-4">£20-£35</td>
-            <td class="py-2 pr-4">Starter, main, dessert, drinks, service</td>
-            <td class="py-2">Venue or formal dinner</td>
-          </tr>
-          <tr>
-            <td class="py-2 pr-4">Restaurant booking</td>
-            <td class="py-2 pr-4">£25-£50</td>
-            <td class="py-2 pr-4">Set menu, drinks package, private area</td>
-            <td class="py-2">Small group, no prep needed</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      The biggest cost saver is doing it yourself. A DIY BBQ for 40 people costs roughly £400-£640
-      in food and drinks. The same guest count at a mid-range caterer runs £800-£1,200. If budget is
-      tight, focus on one or two crowd-pleasing mains (pulled pork, taco bar) rather than spreading
-      thin across many dishes.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="After the Party: 3 Money Checks for New Graduates">
-    <p>
-      Graduation season often coincides with first job offers and repayment letters. A quick
-      15-minute numbers check now can save real money over the next 12 months.
-    </p>
-    <ul class="list-disc list-inside space-y-2 mt-3 text-[var(--color-subtle)]">
+    <ol class="list-decimal pl-5 space-y-2">
       <li>
-        If your first salary is in the UK, model deductions with the
-        <a href="/calculators/uk-tax-calculator/" class="text-[var(--color-accent)] hover:underline"
-          >UK Tax Calculator</a
-        > so you know your true monthly take-home before signing tenancy or financing decisions.
+        Sliders: 50 x {sliderOz.toFixed(1)} oz x 1.10 spare / 16 = {
+          ((50 * sliderOz * 1.1) / 16).toFixed(1)
+        }, so <strong>{food(ex, 'Sliders')} pounds</strong>.
       </li>
       <li>
-        If you studied in the UK, run your plan and salary through the
-        <a
-          href="/calculators/uk-student-loan-calculator/"
-          class="text-[var(--color-accent)] hover:underline">UK Student Loan Calculator</a
-        > to see monthly repayments and likely write-off path.
+        Sides: 50 x {fingerSideOz.toFixed(1)} oz x 1.10 / 16 = {
+          ((50 * fingerSideOz * 1.1) / 16).toFixed(1)
+        }, so <strong>{food(ex, 'Mixed Side')} pounds</strong>.
       </li>
       <li>
-        If you are choosing between a salaried role and a contract role, compare offers with the
-        <a
-          href="/calculators/w2-to-1099-calculator/"
-          class="text-[var(--color-accent)] hover:underline">W2 to 1099 Calculator</a
-        > before accepting headline rates at face value.
+        Rolls: 50 x 1.5 x 1.10 = {(50 * 1.5 * 1.1).toFixed(1)}, so <strong
+          >{food(ex, 'Rolls')}</strong
+        >.
       </li>
-    </ul>
+      <li>
+        Appetizers: 50 x 10 pieces x 1.10 = <strong
+          >{num(food(ex, 'Assorted Appetizers'))} pieces</strong
+        >.
+      </li>
+      <li>
+        Drinks: 50 x {DRINKS_PER_HOUR} x 2 hours = <strong>{exDrinks}</strong>. The list splits them
+        into
+        {drink(ex, 'Soft Drinks')} cans of soda, {drink(ex, 'Bottled Water')} bottles of water, {
+          drink(ex, 'Punch')
+        } gallons of punch and {drink(ex, 'Coffee')} pots of coffee, plus {drink(ex, 'Ice')} bags of ice.
+      </li>
+      <li>
+        Cost: {usd(ex.estimatedFoodCost)} food + {usd(ex.estimatedDrinkCost)} drinks + {
+          usd(ex.estimatedSuppliesCost)
+        } supplies = <strong>{usd(ex.totalEstimatedCost)}</strong>.
+      </li>
+    </ol>
+    <p>
+      Hours change the drinks and ice only. The food stays the same, so add food by hand if guests
+      will stay through two mealtimes.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="How to Read the Numbers">
+    <p>
+      <strong>Treat the meat as cooked weight.</strong> The buffet plans {buffetMeatOz.toFixed(1)} ounces
+      per guest, or {(buffetMeatOz * 1.15).toFixed(1)} with the spare. WebstaurantStore's catering guide
+      says 6 to 8 ounces of cooked meat for a buffet, and Punchbowl's open house guide says 5 to 6 ounces.
+      Meat loses about a quarter of its weight in cooking, so the tool also shows the raw weight to buy:
+      {buffetRaw50} pounds raw for {food(buffet50, 'Main Protein')} pounds cooked at 50 guests. Ellen's
+      Kitchen buys 50 pounds of raw boneless meat to feed 100, where our cooked figure is {
+        food(buffet100, 'Main Protein')
+      } pounds.
+    </p>
+    <p>
+      <strong>Total food.</strong> WebstaurantStore puts a buffet at half a pound to 1 pound per person.
+      Our buffet is built on {FOOD_PER_PERSON.buffet} ounces, near the top of that range.
+    </p>
+    <p>
+      <strong>Drinks run high.</strong> This tool plans {DRINKS_PER_HOUR} drinks per guest per hour, while
+      WebstaurantStore plans 1 soft drink per hour. Enter how long a typical guest stays, not the full
+      length of the open house. For a list that adjusts for hot weather, use the <a
+        href="/calculators/party-drink-calculator/"
+        class="text-[var(--color-accent)] underline">Party Drink Calculator</a
+      >.
+    </p>
+    <p>
+      <strong>Cost is a rough guide.</strong> The tool uses {usd(COST_PER_PERSON.USD.finger_food)} per
+      guest for finger food, {usd(COST_PER_PERSON.USD.buffet)} for a buffet and {
+        usd(COST_PER_PERSON.USD.catered)
+      } for catered food. These are our own planning figures. Get a quote before you book a caterer.
+    </p>
+    <p>
+      Need seats as well? The <a
+        href="/calculators/event-seating-calculator/"
+        class="text-[var(--color-accent)] underline">Event Seating Calculator</a
+      > gives tables and chairs, and the <a
+        href="/calculators/catering-calculator/"
+        class="text-[var(--color-accent)] underline">Catering Calculator</a
+      > plans a full meal.
+    </p>
   </ContentSection>
 
   <FAQSection faqs={faqs} />
+
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Portions per person and food safety times compared with these published guides"
+  />
 </CalculatorLayout>

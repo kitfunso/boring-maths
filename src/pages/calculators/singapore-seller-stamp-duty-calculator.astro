@@ -8,8 +8,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeSellerStampDuty } from '../../components/calculators/SingaporeSellerStampDuty';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore Seller Stamp Duty Calculator 2026: SSD | Boring Math';
+const title = `Singapore Seller Stamp Duty Calculator ${rateYear()}: SSD | Boring Math`;
 const description =
   'Calculate Singapore Seller Stamp Duty (SSD) on a residential property sale. Uses the correct rate table for your purchase date and shows the exact holding period.';
 const keywords =
@@ -67,12 +68,12 @@ const faqs = [
   {
     question: 'What are the SSD rates for a property purchased on or after 4 July 2025?',
     answer:
-      'For a property purchased on or after 4 July 2025, SSD is 16% if sold within 1 year, 12% if sold within more than 1 and up to 2 years, 8% within more than 2 and up to 3 years, 4% within more than 3 and up to 4 years, and 0% once you have held it for more than 4 years.',
+      'For a property purchased on or after 4 July 2025, SSD is 16% if you held it for less than 1 year, 12% from 1 year to less than 2, 8% from 2 years to less than 3, 4% from 3 years to less than 4, and 0% once you have held it for 4 years or more.',
   },
   {
     question: 'What are the SSD rates for a property purchased between 2017 and 2025?',
     answer:
-      'For a property purchased between 11 March 2017 and 3 July 2025 inclusive, SSD is 12% if sold within 1 year, 8% within more than 1 and up to 2 years, 4% within more than 2 and up to 3 years, and 0% once you have held it for more than 3 years.',
+      'For a property purchased between 11 March 2017 and 3 July 2025 inclusive, SSD is 12% if you held it for less than 1 year, 8% from 1 year to less than 2, 4% from 2 years to less than 3, and 0% once you have held it for 3 years or more.',
   },
   {
     question: 'What if I purchased the property before 11 March 2017?',
@@ -87,7 +88,7 @@ const faqs = [
   {
     question: 'How is the holding period calculated?',
     answer:
-      'The holding period runs from your purchase date to your sale date, counted in full calendar months and then expressed as years and months. This calculator uses that exact holding period to pick the correct SSD band from whichever rate table applies to your purchase date.',
+      'The holding period runs from your purchase date to your sale date. In most cases each is the day the buyer accepted the Option to Purchase, or else the date of the sale and purchase agreement, not the day of completion. For a new HDB flat the purchase date is that of the Agreement for Lease. The time is counted in full calendar months and then expressed as years and months. A sale on or after the anniversary of the purchase falls in the next, lower band: a home bought on 7 July 2025 pays 16% if sold on 6 July 2026 and 12% if sold on 7 July 2026. This calculator uses that exact holding period to pick the correct SSD band from whichever rate table applies to your purchase date.',
   },
   {
     question: 'Is this Seller Stamp Duty calculator financial or legal advice?',
@@ -132,8 +133,10 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to use this calculator">
     <p>
       Enter the sale price (or market value, whichever is higher), the date you purchased the
-      property, and the date of the sale. The sale date defaults to today, but you can change it to
-      model a future sale. The calculator updates instantly with no submit button to press.
+      property, and the date of the sale. For both, use the day the buyer accepted the Option to
+      Purchase, or else the date of the sale and purchase agreement, not the completion date. The
+      sale date defaults to today, but you can change it to model a future sale. The calculator
+      updates instantly with no submit button to press.
     </p>
     <p>
       The purchase date is required and drives everything: it determines which rate table applies
@@ -154,19 +157,20 @@ const schemaBreadcrumbs = [
       purchase date.
     </p>
     <p>
-      <strong>Table A</strong> applies to properties purchased on or after 4 July 2025: 16% if sold within
-      1 year, 12% within more than 1 up to 2 years, 8% within more than 2 up to 3 years, 4% within more
-      than 3 up to 4 years, and 0% after more than 4 years.
+      <strong>Table A</strong> applies to properties purchased on or after 4 July 2025: 16% if held for
+      less than 1 year, 12% from 1 year to less than 2, 8% from 2 years to less than 3, 4% from 3 years
+      to less than 4, and 0% from 4 years.
     </p>
     <p>
       <strong>Table B</strong> applies to properties purchased between 11 March 2017 and 3 July 2025 inclusive:
-      12% if sold within 1 year, 8% within more than 1 up to 2 years, 4% within more than 2 up to 3 years,
-      and 0% after more than 3 years.
+      12% if held for less than 1 year, 8% from 1 year to less than 2, 4% from 2 years to less than 3,
+      and 0% from 3 years.
     </p>
     <p>
       The holding period is counted in full calendar months between your purchase and sale dates,
-      then converted to years and months. SSD payable is simply the sale price multiplied by the
-      rate for the band your holding period falls into.
+      then converted to years and months. A sale on the anniversary of the purchase, or later, is in
+      the next band. SSD payable is simply the sale price multiplied by the rate for the band your
+      holding period falls into, rounded down to the whole dollar.
     </p>
   </ContentSection>
 
@@ -190,7 +194,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: "IRAS: Seller's Stamp Duty (SSD) for Residential Property",

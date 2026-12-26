@@ -130,6 +130,25 @@ export const GOODY_BAG_COSTS: Record<Currency, Record<PartyStyle, number>> = {
   },
 };
 
+// Decorations by style
+export const DECORATION_COSTS: Record<Currency, Record<PartyStyle, number>> = {
+  USD: { simple: 40, themed: 75, elaborate: 150 },
+  GBP: { simple: 30, themed: 60, elaborate: 120 },
+  EUR: { simple: 35, themed: 65, elaborate: 130 },
+};
+
+// Entertainment by style: a simple party runs its own games, an elaborate one hires someone
+export const ENTERTAINMENT_COSTS: Record<Currency, Record<PartyStyle, number>> = {
+  USD: { simple: 0, themed: 150, elaborate: 300 },
+  GBP: { simple: 0, themed: 120, elaborate: 240 },
+  EUR: { simple: 0, themed: 130, elaborate: 260 },
+};
+
+/** Cake servings for the kids plus about 4 adults, in the steps of the slider (8 to 40) */
+export function cakeServingsFor(numberOfKids: number): number {
+  return Math.min(40, Math.max(8, Math.ceil((numberOfKids + 4) / 4) * 4));
+}
+
 export function getDefaultInputs(currency: Currency = 'USD'): BirthdayPartyInputs {
   const style: PartyStyle = 'themed';
 
@@ -141,9 +160,9 @@ export function getDefaultInputs(currency: Currency = 'USD'): BirthdayPartyInput
     partyStyle: style,
     venueCost: VENUE_COSTS[currency].home,
     foodPerKid: FOOD_PER_KID[currency][style],
-    cakeSize: 16,
-    decorationsBudget: currency === 'USD' ? 75 : currency === 'GBP' ? 60 : 65,
-    entertainmentBudget: currency === 'USD' ? 150 : currency === 'GBP' ? 120 : 130,
+    cakeSize: cakeServingsFor(12),
+    decorationsBudget: DECORATION_COSTS[currency][style],
+    entertainmentBudget: ENTERTAINMENT_COSTS[currency][style],
     goodyBagPerKid: GOODY_BAG_COSTS[currency][style],
     invitationsBudget: currency === 'USD' ? 25 : currency === 'GBP' ? 20 : 22,
     includePhotographer: false,

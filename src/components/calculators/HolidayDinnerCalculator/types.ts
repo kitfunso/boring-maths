@@ -33,6 +33,9 @@ export interface HolidayDinnerInputs {
 }
 
 export interface TurkeyInfo {
+  /** 0 when nobody eats meat */
+  birdCount: number;
+  /** Weight of each bird */
   weightPounds: number;
   servings: number;
   thawDays: number;
@@ -92,9 +95,25 @@ export const LEFTOVER_MULTIPLIER: Record<LeftoverPreference, number> = {
   lots: 1.5,
 };
 
+// USDA roasting timetable, unstuffed at 325°F, upper end: [up to lbs, minutes]
+// https://extension.illinois.edu/turkey/traditional-roast-turkey-unstuffed
+export const OVEN_COOK_MINUTES: readonly (readonly [number, number])[] = [
+  [12, 180],
+  [14, 225],
+  [18, 255],
+  [20, 270],
+  [24, 300],
+];
+
+// Largest bird by method: USDA FSIS lists 8 to 12 lbs for both the fryer and the smoker
+export const MAX_BIRD_LBS: Record<CookingMethod, number> = {
+  oven: 24,
+  deep_fried: 12,
+  smoked: 12,
+};
+
 // Cooking time per pound (minutes) - unstuffed
-export const COOK_TIME_PER_LB: Record<CookingMethod, number> = {
-  oven: 15, // at 325°F
+export const COOK_TIME_PER_LB: Record<Exclude<CookingMethod, 'oven'>, number> = {
   deep_fried: 3.5, // 3.5 min per lb
   smoked: 30, // at 225-250°F
 };

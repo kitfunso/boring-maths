@@ -15,7 +15,7 @@ import RoadTripCostCalculator from '../../components/calculators/RoadTripCostCal
 // SEO Configuration
 const title = 'Road Trip Cost Calculator | Gas & Budget Planner | Boring Math';
 const description =
-  'Calculate the total cost of your road trip including gas, food, hotels, and tolls. Split costs between passengers, compare to flying, and estimate CO2 emissions. Free, no signup.';
+  'Calculate the total cost of your road trip including gas, food, hotels, and tolls. Split costs between passengers, compare to flying, and estimate CO2 emissions.';
 const keywords =
   'road trip cost calculator, gas cost for road trip, road trip budget planner, fuel cost calculator, trip cost estimator, road trip gas calculator, driving cost calculator, road trip expenses';
 const canonicalURL = '/calculators/road-trip-cost-calculator';
@@ -39,7 +39,7 @@ const relatedCalculators = [
   },
   {
     title: 'Electricity Cost',
-    description: 'Calculate appliance running costs - daily, monthly, and yearly.',
+    description: 'Calculate appliance running costs per month and per year.',
     href: '/calculators/electricity-cost-calculator/',
     icon: 'bolt' as const,
     color: 'amber' as const,
@@ -94,7 +94,7 @@ const faqs = [
   {
     question: 'Is it cheaper to drive or fly?',
     answer:
-      'Driving is usually cheaper for trips under 500 miles, especially with 2+ passengers splitting costs. Flying becomes more economical for longer distances or solo travelers, once you factor in the time cost. This calculator provides a rough flight comparison to help you decide.',
+      'On fuel and tolls alone, driving is usually cheaper, and each extra passenger makes the gap bigger. Extra hotel nights and time on a long drive can change that. This calculator provides a rough flight comparison to help you decide.',
   },
   {
     question: 'How much should I budget for food on a road trip?',
@@ -186,7 +186,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The <strong>driving vs flying</strong> comparison gives a rough estimate based on distance and passenger
-      count. It includes only base airfare, not baggage or transport to/from airports.
+      count. It sets fuel and tolls against base airfare. Food and hotels are left out on both sides,
+      and so are baggage and transport to/from airports.
     </p>
   </ContentSection>
 

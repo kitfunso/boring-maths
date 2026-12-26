@@ -16,6 +16,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function DogAgeCalculator() {
   const { inputs, result, updateInput } = useCalculatorState<
@@ -103,7 +104,12 @@ export default function DogAgeCalculator() {
                   min={0}
                   max={25}
                   value={inputs.dogYears}
-                  onChange={(e) => updateInput('dogYears', Number(e.currentTarget.value))}
+                  onChange={(e) =>
+                    updateInput(
+                      'dogYears',
+                      Math.min(25, Math.max(0, Number(e.currentTarget.value)))
+                    )
+                  }
                 />
               </div>
               <div>
@@ -114,7 +120,12 @@ export default function DogAgeCalculator() {
                   min={0}
                   max={11}
                   value={inputs.dogMonths}
-                  onChange={(e) => updateInput('dogMonths', Number(e.currentTarget.value))}
+                  onChange={(e) =>
+                    updateInput(
+                      'dogMonths',
+                      Math.min(11, Math.max(0, Number(e.currentTarget.value)))
+                    )
+                  }
                 />
               </div>
             </Grid>
@@ -129,7 +140,7 @@ export default function DogAgeCalculator() {
               <div className="text-6xl mb-4">{getStageEmoji()}</div>
               <ResultCard
                 label="Human Age Equivalent"
-                value={`${result.humanYears} years old`}
+                value={`${plural(result.humanYears, 'year')} old`}
                 subtitle={`Your dog is ${formatAge(inputs.dogYears, inputs.dogMonths)} old`}
                 footer={
                   <>
@@ -186,14 +197,17 @@ export default function DogAgeCalculator() {
                 <div className="h-4 bg-[var(--color-void)] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-pink-500 via-green-500 to-purple-500 transition-all duration-500"
-                    style={{ width: `${Math.min(100, (result.humanYears / 100) * 100)}%` }}
+                    style={{ width: `${result.lifeProgress}%` }}
                   />
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-[var(--color-muted)]">
-                  <span>0</span>
-                  <span>50</span>
-                  <span>100+ human years</span>
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
                 </div>
+                <p className="mt-1 text-center text-xs text-[var(--color-muted)]">
+                  of a typical lifespan
+                </p>
               </div>
             </div>
 

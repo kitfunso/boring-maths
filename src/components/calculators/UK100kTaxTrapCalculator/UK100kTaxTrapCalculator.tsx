@@ -7,6 +7,8 @@
 
 import { useEffect } from 'preact/hooks';
 import { calculateUK100kTax, formatCurrency, formatPercent } from './calculations';
+import { getLoanTerms, pensionAnnualAllowance } from './taxData';
+import { UK_TAX_RATES } from '../UKTaxCalculator/types';
 import {
   getDefaultInputs,
   TAX_REGION_LABELS,
@@ -28,6 +30,8 @@ import {
   PrintResults,
 } from '../../ui';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
+
 export default function UK100kTaxTrapCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     UK100kInputs,
@@ -37,6 +41,9 @@ export default function UK100kTaxTrapCalculator() {
     defaults: getDefaultInputs,
     compute: calculateUK100kTax,
   });
+
+  const year = ukTaxYear();
+  const loanNote = getLoanTerms(inputs.studentLoanPlan, year).note;
 
   // Load inputs from URL parameters on mount (for shared links)
   useEffect(() => {
@@ -59,6 +66,9 @@ export default function UK100kTaxTrapCalculator() {
     }
   }, []);
 
+  const annualAllowance = pensionAnnualAllowance(result.totalIncome, year);
+  const pensionOverAllowance = result.currentPensionContribution - annualAllowance;
+
   // Color coding for results
   const getTrapStatusColor = () => {
     if (result.isInTaxTrap) return 'text-red-400';
@@ -68,7 +78,7 @@ export default function UK100kTaxTrapCalculator() {
 
   const getTrapStatusText = () => {
     if (result.isInTaxTrap) return 'In the 60% Tax Trap Zone';
-    if (result.personalAllowanceLost > 0) return 'Personal Allowance Partially Lost';
+    if (result.personalAllowanceLost > 0) return 'Personal Allowance Fully Lost';
     return 'Below Tax Trap Threshold';
   };
 
@@ -103,7 +113,7 @@ export default function UK100kTaxTrapCalculator() {
 
             {/* Bonus Income */}
             <div>
-              <Label htmlFor="bonusIncome">Bonus / Other Income</Label>
+              <Label htmlFor="bonusIncome">Bonus / Other Pay</Label>
               <Input
                 id="bonusIncome"
                 type="number"
@@ -114,7 +124,8 @@ export default function UK100kTaxTrapCalculator() {
                 onChange={(e) => updateInput('bonusIncome', Number(e.currentTarget.value))}
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Annual bonus, dividends, or other taxable income
+                Annual bonus and other pay from your job. Leave out dividends, rent and interest:
+                they have other tax rules and no employee National Insurance.
               </p>
             </div>
 
@@ -156,6 +167,7 @@ export default function UK100kTaxTrapCalculator() {
                   </option>
                 ))}
               </select>
+              {loanNote && <p className="text-xs text-[var(--color-muted)] mt-1">{loanNote}</p>}
             </div>
 
             {/* Current Pension */}
@@ -184,6 +196,7 @@ export default function UK100kTaxTrapCalculator() {
           <div className="space-y-6">
             {/* Tax Trap Status */}
             <div
+              role="status"
               className={`rounded-2xl p-6 text-center border-2 ${
                 result.isInTaxTrap
                   ? 'bg-rose-950/50 border-rose-500/30'
@@ -207,7 +220,22 @@ export default function UK100kTaxTrapCalculator() {
                   extra in tax due to Personal Allowance loss
                 </p>
               )}
+              {result.taxableIncome > UK_TAX_RATES[year].taperThreshold && (
+                <p className="text-sm text-[var(--color-subtle)] mt-2">
+                  Parents: over £100,000 you also cannot get Tax-Free Childcare or England's free
+                  childcare hours for working parents. That loss is not in these figures.
+                </p>
+              )}
             </div>
+
+            {pensionOverAllowance > 0 && (
+              <Alert variant="warning" title="Pension above the annual allowance">
+                Your pension annual allowance is {formatCurrency(annualAllowance)} and this pension
+                is {formatCurrency(pensionOverAllowance)} above it. There is usually a tax charge on
+                that part, unless you have unused allowance from the last three tax years. The
+                take-home pay below leaves that charge out.
+              </Alert>
+            )}
 
             {/* Current Position */}
             <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
@@ -239,7 +267,7 @@ export default function UK100kTaxTrapCalculator() {
                   <p
                     className={`font-bold text-xl tabular-nums ${result.marginalTaxRate > 0.5 ? 'text-rose-400' : 'text-[var(--color-cream)]'}`}
                   >
-                    {formatPercent(result.marginalTaxRate, 0)}
+                    {formatPercent(result.marginalTaxRate).replace('.0%', '%')}
                   </p>
                 </div>
               </Grid>
@@ -305,9 +333,13 @@ export default function UK100kTaxTrapCalculator() {
                   Increase your pension contribution to{' '}
                   <span className="font-bold text-emerald-400">
                     {formatCurrency(result.optimalPensionContribution)}
-                  </span>{' '}
-                  ({result.optimalPensionPercent.toFixed(1)}% of salary) to restore your full
-                  Personal Allowance.
+                  </span>
+                  {result.optimalPensionPercent > 0 && result.optimalPensionPercent <= 100
+                    ? ` (${result.optimalPensionPercent.toFixed(1)}% of your salary)`
+                    : ''}
+                  {result.optimizedPersonalAllowance === UK_TAX_RATES[year].personalAllowance
+                    ? ' to restore your full Personal Allowance.'
+                    : `. That is this year's pension annual allowance, which also counts what your employer pays. Your Personal Allowance would then be ${formatCurrency(result.optimizedPersonalAllowance)}.`}
                 </p>
 
                 <Grid responsive={{ sm: 2, md: 3 }} gap="md">
@@ -342,31 +374,36 @@ export default function UK100kTaxTrapCalculator() {
 
             {/* Comparison Table */}
             {result.optimalPensionContribution > result.currentPensionContribution && (
-              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10 overflow-x-auto">
+              <div
+                className="bg-[var(--color-night)] rounded-xl p-3 sm:p-6 border border-white/10 overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Before vs After Optimization
                 </h3>
-                <table className="w-full text-sm min-w-[450px]">
+                <table className="w-full text-xs sm:text-sm">
                   <thead>
-                    <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider">
+                    <tr className="text-[var(--color-muted)] text-[11px] sm:text-xs uppercase sm:tracking-wider">
                       <th className="text-left pb-3"></th>
-                      <th className="text-right pb-3">Current</th>
-                      <th className="text-right pb-3">Optimized</th>
-                      <th className="text-right pb-3">Change</th>
+                      <th className="text-right pb-3 pl-2">Current</th>
+                      <th className="text-right pb-3 pl-2">Optimized</th>
+                      <th className="text-right pb-3 pl-2">Change</th>
                     </tr>
                   </thead>
                   <tbody className="text-[var(--color-cream)]">
                     {result.comparison.map((row) => (
                       <tr key={row.label} className="border-t border-white/5">
                         <td className="py-3 text-[var(--color-subtle)]">{row.label}</td>
-                        <td className="py-3 text-right tabular-nums">
+                        <td className="py-3 pl-2 text-right tabular-nums">
                           {formatCurrency(row.current)}
                         </td>
-                        <td className="py-3 text-right tabular-nums">
+                        <td className="py-3 pl-2 text-right tabular-nums">
                           {formatCurrency(row.optimized)}
                         </td>
                         <td
-                          className={`py-3 text-right tabular-nums ${
+                          className={`py-3 pl-2 text-right tabular-nums whitespace-nowrap ${
                             row.difference > 0
                               ? 'text-emerald-400'
                               : row.difference < 0
@@ -393,18 +430,21 @@ export default function UK100kTaxTrapCalculator() {
                 </h3>
                 <div className="space-y-2">
                   {result.taxBreakdown.map((band) => (
-                    <div key={band.name} className="flex items-center justify-between text-sm">
+                    <div
+                      key={band.name}
+                      className="flex flex-wrap items-center justify-between gap-x-3 text-sm"
+                    >
                       <div className="flex items-center gap-2">
                         <span className="text-[var(--color-subtle)]">{band.name}</span>
                         <span className="text-xs text-[var(--color-muted)]">
                           ({formatPercent(band.rate, 0)})
                         </span>
                       </div>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 sm:gap-4 ml-auto">
                         <span className="text-[var(--color-muted)] text-xs">
                           on {formatCurrency(band.taxableAmount)}
                         </span>
-                        <span className="font-semibold text-[var(--color-cream)] tabular-nums w-24 text-right">
+                        <span className="font-semibold text-[var(--color-cream)] tabular-nums w-20 sm:w-24 text-right">
                           {formatCurrency(band.taxPaid)}
                         </span>
                       </div>
@@ -417,16 +457,17 @@ export default function UK100kTaxTrapCalculator() {
             {/* Info Alert */}
             <Alert variant="info" title="Understanding the £100k Tax Trap">
               When your income exceeds £100,000, you lose £1 of Personal Allowance for every £2
-              earned above this threshold. This creates an effective marginal tax rate of up to 62%
-              (40% income tax + 2% NI + 20% from PA loss) on income between £100k and £125,140.
-              Pension contributions via salary sacrifice reduce your taxable income and can restore
-              your Personal Allowance.
+              earned above this threshold. This creates an effective marginal tax rate of 62% (40%
+              income tax + 2% NI + 20% from PA loss) on income between £100k and £125,140, or 69.5%
+              in Scotland. Pension contributions via salary sacrifice reduce your taxable income and
+              can restore your Personal Allowance. Rates are for the {ukTaxYearLabel(year)} tax
+              year.
             </Alert>
 
             {/* Share & Print */}
             <div className="flex justify-center gap-3 pt-4">
               <ShareResults
-                result={`UK Tax: ${formatCurrency(result.incomeTax + result.nationalInsurance)} on ${formatCurrency(result.totalIncome)} income | Take-home: ${formatCurrency(result.takeHomePay)} | ${result.isInTaxTrap ? 'In 60% tax trap - could save ' + formatCurrency(result.annualTaxSaved) + ' with pension optimization' : 'Below tax trap threshold'}`}
+                result={`UK Tax: ${formatCurrency(result.incomeTax + result.nationalInsurance)} on ${formatCurrency(result.totalIncome)} income | Take-home: ${formatCurrency(result.takeHomePay)} | ${result.isInTaxTrap ? 'In 60% tax trap - could save ' + formatCurrency(result.annualTaxSaved) + ' with pension optimization' : getTrapStatusText()}`}
                 calculatorName="UK £100k Tax Trap Calculator"
                 inputs={{
                   grossSalary: inputs.grossSalary,
@@ -444,6 +485,14 @@ export default function UK100kTaxTrapCalculator() {
                   { label: 'Income Tax', value: formatCurrency(result.incomeTax) },
                   { label: 'National Insurance', value: formatCurrency(result.nationalInsurance) },
                   { label: 'Take-Home Pay', value: formatCurrency(result.takeHomePay) },
+                  ...(pensionOverAllowance > 0
+                    ? [
+                        {
+                          label: 'Pension above annual allowance (tax charge not counted)',
+                          value: formatCurrency(pensionOverAllowance),
+                        },
+                      ]
+                    : []),
                   { label: 'Effective Tax Rate', value: formatPercent(result.effectiveTaxRate) },
                   { label: 'Marginal Tax Rate', value: formatPercent(result.marginalTaxRate) },
                   ...(result.isInTaxTrap

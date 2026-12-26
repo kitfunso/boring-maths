@@ -1,6 +1,6 @@
 /** CardPerksCalculator island - render smoke test plus the no-advice copy gate (RAO 2001 art. 36A). */
 
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { render, fireEvent, within } from '@testing-library/preact';
 import CardPerksCalculator from '../../src/components/calculators/CardPerksCalculator/CardPerksCalculator';
@@ -10,6 +10,12 @@ import { DEFAULT_ASSUMPTIONS } from '../../src/components/calculators/CardPerksC
 import { CARDS } from '../../src/components/calculators/CardPerksCalculator/data/cards';
 
 const FORBIDDEN_COPY = /best card|recommend|you should/i;
+
+// The island keeps its state in localStorage and in the query string.
+beforeEach(() => {
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('CardPerksCalculator', () => {
   it('mounts and shows a heading', () => {
@@ -22,6 +28,13 @@ describe('CardPerksCalculator', () => {
     const { container } = render(<CardPerksCalculator />);
     const rows = container.querySelectorAll('table tbody tr');
     expect(rows.length).toBe(expected);
+  });
+
+  it('says why a debit card shows no interest once a balance is carried', () => {
+    const { container, getByLabelText } = render(<CardPerksCalculator />);
+    expect(container.textContent).not.toContain('cannot carry a balance');
+    fireEvent.click(getByLabelText('I clear my balance in full every month'));
+    expect(container.textContent).toContain('cannot carry a balance');
   });
 
   it('leads with a shortlist and keeps the inputs and the full table collapsed', () => {
@@ -68,21 +81,44 @@ describe('CardPerksCalculator', () => {
     expect(after).not.toBe(before);
   });
 
+  it('moves the voucher value with the airline point value until the user types one', () => {
+    const { container } = render(<CardPerksCalculator />);
+    const voucher = () => container.querySelector<HTMLInputElement>('#voucherValue')!;
+    const slide = (value: string) =>
+      fireEvent.change(container.querySelector('input[type="range"]')!, { target: { value } });
+    expect(voucher().value).toBe('550');
+
+    slide('0.5');
+    expect(voucher().value).toBe('275'); // 55,000 Avios at 0.5p
+
+    fireEvent.input(voucher(), { target: { value: '1760' } });
+    slide('2');
+    expect(voucher().value).toBe('1760');
+  });
+
   it('colours the headline net value red once the top card loses money', () => {
-    const chargeOnly = { ...buildDefaultInputs(DEFAULT_ASSUMPTIONS), types: ['charge'] as const };
+    // Every credit card with a lounge charges a foreign fee, so heavy spend abroad sinks them all.
+    const loungeCredit = {
+      ...buildDefaultInputs(DEFAULT_ASSUMPTIONS),
+      types: ['credit'] as const,
+      loungeOnly: true,
+      spendAbroad: 50000,
+    };
     const topNet = Math.max(
-      ...computeResults(chargeOnly, CARDS).ranked.map((r) => r.breakdown.net)
+      ...computeResults(loungeCredit, CARDS).ranked.map((r) => r.breakdown.net)
     );
     expect(topNet).toBeLessThan(0);
 
-    const { getByRole } = render(<CardPerksCalculator />);
+    const { container, getByRole, getByLabelText } = render(<CardPerksCalculator />);
     const headline = () =>
       getByRole('group', { name: 'Highest net value' }).querySelector('.tabular-nums');
     expect(headline()?.className).toContain('text-emerald-400');
 
     const chips = getByRole('group', { name: 'Filter by card type' });
-    fireEvent.click(within(chips).getByRole('button', { name: 'Charge card' }));
-    expect(headline()?.textContent).toContain('-');
+    fireEvent.click(within(chips).getByRole('button', { name: 'Credit card' }));
+    fireEvent.click(getByLabelText('Lounge access only'));
+    fireEvent.input(container.querySelector('#spendAbroad')!, { target: { value: '50000' } });
+    expect(headline()?.textContent).toMatch(/^-£/);
     expect(headline()?.className).toContain('text-rose-400');
     expect(headline()?.className).not.toContain('text-emerald-400');
   });

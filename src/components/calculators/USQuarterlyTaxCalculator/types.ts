@@ -13,9 +13,10 @@ export type IncomeType = 'self_employed' | 'mixed' | 'investment';
 
 export interface USQuarterlyTaxInputs {
   filingStatus: FilingStatus;
-  expectedAnnualIncome: number;
-  selfEmploymentIncome: number;
-  w2Wages: number; // part of expectedAnnualIncome
+  selfEmploymentIncome: number; // net profit; negative for a loss
+  w2Wages: number; // the self-employed person's own
+  spouseWages: number; // joint filers only
+  otherIncome: number; // interest, rent, pension: no Social Security tax on it
   withholdingsFromW2: number;
   priorYearTax: number;
   priorYearAGI: number;
@@ -29,6 +30,7 @@ export interface QuarterPayment {
 }
 
 export interface USQuarterlyTaxResult {
+  expectedAnnualIncome: number;
   estimatedTotalTax: number;
   selfEmploymentTax: number;
   qbiDeduction: number;
@@ -41,6 +43,7 @@ export interface USQuarterlyTaxResult {
   currentYearSafeHarbor: number;
   priorYearSafeHarbor: number;
   safeHarborRule: string;
+  priorYearKnown: boolean; // false when last year's tax is blank or 0
   meetsCurrentYearSafeHarbor: boolean;
   meetsPriorYearSafeHarbor: boolean;
   penaltyRisk: 'none' | 'low' | 'high';
@@ -58,9 +61,10 @@ export const HIGH_INCOME_THRESHOLDS: Record<FilingStatus, number> = {
 export function getDefaultInputs(): USQuarterlyTaxInputs {
   return {
     filingStatus: 'single',
-    expectedAnnualIncome: 100000,
     selfEmploymentIncome: 60000,
     w2Wages: 40000,
+    spouseWages: 0,
+    otherIncome: 0,
     withholdingsFromW2: 5000,
     priorYearTax: 15000,
     priorYearAGI: 90000,

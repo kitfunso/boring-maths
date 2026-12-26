@@ -3,13 +3,14 @@
  * Calculate electricity and gas costs for pottery kiln firings
  */
 
-import { useMemo } from 'preact/hooks';
-import { ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui';
+import { useMemo, useState } from 'preact/hooks';
+import { ResultCard, Input, Select, ButtonGroup, Slider, Label, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { KilnCostInputs } from './types';
-import { KILN_PRESETS, FIRING_TYPES } from './types';
-import { calculateKilnCost, formatTime, getConeOptions } from './calculations';
+import { GAS_RATES, KILN_PRESETS, FIRING_TYPES } from './types';
+import { calculateKilnCost, formatTime, getConeOptions, findMissing } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { HOME_ELECTRICITY_PER_KWH } from '../../../lib/energyPrices';
 
 export function KilnCostCalculator() {
   const {
@@ -24,8 +25,9 @@ export function KilnCostCalculator() {
       targetCone: '6',
       firingType: 'glaze',
       firingTime: 8,
-      electricityRate: 0.12,
-      gasRate: 1.5,
+
+      electricityRate: HOME_ELECTRICITY_PER_KWH.USD,
+      gasRate: GAS_RATES.therm,
       gasUnit: 'therm',
       firingSchedule: 'medium',
       loadDensity: 'medium',
@@ -33,7 +35,11 @@ export function KilnCostCalculator() {
     compute: calculateKilnCost,
   });
 
+  // A price per therm says nothing about a price per gallon, so each unit keeps its own
+  const [otherGasRate, setOtherGasRate] = useState(GAS_RATES.gallon);
+
   const coneOptions = useMemo(() => getConeOptions(), []);
+  const missing = findMissing(inputs);
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -158,42 +164,46 @@ export function KilnCostCalculator() {
               </div>
             )}
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--color-subtle)]">
-                Firing Schedule
-              </label>
-              <ButtonGroup
-                options={[
-                  { value: 'slow', label: 'Slow' },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'fast', label: 'Fast' },
-                ]}
-                value={inputs.firingSchedule}
-                onChange={(v) =>
-                  setInputs({
-                    ...inputs,
-                    firingSchedule: v as KilnCostInputs['firingSchedule'],
-                  })
-                }
-              />
-            </div>
+            {inputs.firingType !== 'custom' && (
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[var(--color-subtle)]">
+                  Firing Schedule
+                </label>
+                <ButtonGroup
+                  options={[
+                    { value: 'slow', label: 'Slow' },
+                    { value: 'medium', label: 'Medium' },
+                    { value: 'fast', label: 'Fast' },
+                  ]}
+                  value={inputs.firingSchedule}
+                  onChange={(v) =>
+                    setInputs({
+                      ...inputs,
+                      firingSchedule: v as KilnCostInputs['firingSchedule'],
+                    })
+                  }
+                />
+              </div>
+            )}
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--color-subtle)]">
-                Load Density
-              </label>
-              <ButtonGroup
-                options={[
-                  { value: 'light', label: 'Light' },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'heavy', label: 'Heavy' },
-                ]}
-                value={inputs.loadDensity}
-                onChange={(v) =>
-                  setInputs({ ...inputs, loadDensity: v as KilnCostInputs['loadDensity'] })
-                }
-              />
-            </div>
+            {inputs.kilnType === 'electric' && (
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[var(--color-subtle)]">
+                  Load Density
+                </label>
+                <ButtonGroup
+                  options={[
+                    { value: 'light', label: 'Light' },
+                    { value: 'medium', label: 'Medium' },
+                    { value: 'heavy', label: 'Heavy' },
+                  ]}
+                  value={inputs.loadDensity}
+                  onChange={(v) =>
+                    setInputs({ ...inputs, loadDensity: v as KilnCostInputs['loadDensity'] })
+                  }
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -224,9 +234,15 @@ export function KilnCostCalculator() {
                       { value: 'gallon', label: 'Gallons (Propane)' },
                     ]}
                     value={inputs.gasUnit}
-                    onChange={(v) =>
-                      setInputs({ ...inputs, gasUnit: v as KilnCostInputs['gasUnit'] })
-                    }
+                    onChange={(v) => {
+                      if (v === inputs.gasUnit) return;
+                      setInputs({
+                        ...inputs,
+                        gasUnit: v as KilnCostInputs['gasUnit'],
+                        gasRate: otherGasRate,
+                      });
+                      setOtherGasRate(inputs.gasRate);
+                    }}
                   />
                 </div>
                 <div>
@@ -237,7 +253,7 @@ export function KilnCostCalculator() {
                   <Input
                     id="inputs-gasunit-therm-natural-gas-rate-pr"
                     type="number"
-                    value={inputs.gasRate}
+                    value={inputs.gasRate || ''}
                     onChange={(e) =>
                       setInputs({ ...inputs, gasRate: parseFloat(e.currentTarget.value) || 0 })
                     }
@@ -253,55 +269,79 @@ export function KilnCostCalculator() {
 
       {/* Results */}
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-br from-orange-500/20 to-orange-600/10 p-6 ring-1 ring-orange-500/30">
-          <h2 className="mb-4 text-lg font-semibold text-orange-300">Firing Cost</h2>
-          <div className="text-center">
-            <div className="text-5xl font-bold text-orange-400">
-              ${results.totalCost.toFixed(2)}
+        {missing ? (
+          <Alert variant="info" title={`Enter your ${missing}`}>
+            The firing cost shows here when it is filled in.
+          </Alert>
+        ) : (
+          <>
+            <div className="rounded-2xl bg-gradient-to-br from-orange-500/20 to-orange-600/10 p-6 ring-1 ring-orange-500/30">
+              <h2 className="mb-4 text-lg font-semibold text-orange-300">Firing Cost</h2>
+              <div className="text-center">
+                <div className="text-5xl font-bold text-orange-400">
+                  ${results.totalCost.toFixed(2)}
+                </div>
+                <div className="mt-2 text-orange-300">estimated cost for this firing</div>
+                {inputs.firingType !== 'custom' && results.peakTemperature > 2232 && (
+                  <p className="mt-2 text-sm text-orange-200">
+                    Above cone 6 this keeps the cone 6 firing time, so a real firing costs more.
+                    Choose Custom Program and enter your own hours.
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="mt-2 text-orange-300">estimated cost for this firing</div>
-          </div>
-        </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ResultCard label="Firing Time" value={formatTime(results.estimatedTime)} />
-          <ResultCard
-            label="Peak Temperature"
-            value={`${results.peakTemperature}°F`}
-            subtitle={`${results.peakTempC}°C`}
-          />
-          <ResultCard
-            label="Energy Used"
-            value={`${results.energyUsed} ${inputs.kilnType === 'electric' ? 'kWh' : inputs.gasUnit === 'therm' ? 'therms' : 'gal'}`}
-          />
-          <ResultCard label="Cost Per Cu Ft" value={`$${results.costPerCubicFoot.toFixed(2)}`} />
-        </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ResultCard label="Firing Time" value={formatTime(results.estimatedTime)} />
+              <ResultCard
+                label="Peak Temperature"
+                value={`${results.peakTemperature}°F`}
+                subtitle={`${results.peakTempC}°C`}
+              />
+              <ResultCard
+                label="Energy Used"
+                value={`${results.energyUsed} ${inputs.kilnType === 'electric' ? 'kWh' : inputs.gasUnit === 'therm' ? 'therms' : 'gal'}`}
+              />
+              <ResultCard
+                label="Cost Per Cu Ft"
+                value={`$${results.costPerCubicFoot.toFixed(2)}`}
+              />
+            </div>
 
-        <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Firing Details</h3>
-          <div className="space-y-3">
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Target Cone</span>
-              <span className="font-medium text-[var(--color-text)]">Cone {inputs.targetCone}</span>
+            <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+              <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
+                Firing Details
+              </h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-subtle)]">Target Cone</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    Cone {inputs.targetCone}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-subtle)]">Firing Type</span>
+                  <span className="font-medium text-[var(--color-text)]">
+                    {FIRING_TYPES.find((f) => f.value === inputs.firingType)?.label}
+                  </span>
+                </div>
+                {inputs.firingType !== 'custom' && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--color-subtle)]">Schedule</span>
+                    <span className="font-medium text-[var(--color-text)]">
+                      {inputs.firingSchedule.charAt(0).toUpperCase() +
+                        inputs.firingSchedule.slice(1)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-white/10 pt-3">
+                  <span className="text-[var(--color-subtle)]">CO₂ Emissions</span>
+                  <span className="font-medium text-orange-400">~{results.co2Emissions} lbs</span>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Firing Type</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {FIRING_TYPES.find((f) => f.value === inputs.firingType)?.label}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-subtle)]">Schedule</span>
-              <span className="font-medium text-[var(--color-text)]">
-                {inputs.firingSchedule.charAt(0).toUpperCase() + inputs.firingSchedule.slice(1)}
-              </span>
-            </div>
-            <div className="flex justify-between border-t border-white/10 pt-3">
-              <span className="text-[var(--color-subtle)]">CO₂ Emissions</span>
-              <span className="font-medium text-orange-400">~{results.co2Emissions} lbs</span>
-            </div>
-          </div>
-        </div>
+          </>
+        )}
 
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">
@@ -311,12 +351,12 @@ export function KilnCostCalculator() {
             <div className="rounded-lg bg-red-900/20 p-2 text-center">
               <div className="font-medium text-red-400">Low Fire</div>
               <div className="text-xs text-[var(--color-subtle)]">06-04</div>
-              <div className="text-xs text-[var(--color-subtle)]">1823-1940°F</div>
+              <div className="text-xs text-[var(--color-subtle)]">1828-1945°F</div>
             </div>
             <div className="rounded-lg bg-orange-900/20 p-2 text-center">
               <div className="font-medium text-orange-400">Mid Fire</div>
               <div className="text-xs text-[var(--color-subtle)]">5-6</div>
-              <div className="text-xs text-[var(--color-subtle)]">2163-2228°F</div>
+              <div className="text-xs text-[var(--color-subtle)]">2167-2232°F</div>
             </div>
             <div className="rounded-lg bg-yellow-900/20 p-2 text-center">
               <div className="font-medium text-yellow-400">High Fire</div>
@@ -342,12 +382,14 @@ export function KilnCostCalculator() {
           </ul>
         </div>
 
-        <div className="flex justify-center pt-4">
-          <ShareResults
-            result={`Kiln firing cost: $${results.totalCost.toFixed(2)}. Cone ${inputs.targetCone} (${results.peakTemperature}F/${results.peakTempC}C). ${formatTime(results.estimatedTime)} firing time. Energy: ${results.energyUsed} ${inputs.kilnType === 'electric' ? 'kWh' : inputs.gasUnit}.`}
-            calculatorName="Kiln Cost Calculator"
-          />
-        </div>
+        {!missing && (
+          <div className="flex justify-center pt-4">
+            <ShareResults
+              result={`Kiln firing cost: $${results.totalCost.toFixed(2)}. Cone ${inputs.targetCone} (${results.peakTemperature}F/${results.peakTempC}C). ${formatTime(results.estimatedTime)} firing time. Energy: ${results.energyUsed} ${inputs.kilnType === 'electric' ? 'kWh' : inputs.gasUnit}.`}
+              calculatorName="Kiln Cost Calculator"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -22,16 +22,16 @@ export interface FreelanceDayRateInputs {
 export interface FreelanceDayRateResult {
   currency: Currency;
 
-  /** Day rate before taxes. */
+  /** Day rate to invoice, before taxes. */
   grossDayRate: number;
 
-  /** Day rate after taxes. */
+  /** What is left of the day rate after taxes. */
   netDayRate: number;
 
-  /** Hourly rate based on an 8-hour workday. */
+  /** Hourly rate to invoice, before taxes, based on an 8-hour workday. */
   hourlyRate: number;
 
-  /** Monthly income at full utilization (21.7 working days). */
+  /** After-tax income of the year divided by 12, so days off are already taken out. */
   monthlyIncome: number;
 
   workingDays: number;
@@ -45,13 +45,16 @@ export interface FreelanceDayRateResult {
   };
 }
 
+/** Income tax plus Class 4 NI on the UK default of 50,000. The shared UK rate (28%) fits about 80,000. */
+const UK_DEFAULT_TAX_RATE = 0.2;
+
 export function getDefaultInputs(currency: Currency = 'USD'): FreelanceDayRateInputs {
   const regionDefaults = getRegionDefaults(currency);
 
   return {
     currency,
     annualSalary: getDefaultSalary(currency),
-    taxRate: regionDefaults.typicalTaxRate,
+    taxRate: currency === 'GBP' ? UK_DEFAULT_TAX_RATE : regionDefaults.typicalTaxRate,
     vacationDays: regionDefaults.statutoryVacationDays,
     holidays: regionDefaults.publicHolidays,
     benefitsValue: 0,
@@ -98,7 +101,7 @@ export const INPUT_FIELD_CONFIG: InputFieldConfig[] = [
     helpText: 'Combined income tax and social contributions',
     helpTextByRegion: {
       US: 'Federal + State + Self-Employment Tax (typically 25-35%)',
-      UK: 'Income Tax + National Insurance Class 2 & 4 (typically 25-30%)',
+      UK: 'Income Tax + Class 4 National Insurance (about 20% at £50,000, 28% at £80,000)',
       EU: 'Income Tax + Social Contributions (typically 30-40%)',
     },
     required: true,

@@ -61,6 +61,12 @@ export default function MaterialsMarkupCalculator() {
     setInputs(getDefaultInputs(newCurrency));
   };
 
+  const isPossible = inputs.mode !== 'marginToSell' || inputs.marginPercent < 100;
+
+  const needsPrice = inputs.mode === 'sellToMarkup' && inputs.sellingPrice <= 0;
+  // Cost and profit bars share one scale, so a 200% markup shows twice the cost
+  const barScale = Math.max(100, result.markupPercent);
+
   const applyTradeMarkup = (markup: number) => {
     setInputs((prev) => ({
       ...prev,
@@ -206,7 +212,15 @@ export default function MaterialsMarkupCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {inputs.costPrice > 0 ? (
+            {!isPossible ? (
+              <Alert variant="error" title="Margin too high">
+                A margin must be below 100%: with any cost, profit cannot be the whole price.
+              </Alert>
+            ) : inputs.costPrice > 0 && needsPrice ? (
+              <Alert variant="info" title="Enter a selling price">
+                Enter the price you sell for to see the markup and the margin.
+              </Alert>
+            ) : inputs.costPrice > 0 ? (
               <>
                 {/* Primary Result */}
                 <ResultCard
@@ -256,7 +270,7 @@ export default function MaterialsMarkupCalculator() {
                         ? `Total: ${formatCurrency(result.totalProfit, inputs.currency)}`
                         : 'per item'
                     }
-                    valueColor="success"
+                    valueColor={result.profitPerUnit >= 0 ? 'success' : 'error'}
                   />
                 </Grid>
 
@@ -265,7 +279,9 @@ export default function MaterialsMarkupCalculator() {
                     <div className="text-sm text-[var(--color-subtle)] mb-1">
                       Total Profit ({inputs.quantity} units)
                     </div>
-                    <div className="text-2xl font-bold text-green-400">
+                    <div
+                      className={`text-2xl font-bold ${result.totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}
+                    >
                       {formatCurrency(result.totalProfit, inputs.currency)}
                     </div>
                   </div>
@@ -290,29 +306,29 @@ export default function MaterialsMarkupCalculator() {
                             {formatCurrency(result.profitPerUnit, inputs.currency)} profit
                           </span>
                         </div>
-                        <div className="h-6 bg-[var(--color-void)] rounded-lg overflow-hidden flex">
+                        {[
+                          { label: 'Cost', percent: 100, color: 'bg-blue-500/60' },
+                          {
+                            label: 'Profit',
+                            percent: Math.max(result.markupPercent, 0),
+                            color: 'bg-green-500/60',
+                          },
+                        ].map((bar) => (
                           <div
-                            className="bg-blue-500/60 flex items-center justify-center text-xs text-white"
-                            style={{
-                              width: `${Math.min((100 / (100 + result.markupPercent)) * 100, 100)}%`,
-                            }}
+                            key={bar.label}
+                            className="flex items-center gap-2 mb-1 text-xs text-[var(--color-cream)]"
                           >
-                            Cost
+                            <span className="w-10">{bar.label}</span>
+                            <div className="h-4 flex-1 bg-[var(--color-void)] rounded overflow-hidden">
+                              <div
+                                className={`h-full ${bar.color}`}
+                                style={{ width: `${(bar.percent / barScale) * 100}%` }}
+                              />
+                            </div>
                           </div>
-                          <div
-                            className="bg-green-500/60 flex items-center justify-center text-xs text-white"
-                            style={{
-                              width: `${Math.min(
-                                (result.markupPercent / (100 + result.markupPercent)) * 100,
-                                100
-                              )}%`,
-                            }}
-                          >
-                            Profit
-                          </div>
-                        </div>
+                        ))}
                         <div className="text-xs text-[var(--color-muted)] mt-1">
-                          Markup = profit / cost
+                          Markup = profit / cost. Both bars use the same scale.
                         </div>
                       </div>
                       <div>
@@ -341,7 +357,7 @@ export default function MaterialsMarkupCalculator() {
                           </div>
                         </div>
                         <div className="text-xs text-[var(--color-muted)] mt-1">
-                          Margin = profit / selling price
+                          Margin = profit / selling price. The whole bar is the selling price.
                         </div>
                       </div>
                     </div>
@@ -410,8 +426,8 @@ export default function MaterialsMarkupCalculator() {
 
                 <Alert variant="tip" title="Pricing tip:">
                   Always clarify whether a percentage refers to markup (on cost) or margin (on
-                  selling price). A 50% markup is 33.3% margin. Getting this wrong can cost you a
-                  third of your expected profit.
+                  selling price). A 50% markup is 33.3% margin. On a cost of 100, a 50% margin makes
+                  100 of profit and a 50% markup makes 50.
                 </Alert>
               </>
             ) : (
@@ -422,7 +438,7 @@ export default function MaterialsMarkupCalculator() {
             )}
 
             {/* Share Results */}
-            {inputs.costPrice > 0 && (
+            {isPossible && inputs.costPrice > 0 && !needsPrice && (
               <div className="flex justify-center pt-4">
                 <ShareResults
                   result={`Cost: ${formatCurrency(inputs.costPrice, inputs.currency)} | Markup: ${formatPercent(result.markupPercent)} | Margin: ${formatPercent(result.marginPercent)} | Selling Price: ${formatCurrency(result.sellingPrice, inputs.currency)} | Profit: ${formatCurrency(result.profitPerUnit, inputs.currency)}/unit`}

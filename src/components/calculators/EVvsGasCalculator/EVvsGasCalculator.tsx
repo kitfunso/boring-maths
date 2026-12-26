@@ -6,7 +6,7 @@
 
 import { useState } from 'preact/hooks';
 import { calculateEVvsGas } from './calculations';
-import { getDefaultInputs, type EVvsGasInputs } from './types';
+import { convertUnits, getDefaultInputs, type EVvsGasInputs } from './types';
 import {
   type Currency,
   getCurrencySymbol,
@@ -28,6 +28,7 @@ import {
   Toggle,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function EVvsGasCalculator() {
@@ -65,9 +66,13 @@ export default function EVvsGasCalculator() {
   // Unit labels based on metric preference
   const distanceUnit = inputs.useMetric ? 'km' : 'miles';
   const efficiencyLabel = inputs.useMetric ? 'km/kWh' : 'mi/kWh';
-  const fuelEfficiencyLabel = inputs.useMetric ? 'km/L' : 'MPG';
-  const fuelUnitLabel = inputs.useMetric ? 'litre' : 'gallon';
+  const gallonName = inputs.currency === 'USD' ? 'US' : 'UK';
+  const fuelEfficiencyLabel = inputs.useMetric ? 'km/L' : `${gallonName} MPG`;
+  const fuelUnitLabel = inputs.useMetric ? 'litre' : `${gallonName} gallon`;
   const co2Unit = inputs.useMetric ? 'kg' : 'lbs';
+  const co2Text = `${Math.abs(result.co2Saved).toLocaleString()} ${co2Unit}`;
+  const yearsText = plural(inputs.yearsOwnership, 'year');
+  const distanceText = `${Math.round(inputs.annualMiles).toLocaleString()} ${distanceUnit}`;
 
   return (
     <ThemeProvider defaultColor="green">
@@ -172,7 +177,7 @@ export default function EVvsGasCalculator() {
                       <Toggle
                         label="Use Metric Units"
                         checked={inputs.useMetric}
-                        onChange={(checked) => updateInput('useMetric', checked)}
+                        onChange={(checked) => setInputs((prev) => convertUnits(prev, checked))}
                       />
                     </div>
 
@@ -181,14 +186,14 @@ export default function EVvsGasCalculator() {
                       value={inputs.annualMiles}
                       onChange={(value) => updateInput('annualMiles', value)}
                       min={1000}
-                      max={30000}
+                      max={inputs.useMetric ? 50000 : 30000}
                       step={500}
                       showValue
                       labels={{
                         min: '1K',
-                        mid: '15K',
-                        max: '30K',
-                        current: (v) => `${v.toLocaleString()} ${distanceUnit}/yr`,
+                        mid: inputs.useMetric ? '25K' : '15K',
+                        max: inputs.useMetric ? '50K' : '30K',
+                        current: `${distanceText}/yr`,
                       }}
                     />
 
@@ -203,7 +208,7 @@ export default function EVvsGasCalculator() {
                         min: '1 yr',
                         mid: '8 yrs',
                         max: '15 yrs',
-                        current: (v) => `${v} years`,
+                        current: yearsText,
                       }}
                     />
                   </div>
@@ -229,15 +234,15 @@ export default function EVvsGasCalculator() {
                   <div className="px-4 pb-4 space-y-4">
                     <Slider
                       label="EV Efficiency"
-                      value={inputs.evEfficiency * 10}
+                      value={Math.round(inputs.evEfficiency * 10)}
                       onChange={(value) => updateInput('evEfficiency', value / 10)}
-                      min={20}
-                      max={60}
+                      min={inputs.useMetric ? 30 : 20}
+                      max={inputs.useMetric ? 100 : 60}
                       showValue
                       labels={{
-                        min: '2.0',
-                        mid: '4.0',
-                        max: '6.0',
+                        min: inputs.useMetric ? '3.0' : '2.0',
+                        mid: inputs.useMetric ? '6.5' : '4.0',
+                        max: inputs.useMetric ? '10.0' : '6.0',
                         current: (v) => `${(v / 10).toFixed(1)} ${efficiencyLabel}`,
                       }}
                     />
@@ -359,7 +364,7 @@ export default function EVvsGasCalculator() {
                         min: inputs.useMetric ? '5' : '15',
                         mid: inputs.useMetric ? '15' : '35',
                         max: inputs.useMetric ? '25' : '60',
-                        current: (v) => `${v} ${fuelEfficiencyLabel}`,
+                        current: (v) => `${Math.round(v * 10) / 10} ${fuelEfficiencyLabel}`,
                       }}
                     />
 
@@ -370,7 +375,7 @@ export default function EVvsGasCalculator() {
                         type="number"
                         min={0}
                         step={0.1}
-                        value={inputs.gasPerGallon}
+                        value={Math.round(inputs.gasPerGallon * 1000) / 1000}
                         onChange={(e) =>
                           updateInput(
                             'gasPerGallon',
@@ -434,10 +439,10 @@ export default function EVvsGasCalculator() {
                 }
                 subtitle={
                   result.betterChoice === 'equal'
-                    ? 'Costs are within $100 of each other'
+                    ? `Costs are within ${currencySymbol}100 of each other`
                     : result.totalSavings > 0
-                      ? `EV saves ${fmt(result.totalSavings)} over ${inputs.yearsOwnership} years`
-                      : `Gas saves ${fmt(-result.totalSavings)} over ${inputs.yearsOwnership} years`
+                      ? `EV saves ${fmt(result.totalSavings)} over ${yearsText}`
+                      : `Gas saves ${fmt(-result.totalSavings)} over ${yearsText}`
                 }
               />
 
@@ -533,11 +538,13 @@ export default function EVvsGasCalculator() {
                 <MetricCard
                   label="Break-even"
                   value={
-                    result.breakEvenYears < 0
-                      ? 'Never'
-                      : result.breakEvenYears === 0
-                        ? 'Immediate'
-                        : `${result.breakEvenYears} yrs`
+                    result.gasAheadAfterYears >= 0
+                      ? `Gas ahead after ${result.gasAheadAfterYears} yrs`
+                      : result.breakEvenYears < 0
+                        ? 'Never'
+                        : result.breakEvenYears === 0
+                          ? 'Immediate'
+                          : `${result.breakEvenYears} yrs`
                   }
                 />
               </Grid>
@@ -580,11 +587,17 @@ export default function EVvsGasCalculator() {
               {/* CO2 Savings */}
               <Alert variant="tip" title="Environmental Impact">
                 <p className="text-sm">
-                  Over {inputs.yearsOwnership} years, the EV saves approximately{' '}
-                  <strong>
-                    {result.co2Saved.toLocaleString()} {co2Unit}
-                  </strong>{' '}
-                  of CO2 emissions compared to the gas vehicle.
+                  {result.co2Saved >= 0 ? (
+                    <>
+                      Over {yearsText}, the EV saves approximately <strong>{co2Text}</strong> of CO2
+                      emissions compared to the gas vehicle.
+                    </>
+                  ) : (
+                    <>
+                      Over {yearsText}, the EV emits approximately <strong>{co2Text}</strong> more
+                      CO2 than the gas vehicle.
+                    </>
+                  )}
                 </p>
               </Alert>
 
@@ -593,7 +606,12 @@ export default function EVvsGasCalculator() {
                 <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
                   Cumulative Cost by Year
                 </h3>
-                <div className="overflow-x-auto">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-[var(--color-muted)]">
@@ -635,25 +653,33 @@ export default function EVvsGasCalculator() {
               {/* Share and Print */}
               <div className="flex justify-center gap-4 pt-4">
                 <ShareResults
-                  result={`EV vs Gas: ${result.betterChoice === 'ev' ? 'EV' : 'Gas'} wins! EV total: ${fmt(result.evCosts.total)}, Gas total: ${fmt(result.gasCosts.total)}. Savings: ${fmt(Math.abs(result.totalSavings))} over ${inputs.yearsOwnership} years.`}
+                  result={`EV vs Gas: ${result.betterChoice === 'equal' ? 'About equal' : result.betterChoice === 'ev' ? 'EV wins' : 'Gas wins'}! EV total: ${fmt(result.evCosts.total)}, Gas total: ${fmt(result.gasCosts.total)}. Difference: ${fmt(Math.abs(result.totalSavings))} over ${yearsText}.`}
                   calculatorName="EV vs Gas Calculator"
                 />
                 <PrintResults
                   title="EV vs Gas Cost Comparison"
                   results={[
-                    { label: 'Analysis Period', value: `${inputs.yearsOwnership} years` },
+                    { label: 'Analysis Period', value: yearsText },
                     {
                       label: 'Annual Mileage',
-                      value: `${inputs.annualMiles.toLocaleString()} ${distanceUnit}`,
+                      value: distanceText,
                     },
                     { label: 'EV Total Cost', value: fmt(result.evCosts.total) },
                     { label: 'Gas Total Cost', value: fmt(result.gasCosts.total) },
-                    { label: 'Total Savings', value: fmt(Math.abs(result.totalSavings)) },
+                    { label: 'Cost Difference', value: fmt(Math.abs(result.totalSavings)) },
                     {
                       label: 'Better Choice',
-                      value: result.betterChoice === 'ev' ? 'Electric Vehicle' : 'Gas Vehicle',
+                      value:
+                        result.betterChoice === 'equal'
+                          ? 'About Equal'
+                          : result.betterChoice === 'ev'
+                            ? 'Electric Vehicle'
+                            : 'Gas Vehicle',
                     },
-                    { label: 'CO2 Saved', value: `${result.co2Saved.toLocaleString()} ${co2Unit}` },
+                    {
+                      label: result.co2Saved >= 0 ? 'CO2 Saved' : 'Extra CO2 from the EV',
+                      value: co2Text,
+                    },
                   ]}
                 />
               </div>

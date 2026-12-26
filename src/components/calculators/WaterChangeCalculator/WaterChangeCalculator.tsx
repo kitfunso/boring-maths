@@ -2,12 +2,15 @@
  * Water Change Calculator Component
  * Calculate dilution and parameter adjustment for aquariums
  */
-import { ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui';
+import { Alert, ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { WaterChangeInputs } from './types';
 import { PARAMETER_PRESETS, CHANGE_PRESETS, TANK_PRESETS, FREQUENCY_OPTIONS } from './types';
 import { calculateWaterChange, formatParameter } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
+const LITERS_PER_GALLON = 3.78541;
 
 export function WaterChangeCalculator() {
   const {
@@ -29,6 +32,13 @@ export function WaterChangeCalculator() {
   });
 
   const selectedPreset = PARAMETER_PRESETS.find((p) => p.value === inputs.parameterType);
+  const unitText = selectedPreset?.unit ? ` (${selectedPreset.unit})` : '';
+
+  const hasVolume = inputs.tankVolume > 0;
+  const levelText =
+    inputs.currentParameter === null
+      ? ''
+      : ` ${formatParameter(inputs.currentParameter, inputs.parameterType)} -> ${formatParameter(results.parameterAfterChange, inputs.parameterType)} (${Math.abs(results.reductionPercent)}% ${results.reductionPercent < 0 ? 'increase' : 'reduction'}).`;
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -47,7 +57,10 @@ export function WaterChangeCalculator() {
                 type="number"
                 value={inputs.tankVolume}
                 onChange={(e) =>
-                  setInputs({ ...inputs, tankVolume: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({
+                    ...inputs,
+                    tankVolume: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                  })
                 }
                 min={1}
               />
@@ -63,12 +76,15 @@ export function WaterChangeCalculator() {
                   { value: 'liters', label: 'Liters' },
                 ]}
                 value={inputs.volumeUnit}
-                onChange={(v) =>
+                onChange={(v) => {
+                  if (v === inputs.volumeUnit) return;
+                  const factor = v === 'liters' ? LITERS_PER_GALLON : 1 / LITERS_PER_GALLON;
                   setInputs({
                     ...inputs,
                     volumeUnit: v as WaterChangeInputs['volumeUnit'],
-                  })
-                }
+                    tankVolume: tidyNumber(inputs.tankVolume * factor),
+                  });
+                }}
               />
             </div>
 
@@ -80,7 +96,9 @@ export function WaterChangeCalculator() {
                     setInputs({
                       ...inputs,
                       tankVolume:
-                        inputs.volumeUnit === 'gallons' ? preset.gallons : preset.gallons * 3.78541,
+                        inputs.volumeUnit === 'gallons'
+                          ? preset.gallons
+                          : tidyNumber(preset.gallons * LITERS_PER_GALLON),
                     })
                   }
                   className="rounded-lg bg-[var(--color-background)] px-3 py-1.5 text-xs ring-1 ring-white/5 hover:ring-cyan-500/30"
@@ -159,8 +177,9 @@ export function WaterChangeCalculator() {
                   setInputs({
                     ...inputs,
                     parameterType: v as WaterChangeInputs['parameterType'],
+                    currentParameter: null, // a nitrate reading is not an ammonia reading
                     newWaterParameter: preset?.newWaterDefault || 0,
-                    targetParameter: preset?.safeMax || 20,
+                    targetParameter: preset?.safeMax ?? 20,
                   });
                 }}
                 options={PARAMETER_PRESETS.map((p) => ({
@@ -172,23 +191,24 @@ export function WaterChangeCalculator() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="current-level">Current Level ({selectedPreset?.unit || ''})</Label>
+                <Label htmlFor="current-level">Current Level{unitText}</Label>
                 <Input
                   id="current-level"
                   type="number"
-                  value={inputs.currentParameter}
-                  onChange={(e) =>
+                  value={inputs.currentParameter ?? ''}
+                  onChange={(e) => {
+                    const level = parseFloat(e.currentTarget.value);
                     setInputs({
                       ...inputs,
-                      currentParameter: parseFloat(e.currentTarget.value) || 0,
-                    })
-                  }
+                      currentParameter: Number.isNaN(level) ? null : Math.max(0, level),
+                    });
+                  }}
                   min={0}
                   step={1}
                 />
               </div>
               <div>
-                <Label htmlFor="target-level">Target Level ({selectedPreset?.unit || ''})</Label>
+                <Label htmlFor="target-level">Target Level{unitText}</Label>
                 <Input
                   id="target-level"
                   type="number"
@@ -196,7 +216,7 @@ export function WaterChangeCalculator() {
                   onChange={(e) =>
                     setInputs({
                       ...inputs,
-                      targetParameter: parseFloat(e.currentTarget.value) || 0,
+                      targetParameter: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                     })
                   }
                   min={0}
@@ -206,9 +226,7 @@ export function WaterChangeCalculator() {
             </div>
 
             <div>
-              <Label htmlFor="new-water-level">
-                New Water Level ({selectedPreset?.unit || ''})
-              </Label>
+              <Label htmlFor="new-water-level">New Water Level{unitText}</Label>
               <Input
                 id="new-water-level"
                 type="number"
@@ -216,7 +234,7 @@ export function WaterChangeCalculator() {
                 onChange={(e) =>
                   setInputs({
                     ...inputs,
-                    newWaterParameter: parseFloat(e.currentTarget.value) || 0,
+                    newWaterParameter: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                   })
                 }
                 min={0}
@@ -229,20 +247,19 @@ export function WaterChangeCalculator() {
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div>
                     <div className="text-green-400">
-                      {'<'}
-                      {selectedPreset.safeMax}
+                      {selectedPreset.safeMax === 0 ? '0' : `<${selectedPreset.safeMax}`}
                     </div>
                     <div className="text-green-300/70">Ideal</div>
                   </div>
                   <div>
                     <div className="text-amber-400">
-                      {selectedPreset.safeMax}-{selectedPreset.warningMax}
+                      {selectedPreset.safeMax}-{selectedPreset.dangerMax}
                     </div>
                     <div className="text-amber-300/70">Elevated</div>
                   </div>
                   <div>
                     <div className="text-red-400">
-                      {'>'}
+                      {'≥'}
                       {selectedPreset.dangerMax}
                     </div>
                     <div className="text-red-300/70">Danger</div>
@@ -256,67 +273,89 @@ export function WaterChangeCalculator() {
 
       {/* Results */}
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10 p-6 ring-1 ring-cyan-500/30">
-          <h2 className="mb-4 text-lg font-semibold text-cyan-300">Water to Change</h2>
-          <div className="text-center">
-            <div className="text-5xl font-bold text-cyan-400">
-              {results.waterToRemove}
-              <span className="ml-2 text-2xl">{results.volumeUnit}</span>
-            </div>
-            <div className="mt-2 text-cyan-300">
-              {inputs.changePercent}% of {inputs.tankVolume} {results.volumeUnit}
+        {hasVolume ? (
+          <div className="rounded-2xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10 p-6 ring-1 ring-cyan-500/30">
+            <h2 className="mb-4 text-lg font-semibold text-cyan-300">Water to Change</h2>
+            <div className="text-center">
+              <div className="text-5xl font-bold text-cyan-400">
+                {results.waterToRemove}
+                <span className="ml-2 text-2xl">{results.volumeUnit}</span>
+              </div>
+              <div className="mt-2 text-cyan-300">
+                {inputs.changePercent}% of {inputs.tankVolume} {results.volumeUnit}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <Alert variant="info" title="Enter your tank volume">
+            Type the size of your tank to see how much water to change.
+          </Alert>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <ResultCard
-            label="After Change"
-            value={formatParameter(results.parameterAfterChange, inputs.parameterType)}
-            subtitle={`from ${formatParameter(inputs.currentParameter, inputs.parameterType)}`}
-          />
-          <ResultCard
-            label="Reduction"
-            value={`${results.reductionPercent}%`}
-            subtitle="parameter decrease"
-          />
-          <ResultCard
-            label="Weekly Volume"
-            value={`${results.weeklyVolume} ${results.volumeUnit}`}
-          />
-          <ResultCard
-            label="Monthly Volume"
-            value={`${results.monthlyVolume} ${results.volumeUnit}`}
-          />
+          {inputs.currentParameter === null ? (
+            <Alert variant="info" title="Enter your current level" className="sm:col-span-2">
+              Type the reading from your test kit to see the level after a change.
+            </Alert>
+          ) : (
+            <>
+              <ResultCard
+                label="After Change"
+                value={formatParameter(results.parameterAfterChange, inputs.parameterType)}
+                subtitle={`from ${formatParameter(inputs.currentParameter, inputs.parameterType)}`}
+              />
+              <ResultCard
+                label={results.reductionPercent < 0 ? 'Increase' : 'Reduction'}
+                value={`${Math.abs(results.reductionPercent)}%`}
+                subtitle={
+                  results.reductionPercent < 0 ? 'parameter increase' : 'parameter decrease'
+                }
+              />
+            </>
+          )}
+          {hasVolume && (
+            <>
+              <ResultCard
+                label="Weekly Volume"
+                value={`${results.weeklyVolume} ${results.volumeUnit}`}
+              />
+              <ResultCard
+                label="Monthly Volume"
+                value={`${results.monthlyVolume} ${results.volumeUnit}`}
+              />
+            </>
+          )}
         </div>
 
-        {results.changesNeeded > 0 && (
+        {inputs.currentParameter !== null && results.changesNeeded !== 0 && (
           <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
             <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">To Reach Target</h3>
             <div className="text-center">
               <div className="text-4xl font-bold text-cyan-400">
-                {results.changesNeeded === -1 ? '∞' : results.changesNeeded}
+                {results.changesNeeded === -1 ? 'Not possible' : results.changesNeeded}
               </div>
               <div className="mt-1 text-[var(--color-subtle)]">
                 {results.changesNeeded === -1
                   ? 'Cannot reach target with current parameters'
-                  : `water changes at ${inputs.changePercent}%`}
+                  : `back-to-back water ${results.changesNeeded === 1 ? 'change' : 'changes'} at ${inputs.changePercent}% to reach ${formatParameter(results.goalLevel, inputs.parameterType)}`}
               </div>
             </div>
           </div>
         )}
 
-        <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Analysis</h3>
-          <ul className="space-y-2">
-            {results.recommendations.map((rec, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-[var(--color-subtle)]">
-                <span className="text-cyan-400">•</span>
-                {rec}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {results.recommendations.length > 0 && (
+          <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
+            <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Analysis</h3>
+            <ul className="space-y-2">
+              {results.recommendations.map((rec, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-[var(--color-subtle)]">
+                  <span className="text-cyan-400">•</span>
+                  {rec}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <h3 className="mb-4 text-lg font-semibold text-[var(--color-text)]">Dilution Math</h3>
@@ -327,7 +366,8 @@ export function WaterChangeCalculator() {
               {(1 - results.dilutionFactor).toFixed(3)}
             </div>
             <p className="mt-2">
-              {results.dilutionFactor * 100}% of original water remains after each change.
+              {Math.round(results.dilutionFactor * 100)}% of original water remains after each
+              change.
             </p>
           </div>
         </div>
@@ -343,12 +383,14 @@ export function WaterChangeCalculator() {
           </ul>
         </div>
 
-        <div className="flex justify-center pt-4">
-          <ShareResults
-            result={`Water change: ${results.waterToRemove} ${results.volumeUnit} (${inputs.changePercent}%) from ${inputs.tankVolume} ${results.volumeUnit} tank. ${formatParameter(inputs.currentParameter, inputs.parameterType)} -> ${formatParameter(results.parameterAfterChange, inputs.parameterType)} (${results.reductionPercent}% reduction).`}
-            calculatorName="Water Change Calculator"
-          />
-        </div>
+        {hasVolume && (
+          <div className="flex justify-center pt-4">
+            <ShareResults
+              result={`Water change: ${results.waterToRemove} ${results.volumeUnit} (${inputs.changePercent}%) from ${inputs.tankVolume} ${results.volumeUnit} tank.${levelText}`}
+              calculatorName="Water Change Calculator"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

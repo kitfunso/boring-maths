@@ -32,11 +32,18 @@ const calculators = [
     color: 'blue',
   },
   {
-    title: 'CO2 Calculator',
-    description: 'Calculate your carbon footprint from driving and other activities.',
-    href: '/calculators/co2-calculator/',
+    title: 'Road Trip Cost Calculator',
+    description: 'Add up fuel, food, hotels, and tolls, and see the CO2 of the trip.',
+    href: '/calculators/road-trip-cost-calculator/',
     icon: 'leaf',
     color: 'green',
+  },
+  {
+    title: 'Fuel Cost Calculator',
+    description: 'Work out the fuel cost of a journey from distance, efficiency, and fuel price.',
+    href: '/calculators/fuel-cost-calculator/',
+    icon: 'fire',
+    color: 'amber',
   },
 ];
 ---
@@ -54,13 +61,13 @@ const calculators = [
 >
   <p>
     Our automotive calculators help you make informed decisions about vehicle ownership. They give
-    you the data to consider an electric vehicle, choose between buying and leasing, or track your
-    carbon footprint.
+    you the data to consider an electric vehicle, choose between buying and leasing, or see the cost
+    and CO2 of a trip.
   </p>
   <p>
     The EV vs Gas calculator accounts for purchase price, fuel/electricity costs, maintenance,
-    insurance, and available tax credits to give you a complete picture of ownership costs over
-    time.
+    insurance, and any incentive you enter to compare costs over time. It leaves out road tax and
+    resale value.
   </p>
   <h3>Key Considerations When Comparing Vehicles</h3>
   <ul>
@@ -69,11 +76,12 @@ const calculators = [
       and depreciation
     </li>
     <li>
-      <strong>EV Tax Credits:</strong> Federal credits up to $7,500 (US) can significantly reduce EV purchase
-      costs
+      <strong>EV Incentives:</strong> The US federal credits ended for vehicles acquired after 30 September
+      2025. Check for state, utility, or national grants that still run
     </li>
     <li>
-      <strong>Electricity Rates:</strong> Home charging is typically 3-4x cheaper than public fast charging
+      <strong>Electricity Rates:</strong> Public fast charging often costs 2-3 times as much per kWh as
+      home charging
     </li>
     <li>
       <strong>Maintenance Savings:</strong> EVs have fewer moving parts, resulting in lower maintenance

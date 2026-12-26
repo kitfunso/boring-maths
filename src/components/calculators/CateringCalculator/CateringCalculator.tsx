@@ -3,7 +3,7 @@
  *
  * Calculate food quantities for catered events.
  */
-import { calculateCatering } from './calculations';
+import { amount, calculateCatering } from './calculations';
 import {
   getDefaultInputs,
   type CateringInputs,
@@ -11,12 +11,11 @@ import {
   type ServiceStyle,
   type EventTime,
 } from './types';
-import { type Currency, getInitialCurrency } from '../../../lib/regions';
+import { getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
   Card,
   CalculatorHeader,
-  CurrencySelector,
   Label,
   Slider,
   Grid,
@@ -27,6 +26,7 @@ import {
   ButtonGroup,
   Toggle,
 } from '../../ui';
+import { plural } from '../../../lib/plural';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 const MEAL_TYPE_OPTIONS = [
@@ -51,7 +51,7 @@ const EVENT_TIME_OPTIONS = [
 ];
 
 export default function CateringCalculator() {
-  const { inputs, result, updateInput, setInputs } = useCalculatorState<
+  const { inputs, result, updateInput } = useCalculatorState<
     CateringInputs,
     ReturnType<typeof calculateCatering>
   >({
@@ -59,9 +59,7 @@ export default function CateringCalculator() {
     compute: calculateCatering,
   });
 
-  const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
-  };
+  const isMeal = inputs.mealType !== 'appetizers_only';
 
   return (
     <ThemeProvider defaultColor="red">
@@ -69,7 +67,6 @@ export default function CateringCalculator() {
         <CalculatorHeader
           title="Catering Calculator"
           subtitle="Plan food quantities for your event"
-          actions={<CurrencySelector value={inputs.currency} onChange={handleCurrencyChange} />}
         />
 
         <div className="p-6 md:p-8">
@@ -105,9 +102,12 @@ export default function CateringCalculator() {
                 labels={{
                   min: '1 hr',
                   max: '8 hrs',
-                  current: (v) => `${v} hours`,
+                  current: (v) => plural(v, 'hour'),
                 }}
               />
+              <p className="text-xs text-[var(--color-muted)]">
+                Changes the appetizer count for an Apps Only event. Meal amounts stay the same.
+              </p>
 
               {/* Meal Type */}
               <div>
@@ -137,6 +137,9 @@ export default function CateringCalculator() {
                   value={inputs.eventTime}
                   onChange={(value) => updateInput('eventTime', value as EventTime)}
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-2">
+                  Breakfast changes the food names. The event time does not change the amounts.
+                </p>
               </div>
 
               <Divider />
@@ -213,18 +216,31 @@ export default function CateringCalculator() {
 
             {/* Right Column - Results */}
             <div className="space-y-6">
-              <ResultCard
-                label="Total Food Per Person"
-                value={`${result.perPersonTotal} oz`}
-                subtitle={`${result.perPersonProtein} oz protein + ${result.perPersonSides} oz sides`}
-              />
+              {isMeal ? (
+                <>
+                  <ResultCard
+                    label="Total Food Per Person"
+                    value={`${result.perPersonTotal} oz`}
+                    subtitle={`${result.perPersonProtein} oz protein + ${result.perPersonSides} oz sides`}
+                  />
 
-              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-                <MetricCard label="Protein" value={`${result.proteinPounds} lbs`} />
-                <MetricCard label="Starch" value={`${result.starchPounds} lbs`} />
-                <MetricCard label="Vegetables" value={`${result.vegetablePounds} lbs`} />
-                <MetricCard label="Salad" value={`${result.saladPounds} lbs`} />
-              </Grid>
+                  <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                    <MetricCard
+                      label="Protein (cooked)"
+                      value={amount(result.proteinPounds, 'lbs')}
+                    />
+                    <MetricCard label="Starch" value={amount(result.starchPounds, 'lbs')} />
+                    <MetricCard label="Vegetables" value={amount(result.vegetablePounds, 'lbs')} />
+                    <MetricCard label="Salad" value={amount(result.saladPounds, 'lbs')} />
+                  </Grid>
+                </>
+              ) : (
+                <ResultCard
+                  label="Appetizers To Order"
+                  value={`${result.appetizerServings} pieces`}
+                  subtitle={result.foodItems[0].notes}
+                />
+              )}
 
               {/* Food Breakdown */}
               <div className="bg-[var(--color-night)] rounded-xl p-6">
@@ -235,12 +251,12 @@ export default function CateringCalculator() {
                   {result.foodItems.map((item, index) => (
                     <div
                       key={index}
-                      className={`flex justify-between items-start py-2 ${
+                      className={`flex justify-between items-start gap-3 py-2 ${
                         index > 0 ? 'border-t border-white/5' : ''
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2">
                           <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-400">
                             {item.category}
                           </span>
@@ -249,7 +265,7 @@ export default function CateringCalculator() {
                         <p className="text-xs text-[var(--color-muted)] mt-0.5">{item.notes}</p>
                       </div>
                       <span className="text-red-400 font-semibold whitespace-nowrap">
-                        {item.quantity} {item.unit}
+                        {amount(item.quantity, item.unit)}
                       </span>
                     </div>
                   ))}
@@ -298,13 +314,15 @@ export default function CateringCalculator() {
                   {result.orderGuide.map((item, index) => (
                     <div
                       key={index}
-                      className="flex justify-between items-center py-2 border-b border-red-200 last:border-0"
+                      className="flex justify-between items-center gap-3 py-2 border-b border-red-200 last:border-0"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <span className="font-medium text-red-800">{item.item}</span>
                         <p className="text-xs text-red-600">{item.note}</p>
                       </div>
-                      <span className="font-bold text-red-700">{item.quantity}</span>
+                      <span className="font-bold text-red-700 whitespace-nowrap">
+                        {item.quantity}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -325,7 +343,11 @@ export default function CateringCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Catering for ${inputs.guestCount} guests: ${result.proteinPounds} lbs protein, ${result.starchPounds} lbs starch, ${result.vegetablePounds} lbs vegetables`}
+                  result={
+                    isMeal
+                      ? `Catering for ${inputs.guestCount} guests: ${amount(result.proteinPounds, 'lbs')} cooked protein, ${amount(result.starchPounds, 'lbs')} starch, ${amount(result.vegetablePounds, 'lbs')} vegetables`
+                      : `Catering for ${inputs.guestCount} guests: ${result.appetizerServings} appetizer pieces`
+                  }
                   calculatorName="Catering Calculator"
                 />
               </div>

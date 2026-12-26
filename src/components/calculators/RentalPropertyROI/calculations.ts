@@ -2,8 +2,9 @@
  * Rental Property ROI Calculator - Calculation Logic
  */
 
-import type { Currency } from '../../../lib/regions';
+import { formatCurrency } from '../../../lib/regions';
 import type { RentalPropertyInputs, RentalPropertyResult } from './types';
+import { calculateSDLT } from '../SDLTCalculator/calculations';
 
 export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): RentalPropertyResult {
   const {
@@ -26,7 +27,17 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
 
   // Cash investment
   const downPayment = purchasePrice * (downPaymentPercent / 100);
-  const closingCosts = purchasePrice * (closingCostsPercent / 100);
+  // A let is an additional property for most buyers, so it pays the higher rates
+  const stampDuty =
+    currency === 'GBP'
+      ? calculateSDLT({
+          propertyPrice: purchasePrice,
+          location: 'england',
+          buyerType: 'additional',
+          isNonResident: false,
+        }).sdltAmount
+      : 0;
+  const closingCosts = purchasePrice * (closingCostsPercent / 100) + stampDuty;
   const totalCashInvestment = downPayment + closingCosts;
 
   // Mortgage calculation
@@ -100,9 +111,11 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
   const grossRentMultiplier = annualGrossIncome > 0 ? purchasePrice / (grossMonthlyRent * 12) : 0;
 
   // Break-even occupancy
-  const totalMonthlyObligations = monthlyExpenses + monthlyMortgagePayment;
+  // The manager's fee follows the rent that comes in, so it is not a fixed cost
+  const fixedMonthlyCosts = monthlyExpenses - monthlyManagement + monthlyMortgagePayment;
+  const rentAfterManagement = grossMonthlyRent * (1 - propertyManagementPercent / 100);
   const breakEvenOccupancy =
-    grossMonthlyRent > 0 ? (totalMonthlyObligations / grossMonthlyRent) * 100 : 100;
+    rentAfterManagement > 0 ? (fixedMonthlyCosts / rentAfterManagement) * 100 : 100;
 
   // 1% Rule
   const targetRent = purchasePrice * 0.01;
@@ -120,12 +133,9 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
   for (let year = 1; year <= 5; year++) {
     const propertyValue = purchasePrice * Math.pow(1 + appreciationRate / 100, year);
 
-    // Calculate principal paid this year (simplified)
-    let principalPaid = 0;
     for (let month = 0; month < 12; month++) {
       const interestPayment = runningLoanBalance * monthlyInterestRate;
       const principalPayment = monthlyMortgagePayment - interestPayment;
-      principalPaid += principalPayment;
       runningLoanBalance = Math.max(0, runningLoanBalance - principalPayment);
     }
 
@@ -144,7 +154,7 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
     cumulativeCashFlow += yearCashFlow;
 
     const appreciationGain = propertyValue - purchasePrice;
-    const totalReturn = cumulativeCashFlow + appreciationGain + principalPaid * year;
+    const totalReturn = cumulativeCashFlow + appreciationGain + (loanAmount - runningLoanBalance);
 
     fiveYearProjection.push({
       year,
@@ -162,7 +172,7 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
     insights.push('Negative cash flow! You will need to add money each month to cover expenses.');
   } else if (cashOnCashReturn < 5) {
     insights.push(
-      'Cash-on-cash return below 5% - typical savings accounts may offer similar returns with less risk'
+      'Cash-on-cash return below 5% - compare it with what a savings account pays you for less risk'
     );
   } else if (cashOnCashReturn > 10) {
     insights.push(
@@ -178,15 +188,17 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
 
   if (!onePercentRule.passes) {
     insights.push(
-      `Property doesn't meet the 1% rule (rent should be ${formatSimple(targetRent, currency)}+/month for this price)`
+      `Property doesn't meet the 1% rule (rent should be ${formatCurrency(targetRent, currency)}+/month for this price)`
     );
   } else {
     insights.push('Property meets the 1% rule - good rent-to-price ratio');
   }
 
-  if (breakEvenOccupancy > 90) {
+  if (grossMonthlyRent > 0 && breakEvenOccupancy > 90) {
     insights.push(
-      `Break-even occupancy is ${Math.round(breakEvenOccupancy)}% - very little margin for vacancies`
+      breakEvenOccupancy > 100
+        ? `Break-even occupancy is ${Math.round(breakEvenOccupancy)}% - the property loses money even when it is always let`
+        : `Break-even occupancy is ${Math.round(breakEvenOccupancy)}% - very little margin for vacancies`
     );
   }
 
@@ -201,6 +213,7 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
     totalCashInvestment: Math.round(totalCashInvestment),
     downPayment: Math.round(downPayment),
     closingCosts: Math.round(closingCosts),
+    stampDuty,
     loanAmount: Math.round(loanAmount),
     monthlyMortgagePayment: Math.round(monthlyMortgagePayment),
     annualMortgagePayment: Math.round(annualMortgagePayment),
@@ -226,9 +239,4 @@ export function calculateRentalPropertyROI(inputs: RentalPropertyInputs): Rental
     fiveYearProjection,
     insights,
   };
-}
-
-function formatSimple(value: number, currency: Currency): string {
-  const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '\u00A3' : '\u20AC';
-  return `${symbol}${Math.round(value).toLocaleString()}`;
 }
