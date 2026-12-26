@@ -62,7 +62,7 @@ describe('GraduationPartyPlannerCalculator', () => {
     it('counts 55 servings of cake and of dessert for 50 guests, not 56', () => {
       const { foodItems } = calculateGraduationParty({
         ...getDefaultInputs(),
-        menuStyle: 'plated',
+        menuStyle: 'catered',
       });
       const servings = foodItems.filter((f) => /cake|dessert/i.test(f.item)).map((f) => f.quantity);
       expect(servings).toEqual([55, 55]);
