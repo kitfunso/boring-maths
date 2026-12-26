@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import BreakEvenCalculator from '../../components/calculators/BreakEven/BreakEvenCalculator';
 
 // SEO Configuration
-const title = 'Free Break-Even Calculator: Find Your Break-Even Point | Boring Math';
+const title = 'Free Break-Even Calculator: Find Your Break-Even Point';
 const description =
   'Calculate your business break-even point. Enter fixed costs, variable costs, and price to see how many units you need to sell to cover costs and start profiting.';
 const keywords =
@@ -83,7 +83,7 @@ const faqs = [
   {
     question: "What's a good contribution margin?",
     answer:
-      'It depends on your industry. Software and digital products often have 80-90%+ margins. Retail typically sees 30-50%. Restaurants average 60-70% on food. Compare your margin to industry benchmarks and aim to improve over time.',
+      'It depends on your industry. Software and digital products often have 80-90%+ margins. Retail typically sees 20-40%. Restaurants average 60-70% on food. Compare your margin to industry benchmarks and aim to improve over time.',
   },
 ];
 
@@ -132,7 +132,9 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter your <strong>selling price per unit</strong> - what customers pay for one unit of your product
-      or service. For services, this might be a project fee or hourly rate.
+      or service. For services, this might be a project fee or hourly rate. If you are VAT registered,
+      enter the price and the costs without VAT: the VAT you charge goes to HMRC and does not cover your
+      costs.
     </p>
     <p>
       Enter your <strong>variable cost per unit</strong> - expenses that occur with each sale. This includes

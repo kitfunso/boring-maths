@@ -10,7 +10,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import PetCost from '../../components/calculators/PetCost/PetCost';
 
-const title = 'Free Pet Cost Calculator: Annual & Lifetime Expenses | Boring Math';
+const title = 'Free Pet Cost Calculator: Annual & Lifetime Expenses';
 const description =
   'Calculate how much a dog, cat, or other pet costs per year. Includes food, vet bills, grooming, insurance, and daycare to help you budget for pet ownership.';
 const keywords =
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: 'How much should I budget for vet emergencies?',
     answer:
-      'Financial experts recommend an emergency fund of $1,000-5,000 for pets, depending on size and breed. Large dogs and breeds prone to health issues need larger funds. Alternatively, comprehensive pet insurance can provide this protection.',
+      'Financial experts recommend an emergency fund of $1,000-5,000 for pets, depending on size and breed. Large dogs and breeds prone to health issues need larger funds, and small pets such as birds or fish less: this tool suggests $2,100-5,400 for a dog by size, $2,000 for a cat and $500 for other pets. Alternatively, comprehensive pet insurance can provide this protection.',
   },
   {
     question: 'How do pet costs change with age?',
@@ -147,7 +147,9 @@ const schemaBreadcrumbs = [
     <p>
       The <strong>annual cost</strong> shows your expected yearly spending. The <strong
         >lifetime cost</strong
-      > estimates total spending over your pet's remaining expected lifespan.
+      > adds up each year your pet is expected to have left, at least one. Vet and insurance costs rise
+      by 20% from age 8 and by 50% from age 11. The price of the pet and first-year costs such as neutering
+      or a crate are not included.
     </p>
     <p>
       The <strong>cost breakdown</strong> shows where your money goes. Food and veterinary care are typically

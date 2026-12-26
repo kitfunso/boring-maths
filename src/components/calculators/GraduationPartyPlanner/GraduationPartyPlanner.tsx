@@ -8,7 +8,6 @@ import {
   getDefaultInputs,
   type GraduationPartyInputs,
   type GraduationType,
-  type PartyStyle,
   type MenuStyle,
 } from './types';
 import { type Currency, getInitialCurrency, formatCurrency } from '../../../lib/regions';
@@ -35,12 +34,6 @@ const GRADUATION_TYPE_OPTIONS = [
   { value: 'graduate_school', label: 'Graduate' },
 ];
 
-const PARTY_STYLE_OPTIONS = [
-  { value: 'casual', label: 'Casual' },
-  { value: 'semi_formal', label: 'Semi-Formal' },
-  { value: 'formal', label: 'Formal' },
-];
-
 const MENU_STYLE_OPTIONS = [
   { value: 'finger_food', label: 'Finger Food' },
   { value: 'buffet', label: 'Buffet' },
@@ -48,7 +41,7 @@ const MENU_STYLE_OPTIONS = [
 ];
 
 export default function GraduationPartyPlanner() {
-  const { inputs, result, updateInput, setInputs } = useCalculatorState<
+  const { inputs, result, updateInput } = useCalculatorState<
     GraduationPartyInputs,
     ReturnType<typeof calculateGraduationParty>
   >({
@@ -57,7 +50,7 @@ export default function GraduationPartyPlanner() {
   });
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    updateInput('currency', newCurrency);
   };
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
@@ -115,16 +108,6 @@ export default function GraduationPartyPlanner() {
                   options={GRADUATION_TYPE_OPTIONS}
                   value={inputs.graduationType}
                   onChange={(value) => updateInput('graduationType', value as GraduationType)}
-                />
-              </div>
-
-              {/* Party Style */}
-              <div>
-                <Label>Party Style</Label>
-                <ButtonGroup
-                  options={PARTY_STYLE_OPTIONS}
-                  value={inputs.partyStyle}
-                  onChange={(value) => updateInput('partyStyle', value as PartyStyle)}
                 />
               </div>
 
@@ -190,10 +173,11 @@ export default function GraduationPartyPlanner() {
                 subtitle={`${inputs.guestCount} guests, ${inputs.partyDuration} hours`}
               />
 
-              <Grid responsive={{ sm: 3 }} gap="md">
+              <Grid responsive={{ sm: 2 }} gap="md">
                 <MetricCard label="Per Guest" value={fmt(result.costPerGuest)} />
                 <MetricCard label="Food Cost" value={fmt(result.estimatedFoodCost)} />
                 <MetricCard label="Drink Cost" value={fmt(result.estimatedDrinkCost)} />
+                <MetricCard label="Supplies" value={fmt(result.estimatedSuppliesCost)} />
               </Grid>
 
               {/* Food Shopping List */}
@@ -246,15 +230,15 @@ export default function GraduationPartyPlanner() {
                 </h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {result.supplies.map((item, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded border-2 border-white/20 flex-shrink-0" />
+                    <label key={index} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" className="w-5 h-5 flex-shrink-0" />
                       <div>
                         <span className="text-[var(--color-cream)]">{item.item}:</span>
                         <span className="font-medium ml-1">
                           {item.quantity} {item.unit}
                         </span>
                       </div>
-                    </div>
+                    </label>
                   ))}
                 </div>
               </div>

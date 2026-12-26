@@ -1,104 +1,76 @@
 /**
  * UK Inheritance Tax Calculations
- * 2026/27 rates - nil-rate band frozen until April 2031 (extended at Budget 2025)
+ * Nil-rate band frozen until April 2031 (extended at Budget 2025)
  */
 
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
 import type { IHTInputs, IHTResult } from './types';
 
-const NIL_RATE_BAND = 325000;
-const RESIDENCE_NIL_RATE_BAND = 175000;
-const STANDARD_IHT_RATE = 0.4;
-const CHARITABLE_REDUCED_RATE = 0.36;
-const RNRB_TAPER_THRESHOLD = 2000000;
+const Y2026 = {
+  nilRateBand: 325000,
+  residenceNilRateBand: 175000,
+  standardRate: 0.4,
+  charitableReducedRate: 0.36,
+  residenceTaperThreshold: 2000000,
+};
 
-export function calculateIHT(inputs: IHTInputs): IHTResult {
-  const {
-    estateValue,
-    mainResidenceValue,
-    leavingToDirectDescendants,
-    marriedOrCivilPartner,
-    spouseInheritingEstate,
-    giftsInLast7Years,
-    charitableDonation,
-  } = inputs;
+export const IHT_RATES: Record<RateYear, typeof Y2026> = { 2026: Y2026, 2027: Y2026 };
 
-  // If spouse inherits everything, no IHT due (spouse exemption)
-  if (spouseInheritingEstate) {
-    return {
-      taxableEstate: 0,
-      totalNilRateBand: 0,
-      nilRateBand: NIL_RATE_BAND,
-      residenceNilRateBand: 0,
-      transferredNilRateBand: 0,
-      transferredResidenceNilRateBand: 0,
-      charitableDeduction: 0,
-      ihtDue: 0,
-      effectiveRate: 0,
-      taxRate: STANDARD_IHT_RATE * 100,
-      netEstate: estateValue,
-    };
+export function calculateIHT(inputs: IHTInputs, year: RateYear = ukTaxYear()): IHTResult {
+  const rates = IHT_RATES[year];
+  const estateValue = Math.max(0, inputs.estateValue);
+  const homeValue = Math.min(Math.max(0, inputs.mainResidenceValue), estateValue);
+  const gifts = Math.max(0, inputs.giftsInLast7Years);
+  const { leavingToDirectDescendants, marriedOrCivilPartner, spouseInheritingEstate } = inputs;
+
+  // A deceased spouse's unused bands double the allowances (full transfer assumed)
+  const transferredNilRateBand = marriedOrCivilPartner ? rates.nilRateBand : 0;
+  const nilRateBand = rates.nilRateBand + transferredNilRateBand;
+
+  // IHTA 1984 s8D(5) and s8E: taper the whole allowance once, then cap it at the home value
+  let residenceBand = 0;
+  if (leavingToDirectDescendants && !spouseInheritingEstate) {
+    const allowance = rates.residenceNilRateBand * (marriedOrCivilPartner ? 2 : 1);
+    const taper = Math.floor(Math.max(0, estateValue - rates.residenceTaperThreshold) / 2);
+    residenceBand = Math.min(homeValue, Math.max(0, allowance - taper));
   }
+  const residenceNilRateBand = Math.min(rates.residenceNilRateBand, residenceBand);
 
-  // Basic nil-rate band
-  let nilRateBand = NIL_RATE_BAND;
+  // Gifts use the nil-rate band first and never get the residence band or the 36% rate
+  const taxableGifts = Math.max(0, gifts - nilRateBand);
+  const nilRateBandLeft = Math.max(0, nilRateBand - gifts);
+  const giftTax = Math.round(taxableGifts * rates.standardRate);
 
-  // Transferred nil-rate band from deceased spouse
-  let transferredNilRateBand = 0;
-  if (marriedOrCivilPartner) {
-    transferredNilRateBand = NIL_RATE_BAND; // Assume full transfer
-    nilRateBand += transferredNilRateBand;
-  }
-
-  // Residence nil-rate band
-  let residenceNilRateBand = 0;
-  let transferredResidenceNilRateBand = 0;
-
-  if (leavingToDirectDescendants && mainResidenceValue > 0) {
-    residenceNilRateBand = Math.min(RESIDENCE_NIL_RATE_BAND, mainResidenceValue);
-
-    // Taper: RNRB reduced by £1 for every £2 over £2m
-    if (estateValue > RNRB_TAPER_THRESHOLD) {
-      const taper = Math.floor((estateValue - RNRB_TAPER_THRESHOLD) / 2);
-      residenceNilRateBand = Math.max(0, residenceNilRateBand - taper);
-    }
-
-    if (marriedOrCivilPartner) {
-      transferredResidenceNilRateBand = Math.min(RESIDENCE_NIL_RATE_BAND, mainResidenceValue);
-      if (estateValue > RNRB_TAPER_THRESHOLD) {
-        const taper = Math.floor((estateValue - RNRB_TAPER_THRESHOLD) / 2);
-        transferredResidenceNilRateBand = Math.max(0, transferredResidenceNilRateBand - taper);
-      }
-    }
-  }
-
-  const totalNilRateBand = nilRateBand + residenceNilRateBand + transferredResidenceNilRateBand;
-
-  // Taxable estate
-  const estateWithGifts = estateValue + giftsInLast7Years;
-  const taxableEstate = Math.max(0, estateWithGifts - totalNilRateBand);
-
-  // Determine rate (36% if 10%+ of net estate goes to charity)
-  const netEstateForCharity = estateValue - totalNilRateBand;
-  const charitableDeduction = Math.min(charitableDonation, estateValue);
+  // The 10% charity test (Sch 1A para 5) ignores the residence band
+  const charitableDeduction = spouseInheritingEstate
+    ? 0
+    : Math.min(Math.max(0, inputs.charitableDonation), estateValue);
+  const charityBaseline = estateValue - nilRateBandLeft;
   const qualifiesForReducedRate =
-    netEstateForCharity > 0 && charitableDeduction >= netEstateForCharity * 0.1;
-  const taxRate = qualifiesForReducedRate ? CHARITABLE_REDUCED_RATE : STANDARD_IHT_RATE;
+    charityBaseline > 0 && charitableDeduction >= charityBaseline * 0.1;
+  const taxRate = qualifiesForReducedRate ? rates.charitableReducedRate : rates.standardRate;
 
-  const taxableAfterCharity = Math.max(0, taxableEstate - charitableDeduction);
-  const ihtDue = Math.round(taxableAfterCharity * taxRate);
+  const taxableEstate = spouseInheritingEstate
+    ? 0
+    : Math.max(0, estateValue - charitableDeduction - nilRateBandLeft - residenceBand);
+  const estateTax = Math.round(taxableEstate * taxRate);
+  const ihtDue = estateTax + giftTax;
+  const estateAndGifts = estateValue + gifts;
 
   return {
-    taxableEstate: taxableAfterCharity,
-    totalNilRateBand,
-    nilRateBand: NIL_RATE_BAND + transferredNilRateBand,
+    taxableEstate: taxableEstate + taxableGifts,
+    totalNilRateBand: nilRateBandLeft + residenceBand,
+    nilRateBandUsedByGifts: nilRateBand - nilRateBandLeft,
+    nilRateBand,
     residenceNilRateBand,
     transferredNilRateBand,
-    transferredResidenceNilRateBand,
+    transferredResidenceNilRateBand: residenceBand - residenceNilRateBand,
     charitableDeduction,
+    giftTax,
     ihtDue,
-    effectiveRate: estateValue > 0 ? (ihtDue / estateValue) * 100 : 0,
+    effectiveRate: estateAndGifts > 0 ? (ihtDue / estateAndGifts) * 100 : 0,
     taxRate: taxRate * 100,
-    netEstate: estateValue - ihtDue,
+    netEstate: estateValue - charitableDeduction - estateTax,
   };
 }
 

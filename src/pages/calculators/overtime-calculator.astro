@@ -11,10 +11,11 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 import OvertimeCalculator from '../../components/calculators/OvertimeCalculator/OvertimeCalculator';
 
 // SEO Configuration
-const title = 'Free Overtime Calculator: Is Overtime Worth It After Taxes? | Boring Math';
+const title = 'Free Overtime Calculator: Is Overtime Worth It After Taxes?';
 const description =
   'Calculate your real overtime pay after taxes. See your effective hourly rate, how much you actually keep, and whether overtime is worth it for your situation.';
 const keywords =
@@ -91,7 +92,7 @@ const faqs = [
   {
     question: 'When is overtime not worth it?',
     answer:
-      "Consider if overtime isn't worth it when: (1) your effective after-tax rate is close to or below your regular rate, (2) it significantly impacts your health or relationships, (3) you could earn more per hour doing something else, or (4) the extra income pushes you into benefit phase-outs (like student loan repayment plans).",
+      "Consider if overtime isn't worth it when: (1) the after-tax pay per hour is less than your free time is worth to you, (2) it significantly impacts your health or relationships, (3) you could earn more per hour doing something else, or (4) the extra income pushes you into benefit phase-outs (like student loan repayment plans).",
   },
   {
     question: 'How do I maximize my overtime pay?',
@@ -162,9 +163,12 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       For US users, set your <strong>filing status</strong> and <strong>state tax rate</strong> for accurate
-      calculations. Enable FICA to include Social Security and Medicare taxes. US results apply the 2026
+      calculations. Enable FICA to include Social Security and Medicare taxes. US results apply the {
+        rateYear()
+      }
       standard deduction and the federal overtime deduction for the half-time premium. UK results use
-      the 2026/27 income tax bands and include National Insurance.
+      the {ukTaxYearLabel(ukTaxYear())} income tax bands and include National Insurance. There is no single
+      euro tax scale, so EUR results use the UK income tax bands as a stand-in and leave out social contributions.
     </p>
   </ContentSection>
 
@@ -215,6 +219,10 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: National Insurance, how much you pay',
         href: 'https://www.gov.uk/national-insurance/how-much-you-pay',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
       },
     ]}
   />

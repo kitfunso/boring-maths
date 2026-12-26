@@ -27,10 +27,12 @@ function round(value: number): number {
 }
 
 /**
- * Calculate monthly interest for a debt
+ * Calculate monthly interest for a debt. A US rate is twelve times the monthly rate.
+ * A UK or EU APR is a compound yearly rate (SI 2010/1011, schedule).
  */
-function calculateMonthlyInterest(balance: number, annualRate: number): number {
-  return balance * (annualRate / 100 / 12);
+function calculateMonthlyInterest(balance: number, annualRate: number, currency: Currency): number {
+  const yearly = annualRate / 100;
+  return balance * (currency === 'USD' ? yearly / 12 : Math.pow(1 + yearly, 1 / 12) - 1);
 }
 
 /**
@@ -56,7 +58,8 @@ function sortDebtsByStrategy<T extends Debt>(debts: T[], strategy: PayoffStrateg
 function simulatePayoff(
   debts: Debt[],
   extraPayment: number,
-  strategy: PayoffStrategy
+  strategy: PayoffStrategy,
+  currency: Currency
 ): StrategyResult {
   // Create working copies with current balances
   const workingDebts = debts.map((d) => ({
@@ -97,11 +100,12 @@ function simulatePayoff(
 
     // First pass: pay minimums and interest on all active debts
     for (const debt of activeDebts) {
-      const interest = calculateMonthlyInterest(debt.currentBalance, debt.interestRate);
+      const interest = calculateMonthlyInterest(debt.currentBalance, debt.interestRate, currency);
       const minPayment = Math.min(debt.minimumPayment, debt.currentBalance + interest);
       const principal = Math.max(0, minPayment - interest);
 
       debt.currentBalance = round(debt.currentBalance + interest - minPayment);
+      availableExtra += debt.minimumPayment - minPayment; // what the last bill leaves over
       monthTotalPayment += minPayment;
       monthTotalPrincipal += principal;
       monthTotalInterest += interest;
@@ -167,6 +171,7 @@ function simulatePayoff(
   return {
     strategy,
     months: month,
+    cleared: workingDebts.every((d) => d.currentBalance <= 0.01),
     totalPaid: round(totalPaid),
     totalInterest: round(totalInterest),
     payoffOrder,
@@ -180,8 +185,10 @@ function simulatePayoff(
 export function calculateDebtPayoff(inputs: DebtPayoffInputs): DebtPayoffResult {
   const { currency, debts, extraPayment, strategy } = inputs;
 
-  // Filter out empty debts
-  const validDebts = debts.filter((d) => d.balance > 0 && d.name.trim() !== '');
+  // A debt without a name still counts, under the number that the page shows
+  const validDebts = debts
+    .map((d, i) => ({ ...d, name: d.name.trim() || `Debt #${i + 1}` }))
+    .filter((d) => d.balance > 0);
 
   if (validDebts.length === 0) {
     return {
@@ -192,6 +199,7 @@ export function calculateDebtPayoff(inputs: DebtPayoffInputs): DebtPayoffResult 
       avalanche: {
         strategy: 'avalanche',
         months: 0,
+        cleared: true,
         totalPaid: 0,
         totalInterest: 0,
         payoffOrder: [],
@@ -200,6 +208,7 @@ export function calculateDebtPayoff(inputs: DebtPayoffInputs): DebtPayoffResult 
       snowball: {
         strategy: 'snowball',
         months: 0,
+        cleared: true,
         totalPaid: 0,
         totalInterest: 0,
         payoffOrder: [],
@@ -216,8 +225,8 @@ export function calculateDebtPayoff(inputs: DebtPayoffInputs): DebtPayoffResult 
   const monthlyPayment = totalMinimumPayments + extraPayment;
 
   // Simulate both strategies
-  const avalanche = simulatePayoff(validDebts, extraPayment, 'avalanche');
-  const snowball = simulatePayoff(validDebts, extraPayment, 'snowball');
+  const avalanche = simulatePayoff(validDebts, extraPayment, 'avalanche', currency);
+  const snowball = simulatePayoff(validDebts, extraPayment, 'snowball', currency);
 
   // Calculate savings (avalanche typically saves more on interest)
   const interestSaved = snowball.totalInterest - avalanche.totalInterest;

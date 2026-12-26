@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { InflationCalculator } from '../../components/calculators/InflationCalculator';
 
-const title = 'Free Inflation Calculator: Purchasing Power Over Time | Boring Math';
+const title = 'Free Inflation Calculator: Purchasing Power Over Time';
 const description =
   'Free inflation calculator using historical US CPI data. Calculate purchasing power and see how money value changes over time.';
 const keywords =
@@ -55,7 +55,7 @@ const faqs = [
   {
     question: 'What is the historical average inflation rate?',
     answer:
-      'The average US inflation rate since 1920 is approximately 3.3% per year. However, this varies significantly by decade: the 1970s-80s saw double-digit inflation, while the 2010s averaged under 2%. The Federal Reserve currently targets 2% annual inflation.',
+      'US prices rose about 2.7% a year from 1920 to 2025, compounded. However, this varies significantly by decade: the 1970s-80s saw double-digit inflation, while the 2010s averaged under 2%. The Federal Reserve currently targets 2% annual inflation.',
   },
   {
     question: 'How do I calculate future purchasing power?',
@@ -119,8 +119,8 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="Understanding Inflation">
     <p>
-      Inflation erodes the purchasing power of money over time. What cost $1 in 1920 would cost over
-      $15 today. Inflation affects retirement planning, salary negotiations, and investment
+      Inflation erodes the purchasing power of money over time. What cost $1 in 1920 would cost
+      about $16 in 2025. Inflation affects retirement planning, salary negotiations, and investment
       decisions.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">Key Inflation Concepts</h3>
@@ -137,7 +137,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Historical Context">
     <div class="space-y-4">
       <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">High Inflation Periods</h4>
+        <h3 class="font-semibold text-red-400 mb-2">High Inflation Periods</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li><strong>1970s-80s Stagflation:</strong> Oil crises pushed inflation to 13.5%</li>
           <li><strong>Post-WWII (1946-48):</strong> Pent-up demand caused 14%+ inflation</li>
@@ -145,10 +145,10 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Low/Negative Inflation</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Low/Negative Inflation</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li><strong>Great Depression:</strong> Prices fell 25% from 1929-1933</li>
-          <li><strong>2010s:</strong> Post-2008 crisis, inflation stayed under 2%</li>
+          <li><strong>2010s:</strong> Post-2008 crisis, inflation averaged under 2% a year</li>
           <li><strong>2015:</strong> Near-zero inflation at just 0.1%</li>
         </ul>
       </div>

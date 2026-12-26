@@ -50,6 +50,9 @@ const {
   calculators,
 } = Astro.props;
 
+// Guides sit one folder deeper than calculators
+const calculatorCount = calculators.filter((c) => c.href.split('/').length === 4).length;
+
 const siteUrl = 'https://boring-math.com';
 // Pages pass slash-less paths; schema URLs must match the served slash form.
 const canonicalPath = canonicalURL.endsWith('/') ? canonicalURL : `${canonicalURL}/`;
@@ -140,7 +143,7 @@ const webPageSchema = {
     <div class="max-w-7xl mx-auto">
       <!-- Breadcrumbs -->
       <nav class="flex items-center gap-2 text-sm mb-8" aria-label="Breadcrumb">
-        <a href="/" class="text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors">
+        <a href="/" class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors">
           Home
         </a>
         <svg class="w-4 h-4 text-[var(--color-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -171,7 +174,7 @@ const webPageSchema = {
         <!-- Stats -->
         <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
           <span class="w-2 h-2 rounded-full bg-[var(--color-accent)]"></span>
-          <span class="text-sm text-[var(--color-subtle)]">{calculators.length} Free Calculators</span>
+          <span class="text-sm text-[var(--color-subtle)]">{calculatorCount} Free Calculators</span>
         </div>
       </div>
     </div>
@@ -223,7 +226,7 @@ const webPageSchema = {
         <h2 class="text-2xl font-display text-[var(--color-cream)] mb-4">
           About {category} Calculators
         </h2>
-        <div class="prose prose-invert max-w-none text-[var(--color-subtle)]">
+        <div class="prose prose-invert max-w-none space-y-4 text-[var(--color-subtle)]">
           <slot />
         </div>
       </div>
@@ -234,7 +237,7 @@ const webPageSchema = {
   <section class="px-6 py-8 mb-16">
     <div class="max-w-7xl mx-auto">
       <h2 class="text-xl font-display text-[var(--color-cream)] mb-6 text-center">
-        Explore Other Categories
+        Explore All Categories
       </h2>
       <div class="flex flex-wrap justify-center gap-3">
         <a href="/calculators/finance/" class="px-4 py-2 rounded-full text-sm font-medium border border-white/10 text-[var(--color-subtle)] hover:border-violet-500/50 hover:text-violet-400 transition-all">

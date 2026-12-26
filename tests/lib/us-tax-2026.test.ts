@@ -1,12 +1,20 @@
 /** Shared 2026 US tax helpers. Goldens are hand-computed from Rev. Proc. 2025-32 and Schedule SE. */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import {
   employeeFica,
   federalIncomeTax,
   qbiDeduction,
   selfEmploymentTax,
-} from '../../src/lib/us-tax-2026';
+} from '../../src/lib/us-tax';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('federalIncomeTax', () => {
   it('fills the 10% and 12% single brackets', () => {
@@ -33,6 +41,27 @@ describe('selfEmploymentTax', () => {
     expect(se.socialSecurity).toBeCloseTo(144500 * 0.124, 6);
     expect(se.additionalMedicare).toBeCloseTo((277050 - 160000) * 0.009, 6);
     expect(se.total).toBeCloseTo(27005.9, 4);
+  });
+});
+
+describe('selfEmploymentTax for small profits and for couples', () => {
+  // IRS Schedule SE instructions: "The amount on line 4c of Schedule SE is $400 or more"
+  it.each([
+    [400, 0], // 369.40 of earnings
+    [433, 0], // 399.88
+    [434, 400.799 * 0.153],
+  ])('charges a profit of %i the right tax around the $400 floor', (profit, tax) => {
+    expect(selfEmploymentTax(profit, 0, 'single').total).toBeCloseTo(tax, 6);
+  });
+
+  it("keeps the Social Security base free of a spouse's wages", () => {
+    // 92,350 x 12.4%; household 150,000 + 92,350 stays under 250,000
+    const se = selfEmploymentTax(100000, 0, 'married_jointly', 150000);
+    expect(se.socialSecurity).toBeCloseTo(11451.4, 6);
+    expect(se.additionalMedicare).toBe(0);
+    // 0.9% on 92,350 - (250,000 - 200,000)
+    const high = selfEmploymentTax(100000, 0, 'married_jointly', 200000);
+    expect(high.additionalMedicare).toBeCloseTo(42350 * 0.009, 6);
   });
 });
 
@@ -66,5 +95,10 @@ describe('employeeFica', () => {
     // 184,500 x 6.2% + 250,000 x 1.45% + 50,000 x 0.9%
     expect(employeeFica(250000, 'single')).toBeCloseTo(15514, 6);
     expect(employeeFica(250000, 'married_jointly')).toBeCloseTo(15064, 6);
+  });
+
+  it('gives each spouse their own Social Security base', () => {
+    // 6.2% x (184,500 + 100,000) + 1.45% x 300,000 + 0.9% x 50,000
+    expect(employeeFica(200000, 'married_jointly', 100000)).toBeCloseTo(22439, 6);
   });
 });

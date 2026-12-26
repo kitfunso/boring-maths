@@ -26,6 +26,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 const KG_TO_LBS = 2.20462;
 const LBS_TO_KG = 0.453592;
@@ -41,10 +43,8 @@ export default function OneRepMaxCalculator() {
 
   const handleUnitChange = (newUnit: WeightUnit) => {
     if (newUnit === inputs.unit) return;
-    const converted =
-      newUnit === 'lbs'
-        ? Math.round(inputs.weight * KG_TO_LBS)
-        : Math.round(inputs.weight * LBS_TO_KG);
+    // Whole units made a 2.5 kg plate 3 kg after a switch and back
+    const converted = tidyNumber(inputs.weight * (newUnit === 'lbs' ? KG_TO_LBS : LBS_TO_KG));
     setInputs({ ...inputs, unit: newUnit, weight: converted });
   };
 
@@ -123,7 +123,7 @@ export default function OneRepMaxCalculator() {
                 step={1}
                 value={inputs.reps}
                 onChange={(e) =>
-                  updateInput('reps', Math.min(30, Math.max(1, Number(e.currentTarget.value))))
+                  updateInput('reps', Math.min(30, Math.round(Number(e.currentTarget.value))))
                 }
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
@@ -159,8 +159,7 @@ export default function OneRepMaxCalculator() {
                   subtitle={`Using ${FORMULA_OPTIONS.find((f) => f.value === inputs.formula)?.label} formula`}
                   footer={
                     <>
-                      Based on {inputs.weight} {inputs.unit} x {inputs.reps} rep
-                      {inputs.reps > 1 ? 's' : ''}
+                      Based on {inputs.weight} {inputs.unit} x {plural(inputs.reps, 'rep')}
                     </>
                   }
                 />
@@ -276,7 +275,7 @@ export default function OneRepMaxCalculator() {
             {hasResult && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Estimated 1RM: ${result.estimated1RM} ${inputs.unit} (${FORMULA_OPTIONS.find((f) => f.value === inputs.formula)?.label} formula) from ${inputs.weight} ${inputs.unit} x ${inputs.reps} reps`}
+                  result={`Estimated 1RM: ${result.estimated1RM} ${inputs.unit} (${FORMULA_OPTIONS.find((f) => f.value === inputs.formula)?.label} formula) from ${inputs.weight} ${inputs.unit} x ${plural(inputs.reps, 'rep')}`}
                   calculatorName="One Rep Max Calculator"
                 />
               </div>

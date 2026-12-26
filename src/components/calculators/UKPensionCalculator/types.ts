@@ -3,6 +3,8 @@
  * Retirement projection and tax relief calculations
  */
 
+import type { RateYear } from '../../../lib/rateYear';
+
 export interface UKPensionInputs {
   currentAge: number;
   retirementAge: number;
@@ -32,6 +34,8 @@ export interface UKPensionResult {
   monthlyIncomeReal: number;
   yearsToRetirement: number;
   taxReliefGained: number;
+  overAnnualAllowance: boolean;
+  beforeAccessAge: boolean;
   yearlyProjection: YearlyProjection[];
 }
 
@@ -47,12 +51,22 @@ export function getDefaultInputs(): UKPensionInputs {
   };
 }
 
-// UK Pension constants
-export const PENSION_CONSTANTS = {
-  statePensionFull: 12548, // 2026/27 full new State Pension per year (£241.30/week)
-  statePensionAge: 67, // Current state pension age
+/** Full new State Pension */
+const statePension = (weekly: number) => ({
+  statePensionWeekly: weekly,
+  statePensionFull: Math.round(weekly * 52),
+});
+
+const Y2026 = {
+  ...statePension(241.3),
+  minimumAccessAge: 57, // Private pension access from 6 April 2028 (55 before)
   annualAllowance: 60000, // Annual pension contribution limit
   autoEnrolmentMin: 0.05, // 5% employee minimum
   autoEnrolmentEmployerMin: 0.03, // 3% employer minimum
   withdrawalRate: 0.04, // 4% safe withdrawal rule
+};
+
+export const PENSION_CONSTANTS: Record<RateYear, typeof Y2026> = {
+  2026: Y2026,
+  2027: { ...Y2026, ...statePension(250.7) },
 };

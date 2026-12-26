@@ -32,6 +32,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 export default function PaintCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     PaintCalculatorInputs,
@@ -43,11 +44,13 @@ export default function PaintCalculator() {
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    setInputs((prev) => ({ ...prev, currency: newCurrency }));
   };
 
   // Handle room type change
   const handleRoomTypeChange = (roomType: RoomType) => {
+    // Custom is for the size in the boxes, so it keeps that size
+    if (roomType === 'custom') return updateInput('roomType', roomType);
     const preset = ROOM_PRESETS[roomType];
     setInputs((prev) => ({
       ...prev,
@@ -57,6 +60,14 @@ export default function PaintCalculator() {
       ceilingHeight: preset.height,
     }));
   };
+
+  const handleSizeChange = (field: 'roomLength' | 'roomWidth' | 'ceilingHeight', value: number) => {
+    setInputs((prev) => ({ ...prev, roomType: 'custom', [field]: value }));
+  };
+
+  const hasRoom = inputs.roomLength > 0 && inputs.roomWidth > 0 && inputs.ceilingHeight > 0;
+  const gallons = result.wallPaintGallons + result.ceilingPaintGallons;
+  const coats = plural(inputs.coats, 'coat');
 
   const roomTypeOptions = [
     { value: 'bedroom' as const, label: 'Bedroom' },
@@ -117,10 +128,10 @@ export default function PaintCalculator() {
 
               {/* Room Dimensions */}
               <div>
-                <h4 className="text-xs text-[var(--color-muted)] uppercase tracking-wider mb-3">
+                <h3 className="text-xs text-[var(--color-muted)] uppercase tracking-wider mb-3">
                   Room Dimensions (feet)
-                </h4>
-                <Grid cols={3} gap="md">
+                </h3>
+                <Grid responsive={{ sm: 3 }} gap="md">
                   <div>
                     <Label htmlFor="roomLength">Length</Label>
                     <Input
@@ -130,7 +141,7 @@ export default function PaintCalculator() {
                       max={100}
                       value={inputs.roomLength}
                       onChange={(e) =>
-                        updateInput('roomLength', Number((e.target as HTMLInputElement).value))
+                        handleSizeChange('roomLength', Number((e.target as HTMLInputElement).value))
                       }
                     />
                   </div>
@@ -143,7 +154,7 @@ export default function PaintCalculator() {
                       max={100}
                       value={inputs.roomWidth}
                       onChange={(e) =>
-                        updateInput('roomWidth', Number((e.target as HTMLInputElement).value))
+                        handleSizeChange('roomWidth', Number((e.target as HTMLInputElement).value))
                       }
                     />
                   </div>
@@ -157,7 +168,10 @@ export default function PaintCalculator() {
                       step={0.5}
                       value={inputs.ceilingHeight}
                       onChange={(e) =>
-                        updateInput('ceilingHeight', Number((e.target as HTMLInputElement).value))
+                        handleSizeChange(
+                          'ceilingHeight',
+                          Number((e.target as HTMLInputElement).value)
+                        )
                       }
                     />
                   </div>
@@ -261,133 +275,143 @@ export default function PaintCalculator() {
             </div>
 
             {/* Right Column - Results */}
-            <div className="space-y-6">
-              <ResultCard
-                label="Total Paint Needed"
-                value={`${result.wallPaintGallons + result.ceilingPaintGallons} gallon${result.wallPaintGallons + result.ceilingPaintGallons !== 1 ? 's' : ''}`}
-                subtitle={`${result.totalPaintableArea} sq ft with ${inputs.coats} coat${inputs.coats !== 1 ? 's' : ''}`}
-              />
+            {hasRoom ? (
+              <div className="space-y-6">
+                <ResultCard
+                  label="Total Paint Needed"
+                  value={plural(gallons, 'gallon')}
+                  subtitle={`${result.totalPaintableArea} sq ft with ${coats}`}
+                />
 
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <MetricCard label="Wall Area" value={`${result.wallArea} sq ft`} />
-                <MetricCard label="Total Cost" value={fmt(result.totalCost)} />
-              </Grid>
+                <Grid responsive={{ sm: 2 }} gap="md">
+                  <MetricCard label="Wall Area" value={`${result.wallArea} sq ft`} />
+                  <MetricCard label="Total Cost" value={fmt(result.totalCost)} />
+                </Grid>
 
-              {/* Paint Breakdown */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  What You Need
-                </h3>
-                <div className="space-y-3">
-                  {result.items.map((item, index) => (
-                    <div
-                      key={index}
-                      className={`flex justify-between items-start py-2 ${
-                        index > 0 ? 'border-t border-white/5' : ''
-                      }`}
-                    >
+                {/* Paint Breakdown */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    What You Need
+                  </h3>
+                  <div className="space-y-3">
+                    {result.items.map((item, index) => (
+                      <div
+                        key={index}
+                        className={`flex justify-between items-start py-2 ${
+                          index > 0 ? 'border-t border-white/5' : ''
+                        }`}
+                      >
+                        <div>
+                          <span className="text-[var(--color-cream)] font-medium">{item.type}</span>
+                          <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                            {item.coverage}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-amber-400 font-semibold">{item.gallons}</span>
+                          <p className="text-xs text-[var(--color-muted)]">{fmt(item.cost)}</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Supplies */}
+                    <div className="flex justify-between items-start py-2 border-t border-white/5">
                       <div>
-                        <span className="text-[var(--color-cream)] font-medium">{item.type}</span>
-                        <p className="text-xs text-[var(--color-muted)] mt-0.5">{item.coverage}</p>
+                        <span className="text-[var(--color-cream)] font-medium">
+                          Painting Supplies
+                        </span>
+                        <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                          Tape, rollers, brushes, trays
+                        </p>
                       </div>
                       <div className="text-right">
-                        <span className="text-amber-400 font-semibold">{item.gallons}</span>
-                        <p className="text-xs text-[var(--color-muted)]">{fmt(item.cost)}</p>
+                        <span className="text-amber-400 font-semibold">1 kit</span>
+                        <p className="text-xs text-[var(--color-muted)]">
+                          {fmt(result.suppliesCost)}
+                        </p>
                       </div>
                     </div>
-                  ))}
+                  </div>
 
-                  {/* Supplies */}
-                  <div className="flex justify-between items-start py-2 border-t border-white/5">
+                  <div className="mt-4 pt-4 border-t border-white/20 flex justify-between">
+                    <span className="font-semibold text-[var(--color-cream)]">
+                      Total Estimated Cost
+                    </span>
+                    <span className="font-bold text-amber-400">{fmt(result.totalCost)}</span>
+                  </div>
+                </div>
+
+                {/* Time Estimate */}
+                <div className="bg-amber-950/30 rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
+                    Time Estimate
+                  </h3>
+                  <div className="grid grid-cols-3 gap-4 text-center">
                     <div>
-                      <span className="text-[var(--color-cream)] font-medium">
-                        Painting Supplies
-                      </span>
-                      <p className="text-xs text-[var(--color-muted)] mt-0.5">
-                        Tape, rollers, brushes, trays
-                      </p>
+                      <div className="text-2xl font-bold text-amber-300">
+                        {result.prepTimeHours}h
+                      </div>
+                      <div className="text-xs text-amber-400">Prep</div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-amber-400 font-semibold">1 kit</span>
-                      <p className="text-xs text-[var(--color-muted)]">
-                        {fmt(result.suppliesCost)}
-                      </p>
+                    <div>
+                      <div className="text-2xl font-bold text-amber-300">
+                        {result.paintTimeHours}h
+                      </div>
+                      <div className="text-xs text-amber-400">Painting</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-amber-300">
+                        {result.totalTimeHours}h
+                      </div>
+                      <div className="text-xs text-amber-400">Total</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-white/20 flex justify-between">
-                  <span className="font-semibold text-[var(--color-cream)]">
-                    Total Estimated Cost
-                  </span>
-                  <span className="font-bold text-amber-400">{fmt(result.totalCost)}</span>
-                </div>
-              </div>
-
-              {/* Time Estimate */}
-              <div className="bg-amber-950/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
-                  Time Estimate
-                </h3>
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <div className="text-2xl font-bold text-amber-300">{result.prepTimeHours}h</div>
-                    <div className="text-xs text-amber-400">Prep</div>
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold text-amber-300">
-                      {result.paintTimeHours}h
-                    </div>
-                    <div className="text-xs text-amber-400">Painting</div>
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold text-amber-300">
-                      {result.totalTimeHours}h
-                    </div>
-                    <div className="text-xs text-amber-400">Total</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Don't Forget List */}
-              <div className="bg-amber-950/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
-                  Don't Forget
-                </h3>
-                <ul className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-amber-300">
-                  <li>Painter's tape</li>
-                  <li>Drop cloths</li>
-                  <li>Rollers & covers</li>
-                  <li>Paint tray</li>
-                  <li>Brushes (2-3")</li>
-                  <li>Extension pole</li>
-                  <li>Stir sticks</li>
-                  <li>Rags/paper towels</li>
-                </ul>
-              </div>
-
-              {/* Tips */}
-              {result.tips.length > 0 && (
-                <Alert variant="tip" title="Pro Tips">
-                  <ul className="space-y-1 mt-2">
-                    {result.tips.slice(0, 3).map((tip, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className="text-amber-400">-</span>
-                        <span>{tip}</span>
-                      </li>
-                    ))}
+                {/* Don't Forget List */}
+                <div className="bg-amber-950/30 rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
+                    Don't Forget
+                  </h3>
+                  <ul className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-amber-300">
+                    <li>Painter's tape</li>
+                    <li>Drop cloths</li>
+                    <li>Rollers & covers</li>
+                    <li>Paint tray</li>
+                    <li>Brushes (2-3")</li>
+                    <li>Extension pole</li>
+                    <li>Stir sticks</li>
+                    <li>Rags/paper towels</li>
                   </ul>
-                </Alert>
-              )}
+                </div>
 
-              {/* Share Results */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Paint needed: ${result.wallPaintGallons} gallon${result.wallPaintGallons !== 1 ? 's' : ''} for ${result.wallArea} sq ft walls (${inputs.coats} coats) - Est. cost: ${fmt(result.totalCost)}`}
-                  calculatorName="Paint Calculator"
-                />
+                {/* Tips */}
+                {result.tips.length > 0 && (
+                  <Alert variant="tip" title="Pro Tips">
+                    <ul className="space-y-1 mt-2">
+                      {result.tips.slice(0, 3).map((tip, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <span className="text-amber-400">-</span>
+                          <span>{tip}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                )}
+
+                {/* Share Results */}
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`Paint needed: ${plural(gallons, 'gallon')} for ${result.totalPaintableArea} sq ft (${coats}) - Est. cost: ${fmt(result.totalCost)}`}
+                    calculatorName="Paint Calculator"
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <Alert variant="info" title="Enter length, width and height">
+                Fill in all three sizes to see how much paint you need.
+              </Alert>
+            )}
           </Grid>
         </div>
       </Card>

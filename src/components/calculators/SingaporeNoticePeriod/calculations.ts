@@ -7,6 +7,7 @@ export const NOTICE_THRESHOLD_5_YEARS_WEEKS = 260;
 
 // Annual leave entitlement (Employment Act minimum)
 export const LEAVE_BASE_DAYS = 7; // year 1
+export const LEAVE_MIN_SERVICE_MONTHS = 3;
 export const LEAVE_MAX_DAYS = 14; // cap from year 8
 
 export const WEEKS_PER_YEAR = 52;
@@ -19,6 +20,8 @@ export interface SingaporeNoticePeriodInputs {
   workingDaysPerWeek: number;
   unusedLeaveDays: number;
   contractualNoticeWeeks: number; // 0 = no contractual override, statute applies
+  contractualNoticeUnit?: 'week' | 'month';
+  paidBy?: 'employer' | 'employee'; // the side that ends the job without notice pays
 }
 
 export interface SingaporeNoticePeriodResult {
@@ -48,7 +51,7 @@ export function getDefaultInputs(): SingaporeNoticePeriodInputs {
 }
 
 interface NoticeUnit {
-  unit: 'day' | 'week';
+  unit: 'day' | 'week' | 'month';
   amount: number;
 }
 
@@ -65,12 +68,17 @@ function noticeLabel(notice: NoticeUnit): string {
 }
 
 function noticeToDays(notice: NoticeUnit, workingDaysPerWeek: number): number {
-  return notice.unit === 'day' ? notice.amount : notice.amount * workingDaysPerWeek;
+  if (notice.unit === 'day') return notice.amount;
+  const weeks =
+    notice.unit === 'month' ? (notice.amount * WEEKS_PER_YEAR) / MONTHS_PER_YEAR : notice.amount;
+  return weeks * workingDaysPerWeek;
 }
 
-/** Leave rises 1 day per completed year from a 7-day base, capped at 14 from year 8. */
-function leaveEntitlement(completedYears: number): number {
-  return Math.min(LEAVE_MAX_DAYS, LEAVE_BASE_DAYS + Math.max(0, completedYears));
+/** Leave starts after 3 months, then rises 1 day per completed year from 7 days, capped at 14. */
+function leaveEntitlement(serviceMonths: number): number {
+  if (serviceMonths < LEAVE_MIN_SERVICE_MONTHS) return 0;
+  const completedYears = Math.floor(serviceMonths / MONTHS_PER_YEAR);
+  return Math.min(LEAVE_MAX_DAYS, LEAVE_BASE_DAYS + completedYears);
 }
 
 export function calculateSingaporeNoticePeriod(
@@ -84,13 +92,12 @@ export function calculateSingaporeNoticePeriod(
     Math.max(0, inputs.serviceYears || 0) * MONTHS_PER_YEAR +
     Math.max(0, inputs.serviceMonths || 0);
   const serviceWeeks = (totalServiceMonths * WEEKS_PER_YEAR) / MONTHS_PER_YEAR;
-  const completedYears = Math.floor(totalServiceMonths / MONTHS_PER_YEAR);
 
   const statutory = statutoryNotice(serviceWeeks);
-  const overrideWeeks = Math.max(0, inputs.contractualNoticeWeeks || 0);
-  const isOverrideApplied = overrideWeeks > 0;
+  const overrideAmount = Math.max(0, inputs.contractualNoticeWeeks || 0);
+  const isOverrideApplied = overrideAmount > 0;
   const applied: NoticeUnit = isOverrideApplied
-    ? { unit: 'week', amount: overrideWeeks }
+    ? { unit: inputs.contractualNoticeUnit ?? 'week', amount: overrideAmount }
     : statutory;
 
   // MOM's gross rate of pay per day, not a hardcoded 26-day month.
@@ -100,7 +107,7 @@ export function calculateSingaporeNoticePeriod(
   const appliedNoticeDays = noticeToDays(applied, workingDaysPerWeek);
   const salaryInLieu = dailyRate * appliedNoticeDays;
 
-  const leaveEntitlementDays = leaveEntitlement(completedYears);
+  const leaveEntitlementDays = leaveEntitlement(totalServiceMonths);
   const leaveEncashment = dailyRate * unusedLeaveDays;
 
   const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -117,6 +124,8 @@ export function calculateSingaporeNoticePeriod(
     leaveEntitlementDays,
     unusedLeaveDays: round2(unusedLeaveDays),
     leaveEncashment: round2(leaveEncashment),
-    totalFinalPay: round2(salaryInLieu + leaveEncashment),
+    totalFinalPay: round2(
+      leaveEncashment + (inputs.paidBy === 'employee' ? -salaryInLieu : salaryInLieu)
+    ),
   };
 }

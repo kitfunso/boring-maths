@@ -1,138 +1,82 @@
-/** UK Tax Data 2026/27: tax bands, thresholds, and rates for England/Wales/NI and Scotland. */
+/** UK tax data by tax year. Bands, NI and loan thresholds come from the UK Tax Calculator, so the two tools agree. */
 
-export const PERSONAL_ALLOWANCE = 12570;
+import type { RateYear } from '../../../lib/rateYear';
+import {
+  PA_TAPER_RATE,
+  UK_TAX_RATES,
+  type LoanTerms,
+  type TaxBand,
+} from '../UKTaxCalculator/types';
+import type { StudentLoanPlan } from './types';
 
-/** Income threshold where Personal Allowance starts to taper */
-export const PA_TAPER_THRESHOLD = 100000;
-
-/** Income where Personal Allowance is fully lost */
-export const PA_ZERO_THRESHOLD = 125140; // 100000 + (12570 * 2)
-
-/** Rate of PA reduction: £1 lost for every £2 over threshold */
-export const PA_TAPER_RATE = 0.5;
-
-export interface TaxBand {
-  name: string;
-  rate: number;
-  from: number;
-  to: number;
+interface PensionLimits {
+  annualAllowance: number;
+  /** Adjusted income above which the annual allowance tapers */
+  taperThreshold: number;
+  /** Threshold income up to which the allowance never tapers */
+  thresholdIncome: number;
+  minimumAllowance: number;
 }
 
-export const ENGLAND_TAX_BANDS: TaxBand[] = [
-  { name: 'Personal Allowance', rate: 0, from: 0, to: 12570 },
-  { name: 'Basic Rate', rate: 0.2, from: 12571, to: 50270 },
-  { name: 'Higher Rate', rate: 0.4, from: 50271, to: 125140 },
-  { name: 'Additional Rate', rate: 0.45, from: 125141, to: Infinity },
-];
-
-export const SCOTLAND_TAX_BANDS: TaxBand[] = [
-  { name: 'Personal Allowance', rate: 0, from: 0, to: 12570 },
-  { name: 'Starter Rate', rate: 0.19, from: 12571, to: 16537 },
-  { name: 'Basic Rate', rate: 0.2, from: 16538, to: 29526 },
-  { name: 'Intermediate Rate', rate: 0.21, from: 29527, to: 43662 },
-  { name: 'Higher Rate', rate: 0.42, from: 43663, to: 75000 },
-  { name: 'Advanced Rate', rate: 0.45, from: 75001, to: 125140 },
-  { name: 'Top Rate', rate: 0.48, from: 125141, to: Infinity },
-];
-
-/** NI Primary Threshold - start paying NI */
-export const NI_PRIMARY_THRESHOLD = 12570;
-
-export const NI_UPPER_LIMIT = 50270;
-
-/** NI rate between Primary Threshold and Upper Limit */
-export const NI_MAIN_RATE = 0.08; // 8% (reduced from 12% in 2024)
-
-/** NI rate above Upper Earnings Limit */
-export const NI_UPPER_RATE = 0.02; // 2%
-
-export interface StudentLoanConfig {
-  name: string;
-  threshold: number;
-  rate: number;
-  description: string;
-}
-
-export const STUDENT_LOAN_PLANS: Record<string, StudentLoanConfig> = {
-  none: {
-    name: 'No Student Loan',
-    threshold: Infinity,
-    rate: 0,
-    description: 'No student loan repayments',
-  },
-  plan1: {
-    name: 'Plan 1',
-    threshold: 26900,
-    rate: 0.09,
-    description: 'Started before Sept 2012 (England/Wales) or any time in Scotland/NI',
-  },
-  plan2: {
-    name: 'Plan 2',
-    threshold: 29385,
-    rate: 0.09,
-    description: 'Started after Sept 2012 (England/Wales)',
-  },
-  plan4: {
-    name: 'Plan 4',
-    threshold: 33795,
-    rate: 0.09,
-    description: 'Scottish students who started after 1998',
-  },
-  plan5: {
-    name: 'Plan 5',
-    threshold: 25000,
-    rate: 0.09,
-    description: 'Started after Aug 2023 (England)',
-  },
-  postgrad: {
-    name: 'Postgraduate Loan',
-    threshold: 21000,
-    rate: 0.06,
-    description: "Postgraduate Master's or Doctoral Loan",
-  },
+const PENSION_2026: PensionLimits = {
+  annualAllowance: 60000,
+  taperThreshold: 260000,
+  thresholdIncome: 200000,
+  minimumAllowance: 10000,
 };
 
-/** The "60% tax trap" zone where marginal rate is highest */
-export const TAX_TRAP_START = 100000;
-export const TAX_TRAP_END = 125140;
+export const PENSION_LIMITS: Record<RateYear, PensionLimits> = {
+  2026: PENSION_2026,
+  2027: PENSION_2026,
+};
 
-/** Effective marginal rate in the tax trap zone: 40% income tax + 2% NI + 20% effective PA-taper rate = 62% (60% ex-NI). */
-export const TAX_TRAP_MARGINAL_RATE = 0.62;
-
-export const PENSION_ANNUAL_ALLOWANCE = 60000;
-
-/** Tapered Annual Allowance threshold (adjusted income) */
-export const TAPERED_AA_THRESHOLD = 260000;
-
-export const MINIMUM_ANNUAL_ALLOWANCE = 10000;
-
-export function getTaxBands(region: 'england' | 'scotland'): TaxBand[] {
-  return region === 'scotland' ? SCOTLAND_TAX_BANDS : ENGLAND_TAX_BANDS;
+export function getTaxBands(region: 'england' | 'scotland', year: RateYear): TaxBand[] {
+  const { englandBands, scotlandBands } = UK_TAX_RATES[year];
+  return region === 'scotland' ? scotlandBands : englandBands;
 }
 
-export function calculatePersonalAllowance(totalIncome: number): number {
-  if (totalIncome <= PA_TAPER_THRESHOLD) {
-    return PERSONAL_ALLOWANCE;
+export function getLoanTerms(plan: StudentLoanPlan, year: RateYear): LoanTerms {
+  if (plan === 'none') return { threshold: Infinity, rate: 0 };
+  return UK_TAX_RATES[year].studentLoans[plan === 'postgrad' ? 'postgraduate' : plan];
+}
+
+export function calculatePersonalAllowance(totalIncome: number, year: RateYear): number {
+  const { personalAllowance, taperThreshold } = UK_TAX_RATES[year];
+  if (totalIncome <= taperThreshold) {
+    return personalAllowance;
   }
 
-  const reduction = Math.floor((totalIncome - PA_TAPER_THRESHOLD) * PA_TAPER_RATE);
-  return Math.max(0, PERSONAL_ALLOWANCE - reduction);
+  const reduction = Math.floor((totalIncome - taperThreshold) * PA_TAPER_RATE);
+  return Math.max(0, personalAllowance - reduction);
 }
 
-export function calculatePALost(totalIncome: number): number {
-  return PERSONAL_ALLOWANCE - calculatePersonalAllowance(totalIncome);
+export function calculatePALost(totalIncome: number, year: RateYear): number {
+  return UK_TAX_RATES[year].personalAllowance - calculatePersonalAllowance(totalIncome, year);
 }
 
-export function isInTaxTrap(totalIncome: number): boolean {
-  return totalIncome > TAX_TRAP_START && totalIncome <= TAX_TRAP_END;
+export function isInTaxTrap(totalIncome: number, year: RateYear): boolean {
+  const { taperThreshold, allowanceFullyLost } = UK_TAX_RATES[year];
+  return totalIncome > taperThreshold && totalIncome <= allowanceFullyLost;
 }
 
-export function calculateOptimalPensionToRestorePA(grossIncome: number): number {
-  if (grossIncome <= PA_TAPER_THRESHOLD) {
+/** Most that can go into pensions in the year before a tax charge; it tapers only above both limits */
+export function pensionAnnualAllowance(
+  adjustedIncome: number,
+  year: RateYear,
+  thresholdIncome: number = adjustedIncome
+): number {
+  const limits = PENSION_LIMITS[year];
+  if (thresholdIncome <= limits.thresholdIncome) return limits.annualAllowance;
+  const taper = Math.max(0, adjustedIncome - limits.taperThreshold) / 2;
+  return Math.max(limits.minimumAllowance, limits.annualAllowance - taper);
+}
+
+export function calculateOptimalPensionToRestorePA(grossIncome: number, year: RateYear): number {
+  const trapStart = UK_TAX_RATES[year].taperThreshold;
+  if (grossIncome <= trapStart) {
     return 0; // No need, PA is full
   }
 
-  const optimalContribution = grossIncome - PA_TAPER_THRESHOLD;
-
-  return Math.min(optimalContribution, PENSION_ANNUAL_ALLOWANCE);
+  // Sacrificed pay counts in adjusted income, so the pay before sacrifice sets the tapered allowance
+  return Math.min(grossIncome - trapStart, pensionAnnualAllowance(grossIncome, year));
 }

@@ -62,6 +62,22 @@ describe('SingaporeStampDuty', () => {
       expect(result.bsdBreakdown).toHaveLength(1);
     });
 
+    // IRAS: BSD and ABSD "rounded down to the nearest dollar, subject to a minimum duty of $1"
+    it.each([
+      [1_234_567, 33_982, 246_913], // 33,982.68 and 246,913.40
+      [180_001, 1_800, 36_000], // 1,800.02 and 36,000.20
+      [1, 1, 1],
+    ])('rounds the duties on %d down to %d and %d', (purchasePrice, bsd, absd) => {
+      const result = calculateSingaporeStampDuty({
+        purchasePrice,
+        buyerProfile: 'citizen',
+        propertiesOwned: 1,
+      });
+      expect(result.bsd).toBe(bsd);
+      expect(result.absd).toBe(absd);
+      expect(result.totalDuty).toBe(bsd + absd);
+    });
+
     it('returns zero for a zero purchase price without crashing', () => {
       const result = calculateSingaporeStampDuty({
         purchasePrice: 0,

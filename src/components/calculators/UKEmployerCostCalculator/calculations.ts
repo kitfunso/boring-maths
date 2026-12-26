@@ -1,29 +1,30 @@
 /**
  * UK Employer Cost Calculator - Calculation Logic
- * 2026/27 tax year
  */
 
 import type { UKEmployerCostInputs, UKEmployerCostResult, SalaryComparisonRow } from './types';
-import {
-  EMPLOYER_NIC_2025,
-  EMPLOYMENT_ALLOWANCE,
-  AUTO_ENROLMENT,
-  APPRENTICESHIP_LEVY,
-} from './types';
+import { EMPLOYER_RATES } from './types';
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
 
 /**
  * Calculate employer National Insurance contributions
- * 2026/27: 15% on earnings above £5,000
+ * 15% on earnings above £5,000, or above £50,270 for staff with NIC relief
  */
-function calculateEmployerNIC(grossSalary: number, useEmploymentAllowance: boolean): number {
-  const { rate, threshold } = EMPLOYER_NIC_2025;
+function calculateEmployerNIC(
+  grossSalary: number,
+  useEmploymentAllowance: boolean,
+  hasNICRelief: boolean,
+  year: RateYear
+): number {
+  const { nic: rates, employmentAllowance } = EMPLOYER_RATES[year];
+  const threshold = hasNICRelief ? rates.reliefThreshold : rates.threshold;
 
   if (grossSalary <= threshold) return 0;
 
-  let nic = (grossSalary - threshold) * rate;
+  let nic = (grossSalary - threshold) * rates.rate;
 
   if (useEmploymentAllowance) {
-    nic = Math.max(0, nic - EMPLOYMENT_ALLOWANCE);
+    nic = Math.max(0, nic - employmentAllowance);
   }
 
   return nic;
@@ -33,10 +34,14 @@ function calculateEmployerNIC(grossSalary: number, useEmploymentAllowance: boole
  * Calculate employer auto-enrolment pension contribution
  * Based on qualifying earnings between lower and upper limits
  */
-function calculatePensionContribution(grossSalary: number, pensionRate: number): number {
+function calculatePensionContribution(
+  grossSalary: number,
+  pensionRate: number,
+  year: RateYear
+): number {
   if (pensionRate <= 0) return 0;
 
-  const { lowerLimit, upperLimit } = AUTO_ENROLMENT;
+  const { lowerLimit, upperLimit } = EMPLOYER_RATES[year].autoEnrolment;
 
   if (grossSalary <= lowerLimit) return 0;
 
@@ -45,25 +50,33 @@ function calculatePensionContribution(grossSalary: number, pensionRate: number):
 }
 
 /**
- * Calculate apprenticeship levy
- * 0.5% of total pay bill, minus £15,000 allowance
+ * Levy that one more salary adds. The £15,000 allowance is not taken off here: an employer
+ * who pays the levy has already used it on the first £3 million of pay.
  */
-function calculateApprenticeshipLevy(grossSalary: number): number {
-  const levy = grossSalary * APPRENTICESHIP_LEVY.rate - APPRENTICESHIP_LEVY.allowance;
-  return Math.max(0, levy);
+function calculateApprenticeshipLevy(grossSalary: number, year: RateYear): number {
+  return grossSalary * EMPLOYER_RATES[year].apprenticeshipLevyRate;
 }
 
 /**
  * Main calculation function for a single salary
  */
-export function calculateEmployerCost(inputs: UKEmployerCostInputs): UKEmployerCostResult {
-  const { grossSalary, pensionRate, includeApprenticeshipLevy, includeEmploymentAllowance } =
+export function calculateEmployerCost(
+  inputs: UKEmployerCostInputs,
+  year: RateYear = ukTaxYear()
+): UKEmployerCostResult {
+  const { pensionRate, includeApprenticeshipLevy, includeEmploymentAllowance, hasNICRelief } =
     inputs;
+  const grossSalary = Math.max(0, inputs.grossSalary);
 
-  const employerNIC = calculateEmployerNIC(grossSalary, includeEmploymentAllowance);
-  const pensionContribution = calculatePensionContribution(grossSalary, pensionRate);
+  const employerNIC = calculateEmployerNIC(
+    grossSalary,
+    includeEmploymentAllowance,
+    hasNICRelief,
+    year
+  );
+  const pensionContribution = calculatePensionContribution(grossSalary, pensionRate, year);
   const apprenticeshipLevy = includeApprenticeshipLevy
-    ? calculateApprenticeshipLevy(grossSalary)
+    ? calculateApprenticeshipLevy(grossSalary, year)
     : 0;
 
   const totalEmployerCost = grossSalary + employerNIC + pensionContribution + apprenticeshipLevy;
@@ -94,10 +107,11 @@ export function calculateEmployerCost(inputs: UKEmployerCostInputs): UKEmployerC
  */
 export function calculateComparisonTable(
   salaries: number[],
-  inputs: UKEmployerCostInputs
+  inputs: UKEmployerCostInputs,
+  year: RateYear = ukTaxYear()
 ): SalaryComparisonRow[] {
   return salaries.map((salary) => {
-    const result = calculateEmployerCost({ ...inputs, grossSalary: salary });
+    const result = calculateEmployerCost({ ...inputs, grossSalary: salary }, year);
     return {
       salary,
       employerNIC: result.employerNIC,

@@ -26,6 +26,12 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { roundSig } from '../../../lib/roundSig';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
+/** The way back from imperial gives 50 mm again, and a thin gas keeps its small viscosity. */
+const convert = (value: number): number => tidyNumber(roundSig(value));
+
 export default function PressureDropCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     PressureDropInputs,
@@ -42,30 +48,31 @@ export default function PressureDropCalculator() {
       setInputs((prev) => ({
         ...prev,
         unitSystem: 'imperial',
-        diameter: Math.round((prev.diameter / 25.4) * 100) / 100,
-        length: Math.round((prev.length / 0.3048) * 10) / 10,
-        velocity: Math.round((prev.velocity / 0.3048) * 100) / 100,
-        density: Math.round((prev.density / 16.0185) * 100) / 100,
-        viscosity: Math.round((prev.viscosity / 1.488) * 100000) / 100000,
-        roughness: Math.round((prev.roughness / 0.0254) * 100) / 100, // mm to mils
+        diameter: convert(prev.diameter / 25.4),
+        length: convert(prev.length / 0.3048),
+        velocity: convert(prev.velocity / 0.3048),
+        density: convert(prev.density / 16.0185),
+        viscosity: convert(prev.viscosity / 1.488),
+        roughness: convert(prev.roughness / 0.0254), // mm to mils
       }));
     } else {
       setInputs((prev) => ({
         ...prev,
         unitSystem: 'metric',
-        diameter: Math.round(prev.diameter * 25.4 * 10) / 10,
-        length: Math.round(prev.length * 0.3048 * 10) / 10,
-        velocity: Math.round(prev.velocity * 0.3048 * 100) / 100,
-        density: Math.round(prev.density * 16.0185),
-        viscosity: Math.round(prev.viscosity * 1.488 * 100000) / 100000,
-        roughness: Math.round(prev.roughness * 0.0254 * 1000) / 1000, // mils to mm
+        diameter: convert(prev.diameter * 25.4),
+        length: convert(prev.length * 0.3048),
+        velocity: convert(prev.velocity * 0.3048),
+        density: convert(prev.density * 16.0185),
+        viscosity: convert(prev.viscosity * 1.488),
+        roughness: convert(prev.roughness * 0.0254), // mils to mm
       }));
     }
   };
 
   const handleMaterialChange = (material: PipeMaterial) => {
     const roughness = getRoughness(material);
-    const displayRoughness = inputs.unitSystem === 'metric' ? roughness : roughness / 0.0254; // mm to mils
+    const displayRoughness =
+      inputs.unitSystem === 'metric' ? roughness : convert(roughness / 0.0254); // mm to mils
 
     setInputs((prev) => ({
       ...prev,
@@ -77,21 +84,22 @@ export default function PressureDropCalculator() {
   const handleFluidPreset = (fluidKey: string) => {
     const fluid = FLUID_PRESETS[fluidKey as keyof typeof FLUID_PRESETS];
     if (fluid) {
-      if (inputs.unitSystem === 'metric') {
-        setInputs((prev) => ({
-          ...prev,
-          density: fluid.density,
-          viscosity: fluid.viscosity,
-        }));
-      } else {
-        setInputs((prev) => ({
-          ...prev,
-          density: Math.round((fluid.density / 16.0185) * 100) / 100,
-          viscosity: Math.round((fluid.viscosity / 1.488) * 100000) / 100000,
-        }));
-      }
+      setInputs((prev) => ({
+        ...prev,
+        density: toBoxUnit(fluid.density, 16.0185),
+        viscosity: toBoxUnit(fluid.viscosity, 1.488),
+      }));
     }
   };
+
+  const toBoxUnit = (value: number, factor: number) =>
+    inputs.unitSystem === 'metric' ? value : convert(value / factor);
+  const fluidKey =
+    Object.entries(FLUID_PRESETS).find(
+      ([, fluid]) =>
+        toBoxUnit(fluid.density, 16.0185) === inputs.density &&
+        toBoxUnit(fluid.viscosity, 1.488) === inputs.viscosity
+    )?.[0] ?? '';
 
   const unitOptions = [
     { value: 'metric' as const, label: 'Metric (SI)' },
@@ -218,13 +226,13 @@ export default function PressureDropCalculator() {
               <Select
                 id="fluidPreset"
                 options={[
-                  { value: '', label: 'Select a fluid...' },
+                  ...(fluidKey ? [] : [{ value: '', label: 'Custom fluid' }]),
                   ...Object.entries(FLUID_PRESETS).map(([key, fluid]) => ({
                     value: key,
                     label: fluid.name,
                   })),
                 ]}
-                value=""
+                value={fluidKey}
                 onChange={(value) => handleFluidPreset(value)}
               />
             </div>
@@ -275,102 +283,112 @@ export default function PressureDropCalculator() {
           <Divider />
 
           {/* Results */}
-          <div className="space-y-6">
-            {/* Primary Result */}
-            <div className="rounded-2xl p-8 text-center border-2 bg-yellow-950/50 border-yellow-500/30">
-              <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
-                Pressure Drop
-              </p>
-              <p className="text-5xl md:text-6xl font-bold tabular-nums text-yellow-400 mb-2">
-                {formatNumber(result.pressureDrop, 3)}
-              </p>
-              <p className="text-xl text-[var(--color-cream)]">{pressureUnit}</p>
-              <p className="text-sm text-[var(--color-muted)] mt-2">
-                ({formatNumber(result.pressureDropPer100, 3)} {pressureUnit} per 100 {lengthUnit})
-              </p>
-            </div>
+          {!result.isValid ? (
+            <Alert variant="warning" title="Check your inputs:">
+              Diameter, length, velocity, density and viscosity must be more than 0.
+            </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Primary Result */}
+              <div
+                role="status"
+                className="rounded-2xl p-8 text-center border-2 bg-yellow-950/50 border-yellow-500/30"
+              >
+                <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
+                  Pressure Drop
+                </p>
+                <p className="text-5xl md:text-6xl font-bold tabular-nums text-yellow-400 mb-2">
+                  {formatNumber(result.pressureDrop, 3)}
+                </p>
+                <p className="text-xl text-[var(--color-cream)]">{pressureUnit}</p>
+                <p className="text-sm text-[var(--color-muted)] mt-2">
+                  ({formatNumber(result.pressureDropPer100, 3)} {pressureUnit} per 100 {lengthUnit})
+                </p>
+              </div>
 
-            {/* Flow Parameters */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Flow Parameters
-              </h3>
-              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Reynolds Number</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
-                    {result.reynoldsNumber.toLocaleString()}
+              {/* Flow Parameters */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Flow Parameters
+                </h3>
+                <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Reynolds Number</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
+                      {result.reynoldsNumber.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Flow Regime</p>
+                    <p
+                      className={`font-bold tabular-nums text-lg ${getRegimeColor(result.flowRegime)}`}
+                    >
+                      {result.flowRegime}
+                    </p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Friction Factor (f)</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
+                      {result.frictionFactor.toFixed(4)}
+                    </p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Head Loss</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
+                      {formatNumber(result.headLoss, 3)} {headUnit}
+                    </p>
+                  </div>
+                </Grid>
+              </div>
+
+              {/* Relative Roughness */}
+              <Grid responsive={{ sm: 1, md: 2 }} gap="md">
+                <div className="bg-[var(--color-night)] rounded-xl p-5 border border-white/10 text-center">
+                  <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-1">
+                    Relative Roughness (ε/D)
+                  </p>
+                  <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
+                    {result.relativeRoughness.toExponential(3)}
                   </p>
                 </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Flow Regime</p>
-                  <p
-                    className={`font-bold tabular-nums text-lg ${getRegimeColor(result.flowRegime)}`}
-                  >
-                    {result.flowRegime}
+                <div className="bg-[var(--color-night)] rounded-xl p-5 border border-white/10 text-center">
+                  <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-1">
+                    Velocity Head
                   </p>
-                </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Friction Factor (f)</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
-                    {result.frictionFactor.toFixed(4)}
-                  </p>
-                </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Head Loss</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
-                    {formatNumber(result.headLoss, 3)} {headUnit}
+                  <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
+                    {formatNumber(result.velocityHead, 3)} {headUnit}
                   </p>
                 </div>
               </Grid>
-            </div>
 
-            {/* Relative Roughness */}
-            <Grid responsive={{ sm: 1, md: 2 }} gap="md">
-              <div className="bg-[var(--color-night)] rounded-xl p-5 border border-white/10 text-center">
-                <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-1">
-                  Relative Roughness (ε/D)
-                </p>
-                <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
-                  {result.relativeRoughness.toExponential(3)}
-                </p>
+              {/* Formula */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-3">
+                  Darcy-Weisbach Equation
+                </h3>
+                <div className="text-center font-mono text-lg text-[var(--color-cream)] mb-2">
+                  ΔP = f × (L/D) × (ρv²/2)
+                </div>
+                <div className="text-center font-mono text-sm text-[var(--color-muted)]">
+                  h_f = f × (L/D) × (v²/2g)
+                </div>
               </div>
-              <div className="bg-[var(--color-night)] rounded-xl p-5 border border-white/10 text-center">
-                <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-1">
-                  Velocity Head
-                </p>
-                <p className="text-2xl font-bold text-[var(--color-cream)] tabular-nums">
-                  {formatNumber(Math.pow(result.velocity, 2) / (2 * 9.81), 3)} {headUnit}
-                </p>
-              </div>
-            </Grid>
 
-            {/* Formula */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-3">
-                Darcy-Weisbach Equation
-              </h3>
-              <div className="text-center font-mono text-lg text-[var(--color-cream)] mb-2">
-                ΔP = f × (L/D) × (ρv²/2)
-              </div>
-              <div className="text-center font-mono text-sm text-[var(--color-muted)]">
-                h_f = f × (L/D) × (v²/2g)
+              <Alert variant="tip" title="Friction factor method:">
+                Uses Colebrook-White equation (iterative) for turbulent flow (Re &gt; 4000) and f =
+                64/Re for laminar flow (Re &lt; 2300). Transitional region uses turbulent
+                correlation.
+              </Alert>
+
+              {/* Share Results */}
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`Pressure Drop: ${formatNumber(result.pressureDrop, 3)}${pressureUnit} (Head: ${formatNumber(result.headLoss, 2)}${headUnit}) - Re=${result.reynoldsNumber.toLocaleString()}, f=${result.frictionFactor.toFixed(4)}`}
+                  calculatorName="Pressure Drop Calculator"
+                />
               </div>
             </div>
-
-            <Alert variant="tip" title="Friction factor method:">
-              Uses Colebrook-White equation (iterative) for turbulent flow (Re &gt; 4000) and f =
-              64/Re for laminar flow (Re &lt; 2300). Transitional region uses turbulent correlation.
-            </Alert>
-
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`Pressure Drop: ${formatNumber(result.pressureDrop, 3)}${pressureUnit} (Head: ${formatNumber(result.headLoss, 2)}${headUnit}) - Re=${result.reynoldsNumber.toLocaleString()}, f=${result.frictionFactor.toFixed(4)}`}
-                calculatorName="Pressure Drop Calculator"
-              />
-            </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

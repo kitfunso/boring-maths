@@ -4,7 +4,7 @@ export const GST_RATE = 0.09;
 export const GST_RATE_2023 = 0.08; // 1 Jan - 31 Dec 2023
 export const GST_RATE_PRE_2023 = 0.07; // before 1 Jan 2023
 export const GST_EFFECTIVE_DATE = '1 January 2024';
-export const LOW_VALUE_GOODS_THRESHOLD = 400; // SGD; GST still applies below this via the OVR regime, since 2023
+export const LOW_VALUE_GOODS_THRESHOLD = 400; // SGD; below this GST-registered overseas sellers charge GST at checkout, since 2023
 
 export type GSTMode = 'add' | 'remove';
 

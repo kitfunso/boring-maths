@@ -1,7 +1,7 @@
 /**
  * Body Fat Calculator - Preact Component
  */
-import { calculateBodyFat } from './calculations';
+import { calculateBodyFat, convertUnits } from './calculations';
 import {
   getDefaultInputs,
   BODY_FAT_CATEGORIES,
@@ -35,10 +35,10 @@ export default function BodyFatCalculator() {
   });
 
   const handleUnitChange = (system: UnitSystem) => {
-    if (system !== inputs.unitSystem) {
-      setInputs((prev) => ({ ...prev, unitSystem: system }));
-    }
+    setInputs((prev) => convertUnits(prev, system));
   };
+
+  const metric = inputs.unitSystem === 'metric';
 
   const categoryColors: Record<string, string> = {
     blue: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -82,8 +82,11 @@ export default function BodyFatCalculator() {
           {/* Height */}
           {inputs.unitSystem === 'metric' ? (
             <div>
-              <Label required>Height (cm)</Label>
+              <Label htmlFor="heightCm" required>
+                Height (cm)
+              </Label>
               <Input
+                id="heightCm"
                 type="number"
                 value={inputs.heightCm}
                 onChange={(e) => updateInput('heightCm', Number(e.currentTarget.value))}
@@ -94,8 +97,11 @@ export default function BodyFatCalculator() {
           ) : (
             <Grid cols={2}>
               <div>
-                <Label required>Height (feet)</Label>
+                <Label htmlFor="heightFeet" required>
+                  Height (feet)
+                </Label>
                 <Input
+                  id="heightFeet"
                   type="number"
                   value={inputs.heightFeet}
                   onChange={(e) => updateInput('heightFeet', Number(e.currentTarget.value))}
@@ -104,8 +110,11 @@ export default function BodyFatCalculator() {
                 />
               </div>
               <div>
-                <Label required>Height (inches)</Label>
+                <Label htmlFor="heightInches" required>
+                  Height (inches)
+                </Label>
                 <Input
+                  id="heightInches"
                   type="number"
                   value={inputs.heightInches}
                   onChange={(e) => updateInput('heightInches', Number(e.currentTarget.value))}
@@ -119,8 +128,11 @@ export default function BodyFatCalculator() {
           {/* Measurements */}
           <Grid cols={2}>
             <div>
-              <Label required>Waist ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})</Label>
+              <Label htmlFor="waist" required>
+                Waist ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})
+              </Label>
               <Input
+                id="waist"
                 type="number"
                 value={inputs.unitSystem === 'metric' ? inputs.waistCm : inputs.waistInches}
                 onChange={(e) =>
@@ -129,14 +141,17 @@ export default function BodyFatCalculator() {
                     Number(e.currentTarget.value)
                   )
                 }
-                min={40}
-                max={200}
+                min={metric ? 40 : 16}
+                max={metric ? 200 : 80}
               />
               <p class="text-xs text-gray-500 mt-1">Measure at navel level</p>
             </div>
             <div>
-              <Label required>Neck ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})</Label>
+              <Label htmlFor="neck" required>
+                Neck ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})
+              </Label>
               <Input
+                id="neck"
                 type="number"
                 value={inputs.unitSystem === 'metric' ? inputs.neckCm : inputs.neckInches}
                 onChange={(e) =>
@@ -145,8 +160,8 @@ export default function BodyFatCalculator() {
                     Number(e.currentTarget.value)
                   )
                 }
-                min={20}
-                max={60}
+                min={metric ? 20 : 8}
+                max={metric ? 60 : 24}
               />
               <p class="text-xs text-gray-500 mt-1">Measure below larynx</p>
             </div>
@@ -154,8 +169,11 @@ export default function BodyFatCalculator() {
 
           {inputs.sex === 'female' && (
             <div>
-              <Label required>Hip ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})</Label>
+              <Label htmlFor="hip" required>
+                Hip ({inputs.unitSystem === 'metric' ? 'cm' : 'inches'})
+              </Label>
               <Input
+                id="hip"
                 type="number"
                 value={inputs.unitSystem === 'metric' ? inputs.hipCm : inputs.hipInches}
                 onChange={(e) =>
@@ -164,8 +182,8 @@ export default function BodyFatCalculator() {
                     Number(e.currentTarget.value)
                   )
                 }
-                min={50}
-                max={200}
+                min={metric ? 50 : 20}
+                max={metric ? 200 : 80}
               />
               <p class="text-xs text-gray-500 mt-1">Measure at widest point</p>
             </div>
@@ -176,13 +194,19 @@ export default function BodyFatCalculator() {
           {/* Results */}
           <ResultCard
             label="Estimated Body Fat"
-            value={`${result.bodyFatPct}%`}
-            subtitle={result.category}
+            value={result.valid ? `${result.bodyFatPct}%` : '-'}
+            subtitle={
+              result.valid
+                ? result.category
+                : 'Enter every size. The waist must be larger than the neck.'
+            }
           />
 
           {/* Category reference */}
           <div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Body Fat Categories</h3>
+            <h3 class="text-lg font-semibold text-[var(--color-cream)] mb-3">
+              Body Fat Categories
+            </h3>
             <div class="space-y-2">
               {BODY_FAT_CATEGORIES.map((cat) => {
                 const range = inputs.sex === 'male' ? cat.maleRange : cat.femaleRange;
@@ -200,9 +224,7 @@ export default function BodyFatCalculator() {
                       {cat.name}
                       {isActive ? ' ←' : ''}
                     </span>
-                    <span>
-                      {range[0]}% – {range[1] < 100 ? range[1] + '%' : '+'}
-                    </span>
+                    <span>{range[1] < 100 ? `${range[0]}% – ${range[1]}%` : `${range[0]}%+`}</span>
                   </div>
                 );
               })}
@@ -215,16 +237,18 @@ export default function BodyFatCalculator() {
             twice and average.
           </Alert>
 
-          <div class="flex gap-3 flex-wrap">
-            <ShareResults result={shareText} calculatorName="Body Fat Calculator Results" />
-            <PrintResults
-              title="Body Fat Calculator Results"
-              results={[
-                { label: 'Body Fat', value: `${result.bodyFatPct}%` },
-                { label: 'Category', value: result.category },
-              ]}
-            />
-          </div>
+          {result.valid && (
+            <div class="flex gap-3 flex-wrap">
+              <ShareResults result={shareText} calculatorName="Body Fat Calculator Results" />
+              <PrintResults
+                title="Body Fat Calculator Results"
+                results={[
+                  { label: 'Body Fat', value: `${result.bodyFatPct}%` },
+                  { label: 'Category', value: result.category },
+                ]}
+              />
+            </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

@@ -4,7 +4,7 @@
  * Calculate consulting rates based on desired income.
  */
 import { calculateConsultingRate } from './calculations';
-import { getDefaultInputs, type ConsultingRateInputs } from './types';
+import { getDefaultInputs, UK_TAX_SHARES, type ConsultingRateInputs } from './types';
 import {
   type Currency,
   getCurrencySymbol,
@@ -84,16 +84,16 @@ export default function ConsultingRate() {
 
               <Grid responsive={{ sm: 2 }} gap="md">
                 <Slider
-                  label="Billable Hours/Week"
-                  value={inputs.billableHoursPerWeek}
-                  onChange={(value) => updateInput('billableHoursPerWeek', value)}
+                  label="Working Hours/Week"
+                  value={inputs.workingHoursPerWeek}
+                  onChange={(value) => updateInput('workingHoursPerWeek', value)}
                   min={10}
-                  max={40}
+                  max={60}
                   step={1}
                   showValue
                   labels={{
                     min: '10',
-                    max: '40',
+                    max: '60',
                     current: (v) => `${v} hrs`,
                   }}
                 />
@@ -194,7 +194,7 @@ export default function ConsultingRate() {
                   onChange={(value) => updateInput('selfEmploymentTaxRate', value)}
                   min={0}
                   max={25}
-                  step={0.5}
+                  step={0.1}
                   showValue
                   labels={{
                     min: '0%',
@@ -218,6 +218,17 @@ export default function ConsultingRate() {
                   }}
                 />
               </Grid>
+
+              {inputs.currency === 'GBP' && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Both rates are shares of your whole profit. UK 2026/27:{' '}
+                  {UK_TAX_SHARES.map(
+                    (s) =>
+                      `Income Tax ${s.incomeTax}% and Class 4 ${s.class4}% to take home ${fmt(s.takeHome)}`
+                  ).join('; ')}
+                  .
+                </p>
+              )}
 
               <Slider
                 label="Profit Margin"
@@ -255,43 +266,49 @@ export default function ConsultingRate() {
               </Grid>
 
               {/* The Key Insight Box */}
-              <div className="bg-blue-900/40 rounded-xl p-6 border border-blue-500/30">
-                <h3 className="text-sm font-semibold text-blue-400 uppercase tracking-wider mb-4">
-                  Why $50/hr Employee != $50/hr Consultant
-                </h3>
-                <div className="space-y-4">
-                  <p className="text-sm text-[var(--color-cream)]">
-                    An employee earning {fmt(inputs.desiredAnnualIncome)}/year costs their employer
-                    roughly {fmt(inputs.desiredAnnualIncome * 1.3)}/year (with benefits, taxes,
-                    overhead).
-                  </p>
-                  <p className="text-sm text-[var(--color-cream)]">
-                    To match that take-home as a consultant, you need to charge
-                    <span className="text-blue-400 font-bold">
-                      {' '}
-                      {result.employeeEquivalent.multiplierVsEmployee}x more{' '}
-                    </span>
-                    because you pay:
-                  </p>
-                  <ul className="text-sm text-[var(--color-muted)] space-y-1 ml-4">
-                    <li>* Your own taxes (employer + employee portions)</li>
-                    <li>* Health insurance, retirement</li>
-                    <li>* Business expenses, software, insurance</li>
-                    <li>* Unpaid time (vacations, sick days, admin)</li>
-                    <li>* Risk premium (no guaranteed paycheck)</li>
-                  </ul>
-                  <div className="pt-4 border-t border-blue-500/30">
-                    <p className="text-sm">
-                      Your{' '}
-                      <span className="text-blue-400 font-bold">{fmtHr(result.hourlyRate)}/hr</span>{' '}
-                      rate is equivalent to employing someone at{' '}
-                      <span className="text-blue-400 font-bold">
-                        {fmt(result.employeeEquivalent.salaryEquivalent)}/year
-                      </span>
+              {inputs.desiredAnnualIncome > 0 && (
+                <div className="bg-blue-900/40 rounded-xl p-6 border border-blue-500/30">
+                  <h3 className="text-sm font-semibold text-blue-400 uppercase tracking-wider mb-4">
+                    Why a {currencySymbol}50/hr employee is not the same as a {currencySymbol}50/hr
+                    consultant
+                  </h3>
+                  <div className="space-y-4">
+                    <p className="text-sm text-[var(--color-cream)]">
+                      An employee earning {fmt(inputs.desiredAnnualIncome)}/year before tax costs
+                      their employer roughly {fmt(inputs.desiredAnnualIncome * 1.3)}/year (with
+                      benefits, taxes, overhead).
                     </p>
+                    <p className="text-sm text-[var(--color-cream)]">
+                      To take home {fmt(inputs.desiredAnnualIncome)} after tax as a consultant, you
+                      need to charge
+                      <span className="text-blue-400 font-bold">
+                        {' '}
+                        {result.employeeEquivalent.multiplierVsEmployee}x that hourly pay{' '}
+                      </span>
+                      because you pay:
+                    </p>
+                    <ul className="text-sm text-[var(--color-muted)] space-y-1 ml-4">
+                      <li>* Your own taxes (employer + employee portions)</li>
+                      <li>* Health insurance, retirement</li>
+                      <li>* Business expenses, software, insurance</li>
+                      <li>* Unpaid time (vacations, sick days, admin)</li>
+                      <li>* Risk premium (no guaranteed paycheck)</li>
+                    </ul>
+                    <div className="pt-4 border-t border-blue-500/30">
+                      <p className="text-sm">
+                        Your{' '}
+                        <span className="text-blue-400 font-bold">
+                          {fmtHr(result.hourlyRate)}/hr
+                        </span>{' '}
+                        rate is equivalent to employing someone at{' '}
+                        <span className="text-blue-400 font-bold">
+                          {fmt(result.employeeEquivalent.salaryEquivalent)}/year
+                        </span>
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Cost Breakdown */}
               <div className="bg-[var(--color-night)] rounded-xl p-6">

@@ -14,7 +14,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import GoFullTimeCalculator from '../../components/calculators/GoFullTimeCalculator/GoFullTimeCalculator';
 
 // SEO Configuration
-const title = 'Free Go Full-Time Calculator: When Can You Quit Your Job? | Boring Math';
+const title = 'Free Go Full-Time Calculator: When Can You Quit Your Job?';
 const description =
   'Calculate when you can quit your job to freelance or pursue your side hustle full-time. Get personalized projections based on your income, savings, and growth rate.';
 const keywords =
@@ -96,7 +96,7 @@ const faqs = [
   {
     question: 'How do taxes change when self-employed?',
     answer:
-      "Self-employment increases your effective tax rate by 7.65% (the employer portion of FICA you now pay). You'll also pay quarterly estimated taxes instead of payroll withholding. However, you gain deductions: home office, equipment, health insurance premiums, retirement contributions (SEP-IRA, Solo 401k), business travel, and more. Many freelancers find their effective rate is similar once they optimize deductions. Budget 25-35% of income for taxes as a safe estimate.",
+      "In the US, self-employment adds up to 7.65 percentage points of tax (the employer portion of FICA you now pay). You'll also pay quarterly estimated taxes instead of payroll withholding. However, you gain deductions: home office, equipment, health insurance premiums, retirement contributions (SEP-IRA, Solo 401k), business travel, and more. Many freelancers find their effective rate is similar once they optimize deductions. Budget 25-35% of income for taxes as a safe estimate.",
   },
   {
     question: "What's a realistic growth rate for side income?",
@@ -151,12 +151,14 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter your <strong>monthly living expenses</strong> - this should be your essential costs like rent/mortgage,
-      utilities, food, insurance, and transportation. Be realistic; underestimating expenses is a common
-      mistake.
+      utilities, food, insurance, and transportation. Add the costs that your employer pays for now and
+      you must pay yourself later, such as health insurance. The benefits value above only moves the full
+      income replacement date, not the quit date. Be realistic; underestimating expenses is a common mistake.
     </p>
     <p>
       Input your <strong>current runway fund</strong> (savings dedicated to your transition) and your
-      <strong>current monthly side income</strong>. If your income varies, use your conservative
+      <strong>current monthly side income after tax</strong>. The calculator takes no tax off, so
+      leave out the money you must put aside for tax. If your income varies, use your conservative
       average from the last 3-6 months.
     </p>
     <p>
@@ -180,7 +182,9 @@ const schemaBreadcrumbs = [
     <p>
       The <strong>recommended quit date</strong> factors in both your savings runway and income level
       based on your selected risk tolerance. Conservative means waiting until you have 12 months of runway
-      and income matching expenses; aggressive means 3 months of runway and 50% income coverage.
+      and income matching expenses; aggressive means 3 months of runway and 50% income coverage. You can
+      change the months with the safety buffer slider. The date assumes that you save 80% of your side
+      income each month and live on your salary until you quit.
     </p>
     <p>
       The <strong>scenario comparison</strong> shows what you'd need at each risk level, helping you decide

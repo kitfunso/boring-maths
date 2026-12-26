@@ -1,5 +1,5 @@
 ---
-/** Singapore CPF Retirement Sum Calculator page, 2026 BRS/FRS/ERS figures. */
+/** Singapore CPF Retirement Sum Calculator page, BRS/FRS/ERS figures of the calendar year. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
@@ -7,13 +7,21 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { SingaporeCPFRetirementSum } from '../../components/calculators/SingaporeCPFRetirementSum';
+import {
+  CPF_SUMS,
+  SingaporeCPFRetirementSum,
+} from '../../components/calculators/SingaporeCPFRetirementSum';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore CPF Retirement Sum Calculator 2026 | Boring Math';
-const description =
-  'See where your CPF balance stands against the 2026 Basic, Full and Enhanced Retirement Sums, your shortfall to each, and a projected balance at age 55.';
-const keywords =
-  'singapore cpf retirement sum calculator, cpf brs frs ers 2026, basic retirement sum calculator, full retirement sum calculator, enhanced retirement sum calculator, cpf projection calculator';
+const year = rateYear();
+const otherYear = year === 2026 ? 2027 : 2026;
+const sums = CPF_SUMS[year];
+const otherSums = CPF_SUMS[otherYear];
+const dollars = (value: number) => value.toLocaleString('en-SG');
+
+const title = `Singapore CPF Retirement Sum Calculator ${year} | Boring Math`;
+const description = `See where your CPF balance stands against the ${year} Basic, Full and Enhanced Retirement Sums, your shortfall to each, and a projected balance at age 55.`;
+const keywords = `singapore cpf retirement sum calculator, cpf brs frs ers ${year}, basic retirement sum calculator, full retirement sum calculator, enhanced retirement sum calculator, cpf projection calculator`;
 const canonicalURL = '/calculators/singapore-cpf-retirement-sum-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -25,7 +33,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'Singapore Income Tax Calculator',
-    description: 'Estimate your YA2026 resident income tax and bracket breakdown.',
+    description: `Estimate your YA${year} resident income tax and bracket breakdown.`,
     href: '/calculators/singapore-income-tax-calculator/',
     icon: 'percent' as const,
     color: 'coral' as const,
@@ -55,24 +63,23 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What are the Basic, Full and Enhanced Retirement Sums for 2026?',
-    answer:
-      'For 2026, the CPF Board sets the Basic Retirement Sum (BRS) at 110,200 dollars, the Full Retirement Sum (FRS) at 220,400 dollars (exactly twice the BRS), and the Enhanced Retirement Sum (ERS) at 440,800 dollars. These sums apply to members turning 55 in 2026 and set the CPF LIFE payout tier your balance can support.',
+    question: `What are the Basic, Full and Enhanced Retirement Sums for ${year}?`,
+    answer: `For ${year}, the CPF Board sets the Basic Retirement Sum (BRS) at ${dollars(sums.basic)} dollars, the Full Retirement Sum (FRS) at ${dollars(sums.full)} dollars (exactly twice the BRS), and the Enhanced Retirement Sum (ERS) at ${dollars(sums.enhanced)} dollars. These sums apply to members turning 55 in ${year}. For members who turn 55 in ${otherYear} they are ${dollars(otherSums.basic)}, ${dollars(otherSums.full)} and ${dollars(otherSums.enhanced)} dollars. They set the CPF LIFE payout tier your balance can support.`,
   },
   {
     question: 'Why is the Enhanced Retirement Sum 4 times the Basic Retirement Sum?',
     answer:
-      'From 1 January 2025, the CPF Board raised the ERS ceiling from 3 times the BRS to 4 times the BRS, letting members top up to a higher CPF LIFE payout in retirement. Before that date the ERS was 3x BRS. Some older calculators and PDFs still show the 3x figure, so double check any source you use is current for 2025 and 2026.',
+      'From 1 January 2025, the CPF Board raised the ERS ceiling from 3 times the BRS to 4 times the BRS, letting members top up to a higher CPF LIFE payout in retirement. Before that date the ERS was 3x BRS. Some older calculators and PDFs still show the 3x figure, so double check any source you use is dated 2025 or later.',
   },
   {
     question: 'How is the projected balance at age 55 calculated?',
     answer:
-      'The calculator compounds your current balance annually at 4%, the CPF interest rate that applies to Special, MediSave and Retirement Account monies, and adds your expected annual contribution at the end of each year until you turn 55. If you are already 55 or older, no projection is shown because the CPF Board sets your retirement sum at 55 based on your balance at that point, not a future one.',
+      'The calculator splits your balance by the Ordinary Account share you enter. It compounds that part at 2.5% a year and the rest at 4%, the rate for Special, MediSave and Retirement Account monies, and adds your expected annual contribution, split the same way, at the end of each year until you turn 55. It also adds the extra 1% that CPF pays on the first 60,000 dollars of combined balances, with at most 20,000 dollars of that from the Ordinary Account. If you are already 55 or older, no projection is shown.',
   },
   {
     question: 'What counts as my CPF balance for this calculator?',
     answer:
-      'Before age 55, use your combined Ordinary Account and Special Account balance, since both are swept into your new Retirement Account at 55. From age 55 onward, use your Retirement Account balance directly. This calculator treats whatever figure you enter as the amount being measured against the three retirement sums.',
+      'Before age 55, use your combined Ordinary Account and Special Account balance, since savings from both, Special Account first, move to your new Retirement Account at 55, up to your Full Retirement Sum. From age 55 onward, use your Retirement Account balance directly. This calculator treats whatever figure you enter as the amount being measured against the three retirement sums.',
   },
   {
     question: 'Does this calculator show my CPF LIFE monthly payout?',
@@ -91,8 +98,7 @@ const faqs = [
   },
   {
     question: 'What is the Basic Healthcare Sum and why does it appear here?',
-    answer:
-      'The Basic Healthcare Sum (BHS) is the 2026 ceiling on your MediSave Account, set at 79,000 dollars; it is separate from the three retirement sums and caps how much you need to keep in MediSave for healthcare needs rather than for CPF LIFE payouts. It is included here for reference because it is set annually alongside the retirement sums and is often confused with them.',
+    answer: `The Basic Healthcare Sum (BHS) is the ${year} ceiling on your MediSave Account, set at ${dollars(sums.healthcare)} dollars if you are under 65 or turn 65 in ${year}. It stays fixed for life once you turn 65. It is separate from the three retirement sums and caps how much you need to keep in MediSave for healthcare needs rather than for CPF LIFE payouts. It is included here for reference because it is set annually alongside the retirement sums and is often confused with them.`,
   },
 ];
 
@@ -121,7 +127,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Singapore CPF Retirement Sum Calculator"
-    description="Check your CPF balance against the 2026 Basic, Full and Enhanced Retirement Sums, and project it to age 55."
+    description={`Check your CPF balance against the ${year} Basic, Full and Enhanced Retirement Sums, and project it to age 55.`}
     faqs={faqs}
   />
 
@@ -133,12 +139,14 @@ const schemaBreadcrumbs = [
     <p>
       Enter your current CPF balance, either your combined Ordinary and Special Account balance if
       you are under 55, or your Retirement Account balance if you are 55 or older. Add your current
-      age and how much you expect to contribute to your account each year.
+      age, how much you expect to contribute each year to those two accounts, and the share that
+      sits in your Ordinary Account. Leave out the part of your CPF contribution that goes to
+      MediSave, which is about 22% up to age 35 and 28% from 51 to 55.
     </p>
     <p>
       Results update instantly. You will see whether your balance already meets the Basic, Full or
-      Enhanced Retirement Sum for 2026, your shortfall to each one, and, if you are under 55, a
-      projected balance at age 55 based on compounding at the CPF interest rate.
+      Enhanced Retirement Sum for {year}, your shortfall to each one, and, if you are under 55, a
+      projected balance at age 55 based on the CPF interest rate of each account.
     </p>
     <p>
       This calculator does not output a CPF LIFE monthly payout figure. See the FAQ below for why.
@@ -147,20 +155,25 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="How it is calculated">
     <p>
-      <strong>Retirement sum status:</strong> your entered balance is compared directly against the 2026
-      figures: Basic Retirement Sum 110,200 dollars, Full Retirement Sum 220,400 dollars, and Enhanced
-      Retirement Sum 440,800 dollars. Shortfalls are simply each sum minus your balance, floored at zero
-      once you have met it.
+      <strong>Retirement sum status:</strong> your entered balance is compared directly against the {
+        year
+      }
+      figures: Basic Retirement Sum {dollars(sums.basic)} dollars, Full Retirement Sum {
+        dollars(sums.full)
+      } dollars, and Enhanced Retirement Sum {dollars(sums.enhanced)} dollars. Shortfalls are simply each
+      sum minus your balance, floored at zero once you have met it.
     </p>
     <p>
-      <strong>Projection to 55:</strong> starting from your current balance, the calculator compounds
-      annually at 4%, the rate CPF pays on Special, MediSave and Retirement Account monies, and adds your
-      expected annual contribution at the end of each year, repeated for the number of years between your
-      current age and 55.
+      <strong>Projection to 55:</strong> the Ordinary Account share of your balance compounds annually
+      at 2.5% and the rest at 4%, the rate CPF pays on Special, MediSave and Retirement Account monies.
+      Your expected annual contribution is split the same way and added at the end of each year, for the
+      number of years between your current age and 55. The extra 1% on the first 60,000 dollars, of which
+      at most 20,000 dollars from the Ordinary Account, is added to the Special Account each year.
     </p>
     <p>
-      If you are already 55 or older, the projection is skipped because your retirement sum standing
-      is already fixed at your current balance rather than a future one.
+      If you are already 55 or older, the projection is skipped. Your Basic and Full Retirement Sums
+      were fixed in the year you turned 55, so compare your balance with the sums of that year
+      rather than those of {year}.
     </p>
   </ContentSection>
 
@@ -173,8 +186,10 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The projected balance shows what your account could look like at 55 if you keep contributing
-      at your current expected rate and CPF interest holds at 4%. Real balances vary with actual
-      contribution history, interest rate changes, and any withdrawals or transfers.
+      at your current expected rate and CPF interest rates stay as they are. The sums rise each
+      year, so compare it with the sum for the year you turn 55, not with today's. Real balances
+      vary with actual contribution history, interest rate changes, and any withdrawals or
+      transfers.
     </p>
     <p>
       Because CPF Board does not publish a payout formula for arbitrary balances, use this
@@ -184,7 +199,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'CPF Board: 3 steps to being ready for retirement',
@@ -193,6 +208,18 @@ const schemaBreadcrumbs = [
       {
         label: 'CPF Board: Top up to enjoy higher retirement payouts',
         href: 'https://www.cpf.gov.sg/member/growing-your-savings/saving-more-with-cpf/top-up-to-enjoy-higher-retirement-payouts',
+      },
+      {
+        label: 'CPF Board: CPF Allocation Rates from 1 January 2026',
+        href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/CPFAllocationRatesfromJanuary2026.pdf',
+      },
+      {
+        label: 'CPF Board: CPF Allocation Rates from 1 January 2027',
+        href: 'https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/jan2027cpfallocationrates.pdf',
+      },
+      {
+        label: 'Ministry of Health: CPF interest rates and Basic Healthcare Sum for 2027',
+        href: 'https://www.moh.gov.sg/newsroom/cpf-interest-rates-from-1-january-to-31-march-2027-and-basic-healthcare-sum-for-2027/',
       },
       {
         label: 'CPF Board: Earning CPF interest',

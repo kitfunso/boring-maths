@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { WallpaperCalculator } from '../../components/calculators/WallpaperCalculator';
 
 // SEO Configuration
-const title = 'Wallpaper Calculator: How Many Rolls Do I Need (Drops + Pattern Repeat)';
+const title = 'Wallpaper Calculator: How Many Rolls Do I Need?';
 const description =
   'Free wallpaper calculator. Enter your room perimeter and wall height to get the number of rolls needed, with drops per roll and pattern repeat waste built in.';
 const keywords =
@@ -65,7 +65,7 @@ const faqs = [
   {
     question: 'How many rolls of wallpaper do I need?',
     answer:
-      'First find your wall perimeter by adding up the length of every wall, or use 2 x (length + width) for a simple rectangular room. Divide the perimeter by the roll width to get the number of vertical strips (drops) you need. Then divide the roll length by your wall height to see how many drops you can cut from one roll, and divide the drops needed by the drops per roll. For a 16 m perimeter with 2.4 m high walls and standard rolls, that works out to 31 drops, 4 drops per roll, and 8 rolls.',
+      'First find your wall perimeter by adding up the length of every wall, or use 2 x (length + width) for a simple rectangular room. Divide the perimeter by the roll width to get the number of vertical strips (drops) you need. Then divide the roll length by your wall height plus 10 cm for trimming to see how many drops you can cut from one roll, and divide the drops needed by the drops per roll. For a 16 m perimeter with 2.4 m high walls and standard rolls, that works out to 31 drops, 4 drops per roll, and 8 rolls.',
   },
   {
     question: 'What is a wallpaper drop?',
@@ -75,7 +75,7 @@ const faqs = [
   {
     question: 'Why does pattern repeat increase the number of rolls?',
     answer:
-      'A pattern repeat is the vertical distance between identical points in the design. To make the pattern line up across drops, you have to cut each strip at a repeat boundary, so every drop wastes part of a repeat at the top. The calculator adds the pattern repeat to your wall height when working out how many usable drops fit on a roll. A large repeat can mean one fewer drop per roll, which pushes the roll count up.',
+      'A pattern repeat is the vertical distance between identical points in the design. To make the pattern line up across drops, you have to cut each strip at a repeat boundary, so every drop wastes part of a repeat at the top. The calculator adds 10 cm to your wall height for trimming, then rounds up to a whole number of repeats. A 2.5 m wall with a 53 cm repeat needs 2.6 m, so each drop is five repeats, or 2.65 m. A large repeat can mean one fewer drop per roll, which pushes the roll count up.',
   },
   {
     question: 'What are standard wallpaper roll dimensions?',
@@ -93,7 +93,7 @@ const faqs = [
       'No, and that is intentional. Subtracting doors and windows tempts people to under-order, and offcuts above and below openings are rarely large enough to reuse cleanly. Calculating for the full perimeter gives a safe quantity. If you have a very large opening such as a wide patio door, you can reduce the perimeter you enter to suit.',
   },
   {
-    question: 'What if my wall height plus pattern repeat is taller than one roll?',
+    question: 'What if one drop is longer than one roll?',
     answer:
       'Then no full drop can be cut from a single roll, and the calculator shows a warning instead of a misleading number. This usually means very tall walls or an unusually large repeat. Choose a longer roll, or look for a paper with a smaller repeat or a free-match design that does not need pattern alignment.',
   },
@@ -172,17 +172,18 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Next it finds the <strong>drops per roll</strong>. Each drop has to clear the wall height plus
-      one pattern repeat so the design lines up, so the effective drop length is the height plus the
-      repeat. The roll length divided by that effective drop length, rounded down to a whole number,
-      gives the usable drops per roll. With a 10.05 m roll and a 2.4 m height and no repeat, that is
-      four drops per roll.
+      10 cm for trimming at the top and bottom. If the paper has a pattern, that length is rounded
+      up to a whole number of repeats, so the design lines up. The roll length divided by that drop
+      length, rounded down to a whole number, gives the usable drops per roll. With a 10.05 m roll,
+      a 2.4 m height and no repeat, each drop is 2.5 m, so you get four drops per roll. At 2.5 m
+      high you get only three. A half-drop match can need half a repeat more on each roll, so keep
+      the spare roll for that.
     </p>
     <p>
       The number of <strong>rolls</strong> is then the drops needed divided by the drops per roll, rounded
       up. For our example that is 31 divided by 4, which rounds up to 8 rolls. Every input is treated
       as a non-negative number, so blank or invalid entries never produce a misleading figure. If the
-      height plus repeat is taller than a single roll, the calculator warns you instead of returning a
-      meaningless answer.
+      drop is longer than a single roll, the calculator warns you instead of returning a meaningless answer.
     </p>
   </ContentSection>
 
@@ -197,8 +198,8 @@ const schemaBreadcrumbs = [
       The <strong>drops needed</strong> and <strong>drops per roll</strong> figures show the working behind
       the result. If drops per roll looks low, check your pattern repeat: a large repeat eats into the
       usable length of every roll and can add to the total. The measurement summary repeats your perimeter,
-      height, and effective drop length in metres so you can sanity check the numbers against your own
-      tape measure.
+      height, and effective drop length in your unit so you can sanity check the numbers against your
+      own tape measure.
     </p>
     <p>
       Treat the result as a confident estimate for a standard rectangular room. Rooms with many

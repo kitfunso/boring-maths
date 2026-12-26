@@ -5,6 +5,8 @@
  * Tax-Free Childcare, and Universal Credit childcare element.
  */
 
+import { calculateUKTax } from '../UKTaxCalculator/calculations';
+import { getDefaultInputs as getUKTaxDefaults } from '../UKTaxCalculator/types';
 import type {
   NurseryCostInputs,
   NurseryCostResult,
@@ -12,13 +14,14 @@ import type {
   UKRegion,
   ChildAge,
 } from './types';
+import { rateYear, ukTaxYear, type RateYear } from '../../../lib/rateYear';
 
 // =============================================================================
-// CONSTANTS - 2026/27 RATES
+// CONSTANTS
 // =============================================================================
 
 /**
- * Average hourly nursery rates by region and age (2025)
+ * Average hourly nursery rates by region and age (2025 surveys, England)
  * Source: Daynurseries.co.uk, Coram Family and Childcare Survey
  */
 export const HOURLY_RATES: Record<UKRegion, Record<ChildAge, number>> = {
@@ -44,26 +47,31 @@ export const HOURLY_RATES: Record<UKRegion, Record<ChildAge, number>> = {
   },
 };
 
+/** Hourly rate from age 21, from 1 April of the year (GOV.UK). */
+export const NATIONAL_LIVING_WAGE: Record<RateYear, number> = { 2026: 12.71, 2027: 13.21 };
+
+/** Lowest yearly pay for each parent: 16 hours a week at the wage (S.I. 2015/448, reg. 9). */
+export const minIncomePerParent = (wageYear: RateYear): number =>
+  Math.round(16 * 52 * NATIONAL_LIVING_WAGE[wageYear] * 100) / 100;
+
 /**
- * Free hours eligibility thresholds (2026/27)
+ * Free hours eligibility thresholds
  */
 export const FREE_HOURS = {
   /** Universal 15 hours for all 3-4 year olds */
   UNIVERSAL_15: 15,
   /** 30 hours for working parents */
   WORKING_30: 30,
-  /** Minimum income per parent for working entitlement (16 hrs x NLW 21+) */
-  MIN_INCOME_PER_PARENT: 10574.72, // £2,643.68 per 3 months x 4
-  /** Maximum income per parent */
+  /** Income per parent above which the scheme stops ("over £100,000") */
   MAX_INCOME_PER_PARENT: 100000,
-  /** UC income threshold for 2-year-old 15 hours */
+  /** UC household income threshold, after tax, for 2-year-old 15 hours */
   UC_INCOME_THRESHOLD_2YO: 15400,
   /** Term weeks per year */
   TERM_WEEKS: 38,
 };
 
 /**
- * Tax-Free Childcare limits (2026/27)
+ * Tax-Free Childcare limits
  */
 export const TAX_FREE_CHILDCARE = {
   /** Maximum government contribution per child per year */
@@ -72,22 +80,18 @@ export const TAX_FREE_CHILDCARE = {
   MAX_CONTRIBUTION_DISABLED: 4000,
   /** Government pays £2 for every £8 deposited (20%) */
   RATE: 0.2,
-  /** Minimum income per parent (per quarter, NLW 21+ x 16 hrs x 13 weeks) */
-  MIN_INCOME_QUARTERLY: 2643.68,
-  /** Maximum income per parent */
-  MAX_INCOME: 100000,
 };
 
+/** Share of the bill that Universal Credit covers */
+export const UC_COVERAGE_RATE = 0.85;
+
 /**
- * Universal Credit childcare element (2026/27, from 6 April 2026)
+ * Highest Universal Credit childcare element a month, by tax year. The 2027/28 amounts are proposed
+ * (DWP, 11 November 2026); a higher one for 3 or more children is planned but not published.
  */
-export const UC_CHILDCARE = {
-  /** Percentage of costs covered */
-  COVERAGE_RATE: 0.85,
-  /** Maximum per month for 1 child */
-  MAX_ONE_CHILD: 1071.09,
-  /** Maximum per month for 2+ children */
-  MAX_TWO_PLUS: 1836.16,
+export const UC_CHILDCARE_MAX: Record<RateYear, { oneChild: number; twoPlus: number }> = {
+  2026: { oneChild: 1071.09, twoPlus: 1836.16 },
+  2027: { oneChild: 1108.58, twoPlus: 1900.43 },
 };
 
 // =============================================================================
@@ -101,39 +105,53 @@ export function isEligibleFor15HoursUniversal(age: ChildAge): boolean {
   return age === '3-4-years';
 }
 
+/** The working-parent schemes and Universal Credit childcare all need every parent in work. */
+function isEveryParentWorking(employmentStatus: string): boolean {
+  return employmentStatus === 'both-working' || employmentStatus === 'single-working';
+}
+
+/** One income for each parent the schemes look at. Only a working couple has two. */
+export function getParentIncomes(
+  employmentStatus: string,
+  parentIncome: number,
+  partnerIncome: number
+): readonly number[] {
+  return employmentStatus === 'both-working' ? [parentIncome, partnerIncome] : [parentIncome];
+}
+
 /**
- * Check if eligible for working parent free hours (15 or 30 hours)
- * From Sept 2025: 30 hours for 9 months to school age
+ * Check if eligible for working parent free hours (30 hours from 9 months to school age).
+ * GOV.UK tests each parent on their own, so one high or one low income stops the scheme.
  */
 export function isEligibleForWorkingParentHours(
   employmentStatus: string,
-  householdIncome: number,
-  isSingleParent: boolean
+  parentIncomes: readonly number[],
+  wageYear: RateYear = rateYear('04-01')
 ): boolean {
-  // Must be working
-  if (employmentStatus === 'not-working') return false;
-  if (employmentStatus === 'one-working' && !isSingleParent) return false;
+  if (!isEveryParentWorking(employmentStatus)) return false;
 
-  // Income thresholds
-  const parentCount = isSingleParent ? 1 : 2;
-  const incomePerParent = householdIncome / parentCount;
-
-  // Each parent must earn at least £10,158/year but less than £100,000
-  return (
-    incomePerParent >= FREE_HOURS.MIN_INCOME_PER_PARENT &&
-    incomePerParent < FREE_HOURS.MAX_INCOME_PER_PARENT
+  const minIncome = minIncomePerParent(wageYear);
+  return parentIncomes.every(
+    (income) => income >= minIncome && income <= FREE_HOURS.MAX_INCOME_PER_PARENT
   );
 }
 
 /**
- * Check if eligible for 2-year-old 15 hours (low income on UC)
+ * Check if eligible for 2-year-old 15 hours (low income on UC).
+ * The limit is on income after tax, and each parent has their own allowances.
  */
 export function isEligibleFor2YearOldHours(
   benefitStatus: string,
-  householdIncome: number
+  parentIncomes: readonly number[]
 ): boolean {
+  const householdPayAfterTax = parentIncomes.reduce(
+    (sum, grossSalary) =>
+      sum + calculateUKTax({ ...getUKTaxDefaults(), grossSalary, pensionRate: 0 }).takeHomePay,
+    0
+  );
   return (
-    benefitStatus === 'universal-credit' && householdIncome <= FREE_HOURS.UC_INCOME_THRESHOLD_2YO
+    benefitStatus === 'universal-credit' &&
+    householdPayAfterTax <= FREE_HOURS.UC_INCOME_THRESHOLD_2YO
   );
 }
 
@@ -142,25 +160,15 @@ export function isEligibleFor2YearOldHours(
  */
 export function isEligibleForTaxFreeChildcare(
   employmentStatus: string,
-  householdIncome: number,
+  parentIncomes: readonly number[],
   benefitStatus: string,
-  isSingleParent: boolean
+  wageYear: RateYear = rateYear('04-01')
 ): boolean {
-  // Cannot use TFC if on UC or Tax Credits
-  if (benefitStatus !== 'none') return false;
+  // Cannot use TFC while on UC
+  if (benefitStatus === 'universal-credit') return false;
 
-  // Must be working
-  if (employmentStatus === 'not-working') return false;
-  if (employmentStatus === 'one-working' && !isSingleParent) return false;
-
-  // Income thresholds
-  const parentCount = isSingleParent ? 1 : 2;
-  const incomePerParent = householdIncome / parentCount;
-
-  return (
-    incomePerParent >= TAX_FREE_CHILDCARE.MIN_INCOME_QUARTERLY * 4 && // Annual
-    incomePerParent < TAX_FREE_CHILDCARE.MAX_INCOME
-  );
+  // GOV.UK sets the same work and income rules as for the free hours
+  return isEligibleForWorkingParentHours(employmentStatus, parentIncomes, wageYear);
 }
 
 // =============================================================================
@@ -173,14 +181,14 @@ export function isEligibleForTaxFreeChildcare(
 export function calculateFreeHours(
   age: ChildAge,
   employmentStatus: string,
-  householdIncome: number,
+  parentIncomes: readonly number[],
   benefitStatus: string,
-  isSingleParent: boolean
+  wageYear: RateYear = rateYear('04-01')
 ): number {
   const isWorkingEligible = isEligibleForWorkingParentHours(
     employmentStatus,
-    householdIncome,
-    isSingleParent
+    parentIncomes,
+    wageYear
   );
 
   // 3-4 year olds
@@ -195,7 +203,7 @@ export function calculateFreeHours(
     // Working parents get 30 hours from Sept 2025
     if (isWorkingEligible) return FREE_HOURS.WORKING_30;
     // Low income on UC get 15 hours
-    if (isEligibleFor2YearOldHours(benefitStatus, householdIncome)) {
+    if (isEligibleFor2YearOldHours(benefitStatus, parentIncomes)) {
       return FREE_HOURS.UNIVERSAL_15;
     }
     return 0;
@@ -217,10 +225,10 @@ export function calculateChildCost(
   child: { id: string; age: ChildAge; hoursPerWeek: number; hasDisability: boolean },
   region: UKRegion,
   employmentStatus: string,
-  householdIncome: number,
+  parentIncomes: readonly number[],
   benefitStatus: string,
-  isSingleParent: boolean,
-  weeksPerYear: number
+  weeksPerYear: number,
+  wageYear: RateYear = rateYear('04-01')
 ): ChildCostBreakdown {
   const hourlyRate = HOURLY_RATES[region][child.age];
   const grossWeeklyCost = child.hoursPerWeek * hourlyRate;
@@ -229,9 +237,9 @@ export function calculateChildCost(
   const maxFreeHours = calculateFreeHours(
     child.age,
     employmentStatus,
-    householdIncome,
+    parentIncomes,
     benefitStatus,
-    isSingleParent
+    wageYear
   );
 
   // Free hours only apply for 38 term weeks
@@ -268,24 +276,18 @@ export function calculateChildCost(
  * Calculate Tax-Free Childcare contribution
  */
 export function calculateTaxFreeChildcareContribution(
-  children: Array<{ hasDisability: boolean }>,
-  annualCostAfterFreeHours: number,
+  children: Array<{ hasDisability: boolean; annualNetCost: number }>,
   eligible: boolean
 ): number {
   if (!eligible) return 0;
 
-  // Government pays 20% up to max per child
-  const maxContribution = children.reduce((sum, child) => {
-    return (
-      sum +
-      (child.hasDisability
-        ? TAX_FREE_CHILDCARE.MAX_CONTRIBUTION_DISABLED
-        : TAX_FREE_CHILDCARE.MAX_CONTRIBUTION)
-    );
+  // Government pays 20% up to max for each child; caps cannot be shared between children
+  return children.reduce((sum, child) => {
+    const maxContribution = child.hasDisability
+      ? TAX_FREE_CHILDCARE.MAX_CONTRIBUTION_DISABLED
+      : TAX_FREE_CHILDCARE.MAX_CONTRIBUTION;
+    return sum + Math.min(child.annualNetCost * TAX_FREE_CHILDCARE.RATE, maxContribution);
   }, 0);
-
-  const potentialContribution = annualCostAfterFreeHours * TAX_FREE_CHILDCARE.RATE;
-  return Math.min(potentialContribution, maxContribution);
 }
 
 /**
@@ -294,12 +296,14 @@ export function calculateTaxFreeChildcareContribution(
 export function calculateUCChildcareElement(
   childCount: number,
   monthlyCostAfterFreeHours: number,
-  eligible: boolean
+  eligible: boolean,
+  year: RateYear = ukTaxYear()
 ): number {
   if (!eligible || childCount === 0) return 0;
 
-  const maxMonthly = childCount === 1 ? UC_CHILDCARE.MAX_ONE_CHILD : UC_CHILDCARE.MAX_TWO_PLUS;
-  const potentialMonthly = monthlyCostAfterFreeHours * UC_CHILDCARE.COVERAGE_RATE;
+  const { oneChild, twoPlus } = UC_CHILDCARE_MAX[year];
+  const maxMonthly = childCount === 1 ? oneChild : twoPlus;
+  const potentialMonthly = monthlyCostAfterFreeHours * UC_COVERAGE_RATE;
 
   return Math.min(potentialMonthly, maxMonthly) * 12; // Annual amount
 }
@@ -309,21 +313,26 @@ export function calculateUCChildcareElement(
 // =============================================================================
 
 /**
- * Main calculation function - computes full childcare costs and support
+ * Main calculation function - computes full childcare costs and support.
+ * The wage moves on 1 April and Universal Credit on 6 April, so each has its own year.
  */
-export function calculateNurseryCost(inputs: NurseryCostInputs): NurseryCostResult {
+export function calculateNurseryCost(
+  inputs: NurseryCostInputs,
+  year: RateYear = ukTaxYear(),
+  wageYear: RateYear = rateYear('04-01')
+): NurseryCostResult {
   const {
     region,
     children,
     employmentStatus,
-    householdIncome,
+    parentIncome,
+    partnerIncome,
     benefitStatus,
     useTaxFreeChildcare,
     weeksPerYear,
   } = inputs;
 
-  const isSingleParent =
-    employmentStatus === 'single-working' || employmentStatus === 'not-working';
+  const parentIncomes = getParentIncomes(employmentStatus, parentIncome, partnerIncome);
 
   // Calculate per-child breakdowns
   const childBreakdowns = children.map((child) =>
@@ -331,10 +340,10 @@ export function calculateNurseryCost(inputs: NurseryCostInputs): NurseryCostResu
       child,
       region,
       employmentStatus,
-      householdIncome,
+      parentIncomes,
       benefitStatus,
-      isSingleParent,
-      weeksPerYear
+      weeksPerYear,
+      wageYear
     )
   );
 
@@ -347,33 +356,38 @@ export function calculateNurseryCost(inputs: NurseryCostInputs): NurseryCostResu
   const eligibleFor15HoursUniversal = children.some((c) => c.age === '3-4-years');
   const eligibleFor15HoursWorking = isEligibleForWorkingParentHours(
     employmentStatus,
-    householdIncome,
-    isSingleParent
+    parentIncomes,
+    wageYear
   );
   const eligibleFor30Hours = eligibleFor15HoursWorking;
-  const eligibleFor15Hours2YearOld = isEligibleFor2YearOldHours(benefitStatus, householdIncome);
-  const eligibleForTaxFreeChildcare =
-    useTaxFreeChildcare &&
-    isEligibleForTaxFreeChildcare(employmentStatus, householdIncome, benefitStatus, isSingleParent);
-  const eligibleForUCChildcare = benefitStatus === 'universal-credit';
+  const eligibleFor15Hours2YearOld = isEligibleFor2YearOldHours(benefitStatus, parentIncomes);
+  const eligibleForTaxFreeChildcare = isEligibleForTaxFreeChildcare(
+    employmentStatus,
+    parentIncomes,
+    benefitStatus,
+    wageYear
+  );
+  const eligibleForUCChildcare =
+    benefitStatus === 'universal-credit' && isEveryParentWorking(employmentStatus);
 
   // Calculate Tax-Free Childcare contribution
   const taxFreeChildcareContribution = calculateTaxFreeChildcareContribution(
-    children,
-    costAfterFreeHours,
-    eligibleForTaxFreeChildcare
+    children.map((child, i) => ({
+      hasDisability: child.hasDisability,
+      annualNetCost: childBreakdowns[i].annualNetCost,
+    })),
+    eligibleForTaxFreeChildcare && useTaxFreeChildcare
   );
 
   // Calculate UC childcare element (mutually exclusive with TFC)
   const monthlyAfterFreeHours = costAfterFreeHours / 12;
   const ucChildcareElement = eligibleForUCChildcare
-    ? calculateUCChildcareElement(children.length, monthlyAfterFreeHours, true)
+    ? calculateUCChildcareElement(children.length, monthlyAfterFreeHours, true, year)
     : 0;
 
   // Use whichever is higher (can't use both)
   const supportAmount = Math.max(taxFreeChildcareContribution, ucChildcareElement);
-  const actualTFC =
-    eligibleForTaxFreeChildcare && !eligibleForUCChildcare ? taxFreeChildcareContribution : 0;
+  const actualTFC = eligibleForUCChildcare ? 0 : taxFreeChildcareContribution;
   const actualUC = eligibleForUCChildcare ? ucChildcareElement : 0;
 
   // Final costs

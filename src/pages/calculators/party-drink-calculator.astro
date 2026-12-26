@@ -1,48 +1,139 @@
 ---
-/**
- * Party Drink Calculator (Non-Alcoholic) Page
- *
- * SEO-optimized page targeting: "party drink calculator non-alcoholic"
- */
+/** Party Drink Calculator (Non-Alcoholic) page. Every figure comes from the calculator's own function. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import PartyDrinkCalculator from '../../components/calculators/PartyDrinkCalculator/PartyDrinkCalculator';
+import { calculatePartyDrinks } from '../../components/calculators/PartyDrinkCalculator/calculations';
+import {
+  CHILD_DRINK_MULTIPLIER,
+  DRINKS_PER_HOUR,
+  getDefaultInputs,
+  type DrinkQuantity,
+  type EventType,
+  type PartyDrinkInputs,
+  type WeatherCondition,
+} from '../../components/calculators/PartyDrinkCalculator/types';
 
-// SEO Configuration
-const title = 'Party Drink Calculator: How Many Drinks for 10-200 Guests | Boring Math';
-const description =
-  'Calculate exactly how many drinks you need for your party. Get per-person quantities for soda, juice, water, and ice based on guest count, weather, and event type. Free, instant, and no signup.';
+const num = (n: number): string => n.toLocaleString('en-US');
+const usd = (n: number): string => `$${n.toFixed(2)}`;
+
+/** Base case for the page: adults only, 4 hours, warm day, the Family mix without hot drinks */
+const party = (changes: Partial<PartyDrinkInputs> = {}) =>
+  calculatePartyDrinks({ ...getDefaultInputs('USD'), childrenCount: 0, ...changes });
+const amount = (drinks: readonly DrinkQuantity[], name: string): number =>
+  drinks.find((d) => d.name.startsWith(name))?.quantity ?? 0;
+
+const p50 = party({ guestCount: 50 });
+const p100 = party({ guestCount: 100 });
+const hot50 = party({ guestCount: 50, weather: 'hot' });
+const cold50 = party({ guestCount: 50, weather: 'cold' });
+const sodaOnly50 = party({
+  guestCount: 50,
+  includeJuice: false,
+  includeWater: false,
+  includePunch: false,
+});
+
+const guestRows = [10, 25, 50, 75, 100, 150, 200].map((guestCount) => {
+  const r = party({ guestCount });
+  return [
+    guestCount,
+    num(r.neededServings),
+    amount(r.drinks, 'Soda (2-liter'),
+    amount(r.drinks, 'Juice (gallons)'),
+    amount(r.drinks, 'Bottled Water'),
+    amount(r.drinks, 'Punch'),
+    `${num(r.ice.poundsNeeded)} lb (${r.ice.bagsNeeded} bags)`,
+  ];
+});
+
+const weatherNames: readonly (readonly [WeatherCondition, string])[] = [
+  ['cold', 'Cold, below 50F'],
+  ['mild', 'Mild, 50 to 70F'],
+  ['warm', 'Warm, 70 to 85F'],
+  ['hot', 'Hot, above 85F'],
+];
+const weatherRows = weatherNames.map(([weather, name]) => {
+  const r = party({ guestCount: 50, weather });
+  return [
+    name,
+    DRINKS_PER_HOUR[weather],
+    num(r.neededServings),
+    `${num(r.ice.poundsNeeded)} lb (${r.ice.bagsNeeded} bags)`,
+  ];
+});
+
+// The mix ratios are not exported, so read them off a crowd big enough that whole packs do not matter.
+const eventNames: readonly (readonly [EventType, string])[] = [
+  ['kids_party', 'Kids party'],
+  ['family_gathering', 'Family'],
+  ['adult_casual', 'Adult casual'],
+  ['formal', 'Formal'],
+];
+const mixRows = eventNames.map(([eventType, name]) => {
+  const r = party({
+    guestCount: 1_000_000,
+    weather: 'mild',
+    eventType,
+    includeHotBeverages: eventType !== 'kids_party',
+  });
+  const share = (category: DrinkQuantity['category']): string => {
+    const servings = r.drinks
+      .filter((d) => d.category === category)
+      .reduce((sum, d) => sum + d.servings, 0);
+    return `${Math.round((servings / r.totalServings) * 100)}%`;
+  };
+  return [name, share('soft_drinks'), share('juice'), share('water'), share('punch'), share('hot')];
+});
+
+// Worked example
+const example = { guestCount: 50, childrenCount: 10, eventDuration: 4 };
+const ex = party(example);
+const exAdults = example.guestCount - example.childrenCount;
+const exAdultDrinks = exAdults * example.eventDuration * DRINKS_PER_HOUR.warm;
+const exChildDrinks =
+  example.childrenCount * example.eventDuration * DRINKS_PER_HOUR.warm * CHILD_DRINK_MULTIPLIER;
+const exBase = exAdultDrinks + exChildDrinks;
+const exList = ex.drinks.map(
+  (d) => `${d.name}: ${d.quantity} ${d.quantity === 1 ? d.unit.replace(/s$/, '') : d.unit}`
+);
+
+const kids = { guestCount: 20, childrenCount: 15, eventDuration: 3 };
+const kidsParty = party({ ...kids, eventType: 'kids_party' });
+
+const title = 'Party Drink Calculator: How Many Drinks for 10-200 Guests';
+const description = `A 4-hour party for 50 on a warm day takes ${p50.neededServings} drinks and ${p50.ice.poundsNeeded} lb of ice. Get soda, juice, water, punch and ice for your guest count.`;
 const keywords =
-  'party drink calculator, non-alcoholic drinks calculator, how much soda for party, juice calculator, party water calculator, kids party drinks, event drink planning, ice needed for party';
+  'party drink calculator, how many drinks for 50 people, how much soda for a party, how much ice for a party';
 const canonicalURL = '/calculators/party-drink-calculator';
 
 const siteUrl = 'https://boring-math.com';
 
-// Breadcrumbs
 const breadcrumbs = [
   { label: 'Calculators', href: '/calculators/' },
   { label: 'Party Drink Calculator' },
 ];
 
-// Related calculators
 const relatedCalculators = [
-  {
-    title: 'BBQ Calculator',
-    description: 'Calculate how much meat and supplies for your cookout.',
-    href: '/calculators/bbq-calculator/',
-    icon: 'calculator' as const,
-    color: 'red' as const,
-  },
   {
     title: 'Wedding Alcohol Calculator',
     description: 'Estimate beer, wine, and liquor for weddings and events.',
     href: '/calculators/wedding-alcohol-calculator/',
     icon: 'trending' as const,
     color: 'purple' as const,
+  },
+  {
+    title: 'Birthday Party Calculator',
+    description: 'Estimate the cost of a birthday party.',
+    href: '/calculators/birthday-party-calculator/',
+    icon: 'glass' as const,
+    color: 'coral' as const,
   },
   {
     title: 'Cooking Time Calculator',
@@ -58,63 +149,58 @@ const relatedCalculators = [
     icon: 'calendar' as const,
     color: 'violet' as const,
   },
-  {
-    title: 'Birthday Party Calculator',
-    description: 'Estimate the cost of a birthday party.',
-    href: '/calculators/birthday-party-calculator/',
-    icon: 'glass' as const,
-    color: 'coral' as const,
-  },
 ];
 
-// FAQ data
 const faqs = [
   {
-    question: 'How much soda do I need for a party of 50 people?',
-    answer:
-      'For a 4-hour party with 50 guests in warm weather, plan for about 100-120 servings of soda. This translates to roughly 12-15 two-liter bottles or 4-5 twelve-packs of cans. In hot weather, increase by 30-50%. Having a mix of regular and diet options is recommended.',
+    question: 'How many drinks do I need for 50 people?',
+    answer: `For 50 adults at a 4-hour party in warm weather, plan ${p50.neededServings} drinks: 1 per guest per hour, plus 15% spare. On a hot day above 85F, plan ${hot50.neededServings}. In cold weather below 50F, ${cold50.neededServings} is enough.`,
   },
   {
-    question: "How do I calculate drinks for a kids' birthday party?",
-    answer:
-      "Kids drink slightly less volume but more frequently. For a typical 2-3 hour kids' party, plan for 2-3 drinks per child. Focus on juice boxes (easy to handle, no spills), water bottles, and perhaps a special punch. Avoid too many caffeinated sodas. Our calculator automatically adjusts for the number of children.",
+    question: 'How many drinks do I need for 100 people?',
+    answer: `For 100 adults over 4 hours on a warm day, plan ${p100.neededServings} drinks. A mixed list is ${amount(p100.drinks, 'Soda (2-liter')} two-liter bottles of soda, ${amount(p100.drinks, 'Juice (gallons)')} gallons of juice, ${amount(p100.drinks, 'Bottled Water')} cases of 24 water bottles, ${amount(p100.drinks, 'Punch')} packages of punch mix and ${p100.ice.bagsNeeded} ten-pound bags of ice.`,
   },
   {
-    question: 'How much ice do I need for an outdoor party?',
-    answer:
-      "A good rule is 1 pound of ice per person for keeping drinks cold, plus extra for serving in drinks. In hot weather (85F+), double this amount. For a party of 25 in warm weather, you'll need about 30-40 pounds of ice (3-4 bags). Buy ice last and store in coolers until needed.",
+    question: 'How much soda do I need for a party of 50?',
+    answer: `If you also serve juice, water and punch, ${amount(p50.drinks, 'Soda (2-liter')} two-liter bottles cover 50 adults for 4 warm hours. If soda is the only drink, you need ${amount(sodaOnly50.drinks, 'Soda (2-liter')}. The calculator counts 8 servings in a two-liter bottle.`,
   },
   {
-    question: "What's the best drink ratio for a family gathering?",
-    answer:
-      'For mixed-age family gatherings, a balanced approach works best: 30% soft drinks (sodas), 25% juice, 25% water (still and sparkling), 15% punch/lemonade, and 5% hot beverages. Adjust based on weather - hot days need more water, cold days benefit from hot chocolate or cider.',
+    question: 'How much ice do I need for a party?',
+    answer: `Plan 1 to 2 pounds of ice per guest. For 50 guests and 4 hours the calculator gives ${p50.ice.poundsNeeded} pounds on a warm day and ${hot50.ice.poundsNeeded} pounds on a hot day. Buy more if you also fill coolers or chill food on ice.`,
   },
   {
-    question: 'How does weather affect drink consumption at parties?',
-    answer:
-      'Weather significantly impacts how much people drink. In cold weather (below 50F), expect 0.5 drinks per person per hour. Mild weather (50-70F) averages 0.75 drinks/hour. Warm weather (70-85F) increases to 1 drink/hour. Hot weather (85F+) can reach 1.5 drinks per person per hour. Our calculator automatically adjusts quantities based on your temperature selection.',
+    question: 'How many drinks per person per hour should I plan?',
+    answer: `Plan ${DRINKS_PER_HOUR.mild} of a drink per adult per hour in mild weather, ${DRINKS_PER_HOUR.warm} when it is 70 to 85F, and ${DRINKS_PER_HOUR.hot} above 85F. In cold weather ${DRINKS_PER_HOUR.cold} is enough. Then add 15% for spills and extra guests.`,
   },
   {
-    question: 'Should I buy bottles or cans for a party?',
-    answer:
-      "Both have advantages. Two-liter bottles are more economical for large groups and work well for punch bowls or serving stations. Cans are more hygienic (no double-dipping), easier for guests to grab, and stay colder longer. For kids' parties, juice boxes and individual water bottles prevent waste and spills.",
+    question: "How many drinks do I need for a kids' birthday party?",
+    answer: `The calculator counts a child under 12 as ${CHILD_DRINK_MULTIPLIER} of an adult. For ${kids.childrenCount} children and ${kids.guestCount - kids.childrenCount} adults over ${kids.eventDuration} hours on a warm day, that is ${kidsParty.neededServings} drinks and ${kidsParty.ice.poundsNeeded} pounds of ice. The Kids Party setting moves the mix toward juice.`,
   },
   {
-    question: 'How far in advance should I buy party drinks?',
+    question: 'Does this calculator include beer, wine or liquor?',
     answer:
-      'Non-perishable drinks (sodas, bottled water) can be bought 1-2 weeks ahead. Fresh juice should be purchased 2-3 days before. Ice should be bought the day of or day before and kept frozen. Pro tip: Pre-chill bottled drinks in the refrigerator 24 hours before to reduce ice melting.',
-  },
-  {
-    question: 'What non-alcoholic drinks are best for a formal event?',
-    answer:
-      'For formal events like graduations, showers, or business functions, focus on: sparkling water (40%), elegant punch or fruit-infused water (20%), quality juice (20%), coffee and tea service (15%), and limited sodas (5%). Consider garnishes like citrus slices or fresh mint for presentation.',
+      'It covers soft drinks only: soda, juice, water, punch, coffee and tea. For beer, wine and liquor, use the Wedding Alcohol Calculator. If you serve both, some guests will switch between the two, so this list will run high.',
   },
 ];
 
-// SEO schema breadcrumbs
 const schemaBreadcrumbs = [
   { name: 'Calculators', url: '/calculators' },
   { name: 'Party Drink Calculator', url: canonicalURL },
+];
+
+const sources = [
+  {
+    label: 'WebstaurantStore: A Guide to Catering Portion Sizes (drinks and ice per person)',
+    href: 'https://www.webstaurantstore.com/article/1013/catering-portion-size-guide.html',
+  },
+  {
+    label: 'Reddy Ice: How Much Ice You Need for a Party',
+    href: 'https://www.reddyice.com/how-much-ice-you-need-for-a-party/',
+  },
+  {
+    label: "Ellen's Kitchen: Beverage quantities to serve 100",
+    href: 'https://www.ellenskitchen.com/bigpots/plan/bevmisc100.html',
+  },
 ];
 ---
 
@@ -126,7 +212,6 @@ const schemaBreadcrumbs = [
   breadcrumbs={breadcrumbs}
   relatedCalculators={relatedCalculators}
 >
-  <!-- Schema.org Markup -->
   <SEOHead
     slot="schema"
     name="Party Drink Calculator"
@@ -136,276 +221,131 @@ const schemaBreadcrumbs = [
     breadcrumbs={schemaBreadcrumbs}
   />
 
-  <!-- Hero Section -->
   <HeroSection
     title="Party Drink Calculator"
-    description="How many drinks do you need for your party? Enter your guest count and event details to get exact quantities for soda, juice, water, and ice. Adjusts for weather, party length, and kids."
-    quickAnswer="Plan about 1 drink per guest per hour in warm weather (70-85F), 0.75 in mild weather, and 1.5 once it is over 85F. A 4-hour party for 25 guests in warm weather needs roughly 100 servings, plus 1 pound of ice per person."
+    description="How much soda, juice, water, punch and ice to buy for your guest count."
+    quickAnswer={`For 50 guests at a 4-hour party in warm weather, plan ${p50.neededServings} drinks and ${p50.ice.poundsNeeded} pounds of ice. That is 1 drink per guest per hour, plus 15% spare.`}
     faqs={faqs}
   />
 
-  <!-- Calculator Component -->
   <section class="mb-16" aria-label="Calculator">
     <PartyDrinkCalculator client:load />
   </section>
 
-  <!-- How to Use Section -->
-  <ContentSection title="How to Use This Calculator">
+  <ContentSection title="How Many Drinks and How Much Ice by Guest Count">
+    <ValueTable
+      caption="Adults only, 4 hours, warm day (70 to 85F), Family mix, 15% spare included. Drinks is what guests need; packs are rounded up."
+      headers={[
+        'Guests',
+        'Drinks',
+        'Soda, 2-liter bottles',
+        'Juice, gallons',
+        'Water, 24-packs',
+        'Punch mix, packages',
+        'Ice (10 lb bags)',
+      ]}
+      rows={guestRows}
+    />
     <p>
-      Start by entering your <strong>total guest count</strong> and how many are <strong
-        >children</strong
-      >
-      (under 12). Kids drink slightly less per serving but may want drinks more frequently, and the calculator
-      adjusts drink types accordingly.
-    </p>
-    <p>
-      Set your <strong>event duration</strong> - longer events naturally need more drinks. A 2-hour kids'
-      party needs far less than an 8-hour family reunion.
-    </p>
-    <p>
-      Select the <strong>weather/temperature</strong> condition. Hot weather can nearly triple drink consumption
-      compared to cold weather. If you're indoors with air conditioning, choose "mild" regardless of outside
-      temperature.
-    </p>
-    <p>
-      Choose your <strong>event type</strong> to optimize the drink mix. Kids' parties favor juice, formal
-      events lean toward sparkling water and punch, while casual adult gatherings might focus more on
-      sodas.
-    </p>
-    <p>
-      Finally, check which <strong>drink types</strong> you want to include. Uncheck any categories you
-      don't need, and the calculator will redistribute quantities appropriately.
+      These are soft drinks only. For beer, wine and liquor, use the
+      <a
+        href="/calculators/wedding-alcohol-calculator/"
+        class="text-[var(--color-accent)] underline">Wedding Alcohol Calculator</a
+      >.
     </p>
   </ContentSection>
 
-  <ContentSection title="Worked example">
+  <ContentSection title="Drinks per Person per Hour by Weather">
+    <ValueTable
+      caption="Totals for 50 adults over 4 hours, 15% spare included"
+      headers={['Weather', 'Drinks per adult per hour', 'Drinks for 50', 'Ice for 50']}
+      rows={weatherRows}
+    />
     <p>
-      Take a backyard party with <strong>40 guests</strong>, 10 of them children, lasting 4 hours on
-      a warm day. The event type is Family. Soda, juice, water and punch are on, and hot drinks are
-      off.
-    </p>
-    <p>
-      A warm day means 1 drink per adult per hour, and children drink 0.7 of that. Adults: 30 x 4 x
-      1 = 120. Children: 10 x 4 x 0.7 = 28. Add the 15% buffer: 148 x 1.15 = 170.2, so 171 drinks.
-      Buying whole packs gives <strong>220 servings</strong>, or 5.5 per guest, plus
-      <strong>18 bags of ice</strong>. The estimated total is <strong>$130.50</strong>, or $3.26 per
-      person.
+      A child under 12 counts as {CHILD_DRINK_MULTIPLIER} of an adult. If the party is indoors with air
+      conditioning, pick Mild whatever the weather outside.
     </p>
   </ContentSection>
 
-  <!-- Understanding Results Section -->
-  <ContentSection title="Understanding Your Results">
+  <ContentSection title="Worked Example: 50 Guests, 10 of Them Children">
+    <p>A 4-hour backyard party on a warm day, with the Family mix and hot drinks switched off.</p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        Adults: {exAdults} x {example.eventDuration} hours x {DRINKS_PER_HOUR.warm} = {
+          exAdultDrinks
+        } drinks.
+      </li>
+      <li>
+        Children: {example.childrenCount} x {example.eventDuration} hours x {CHILD_DRINK_MULTIPLIER} =
+        {exChildDrinks} drinks.
+      </li>
+      <li>
+        Add 15% spare: {exBase} x 1.15 = {(exBase * 1.15).toFixed(1)}, so
+        <strong>{ex.neededServings} drinks</strong>.
+      </li>
+      <li>
+        Ice: 50 guests x 1.3 for a warm day x 1.2 for 4 hours =
+        <strong>{ex.ice.poundsNeeded} pounds, or {ex.ice.bagsNeeded} bags</strong>.
+      </li>
+    </ol>
+    <p>The shopping list in whole packs:</p>
+    <ul class="list-disc pl-5 space-y-1">
+      {exList.map((line) => <li>{line}</li>)}
+    </ul>
     <p>
-      The <strong>estimated total cost</strong> gives you a budget baseline using average retail prices.
-      Actual costs may vary based on your location, brands chosen, and whether you buy in bulk at warehouse
-      stores.
-    </p>
-    <p>
-      <strong>Total servings</strong> includes a 15% buffer over the calculated minimum. This accounts
-      for spillage, heavy drinkers, and guests who may return for seconds.
-    </p>
-    <p>
-      The <strong>drinks per person</strong> metric helps you verify the estimate is reasonable. For a
-      typical 4-hour event in warm weather, expect 3-5 drinks per guest.
-    </p>
-    <p>
-      <strong>Ice requirements</strong> are calculated based on weather and event duration. Remember that
-      ice melts faster in direct sunlight - if your party is outdoors on a hot day, consider buying extra
-      or having a backup supply ready.
-    </p>
-    <p>
-      The <strong>supplies checklist</strong> covers essentials like cups, napkins, and straws. Quantities
-      assume 2-3 cups per person (people often set down cups and get new ones).
+      That is {ex.totalServings} servings, a little over the {ex.neededServings} needed, because packs
+      are rounded up. With ice, cups, napkins and straws the estimate is <strong
+        >{usd(ex.totalCost)}</strong
+      >, or {usd(ex.costPerPerson)} per guest. The prices are our own round figures, not a store quote.
     </p>
   </ContentSection>
 
-  <!-- Tips Section -->
-  <ContentSection title="Party Drink Planning Tips">
+  <ContentSection title="What Mix of Drinks to Buy">
+    <ValueTable
+      caption="Starting mix for each party type. Warm and hot days move it toward water and soda."
+      headers={['Party type', 'Soda', 'Juice', 'Water', 'Punch or lemonade', 'Coffee and tea']}
+      rows={mixRows}
+    />
     <p>
-      <strong>Variety matters:</strong> Even if guests have preferences, offering 3-4 drink types means
-      everyone finds something they like. Don't put all your budget into one category.
-    </p>
-    <p>
-      <strong>Temperature control:</strong> Pre-chill all drinks 24 hours before the party. This reduces
-      ice needs and keeps drinks cold longer. Use multiple coolers spread around the venue rather than
-      one central location.
-    </p>
-    <p>
-      <strong>Kid-friendly setup:</strong> For parties with children, set up a separate drink station
-      at kid height. Use cups with lids or go with juice boxes/pouches to minimize spills.
-    </p>
-    <p>
-      <strong>Sustainability option:</strong> Consider large dispensers for lemonade or punch with reusable
-      cups instead of individual bottles. This reduces waste and often costs less.
-    </p>
-    <p>
-      <strong>Emergency backup:</strong> Keep a few extra cases of water in reserve. Water is universally
-      accepted and essential for hydration, especially in hot weather or for active events.
+      Switch off any drink you will not serve and its share moves to the others. The list counts 8
+      servings in a 2-liter bottle, 16 in a gallon of juice, 24 in a case of water and 32 in a
+      package of punch mix.
     </p>
   </ContentSection>
 
-  <ContentSection title="Drinks Per Person Per Hour at a Party">
+  <ContentSection title="How This Compares With Published Guides">
     <p>
-      The single most useful number in party drink planning is how many drinks each guest will
-      consume per hour. This varies by weather, event type, and whether alcohol is served alongside
-      non-alcoholic options.
+      <strong>Soda:</strong> WebstaurantStore's catering guide plans 1 soft drink per person for every
+      hour, the same as our warm-day rate. It lists 8 to 10 ounces of water per guest per hour as a separate
+      line. Our rate counts water as one of the drinks, so set out a jug of tap water as well if guests
+      will be active.
     </p>
-    <div class="overflow-x-auto mt-4">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Condition</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Drinks / Person / Hour</th>
-            <th class="text-left py-2 text-[var(--color-cream)]">Notes</th>
-          </tr>
-        </thead>
-        <tbody class="text-[var(--color-subtle)]">
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Cold weather, indoor</td>
-            <td class="py-2 pr-4">0.5</td>
-            <td class="py-2">Hot drinks may replace cold; overall volume drops</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Mild weather (50-70F)</td>
-            <td class="py-2 pr-4">0.75</td>
-            <td class="py-2">Baseline rate for most indoor parties</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Warm weather (70-85F)</td>
-            <td class="py-2 pr-4">1.0</td>
-            <td class="py-2">Standard outdoor party rate</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">Hot weather (85F+)</td>
-            <td class="py-2 pr-4">1.5</td>
-            <td class="py-2">Guests actively seek hydration; stock extra water</td>
-          </tr>
-          <tr>
-            <td class="py-2 pr-4">Kids' party (any weather)</td>
-            <td class="py-2 pr-4">0.75-1.0</td>
-            <td class="py-2">Smaller servings but more frequent refills</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      Multiply the rate by your guest count and party duration, then add 15% as a buffer. For a
-      4-hour outdoor party with 30 guests in warm weather: 30 guests x 1.0 drinks/hr x 4 hours x
-      1.15 buffer = 138 servings. That is about 17 two-litre bottles or 6 twelve-packs of cans.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Party Drink Calculator by Number of Guests">
     <p>
-      Quick reference for total drink servings needed at a standard 4-hour party in mild to warm
-      weather. These figures include the 15% buffer and assume a mix of drink types.
+      <strong>Soda for 100:</strong> Ellen's Kitchen lists 15 to 20 two-liter bottles for 100 people with
+      a meal. Our mixed list for 100 has {amount(p100.drinks, 'Soda (2-liter')}.
     </p>
-    <div class="overflow-x-auto mt-4">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Guests</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">Total Servings</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">2L Bottles</th>
-            <th class="text-left py-2 pr-4 text-[var(--color-cream)]">12-Pack Cans</th>
-            <th class="text-left py-2 text-[var(--color-cream)]">Ice (lbs)</th>
-          </tr>
-        </thead>
-        <tbody class="text-[var(--color-subtle)]">
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">10</td>
-            <td class="py-2 pr-4">46</td>
-            <td class="py-2 pr-4">6</td>
-            <td class="py-2 pr-4">4</td>
-            <td class="py-2">10-15</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">25</td>
-            <td class="py-2 pr-4">115</td>
-            <td class="py-2 pr-4">14</td>
-            <td class="py-2 pr-4">10</td>
-            <td class="py-2">25-35</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">50</td>
-            <td class="py-2 pr-4">230</td>
-            <td class="py-2 pr-4">29</td>
-            <td class="py-2 pr-4">20</td>
-            <td class="py-2">50-70</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">75</td>
-            <td class="py-2 pr-4">345</td>
-            <td class="py-2 pr-4">43</td>
-            <td class="py-2 pr-4">29</td>
-            <td class="py-2">75-100</td>
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 pr-4">100</td>
-            <td class="py-2 pr-4">460</td>
-            <td class="py-2 pr-4">58</td>
-            <td class="py-2 pr-4">39</td>
-            <td class="py-2">100-140</td>
-          </tr>
-          <tr>
-            <td class="py-2 pr-4">150</td>
-            <td class="py-2 pr-4">690</td>
-            <td class="py-2 pr-4">86</td>
-            <td class="py-2 pr-4">58</td>
-            <td class="py-2">150-200</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      In hot weather, increase all quantities by 30-50%. For parties shorter than 4 hours, reduce
-      proportionally. These numbers assume non-alcoholic drinks only. If you are also serving
-      alcohol, reduce non-alcoholic quantities by about 40% since many adult guests will split
-      between the two.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Non-Alcoholic Drink Mix: What Ratio to Buy">
     <p>
-      Buying the right mix prevents you from ending up with 10 leftover bottles of one type and
-      nothing of another. The ideal ratio depends on your crowd.
+      <strong>Ice:</strong> Reddy Ice and WebstaurantStore both say 1 to 2 pounds per person. Our warm-day
+      figure is about {(p100.ice.poundsNeeded / 100).toFixed(1)} pounds, and our hot-day figure is about
+      {(hot50.ice.poundsNeeded / 50).toFixed(1)}. Reddy Ice's own example for a 50-guest outdoor
+      barbecue is 15 seven-pound bags, or 105 pounds. If your coolers will sit outside, take the ice
+      figure from the Hot setting.
     </p>
-    <div class="grid md:grid-cols-3 gap-4 mt-4">
-      <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Kids' Party</h4>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>40% juice and juice boxes</li>
-          <li>30% water</li>
-          <li>20% lemonade or punch</li>
-          <li>10% soda (if parents allow)</li>
-        </ul>
-      </div>
-      <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Mixed Family Gathering</h4>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>30% soda (regular and diet)</li>
-          <li>25% water (still and sparkling)</li>
-          <li>25% juice</li>
-          <li>15% punch or lemonade</li>
-          <li>5% tea and coffee</li>
-        </ul>
-      </div>
-      <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Adult Casual (No Alcohol)</h4>
-        <ul class="text-sm text-[var(--color-subtle)] space-y-1 list-disc list-inside">
-          <li>35% sparkling water and seltzers</li>
-          <li>25% soda</li>
-          <li>20% iced tea or lemonade</li>
-          <li>15% still water</li>
-          <li>5% mocktails or specialty drinks</li>
-        </ul>
-      </div>
-    </div>
-    <p class="mt-4 text-[var(--color-subtle)]">
-      Always have more water than you think you need. It is the one drink nobody objects to and the
-      first to run out at outdoor events. Buy it in bulk and keep a reserve case in the car.
+    <p>
+      Planning the food too? See the <a
+        href="/calculators/graduation-party-calculator/"
+        class="text-[var(--color-accent)] underline">Graduation Party Food Calculator</a
+      > or the <a href="/calculators/bbq-calculator/" class="text-[var(--color-accent)] underline"
+        >BBQ Calculator</a
+      >.
     </p>
   </ContentSection>
 
   <FAQSection faqs={faqs} />
+
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Drinks and ice per person compared with these published guides"
+  />
 </CalculatorLayout>

@@ -21,6 +21,8 @@ export interface CostPerWearResult {
   totalWears: number;
   annualCost: number;
   totalLifetimeCost: number;
+  /** Whole alternative items to buy for the same number of wears. */
+  alternativeItems: number;
   alternativeCostPerWear: number;
   alternativeTotalCost: number;
   isBetterValue: boolean;

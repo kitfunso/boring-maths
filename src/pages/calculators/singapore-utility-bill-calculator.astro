@@ -15,9 +15,8 @@ import {
   WATER_TARIFF_EFFECTIVE_DATE,
 } from '../../components/calculators/SingaporeUtilityBill/calculations';
 
-const title = 'Singapore Utility Bill Calculator: SP Electricity + PUB Water | Boring Math';
-const description =
-  'Estimate your Singapore SP Group electricity bill and PUB water bill from your monthly usage, including GST. Uses the current quarterly SP tariff and the tiered PUB water rate.';
+const title = 'Singapore Utility Bill Calculator: SP Electricity + PUB Water';
+const description = `Estimate your SP Group electricity and PUB water bill from your monthly usage, including GST, the ${TARIFF_PERIOD} SP tariff and the tiered PUB water rate.`;
 const keywords =
   'singapore utility bill calculator, sp group electricity calculator, singapore electricity bill calculator, pub water bill calculator, singapore water tariff calculator, sp tariff calculator, singapore electricity cost per kwh';
 const canonicalURL = '/calculators/singapore-utility-bill-calculator';
@@ -82,7 +81,7 @@ const faqs = [
   {
     question: 'What are the three parts of the PUB water tariff?',
     answer:
-      "Each cubic metre of water is charged as three components: the water tariff itself, the Water Conservation Tax (a percentage of the tariff meant to discourage overuse), and a waterborne fee that funds used-water treatment. These rates changed on 1 April 2025 and are shown separately in the calculator's breakdown.",
+      'Each cubic metre of water is charged as three components: the water tariff itself, the Water Conservation Tax (a percentage of the tariff meant to discourage overuse), and a waterborne fee that funds used-water treatment. These rates changed on 1 April 2025 and this calculator adds the three together: $3.24 per cubic metre up to 40 cubic metres and $4.39 above, before GST.',
   },
   {
     question: 'Does GST apply to my electricity and water bill?',
@@ -92,7 +91,7 @@ const faqs = [
   {
     question: 'Why might my actual bill be different from this estimate?',
     answer:
-      "This calculator only estimates the usage-based tariff charges. It doesn't include fixed charges some retailers apply, meter reading timing differences, wastewater or other government fees billed separately, or usage from a different quarter's tariff. If you're on the Open Electricity Market with a retailer other than SP Group, your rate will differ from the SP-regulated tariff used here.",
+      "This calculator only estimates the usage-based tariff charges. It doesn't include fixed charges some retailers apply, meter reading timing differences, the refuse collection fee on the same bill, U-Save rebates, or usage from a different quarter's tariff. If you're on the Open Electricity Market with a retailer other than SP Group, your rate will differ from the SP-regulated tariff used here.",
   },
   {
     question: 'Is this bill estimate accurate enough to budget with?',
@@ -181,7 +180,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     validUntil="2026-12-31"
     sources={[
       {

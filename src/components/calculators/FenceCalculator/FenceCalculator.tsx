@@ -6,6 +6,7 @@
 import { calculateFence } from './calculations';
 import {
   getDefaultInputs,
+  CONCRETE_PRICES,
   MATERIAL_PRICES,
   type FenceCalculatorInputs,
   type FenceMaterial,
@@ -34,6 +35,7 @@ import {
   Toggle,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 const MATERIAL_OPTIONS = [
   { value: 'wood', label: 'Wood' },
@@ -61,7 +63,18 @@ export default function FenceCalculator() {
   const currencySymbol = getCurrencySymbol(inputs.currency);
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    setInputs((prev) => {
+      const prices = MATERIAL_PRICES[newCurrency][prev.material];
+      return {
+        ...prev,
+        currency: newCurrency,
+        pricePerPanel: prices.panel,
+        pricePerPost: prices.post,
+        pricePerConcreteBag: CONCRETE_PRICES[newCurrency],
+        pricePerWalkGate: prices.walkGate,
+        pricePerDriveGate: prices.driveGate,
+      };
+    });
   };
 
   const handleMaterialChange = (material: FenceMaterial) => {
@@ -131,6 +144,10 @@ export default function FenceCalculator() {
                   value={inputs.fenceHeight}
                   onChange={(value) => updateInput('fenceHeight', value as FenceHeight)}
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Prices below are for a 6 ft fence. For 4 ft or 8 ft, enter your own panel and post
+                  prices. The labor range does not change with the height.
+                </p>
               </div>
 
               <Divider />
@@ -274,12 +291,21 @@ export default function FenceCalculator() {
               </Grid>
             </div>
 
+            {result.gateWidthTooWide !== null && (
+              <div>
+                <Alert variant="warning" title="The gates do not fit:">
+                  Your gates need {result.gateWidthTooWide} ft, but the fence is{' '}
+                  {inputs.totalLength} ft long.
+                </Alert>
+              </div>
+            )}
+
             {/* Right Column - Results */}
-            <div className="space-y-6">
+            <div className="space-y-6" hidden={result.gateWidthTooWide !== null}>
               <ResultCard
                 label="Total Materials Cost"
                 value={fmt(result.totalMaterialCost)}
-                subtitle={`${inputs.totalLength} linear feet of ${inputs.material.replace('_', ' ')} fence`}
+                subtitle={`${Math.max(0, inputs.totalLength)} linear feet of ${inputs.material.replace('_', ' ')} fence`}
               />
 
               <Grid responsive={{ sm: 2, md: 4 }} gap="md">
@@ -299,7 +325,7 @@ export default function FenceCalculator() {
                     <div>
                       <span className="text-[var(--color-cream)] font-medium">Fence Panels</span>
                       <p className="text-xs text-[var(--color-muted)]">
-                        {result.panelsNeeded} panels
+                        {plural(result.panelsNeeded, 'panel')}
                       </p>
                     </div>
                     <span className="text-emerald-400 font-semibold">{fmt(result.panelsCost)}</span>
@@ -349,7 +375,7 @@ export default function FenceCalculator() {
                     <div>
                       <span className="text-[var(--color-cream)] font-medium">Hardware</span>
                       <p className="text-xs text-[var(--color-muted)]">
-                        {result.hardwareKits} kits (screws, brackets)
+                        {plural(result.hardwareKits, 'kit')} (screws, brackets)
                       </p>
                     </div>
                     <span className="text-emerald-400 font-semibold">
@@ -436,7 +462,7 @@ export default function FenceCalculator() {
               {result.tips.length > 0 && (
                 <Alert variant="tip" title="Fence Building Tips">
                   <ul className="space-y-1 mt-2">
-                    {result.tips.slice(0, 4).map((tip, i) => (
+                    {result.tips.map((tip, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm">
                         <span className="text-emerald-400">-</span>
                         <span>{tip}</span>
@@ -449,7 +475,7 @@ export default function FenceCalculator() {
               {/* Share */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Fence: ${inputs.totalLength}ft of ${inputs.fenceHeight}ft ${inputs.material.replace('_', ' ')}, ${result.panelsNeeded} panels, ${result.postsNeeded} posts - Materials: ${fmt(result.totalMaterialCost)}, With labor: ${fmt(result.totalCostWithLabor)}`}
+                  result={`Fence: ${Math.max(0, inputs.totalLength)}ft of ${inputs.fenceHeight}ft ${inputs.material.replace('_', ' ')}, ${result.panelsNeeded} panels, ${result.postsNeeded} posts - Materials: ${fmt(result.totalMaterialCost)}, With labor: ${fmt(result.totalCostWithLabor)}`}
                   calculatorName="Fence Calculator"
                 />
               </div>

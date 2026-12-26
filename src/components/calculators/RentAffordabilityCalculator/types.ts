@@ -36,6 +36,8 @@ export interface RentAffordabilityResult {
   recommendedMax: number;
   remainingAfterRent: number;
   savingsAfterRent: number;
+  /** How far the money left after rent and debts falls below the savings goal */
+  savingsShortfall: number;
   budgetBreakdown: BudgetBreakdown;
   effectiveIncome: number;
 }

@@ -32,6 +32,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
 export default function FishStockingCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     FishStockingInputs,
@@ -48,7 +50,25 @@ export default function FishStockingCalculator() {
       quantity: 1,
       size,
     };
-    setInputs((prev) => ({ ...prev, fish: [...prev.fish, newFish] }));
+    setInputs((prev) => ({
+      ...prev,
+      fish: prev.fish.some((f) => f.species === species)
+        ? prev.fish.map((f) => (f.species === species ? { ...f, quantity: f.quantity + 1 } : f))
+        : [...prev.fish, newFish],
+    }));
+  };
+
+  // The sides change with their unit, so the tank keeps its size
+  const changeUnit = (tankUnit: FishStockingInputs['tankUnit']) => {
+    if (tankUnit === inputs.tankUnit) return;
+    const factor = tankUnit === 'cm' ? 2.54 : 1 / 2.54;
+    setInputs((prev) => ({
+      ...prev,
+      tankUnit,
+      tankLength: tidyNumber(prev.tankLength * factor),
+      tankWidth: tidyNumber(prev.tankWidth * factor),
+      tankHeight: tidyNumber(prev.tankHeight * factor),
+    }));
   };
 
   const updateFish = (id: string, field: keyof FishEntry, value: string | number) => {
@@ -130,7 +150,7 @@ export default function FishStockingCalculator() {
                     { value: 'cm', label: 'cm' },
                   ]}
                   value={inputs.tankUnit}
-                  onChange={(value) => updateInput('tankUnit', value as 'in' | 'cm')}
+                  onChange={(value) => changeUnit(value as 'in' | 'cm')}
                   size="sm"
                 />
               </div>
@@ -182,6 +202,7 @@ export default function FishStockingCalculator() {
                       onClick={() =>
                         updateFish(fish.id, 'quantity', Math.max(1, fish.quantity - 1))
                       }
+                      aria-label={`One fewer ${fish.species}`}
                       className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
                     >
                       -
@@ -189,6 +210,7 @@ export default function FishStockingCalculator() {
                     <span className="w-8 text-center">{fish.quantity}</span>
                     <button
                       onClick={() => updateFish(fish.id, 'quantity', fish.quantity + 1)}
+                      aria-label={`One more ${fish.species}`}
                       className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
                     >
                       +
@@ -198,6 +220,7 @@ export default function FishStockingCalculator() {
                     ({fish.size}" each)
                   </span>
                   <button
+                    aria-label={`Remove ${fish.species}`}
                     onClick={() => removeFish(fish.id)}
                     className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg transition-colors"
                   >
@@ -221,8 +244,9 @@ export default function FishStockingCalculator() {
 
             {/* Add Fish Dropdown */}
             <div className="bg-[var(--color-night)] rounded-lg p-4">
-              <Label>Add Fish</Label>
+              <Label htmlFor="addFish">Add Fish</Label>
               <select
+                id="addFish"
                 onChange={(e) => {
                   const value = (e.target as HTMLSelectElement).value;
                   if (value) {
@@ -252,7 +276,7 @@ export default function FishStockingCalculator() {
           {/* Results */}
           <div className="space-y-6">
             {/* Stocking Level Bar */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
+            <div role="status" className="bg-[var(--color-night)] rounded-xl p-6">
               <div className="flex justify-between items-center mb-2">
                 <span className="text-sm font-semibold text-[var(--color-cream)]">
                   Stocking Level
@@ -278,7 +302,9 @@ export default function FishStockingCalculator() {
                 />
               </div>
               <div className={`text-sm ${getStatusColor(result.stockingStatus)}`}>
-                {getStatusLabel(result.stockingStatus)}
+                {result.tankVolume > 0
+                  ? getStatusLabel(result.stockingStatus)
+                  : 'Enter the length, width and height of your tank'}
               </div>
             </div>
 

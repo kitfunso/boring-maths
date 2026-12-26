@@ -14,12 +14,16 @@ export interface IHTInputs {
 
 export interface IHTResult {
   taxableEstate: number;
+  /** What is left for the estate, after the gifts used their part */
   totalNilRateBand: number;
+  nilRateBandUsedByGifts: number;
   nilRateBand: number;
   residenceNilRateBand: number;
   transferredNilRateBand: number;
   transferredResidenceNilRateBand: number;
   charitableDeduction: number;
+  /** Part of ihtDue charged on gifts above the nil-rate band; normally paid by the recipients. */
+  giftTax: number;
   ihtDue: number;
   effectiveRate: number;
   taxRate: number;

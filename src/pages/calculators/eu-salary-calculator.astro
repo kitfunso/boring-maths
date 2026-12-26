@@ -12,12 +12,30 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { EUSalaryCalculator } from '../../components/calculators/EUSalaryCalculator';
 import { calculateSalary } from '../../components/calculators/EUSalaryCalculator/calculations';
+import {
+  countryRateYear,
+  EU_TAX_DATA,
+} from '../../components/calculators/EUSalaryCalculator/types';
+import { NL_PREMIUM_RATE, NL_RATES } from '../../components/calculators/EUSalaryCalculator/models';
+import {
+  GRUNDFREIBETRAG,
+  TARIFF_YEAR,
+} from '../../components/calculators/GermanySalaryCalculator/calculations';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'EU Salary Calculator 2026: Compare Net Pay Across Europe';
-const description =
-  'Use this EU salary calculator to compare gross vs net pay across Europe. Check 2026 take-home estimates for Germany, France, Netherlands, Spain, Italy, Ireland, and more.';
-const keywords =
-  'eu salary calculator, eu salary calculator 2026, net salary europe, germany salary calculator, france salary calculator, netherlands salary calculator, european tax calculator, take home pay europe, net pay calculator eu, brutto netto rechner';
+const year = rateYear();
+const euro = (value: number) => `€${value.toLocaleString('en-US')}`;
+const held = EU_TAX_DATA.filter((c) => countryRateYear(c, year) !== year).map((c) => c.name);
+const heldNote = held.length
+  ? ` On 24 December 2026 ${new Intl.ListFormat('en').format(held)} had not published full ${year} figures, so they still use earlier rates, and the comparison table marks them.`
+  : '';
+const nl = NL_RATES[year];
+const nlFirstBand = euro(nl.bands[0].threshold);
+const nlFirstRate = (nl.bands[0].rate + NL_PREMIUM_RATE).toFixed(2);
+
+const title = `EU Salary Calculator ${year}: Compare Net Pay Across Europe`;
+const description = `Use this EU salary calculator to compare gross and net pay across Europe. ${year} take-home estimates for Germany, France, Netherlands, Spain, Italy, and more.`;
+const keywords = `eu salary calculator, eu salary calculator ${year}, net salary europe, germany salary calculator, france salary calculator, netherlands salary calculator, european tax calculator, take home pay europe, net pay calculator eu, brutto netto rechner`;
 const canonicalURL = '/calculators/eu-salary-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -85,12 +103,11 @@ const faqs = [
   {
     question: 'Which EU country has the lowest taxes?',
     answer:
-      'For employees, Bulgaria (10% flat tax) and Hungary (15% flat tax) have the lowest income tax rates. However, social security contributions vary. Ireland and Portugal offer favourable tax regimes for certain workers and digital nomads.',
+      'For employees, Bulgaria (10% flat tax) and Hungary (15% flat tax) have the lowest income tax rates. However, social security contributions vary. Ireland and Portugal offer favourable tax regimes for certain qualified workers who move there.',
   },
   {
     question: 'How is salary taxed in Germany?',
-    answer:
-      'Germany uses progressive tax brackets from 14% to 45% (plus 5.5% solidarity surcharge). Social contributions (pension, health, unemployment, care insurance) add about 21% for employees. The tax-free allowance (Grundfreibetrag) is €12,348 (2026). Married couples can benefit from income splitting (Ehegattensplitting).',
+    answer: `Germany uses progressive tax brackets from 14% to 45% (plus 5.5% solidarity surcharge). Social contributions (pension, health, unemployment, care insurance) add about 21% for employees. The tax-free allowance (Grundfreibetrag) is ${euro(GRUNDFREIBETRAG)} (${TARIFF_YEAR} scale). Married couples can benefit from income splitting (Ehegattensplitting).`,
   },
   {
     question: 'What is the difference between gross and net salary?',
@@ -104,18 +121,16 @@ const faqs = [
   },
   {
     question: 'How does the Netherlands salary system work?',
-    answer:
-      "The Netherlands has a relatively high tax wedge. In 2026 the box 1 rate is 35.75% up to €38,883 (including 27.65% social insurance premiums), 37.56% up to €78,426 and 49.5% above that. However, there's the 30% ruling for skilled migrants which can make a portion of salary tax-free for up to 5 years.",
+    answer: `The Netherlands has a relatively high tax wedge. In ${year} the box 1 rate is ${nlFirstRate}% up to ${nlFirstBand} (including ${NL_PREMIUM_RATE}% social insurance premiums), ${nl.bands[1].rate}% up to ${euro(nl.bands[1].threshold)} and 49.5% above that. Two tax credits then come off: a general credit of up to ${euro(nl.general.amount)} and a labour credit of up to ${euro(nl.labour[3].amount)}, both falling as pay rises. This calculator includes them. There's also the 30% ruling for skilled migrants, which can make up to 30% of salary tax-free for up to 5 years (27% from 2027 for anyone who started after 2023).`,
   },
   {
     question: 'What is the 13th month salary in Europe?',
     answer:
-      "Some EU countries traditionally pay a 13th month salary (or 14th in some cases). This is common in Spain, Portugal, Italy, Austria, and Greece. It's usually part of annual compensation, paid in December or split between summer and winter. Our calculator uses annual figures.",
+      "Some EU countries traditionally pay a 13th month salary (or 14th in some cases). This is common in Spain, Portugal, Italy, Austria, and Greece. It's usually part of annual compensation, paid in December or split between summer and winter. Our calculator uses annual figures. For Austria it assumes 14 equal salaries, because the 13th and 14th are taxed at 6%.",
   },
   {
-    question: 'Is this EU salary calculator updated for 2026?',
-    answer:
-      'Yes. Income tax bands were checked against official 2026 pages on 24 October 2026 (see Sources). Social security shares, some allowances and tax credits are simplified. Tax rules change at different times across Europe, so treat the results as planning estimates rather than payroll-grade figures, especially if your country has local taxes, family allowances, tax credits, or special expat regimes.',
+    question: `Is this EU salary calculator updated for ${year}?`,
+    answer: `Yes. Tax bands, contributions and the main employee tax credits were checked against official pages on 24 December 2026. See Sources.${heldNote} Rules that depend on family, age or region are left out. Tax rules change at different times across Europe, so treat the results as planning estimates rather than payroll-grade figures, especially if your country has local taxes, family allowances, tax credits, or special expat regimes.`,
   },
   {
     question: 'How accurate are these calculations?',
@@ -154,7 +169,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="EU Salary Calculator"
-    description="Compare 2026 net salary estimates across European countries. See how much you'd take home after tax and social security in Germany, France, Netherlands, and more."
+    description={`Compare ${year} net salary estimates across European countries. See how much you'd take home after tax and social security in Germany, France, Netherlands, and more.`}
     faqs={faqs}
   />
 
@@ -171,46 +186,55 @@ const schemaBreadcrumbs = [
     <h3 class="text-lg font-semibold mt-4 mb-2">Key Factors Affecting Net Pay</h3>
     <ul class="list-disc list-inside space-y-1">
       <li>
-        <strong>Income Tax:</strong> Progressive rates from 10% (Bulgaria) to 57% (Denmark top rate)
+        <strong>Income Tax:</strong> From a flat 10% (Bulgaria) to a top rate of 57% (Denmark)
       </li>
       <li>
-        <strong>Social Security:</strong> Employee contributions range from about 4% (Ireland PRSI) to
-        27.65% (Netherlands, on the first €38,883)
+        <strong>Social Security:</strong> Employee contributions in the countries here range from about
+        4% (Ireland PRSI) to 27.65% (Netherlands, on the first {nlFirstBand}, before tax credits)
       </li>
-      <li><strong>Tax-Free Allowances:</strong> Vary from €0 to €30,000+ depending on country</li>
+      <li>
+        <strong>Tax-Free Allowances:</strong> Vary from €0 to about €14,000 in the euro countries here;
+        some countries give a tax credit instead
+      </li>
       <li><strong>Local Taxes:</strong> Some countries have municipal or regional income taxes</li>
     </ul>
     <p class="mt-4 text-sm text-[var(--color-muted)]">
-      Income tax bands were checked on 24 October 2026 against official pages for every country in
-      the calculator (Sweden: state tax threshold only). Sources links Germany, France, the
-      Netherlands and Ireland. The others come from the BOE (Spain), Agenzia delle Entrate (Italy),
-      Portal das Financas (Portugal), SPF Finances (Belgium), BMF (Austria), podatki.gov.pl
-      (Poland), Skatteministeriet (Denmark) and Skatteverket (Sweden). Social security ceilings
-      (Germany, Austria, Spain) and rates (Netherlands, Spain, Belgium, Denmark) were also checked.
-      Other social security shares and some allowances are simplified, and tax credits such as the
-      Dutch heffingskortingen are not included. Belgium takes its 2026 tax-free sum of EUR 11,550 as
-      a 25% credit, includes the 30% work-expense allowance (capped at 6,070 euro) and an average 7%
-      municipal surcharge (real rates run 0% to 9%). Poland adds the 9% health contribution and
-      includes the standard 3,000 zl employee cost allowance. Germany and Ireland use the full
-      models from their own salary calculators: section 32a tax, solidarity surcharge and the four
-      social insurances for Germany, PAYE with credits, USC and PRSI for Ireland.
+      Every country is worked out for a single employee under pension age, with no children and no
+      other income. Germany, France and Ireland use the site's own salary calculators; France then
+      takes the 10% work-expense deduction and the {year} income tax scale for one person (set for
+      {year - 1} income), with the extra 3% and 4% on income over 250,000 euro. The Netherlands includes
+      the general and labour tax credits. Austria assumes 14 equal salaries and includes the lower unemployment
+      share, the credit and the contribution refund for low pay. Italy adds the bonus for low pay and
+      the basic 1.23% regional tax (many regions and towns charge more). Portugal keeps the minimum wage
+      free of tax (minimo de existencia) and takes the 250 euro credit for household spending. Spain takes
+      off the 2026 tax deduction for pay near the minimum wage. Italy, Spain, Portugal, Sweden and Denmark
+      include the standard employee credit or allowance. Belgium takes its 2026 tax-free sum of EUR 11,550
+      as a 25% credit, the 30% work-expense allowance (capped at 6,070 euro), the special social contribution,
+      the work bonus of a full-time employee (April 2026 amounts) and an average 7% municipal surcharge
+      (real rates run 0% to 9%). Where a bonus is more than the tax it is paid out, so income tax can
+      show below zero. Poland adds the 9% health contribution, the standard 3,000 zl employee cost allowance
+      and the 4% solidarity levy on income over 1,000,000 zl. Left out: Italian town tax and higher regional
+      rates, other Portuguese expense credits, church tax, and Swedish burial and public service fees.
+      Sweden and Denmark use the average municipal rate (Denmark: 25.0%).{heldNote}
     </p>
   </ContentSection>
 
   <ContentSection title="Highest and Lowest Tax Countries">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Lower Tax Burden</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Lower Tax Burden</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Bulgaria - 10% flat tax</li>
           <li>Hungary - 15% flat tax</li>
-          <li>Romania - 10% flat tax</li>
+          <li>Romania - 10% flat tax, but 35% employee contributions come off first</li>
           <li>Ireland - Lower rates + tech sector benefits</li>
-          <li>Portugal - NHR regime for new residents</li>
+          <li>
+            Portugal - 20% rate for some qualified new residents (IFICI; the NHR regime is closed)
+          </li>
         </ul>
       </div>
       <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">Higher Tax Burden</h4>
+        <h3 class="font-semibold text-red-400 mb-2">Higher Tax Burden</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Belgium - Up to 50% + high social security</li>
           <li>Denmark - Up to 57% income tax, about 60% with the 8% AM-bidrag</li>
@@ -232,9 +256,14 @@ const schemaBreadcrumbs = [
       employer deducts income tax and social security contributions, the numbers diverge sharply.
       Here is what a single person with no children, no special deductions, and a standard
       employment contract would take home in three major economies, as this calculator estimates
-      with 2026 rates.
+      with {year} rates.
     </p>
-    <div class="overflow-x-auto mt-4">
+    <div
+      class="overflow-x-auto mt-4"
+      tabindex="0"
+      role="region"
+      aria-label="Table, scrolls sideways"
+    >
       <table class="w-full text-sm border-collapse">
         <thead>
           <tr class="border-b border-[var(--color-border)]">
@@ -278,14 +307,16 @@ const schemaBreadcrumbs = [
       </table>
     </div>
     <p class="mt-4 text-sm text-[var(--color-muted)]">
-      Figures are what this calculator returns for a single earner with no children, using the 2026
-      rates in Sources. They leave out tax credits and the German solidarity surcharge. The Dutch
-      general and labour tax credits (heffingskortingen) are not included, so Dutch take-home is
-      understated here. Your actual net will vary based on your personal situation.
+      Figures are what this calculator returns for a single earner with no children, using the {
+        year
+      }
+      rates in Sources. The Dutch general and labour tax credits are included. The German solidarity surcharge
+      is included too, and is zero at this salary. Your actual net will vary based on your personal situation.
     </p>
     <p class="mt-3 text-[var(--color-subtle)]">
       The headline finding: the highest and lowest of the three differ by about EUR {netGapYear} a year,
-      or about EUR {netGapMonth} a month, on the same gross salary, from differences in tax structure.
+      or about EUR {netGapMonth} a month, on the same gross salary. The Dutch tax credits explain most
+      of that gap.
     </p>
   </ContentSection>
 
@@ -306,13 +337,14 @@ const schemaBreadcrumbs = [
       <li>
         <strong class="text-[var(--color-cream)]">Healthcare:</strong> In France and Germany, statutory
         health insurance covers most costs with small co-payments. In the Netherlands you pay a mandatory
-        excess (eigen risico) of EUR 385 per year before coverage kicks in, plus a monthly premium of
-        around EUR 130-160.
+        excess (eigen risico) of EUR 385 in 2026 (EUR 400 in 2027) before coverage kicks in, plus a monthly
+        premium of around EUR 130-160.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Transport:</strong> Germany's Deutschlandticket gives
-        nationwide public transport for EUR 58/month. The Netherlands has good rail coverage but monthly
-        passes vary by route. France has the Navigo pass in Paris at around EUR 86/month.
+        nationwide public transport for EUR 63/month in 2026 (EUR 66.80 from January 2027). The Netherlands
+        has good rail coverage but monthly passes vary by route. The monthly Navigo pass in Paris is EUR
+        90.80 in 2026 (EUR 93.40 from January 2027).
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Childcare:</strong> France has heavily subsidised creches
@@ -323,13 +355,12 @@ const schemaBreadcrumbs = [
     <p class="mt-4 text-[var(--color-subtle)]">
       The practical upshot: if you are choosing between a job offer in Amsterdam vs Munich, compare
       the net salary after your main fixed costs rather than raw take-home pay. For most single
-      professionals, the Netherlands' tax credit system and Germany's lower rents outside major
-      cities can narrow the gap considerably.
+      professionals, Germany's lower rents outside major cities can narrow the gap considerably.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-25"
+    checked="2026-12-24"
     sources={[
       {
         label: 'German Federal Ministry of Justice: § 32a EStG - Einzelnorm',
@@ -340,16 +371,125 @@ const schemaBreadcrumbs = [
         href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1419',
       },
       {
+        label: 'Assemblee nationale: finance bill 2027, adopted but not yet promulgated (France)',
+        href: 'https://www.assemblee-nationale.fr/dyn/17/textes/l17t0413_texte-adopte-provisoire.pdf',
+      },
+      {
+        label: 'Service Public: Contribution exceptionnelle sur les hauts revenus',
+        href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F31130',
+      },
+      {
         label: 'Belastingdienst: Box 1: uitleg en tarieven',
         href: 'https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/boxen_en_tarieven/box_1/box_1',
+      },
+      {
+        label: 'Belastingdienst: Arbeidskorting 2026',
+        href: 'https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2026',
+      },
+      {
+        label: 'Belastingdienst: Arbeidskorting 2027',
+        href: 'https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027',
+      },
+      {
+        label: 'Belastingdienst: Algemene heffingskorting 2027',
+        href: 'https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2027',
+      },
+      {
+        label: 'Portal das Financas: CIRS, artigo 68.º',
+        href: 'https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs68.aspx',
+      },
+      {
+        label: 'Portal das Financas: CIRS, artigo 70.º (minimo de existencia)',
+        href: 'https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs70.aspx',
+      },
+      {
+        label: 'BOE: Ley 35/2006 del IRPF',
+        href: 'https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764',
+      },
+      {
+        label: 'BOE: Real Decreto-ley 5/2026, article 28 (deduction for low pay)',
+        href: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-3810',
+      },
+      {
+        label: 'BOE: Orden PJC/297/2026 (employee contributions 2026)',
+        href: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-7296',
+      },
+      {
+        label: 'Ministerio de Inclusion: draft contribution order for 2027 (Spain, proposed)',
+        href: 'https://participacion.inclusion.gob.es/participacion/downloadFile?blob=Texto%20Orden%20cotizacion%202027.pdf&norma=2026033',
+      },
+      {
+        label: 'BOE: Ley General de la Seguridad Social (solidarity rates by year, Spain)',
+        href: 'https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724',
+      },
+      {
+        label: 'Skatteverket: SKV 433, skattetabeller 2026',
+        href: 'https://skatteverket.se/download/18.1522bf3f19aea8075ba55c/1766385913260/teknisk-beskrivning-skv-433-2026-utgava-36.pdf',
+      },
+      {
+        label: 'Skatteverket: SKV 433, skattetabeller 2027',
+        href: 'https://www.skatteverket.se/download/18.57256371a2661eba5b44a/1797273848289/teknisk-beskrivning-skv-433-2027-utgava-37.pdf',
+      },
+      {
+        label: 'SCB: Kommunalskatterna 2027 (Sweden)',
+        href: 'https://www.scb.se/hitta-statistik/statistik-efter-amne/offentlig-ekonomi/finanser-for-den-kommunala-sektorn/kommunalskatterna/pong/statistiknyhet/kommunalskatterna-2027/',
+      },
+      {
+        label: 'Skattestyrelsen: Beskæftigelsesfradrag',
+        href: 'https://info.skat.dk/data.aspx?oid=2273718',
+      },
+      {
+        label:
+          'Skatte- og Vaekstministeriet: Personskatteloven, limits for 2026 and 2027 (Denmark)',
+        href: 'https://svmn.dk/tal-og-metode/satser/satser-og-beloebsgraenser-i-lovgivningen/personskatteloven',
+      },
+      {
+        label: 'Skatte- og Vaekstministeriet: Ligningsloven, limits for 2026 and 2027 (Denmark)',
+        href: 'https://svmn.dk/tal-og-metode/satser/satser-og-beloebsgraenser-i-lovgivningen/ligningsloven',
+      },
+      {
+        label: 'WKO: Beitragswesen Dienstnehmer 2026 (Austria)',
+        href: 'https://www.wko.at/entlohnung/beitragswesen-dienstnehmer-2026',
+      },
+      {
+        label: 'RIS: Inflationsanpassungsverordnung 2027, BGBl. II 260/2026 (Austria)',
+        href: 'https://www.ris.bka.gv.at/eli/bgbl/II/2026/260',
+      },
+      {
+        label: 'OeGK: Voraussichtliche Werte 2027 (Austria, expected values)',
+        href: 'https://www.oegk.at/cdscontent/?contentid=10007.912177&portal=oegkdgportal',
+      },
+      {
+        label: 'RIS: Austrian income tax act, section 33 (bands, credits, refund)',
+        href: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=33',
+      },
+      {
+        label: 'Agenzia delle Entrate: IRPEF',
+        href: 'https://www.agenziaentrate.gov.it/portale/imposta-sul-reddito-delle-persone-fisiche-irpef-/aliquote-e-calcolo-dell-irpef',
+      },
+      {
+        label: 'Regione Veneto: addizionale regionale IRPEF (basic rate 1.23%)',
+        href: 'https://www.regione.veneto.it/web/tributi-regionali/addirpef-determinazione-dellimposta',
       },
       {
         label: 'Irish Revenue: Tax rates, bands and reliefs',
         href: 'https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/tax-relief-charts/index.aspx',
       },
       {
-        label: 'FPS Finance Belgium: Revenus professionnels',
-        href: 'https://fin.belgium.be/fr/particuliers/declaration-impot/revenus/revenus-professionnels',
+        label: 'Belgian Chamber: income tax reform law, DOC 56 1243/009 (tax-free sum, work bonus)',
+        href: 'https://www.dekamer.be/FLWB/PDF/56/1243/56K1243009.pdf',
+      },
+      {
+        label: 'SD Worx: Belgian tax amounts after indexation, tax year 2027',
+        href: 'https://app.sdworx.com/federatedsearchapi/v1/public/genericcontent/attachment/odMVIdxKKlLgnQZ0rfEmIMkM7HwM1Hy3eBGLgidl',
+      },
+      {
+        label: 'Belgian social security: special social security contribution',
+        href: 'https://www.socialsecurity.be/employer/instructions/dmfa/fr/latest/instructions/special_contributions/other_specialcontributions/specialsocialsecuritycontribution.html',
+      },
+      {
+        label: 'Belgian social security: work bonus',
+        href: 'https://www.socialsecurity.be/employer/instructions/dmfa/fr/latest/instructions/deductions/workers_reductions/workbonus.html',
       },
       {
         label: 'PwC Worldwide Tax Summaries: Belgium, taxes on personal income',
@@ -358,6 +498,14 @@ const schemaBreadcrumbs = [
       {
         label: 'podatki.gov.pl: Koszty uzyskania przychodow, PIT za 2026 rok',
         href: 'https://www.podatki.gov.pl/twoj-e-pit/pytania-i-odpowiedzi/koszty-uzyskania-przychodow/71-ile-wynosza-koszty-uzyskania-przychodow-w-rozliczeniu-pit-za-2026-rok',
+      },
+      {
+        label: 'Monitor Polski 2026 poz. 1098: yearly contribution cap for 2027 (Poland)',
+        href: 'https://eli.gov.pl/api/acts/MP/2026/1098/text/I/M20261098.pdf',
+      },
+      {
+        label: 'Sejm: PIT act (scale, article 27; solidarity levy, article 30h)',
+        href: 'https://api.sejm.gov.pl/eli/acts/DU/2025/163/text.pdf',
       },
     ]}
   />

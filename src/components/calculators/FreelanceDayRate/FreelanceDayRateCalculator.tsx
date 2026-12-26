@@ -126,7 +126,7 @@ export default function FreelanceDayRateCalculator() {
                 min={0}
                 max={60}
                 step={1}
-                value={Math.round(inputs.taxRate * 100)}
+                value={inputs.taxRate * 100}
                 onChange={(e) => updateInput('taxRate', Number(e.currentTarget.value) / 100)}
                 aria-describedby="taxRate-help"
               />
@@ -219,14 +219,15 @@ export default function FreelanceDayRateCalculator() {
               {/* Primary Result - Day Rate */}
               <ResultCard
                 label="Your Recommended Day Rate"
-                value={formatCurrency(result.netDayRate, result.currency)}
-                subtitle={`After ${Math.round(inputs.taxRate * 100)}% tax`}
+                value={formatCurrency(result.grossDayRate, result.currency)}
+                subtitle="What to invoice per day, before tax"
                 footer={
                   <>
-                    Gross rate (before tax):{' '}
+                    You keep about{' '}
                     <span className="font-semibold tabular-nums">
-                      {formatCurrency(result.grossDayRate, result.currency)}
-                    </span>
+                      {formatCurrency(result.netDayRate, result.currency)}
+                    </span>{' '}
+                    after {Math.round(inputs.taxRate * 100)}% tax
                   </>
                 }
               />
@@ -236,17 +237,17 @@ export default function FreelanceDayRateCalculator() {
                 <MetricCard
                   label="Hourly Rate"
                   value={formatCurrency(result.hourlyRate, result.currency)}
-                  sublabel="8-hour day"
+                  sublabel="8-hour day, before tax"
                 />
                 <MetricCard
                   label="Weekly Income"
                   value={formatCurrency(result.weeklyIncome, result.currency)}
-                  sublabel="5 days/week"
+                  sublabel="5 days, after tax"
                 />
                 <MetricCard
                   label="Monthly Income"
                   value={formatCurrency(result.monthlyIncome, result.currency)}
-                  sublabel="~21.7 days"
+                  sublabel="year average, after tax"
                 />
                 <MetricCard
                   label="Working Days"
@@ -298,42 +299,33 @@ export default function FreelanceDayRateCalculator() {
                   </div>
                 </div>
 
-                {result.annualComparison.difference !== 0 && (
-                  <div className="mt-4 pt-4 border-t border-white/10 text-center">
-                    <p className="text-sm text-[var(--color-subtle)]">
-                      {result.annualComparison.difference > 0 ? (
-                        <>
-                          At full utilization, you'd earn{' '}
-                          <span className="font-semibold text-[var(--color-accent)]">
-                            {formatCurrency(result.annualComparison.difference, result.currency)}{' '}
-                            more
-                          </span>{' '}
-                          as a freelancer
-                        </>
-                      ) : (
-                        <>
-                          Note: This rate accounts for benefits worth{' '}
-                          <span className="font-semibold text-[var(--color-cream)]">
-                            {formatCurrency(inputs.benefitsValue, inputs.currency)}
-                          </span>{' '}
-                          that you'll need to self-fund
-                        </>
-                      )}
-                    </p>
-                  </div>
-                )}
+                <div className="mt-4 pt-4 border-t border-white/10 text-center">
+                  <p className="text-sm text-[var(--color-subtle)]">
+                    {inputs.benefitsValue > 0 && (
+                      <>
+                        This rate accounts for benefits worth{' '}
+                        <span className="font-semibold text-[var(--color-cream)]">
+                          {formatCurrency(inputs.benefitsValue, inputs.currency)}
+                        </span>{' '}
+                        that you'll need to self-fund. The extra income is there to pay for them,
+                        and it falls short if you cannot deduct them from tax.{' '}
+                      </>
+                    )}
+                    Both figures use the tax rate you entered. Tax on a job is often different.
+                  </p>
+                </div>
               </div>
 
               {/* Info Note */}
               <Alert variant="tip" title="Pro tip:">
                 Most freelancers only bill 70-80% of working days due to admin, marketing, and gaps
-                between projects. Consider adding a 20-30% buffer to your rate.
+                between projects. To cover those days, the rate needs to be 25-43% higher.
               </Alert>
 
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`My freelance day rate: ${formatCurrency(result.netDayRate, result.currency)} (${formatCurrency(result.hourlyRate, result.currency)}/hr) - after ${Math.round(inputs.taxRate * 100)}% tax`}
+                  result={`My freelance day rate: ${formatCurrency(result.grossDayRate, result.currency)} (${formatCurrency(result.hourlyRate, result.currency)}/hr) before tax, about ${formatCurrency(result.netDayRate, result.currency)} a day after ${Math.round(inputs.taxRate * 100)}% tax`}
                   calculatorName="Freelance Day Rate Calculator"
                 />
               </div>

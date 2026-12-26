@@ -8,11 +8,15 @@
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { breadcrumbSchema } from '../../lib/breadcrumbs';
-import { ICON_COLORS as iconColors, ICON_PATHS as iconPaths } from '../../lib/calculators';
+import {
+  calculators,
+  ICON_COLORS as iconColors,
+  ICON_PATHS as iconPaths,
+} from '../../lib/calculators';
 
 const title = 'All Calculators | Free Online Calculator Tools';
 const description =
-  'Browse all free online calculators organized by category. Finance, income, business, home improvement, health, events, and everyday calculators.';
+  'Free online calculators organized by category. Finance, income, business, home improvement, health, events, and everyday calculators.';
 const keywords = 'online calculators, free calculators, calculator tools, math calculators';
 const canonicalURL = '/calculators';
 
@@ -23,15 +27,13 @@ const categories = [
     description: 'Income tax, stamp duty, pensions, NI, dividends',
     icon: 'calculator',
     color: 'coral',
-    count: 9,
   },
   {
     name: 'US Tax',
     slug: 'us-tax',
-    description: 'Federal tax, 1099, capital gains, quarterly, W2',
+    description: 'Federal tax brackets, self-employment, quarterly, capital gains',
     icon: 'dollar',
     color: 'blue',
-    count: 8,
   },
   {
     name: 'Finance',
@@ -39,31 +41,27 @@ const categories = [
     description: 'FIRE, mortgage, compound interest, savings, debt',
     icon: 'dollar',
     color: 'violet',
-    count: 14,
   },
   {
     name: 'Income & Career',
     slug: 'income',
-    description: 'Salary, freelance rates, job offers, overtime',
+    description: 'Salary, freelance rates, raises, remote work',
     icon: 'trending',
     color: 'green',
-    count: 12,
   },
   {
     name: 'Business',
     slug: 'business',
-    description: 'Break-even, startup, SaaS, rental property, fees',
+    description: 'Break-even, side hustle profit, Etsy and eBay fees',
     icon: 'briefcase',
     color: 'amber',
-    count: 10,
   },
   {
     name: 'Home & DIY',
     slug: 'home',
-    description: 'Paint, flooring, tile, solar, fence, mulch',
+    description: 'Paint, flooring, mulch, electricity cost',
     icon: 'home',
     color: 'ocean',
-    count: 8,
   },
   {
     name: 'Health & Fitness',
@@ -71,23 +69,20 @@ const categories = [
     description: 'BMI, calories, sleep, due date, macros, age',
     icon: 'heart',
     color: 'pink',
-    count: 8,
   },
   {
     name: 'Automotive',
     slug: 'automotive',
-    description: 'EV vs gas, buy vs lease, CO2 footprint',
+    description: 'EV vs gas, buy vs lease, road trip cost',
     icon: 'trending',
     color: 'green',
-    count: 3,
   },
   {
     name: 'Events & Parties',
     slug: 'events',
-    description: 'Wedding, BBQ, catering, birthday, holiday',
+    description: 'Wedding alcohol, BBQ, party drinks',
     icon: 'glass',
     color: 'coral',
-    count: 12,
   },
   {
     name: 'Everyday Tools',
@@ -95,7 +90,6 @@ const categories = [
     description: 'Tips, percentages, unit converter, discount',
     icon: 'calculator',
     color: 'violet',
-    count: 8,
   },
   {
     name: 'Brewing & Craft',
@@ -103,7 +97,6 @@ const categories = [
     description: 'ABV, IBU, mash water, yeast, priming sugar',
     icon: 'glass',
     color: 'amber',
-    count: 8,
   },
   {
     name: 'Hobbies & Crafts',
@@ -111,7 +104,6 @@ const categories = [
     description: 'Candles, pottery, fragrance, aquarium',
     icon: 'heart',
     color: 'pink',
-    count: 10,
   },
   {
     name: 'Engineering',
@@ -119,11 +111,8 @@ const categories = [
     description: 'Pipe flow, pressure, Reynolds, machining',
     icon: 'calculator',
     color: 'ocean',
-    count: 8,
   },
 ];
-
-const totalCalculators = categories.reduce((sum, cat) => sum + cat.count, 0);
 ---
 
 <BaseLayout title={title} description={description} keywords={keywords} canonicalURL={canonicalURL}>
@@ -137,7 +126,11 @@ const totalCalculators = categories.reduce((sum, cat) => sum + cat.count, 0);
   <section class="relative px-6 py-12 md:py-16">
     <div class="max-w-7xl mx-auto text-center">
       <nav class="flex items-center justify-center gap-2 text-sm mb-8">
-        <a href="/" class="text-[var(--color-muted)] hover:text-[var(--color-cream)]">Home</a>
+        <a
+          href="/"
+          class="inline-block py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)]"
+          >Home</a
+        >
         <span class="text-[var(--color-muted)]">/</span>
         <span class="text-[var(--color-cream)]">All Calculators</span>
       </nav>
@@ -145,7 +138,7 @@ const totalCalculators = categories.reduce((sum, cat) => sum + cat.count, 0);
         All <span class="gradient-text">Calculators</span>
       </h1>
       <p class="text-lg text-[var(--color-subtle)] mb-6">
-        {totalCalculators} free calculators in {categories.length} categories
+        {calculators.length} free calculators. Start from a topic, or search them all on the homepage.
       </p>
     </div>
   </section>
@@ -176,7 +169,7 @@ const totalCalculators = categories.reduce((sum, cat) => sum + cat.count, 0);
               </h2>
               <p class="text-sm text-[var(--color-subtle)] mb-4">{cat.description}</p>
               <div class="flex justify-between mt-auto pt-2">
-                <span class="text-xs text-[var(--color-muted)]">{cat.count} calculators</span>
+                <span class="text-xs text-[var(--color-muted)]">Browse</span>
                 <div class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-[var(--color-accent)]">
                   <svg
                     class="w-4 h-4 text-[var(--color-subtle)] group-hover:text-[var(--color-void)]"

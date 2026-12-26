@@ -9,10 +9,12 @@ import SEOHead from '../../../components/common/SEOHead.astro';
 import HeroSection from '../../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../../components/calculators/shared/FAQSection.astro';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
 
-const title = 'UK Stamp Duty Guide 2026/27: SDLT, LBTT & LTT Calculators | Boring Math';
-const description =
-  'Complete guide to UK stamp duty in 2026/27. Compare SDLT (England), LBTT (Scotland), and LTT (Wales) rates, thresholds, and relief with free calculators for every nation.';
+const taxYear = ukTaxYearLabel(ukTaxYear());
+
+const title = `UK Stamp Duty Guide ${taxYear}: SDLT, LBTT & LTT Calculators`;
+const description = `Guide to UK stamp duty in ${taxYear}. Compare SDLT (England), LBTT (Scotland), and LTT (Wales) rates, thresholds, and relief, with a calculator for each.`;
 const keywords =
   'stamp duty uk, sdlt calculator, lbtt calculator, ltt calculator, stamp duty land tax, stamp duty 2026, first time buyer stamp duty, additional property stamp duty, stamp duty scotland, stamp duty wales';
 const canonicalURL = '/calculators/uk-tax/stamp-duty';
@@ -34,7 +36,7 @@ const relatedCalculators = [
   },
   {
     title: 'UK Stamp Duty Calculator',
-    description: 'All UK nations side by side.',
+    description: 'All UK nations in one calculator.',
     href: '/calculators/uk-stamp-duty-calculator/',
     icon: 'calculator' as const,
     color: 'purple' as const,
@@ -59,12 +61,12 @@ const faqs = [
   {
     question: 'What is stamp duty and when do I pay it?',
     answer:
-      'Stamp duty is a tax on property purchases in the UK. In England and Northern Ireland it is called Stamp Duty Land Tax (SDLT), in Scotland it is Land and Buildings Transaction Tax (LBTT), and in Wales it is Land Transaction Tax (LTT). You must pay it within 14 days of completing your property purchase. Your solicitor or conveyancer usually handles the payment.',
+      'Stamp duty is a tax on property purchases in the UK. In England and Northern Ireland it is called Stamp Duty Land Tax (SDLT), in Scotland it is Land and Buildings Transaction Tax (LBTT), and in Wales it is Land Transaction Tax (LTT). You must pay it within 14 days of completion in England and Northern Ireland, and within 30 days in Scotland and Wales. Your solicitor or conveyancer usually handles the payment.',
   },
   {
-    question: 'How much stamp duty will I pay in 2026/27?',
+    question: `How much stamp duty will I pay in ${taxYear}?`,
     answer:
-      'The amount depends on the property price, your location, and your circumstances. From April 2025, the SDLT nil-rate band reverts to £125,000 (from £250,000). A standard buyer purchasing a £300,000 property in England will pay £5,000 in SDLT. First-time buyers, additional property buyers, and non-residents all have different rates. Use our calculators for exact figures.',
+      'The amount depends on the property price, your location, and your circumstances. In April 2025, the SDLT nil-rate band went back to £125,000 (from £250,000). A standard buyer purchasing a £300,000 property in England will pay £5,000 in SDLT. First-time buyers, additional property buyers, and non-residents all have different rates. Use our calculators for exact figures.',
   },
   {
     question: 'Do first-time buyers get stamp duty relief?',
@@ -84,7 +86,7 @@ const faqs = [
   {
     question: 'Can I claim a stamp duty refund?',
     answer:
-      'If you paid the additional property surcharge because you had not yet sold your previous main home, you can claim a refund within 3 years of the purchase if you sell the old property within that period. In Scotland, you can reclaim ADS within 18 months. Contact HMRC (England), Revenue Scotland, or the Welsh Revenue Authority to process the refund.',
+      'If you paid the additional property surcharge because you had not yet sold your previous main home, you can claim a refund if you sell the old property within 3 years of the purchase. In England and Northern Ireland, claim within 12 months of the sale, or of the SDLT return filing date if that is later. In Scotland, you can reclaim ADS if you sell within 36 months (18 months if you bought before 1 April 2024). Contact HMRC (England), Revenue Scotland, or the Welsh Revenue Authority to process the refund.',
   },
 ];
 
@@ -104,8 +106,9 @@ const schemaBreadcrumbs = [
   relatedCalculators={relatedCalculators}
 >
   <SEOHead
+    isCalculator={false}
     slot="schema"
-    name="UK Stamp Duty Guide 2026/27"
+    name={`UK Stamp Duty Guide ${taxYear}`}
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -114,7 +117,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="UK Stamp Duty Guide"
-    description="Compare stamp duty rates across England, Scotland, and Wales. Free calculators for SDLT, LBTT, and LTT with 2026/27 rates and thresholds."
+    description={`Compare stamp duty rates across England, Scotland, and Wales. Free calculators for SDLT, LBTT, and LTT with ${taxYear} rates and thresholds.`}
     faqs={faqs}
   />
 
@@ -137,11 +140,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           SDLT Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate Stamp Duty Land Tax for England and Northern Ireland. Includes first-time buyer
           relief and additional property surcharge.
@@ -164,14 +167,13 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           UK Stamp Duty Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
-          Compare stamp duty across all UK nations side by side. See SDLT, LBTT, and LTT
-          calculations together.
+          Work out stamp duty for any UK nation, one nation at a time: SDLT, LBTT, or LTT.
         </p>
       </a>
 
@@ -191,11 +193,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Scotland LBTT Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate Land and Buildings Transaction Tax with first-time buyer relief and Additional
           Dwelling Supplement.
@@ -218,11 +220,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Wales LTT Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate Land Transaction Tax with higher rates for additional properties and second
           homes.
@@ -245,11 +247,11 @@ const schemaBreadcrumbs = [
             ></path>
           </svg>
         </div>
-        <h3
+        <h2
           class="text-lg font-display text-[var(--color-cream)] mb-2 group-hover:text-[var(--color-accent)] transition-colors"
         >
           Scotland ADS Calculator
-        </h3>
+        </h2>
         <p class="text-sm text-[var(--color-subtle)]">
           Calculate the 8% Additional Dwelling Supplement on second homes and buy-to-let properties
           in Scotland.
@@ -258,7 +260,7 @@ const schemaBreadcrumbs = [
     </div>
   </section>
 
-  <ContentSection title="UK Stamp Duty Rate Tables 2026/27">
+  <ContentSection title={`UK Stamp Duty Rate Tables ${taxYear}`}>
     <p>
       Stamp duty in the UK is not a single tax: it is three separate systems operated by different
       governments. The rates, thresholds, and relief schemes differ significantly between England,
@@ -266,8 +268,8 @@ const schemaBreadcrumbs = [
       location.
     </p>
 
-    <h4 class="font-semibold text-blue-400 mt-6 mb-3">England & Northern Ireland: SDLT</h4>
-    <div class="overflow-x-auto">
+    <h3 class="font-semibold text-blue-400 mt-6 mb-3">England & Northern Ireland: SDLT</h3>
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scrolls sideways">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-white/10">
@@ -336,21 +338,21 @@ const schemaBreadcrumbs = [
     </p>
     <div class="grid md:grid-cols-3 gap-4 mt-4">
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">England (SDLT)</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">England (SDLT)</h3>
         <div class="text-2xl font-bold text-blue-300 mb-1">£0</div>
         <p class="text-xs text-[var(--color-subtle)]">
           0% up to £300,000 for first-time buyers (on properties up to £500,000)
         </p>
       </div>
       <div class="bg-emerald-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-emerald-400 mb-2">Scotland (LBTT)</h4>
+        <h3 class="font-semibold text-emerald-400 mb-2">Scotland (LBTT)</h3>
         <div class="text-2xl font-bold text-emerald-300 mb-1">£4,000</div>
         <p class="text-xs text-[var(--color-subtle)]">
           0% up to £175,000, then 2% to £250,000, 5% above. First-time buyer nil-rate to £175k.
         </p>
       </div>
       <div class="bg-rose-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-rose-400 mb-2">Wales (LTT)</h4>
+        <h3 class="font-semibold text-rose-400 mb-2">Wales (LTT)</h3>
         <div class="text-2xl font-bold text-rose-300 mb-1">£4,500</div>
         <p class="text-xs text-[var(--color-subtle)]">
           0% up to £225,000, then 6% above. No specific first-time buyer relief in Wales.
@@ -368,22 +370,22 @@ const schemaBreadcrumbs = [
       <li>
         <strong class="text-blue-400">England (SDLT):</strong> 5% surcharge from October 2024 (increased
         from 3%). Applies to the full purchase price. Use the
-        <a href="/calculators/sdlt-calculator/" class="text-[var(--color-accent)] hover:underline"
+        <a href="/calculators/sdlt-calculator/" class="text-[var(--color-accent)] underline"
           >SDLT Calculator</a
         >
         with "Additional Property" selected.
       </li>
       <li>
         <strong class="text-emerald-400">Scotland (LBTT):</strong> 8% Additional Dwelling Supplement (ADS).
-        Applies to the full purchase price. Can be reclaimed within 18 months if you sell your previous
-        main home. Use the
-        <a href="/calculators/ads-calculator/" class="text-[var(--color-accent)] hover:underline"
+        Applies to the full purchase price. Can be reclaimed if you sell your previous main home within
+        36 months (18 months if you bought before 1 April 2024). Use the
+        <a href="/calculators/ads-calculator/" class="text-[var(--color-accent)] underline"
           >ADS Calculator</a
         >
         for exact figures, then review edge cases in the
         <a
           href="/calculators/uk-tax/additional-dwelling-supplement-explained/"
-          class="text-[var(--color-accent)] hover:underline">ADS Scotland guide</a
+          class="text-[var(--color-accent)] underline">ADS Scotland guide</a
         >.
       </li>
       <li>
@@ -391,7 +393,7 @@ const schemaBreadcrumbs = [
         from 5% up to 17% (raised in December 2024), replacing the standard bands. Use the
         <a
           href="/calculators/stamp-duty-calculator-wales/"
-          class="text-[var(--color-accent)] hover:underline">Wales LTT Calculator</a
+          class="text-[var(--color-accent)] underline">Wales LTT Calculator</a
         >
         with additional property selected.
       </li>
@@ -407,16 +409,16 @@ const schemaBreadcrumbs = [
   <ContentSection title="Recent Changes to UK Stamp Duty">
     <div class="space-y-4 text-[var(--color-subtle)]">
       <p>
-        Several significant changes took effect in the 2025/26 tax year that increase stamp duty
-        costs for most buyers, and still apply in 2026/27:
+        Several significant changes since October 2024 increased stamp duty costs for most buyers,
+        and still apply in {taxYear}:
       </p>
       <ul class="list-disc list-inside space-y-2">
         <li>
-          <strong class="text-[var(--color-cream)]">SDLT nil-rate band reverts</strong> from £250,000
+          <strong class="text-[var(--color-cream)]">SDLT nil-rate band went back</strong> from £250,000
           to £125,000 (April 2025), doubling the tax on many mid-range properties.
         </li>
         <li>
-          <strong class="text-[var(--color-cream)]">First-time buyer threshold drops</strong> from £425,000
+          <strong class="text-[var(--color-cream)]">First-time buyer threshold fell</strong> from £425,000
           to £300,000, and the maximum eligible price from £625,000 to £500,000.
         </li>
         <li>

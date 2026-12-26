@@ -5,11 +5,18 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatCurrency, UK_TAX_RATES } from '../../components/calculators/UKTaxCalculator';
+import { NATIONAL_LIVING_WAGE } from '../../components/calculators/NurseryCostCalculator';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title =
-  'Salary Sacrifice UK Guide 2026/27: HMRC and The Salary Calculator Alternatives | Boring Math';
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+
+const wageYear = rateYear('04-01');
+
+const title = `Salary Sacrifice UK Guide ${taxYear}: HMRC Calculator Alternatives`;
 const description =
-  'Compare Boring Math with HMRC and The Salary Calculator for salary sacrifice pensions. See when salary exchange beats personal contributions, and calculate the real tax and NIC saving.';
+  'Compare Boring Math with HMRC and The Salary Calculator for salary sacrifice pensions, and see the real tax and NIC saving over personal contributions.';
 const canonicalURL = '/guides/salary-sacrifice-uk-guide';
 
 const competitorComparisons = [
@@ -44,12 +51,11 @@ const faqs = [
   {
     question: 'Is salary sacrifice the same as personal pension contributions?',
     answer:
-      'No. Personal pension contributions come out of your take-home pay after tax. You get tax relief added to the pension, but you do not save on National Insurance. With salary sacrifice, the contribution is made before tax and NIC, so you save on both. At 40% tax and 2% NIC, salary sacrifice saves £420 per £1,000 more than a personal contribution.',
+      'No. Personal pension contributions come out of your take-home pay after tax. You get tax relief added to the pension, but you do not save on National Insurance. With salary sacrifice, the contribution is made before tax and NIC, so you save on both. At 40% tax and 2% NIC, salary sacrifice saves £20 per £1,000 more than a personal contribution (£420 against £400).',
   },
   {
     question: 'Does salary sacrifice affect my state pension?',
-    answer:
-      'Only if it reduces your earnings below the Lower Earnings Limit (£6,708 in 2026/27). Above that threshold, NIC credits are maintained and your state pension entitlement is not affected. For most workers, salary sacrifice has no impact on state pension at all.',
+    answer: `Only if it reduces your earnings below the Lower Earnings Limit (${formatCurrency(UK_TAX_RATES[year].nic.lowerEarningsLimit)} in ${taxYear}). Above that threshold, NIC credits are maintained and your state pension entitlement is not affected. For most workers, salary sacrifice has no impact on state pension at all.`,
   },
   {
     question: 'Does salary sacrifice affect my mortgage?',
@@ -64,12 +70,12 @@ const faqs = [
   {
     question: 'Is there a limit to salary sacrifice?',
     answer:
-      'The total pension contribution (employee plus employer) cannot exceed £60,000 per year or 100% of your earnings, whichever is lower. Additionally, salary sacrifice cannot take your cash salary below the National Minimum Wage. In practice, most people sacrifice a fraction of their salary and neither limit causes issues.',
+      'You can put up to £60,000 a year into pensions (employee plus employer) before a tax charge applies, plus any allowance you did not use in the previous three tax years. The limit can be lower if you have a high income or have already taken money from a pension. Also, salary sacrifice cannot take your cash salary below the National Minimum Wage. In practice, most people sacrifice a fraction of their salary and neither point causes issues.',
   },
   {
     question: 'Is salary sacrifice worth it, and when is it NOT worth doing?',
     answer:
-      "Salary sacrifice is usually worth doing if you're contributing to a pension anyway. The exception: if you need money now rather than at retirement, locking it into a pension is inflexible. Also, if you're very close to a tax credit threshold or benefit entitlement based on income, reducing your gross salary may affect those. Check the knock-on effects before committing.",
+      "Salary sacrifice is usually worth doing if you're contributing to a pension anyway. The exception: if you need money now rather than at retirement, locking it into a pension is inflexible. Also, if you claim a benefit that depends on your income, reducing your gross salary may affect it. Check the knock-on effects before committing.",
   },
   {
     question: 'What is a good alternative to The Salary Calculator for salary sacrifice?',
@@ -88,7 +94,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'Article',
-      headline: 'Salary Sacrifice UK Guide 2026/27',
+      headline: `Salary Sacrifice UK Guide ${taxYear}`,
       description:
         'How salary sacrifice works, the tax and NIC savings at different salary levels, and when it is worth doing.',
       url: 'https://boring-math.com/guides/salary-sacrifice-uk-guide/',
@@ -96,7 +102,7 @@ const schemaData = {
         '@type': 'Organization',
         name: 'Boring Math',
       },
-      dateModified: '2026-04-28',
+      dateModified: '2026-12-24',
     },
     {
       '@type': 'FAQPage',
@@ -116,14 +122,16 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="/">Home</a> › <a href="/guides/">Guides</a> › Salary Sacrifice UK Guide
         </nav>
         <h1>{title}</h1>
-        <p class="subtitle">2026/27 tax year &bull; Updated April 2026 &bull; UK employees only</p>
+        <p class="subtitle">
+          {taxYear} tax year &bull; Updated December 2026 &bull; UK employees only
+        </p>
       </header>
 
       <section class="tldr-block" aria-label="Quick summary">
@@ -173,9 +181,10 @@ const schemaData = {
           </li>
         </ul>
         <p>
-          Over a career, that NIC saving compounds. Your employer also saves employer NIC (15% above
-          the secondary threshold), and many employers pass some or all of this saving to your
-          pension as a bonus contribution.
+          From April 2029 only the first £2,000 a year that you sacrifice into a pension will be
+          free of National Insurance. The income tax saving does not change. Your employer also
+          saves employer NIC (15% above the secondary threshold), and many employers pass some or
+          all of this saving to your pension as a bonus contribution.
         </p>
       </section>
 
@@ -185,7 +194,7 @@ const schemaData = {
           The tax saving depends on which rate bands your sacrifice falls into. Here are the numbers
           for a £5,000 annual salary sacrifice at four different salary levels:
         </p>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -238,7 +247,7 @@ const schemaData = {
         <p>
           Use the <a href="/calculators/uk-salary-sacrifice-calculator/"
             >UK Salary Sacrifice Calculator</a
-          > to get the precise figures for your salary, pension scheme, and student loan plan.
+          > to get the figures for your salary and tax region. It leaves out student loan repayments.
         </p>
       </section>
 
@@ -305,16 +314,15 @@ const schemaData = {
             and restores tapered personal allowance (also taxed at 40%).
           </p>
           <ul>
-            <li>Income tax saving: approximately £10,057 (including restored allowance value)</li>
+            <li>Income tax saving: £12,000 (including restored allowance value)</li>
             <li>Employee NIC saving: £400 (2% on £20,000)</li>
-            <li>Total saving: approximately £10,457</li>
-            <li>Take-home reduction: £9,543</li>
+            <li>Total saving: £12,400</li>
+            <li>Take-home reduction: £7,600</li>
           </ul>
           <p>
-            You sacrifice £20,000 and your take-home drops by under £9,600. Your pension receives
-            £20,000. The effective saving rate exceeds 52%, better than any ISA or savings account
-            return. See the <a href="/calculators/uk-100k-tax-trap-calculator/"
-              >100k Tax Trap Calculator</a
+            You sacrifice £20,000 and your take-home drops by £7,600. Your pension receives £20,000.
+            The effective saving rate is 62%. See the <a
+              href="/calculators/uk-100k-tax-trap-calculator/">100k Tax Trap Calculator</a
             > for exact numbers at your salary.
           </p>
         </div>
@@ -322,7 +330,7 @@ const schemaData = {
 
       <section class="content-section">
         <h2>Salary Sacrifice vs Personal Pension Contributions: Side by Side</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -335,7 +343,7 @@ const schemaData = {
               <tr>
                 <td>Income tax relief</td>
                 <td>Yes (via reduced gross pay)</td>
-                <td>Yes (provider claims 20%, you claim 40%+ via self-assessment)</td>
+                <td>Yes (provider claims 20%, you claim any relief above that from HMRC)</td>
               </tr>
               <tr>
                 <td>Employee NIC saving</td>
@@ -415,8 +423,8 @@ const schemaData = {
           </li>
           <li>
             <strong>Confirm the minimum wage floor.</strong> Your remaining cash salary after sacrifice
-            cannot fall below the National Living Wage (£12.71/hour from April 2026). For part-time workers,
-            this can limit how much you can sacrifice.
+            cannot fall below the National Living Wage (£{NATIONAL_LIVING_WAGE[wageYear]}/hour from
+            April {wageYear}). For part-time workers, this can limit how much you can sacrifice.
           </li>
           <li>
             <strong>Review death in service and life cover.</strong> Some employer schemes base life cover
@@ -434,9 +442,8 @@ const schemaData = {
       <section class="calculator-cta">
         <h2>Calculate Your Saving</h2>
         <p>
-          The fastest way to see your exact numbers is to run the calculator. Enter your salary,
-          current pension contribution, and sacrifice amount to see the tax and NIC saving
-          instantly.
+          The fastest way to see your exact numbers is to run the calculator. Enter your salary, tax
+          region, and sacrifice amount to see the tax and NIC saving instantly.
         </p>
         <div class="cta-links">
           <a href="/calculators/uk-salary-sacrifice-calculator/" class="cta-primary">
@@ -455,8 +462,8 @@ const schemaData = {
       <section class="competitor-section">
         <h2>Alternatives to HMRC and The Salary Calculator</h2>
         <p>
-          Competitor searches here usually mean you already understand the basic idea of salary
-          sacrifice and want the fastest way to answer a live decision.
+          If you already know the basics of salary sacrifice, pick the tool that answers your next
+          question.
         </p>
         <div class="comparison-cards">
           {
@@ -502,13 +509,13 @@ const schemaData = {
           If you earn over £100,000, read the <a href="/guides/uk-100k-tax-trap-explained/"
             >UK 100k Tax Trap Explained</a
           > guide first: salary sacrifice is the primary escape route. For a broader look at UK tax tools,
-          see <a href="/guides/best-uk-tax-calculators-2026/">Best UK Tax Calculators 2026</a>. <a
+          see <a href="/guides/best-uk-tax-calculators-2026/">Best UK Tax Calculators {taxYear}</a>. <a
             href="/calculators/">Browse all calculators →</a
           >
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -533,7 +540,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -609,7 +616,7 @@ const schemaData = {
 
   a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   a:hover {
@@ -749,7 +756,7 @@ const schemaData = {
   .comparison-card a,
   .competitor-note a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .comparison-card a:hover,

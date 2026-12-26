@@ -10,11 +10,20 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { UKStudentLoanCalculator } from '../../components/calculators/UKStudentLoanCalculator';
+import {
+  formatCurrency,
+  UKStudentLoanCalculator,
+} from '../../components/calculators/UKStudentLoanCalculator';
+import { UK_TAX_RATES } from '../../components/calculators/UKTaxCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
+
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+const { plan1, plan2, plan4, plan5, postgraduate } = UK_TAX_RATES[year].studentLoans;
 
 const title = 'UK Student Loan Calculator: Repayments & Should You Overpay?';
 const description =
-  'On a £35,000 salary with a Plan 2 student loan you repay about £42/month under current thresholds. Model Plans 1, 2, 4, 5 and Postgraduate loans, write-off timing, and how salary sacrifice changes repayments.';
+  'On a £35,000 salary with a Plan 2 student loan you repay about £42/month. Compare Plans 1, 2, 4, 5 and Postgraduate loans, with write-off dates.';
 const keywords =
   'student loan calculator uk, student loan repayment calculator, plan 2 student loan, student loan write off, postgraduate loan calculator, salary calculator alternative student loan';
 const canonicalURL = '/calculators/uk-student-loan-calculator';
@@ -74,12 +83,11 @@ const faqs = [
   {
     question: 'Which student loan plan am I on?',
     answer:
-      'Plan 1: Started before September 2012 in England/Wales, or any time in Scotland/NI. Plan 2: Started September 2012 onwards in England/Wales. Plan 4: Scotland, started September 1998 onwards. Plan 5: Started September 2023 onwards in England. Postgraduate: Masters or Doctoral loans from 2016 onwards.',
+      'Plan 1: Started before September 2012 in England/Wales, or any time in Northern Ireland. Plan 2: Started September 2012 to July 2023 in England, or September 2012 onwards in Wales. Plan 4: Scotland, started September 1998 onwards. Plan 5: Started August 2023 onwards in England. Postgraduate: Masters or Doctoral loans from 2016 onwards in England and Wales. A postgraduate loan from Scotland is on Plan 4, and one from Northern Ireland is on Plan 1.',
   },
   {
     question: 'What are the current repayment thresholds?',
-    answer:
-      'Plan 1: £26,900/year. Plan 2: £29,385/year. Plan 4: £33,795/year. Plan 5: £25,000/year. Postgraduate: £21,000/year. You only start repaying once your income exceeds these thresholds.',
+    answer: `For ${taxYear}, Plan 1: ${formatCurrency(plan1.threshold)}/year. Plan 2: ${formatCurrency(plan2.threshold)}/year. Plan 4: ${formatCurrency(plan4.threshold)}/year. Plan 5: ${formatCurrency(plan5.threshold)}/year. Postgraduate: ${formatCurrency(postgraduate.threshold)}/year. ${plan4.note ? `${plan4.note} ` : ''}You only start repaying once your income exceeds these thresholds.`,
   },
   {
     question: 'How much will I repay each month?',
@@ -89,12 +97,12 @@ const faqs = [
   {
     question: 'When will my student loan be written off?',
     answer:
-      'Plan 1: 25 years after becoming due for repayment. Plan 2: 30 years after the April you were first due to repay. Plan 4: 30 years. Plan 5: 40 years. Postgraduate: 30 years. After this time, any remaining balance is cancelled.',
+      'The years count from the April you were first due to repay. Plan 1: 25 years, or when you are 65 if your first loan was before 1 September 2006. Plan 2: 30 years. Plan 4: 30 years, or when you are 65 if that is sooner and your first loan was before 1 August 2007. Plan 5: 40 years. Postgraduate: 30 years. After this time, any remaining balance is cancelled.',
   },
   {
     question: 'What interest rate do I pay on my student loan?',
     answer:
-      'Current rates change over time. Right now, Plan 1, Plan 4, and Plan 5 are 4.1%. Postgraduate loans are 6%. Plan 2 is income-linked after study, from 4.1% up to 6%, while borrowers still studying are charged RPI plus 3%, capped at 6%. This calculator assumes you are already in repayment.',
+      'Rates are set each September. From 1 September 2026 to 31 August 2027, Plan 1, Plan 4, and Plan 5 are 4.1%. Postgraduate loans are 6%. Plan 2 is income-linked after study, from 4.1% up to 6%, while borrowers still studying are charged RPI plus 3%, capped at 6%. This calculator uses the rate for borrowers who have left their course.',
   },
   {
     question: 'Should I pay off my student loan early?',
@@ -104,7 +112,7 @@ const faqs = [
   {
     question: 'Can I have multiple student loan plans?',
     answer:
-      "Yes, if you took out loans at different times (e.g., undergraduate then postgraduate), you'll have multiple plans. Plan 2 and Postgraduate loans are repaid simultaneously when over both thresholds. Plan 1 is repaid before Plan 2 if you have both.",
+      "Yes, if you took out loans at different times (e.g., undergraduate then postgraduate), you'll have multiple plans. A Postgraduate loan is repaid at the same time as any other plan: 6% over £21,000 plus 9% over the other threshold. At £35,000 with Plan 2 that is £840 + £505 = £1,345 a year. If you have two or more of Plans 1, 2, 4 and 5, you repay 9% once, over the lowest of their thresholds. This calculator takes one loan at a time, so for an undergraduate and a Postgraduate loan, run it once for each and add the results.",
   },
   {
     question: 'Does salary sacrifice affect my student loan repayments?',
@@ -114,12 +122,12 @@ const faqs = [
   {
     question: 'What is a good alternative to The Salary Calculator for student loans?',
     answer:
-      'The Salary Calculator is handy for broad take-home pay checks, but Boring Math is a better alternative when the real question is student-loan-specific: monthly repayments by plan, write-off timing, and how pension salary sacrifice changes what you repay.',
+      'The Salary Calculator is handy for broad take-home pay checks, but Boring Math is a better alternative when the real question is student-loan-specific: monthly repayments by plan, interest, and write-off timing. To see the effect of a pension salary sacrifice, enter your salary after the sacrifice.',
   },
   {
     question: 'Should I use GOV.UK, MoneySavingExpert, or a student loan calculator?',
     answer:
-      'Use GOV.UK when you want the official thresholds and rule wording. Use MoneySavingExpert when you want strategy explainers about overpayments or whether student loans behave more like a tax than normal debt. Use a calculator like Boring Math when you want to model your own salary, loan plan, and salary-sacrifice choices side by side.',
+      'Use GOV.UK when you want the official thresholds and rule wording. Use MoneySavingExpert when you want strategy explainers about overpayments or whether student loans behave more like a tax than normal debt. Use a calculator like Boring Math when you want to model your own salary, loan plan, and first repayment year.',
   },
 ];
 
@@ -144,18 +152,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Select loan plan', text: 'Choose your student loan plan type: Plan 1, 2, 4, or 5.' },
-      {
-        name: 'Enter your salary',
-        text: 'Input your annual gross salary to calculate repayment amounts.',
-      },
-      {
-        name: 'View repayment details',
-        text: 'See monthly deductions, annual repayments, and estimated payoff timeline.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection
@@ -177,6 +173,11 @@ const schemaBreadcrumbs = [
       <li>
         <strong class="text-[var(--color-cream)]">Enter your loan balance</strong> – Your current outstanding
         balance (check your Student Loans Company account).
+      </li>
+      <li>
+        <strong class="text-[var(--color-cream)]">Enter the year you were first due to repay</strong
+        >
+        – Usually the April after you left your course. The write-off date counts from it.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Enter your annual salary</strong> – Your current gross
@@ -209,9 +210,14 @@ const schemaBreadcrumbs = [
         your plan.
       </p>
       <p>
-        This calculator assumes you are already in repayment and uses the current published
-        thresholds and interest framework. If you are still studying, Plan 2 interest is usually
-        charged at the higher student rate until the April after you leave your course.
+        If your first due year is still to come, the calculator adds interest until then and starts
+        the repayments in that year. It keeps the current interest rules for the whole projection.
+        It assumes that the repayment threshold grows as fast as your pay: from April 2030 on Plan
+        2, from April 2028 on a Postgraduate loan, and each year on the other plans. If the
+        threshold grows more slowly than your pay, you repay more each year than shown. It also adds
+        each year's interest before that year's repayments, so the balance is slightly high. If you
+        are still studying, Plan 2 interest is usually charged at the higher student rate until the
+        April after you leave your course.
       </p>
     </div>
   </ContentSection>
@@ -233,8 +239,8 @@ const schemaBreadcrumbs = [
       <p>
         <strong class="text-[var(--color-cream)]">Boring Math</strong> is the better fit when you want
         to model your own numbers fast: your plan, your salary, your likely write-off date, and what changes
-        if you also use the <a href="/calculators/uk-salary-sacrifice-calculator/"
-          >UK Salary Sacrifice Calculator</a
+        if you enter your salary after a sacrifice from the <a
+          href="/calculators/uk-salary-sacrifice-calculator/">UK Salary Sacrifice Calculator</a
         > or compare take-home pay on the <a href="/calculators/uk-tax-calculator/"
           >UK Tax Calculator</a
         >.
@@ -243,7 +249,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Repaying your student loan: How much you repay',
@@ -253,6 +259,27 @@ const schemaBreadcrumbs = [
         label:
           'GOV.UK: Repaying your student loan: When your student loan gets written off or cancelled',
         href: 'https://www.gov.uk/repaying-your-student-loan/when-your-student-loan-gets-written-off-or-cancelled',
+      },
+      {
+        label: 'GOV.UK: Repaying your student loan: Which repayment plan you’re on',
+        href: 'https://www.gov.uk/repaying-your-student-loan/which-repayment-plan-you-are-on',
+      },
+      {
+        label: 'Department for Education: Student loan forecasts, how the thresholds change',
+        href: 'https://explore-education-statistics.service.gov.uk/methodology/student-loan-forecasts-for-england',
+      },
+
+      {
+        label: 'GOV.UK: How interest is calculated, Plan 2',
+        href: 'https://www.gov.uk/guidance/how-interest-is-calculated-plan-2',
+      },
+      {
+        label: 'GOV.UK: Student loan thresholds from 6 April 2027, Plan 1',
+        href: 'https://www.gov.uk/government/news/student-loans-interest-rates-and-repayment-threshold-announcement--7',
+      },
+      {
+        label: 'GOV.UK: Student loan thresholds from 6 April 2027, Plans 2, 5 and postgraduate',
+        href: 'https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement',
       },
     ]}
   />

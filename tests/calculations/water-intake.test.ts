@@ -136,6 +136,20 @@ describe('WaterIntakeCalculator', () => {
       });
     });
 
+    // Popkin, D'Anci, Rosenberg, "Water, Hydration and Health" (PMC2908954): needs "can reach 6 L/d with
+    // high extremes of heat and activity"; kidneys have a "maximum output volume of 1 L/h"
+    it.each([
+      [100, 'active', 5400, false],
+      [300, 'veryActive', 6000, true],
+    ] as const)(
+      'stops at 6 liters a day: %s kg, %s, hot',
+      (bodyWeight, activityLevel, dailyIntakeMl, isCapped) => {
+        const inputs = { ...baseInputs, bodyWeight, activityLevel, climate: 'hot' as const };
+
+        expect(calculateWaterIntake(inputs)).toMatchObject({ dailyIntakeMl, isCapped });
+      }
+    );
+
     it('handles zero weight gracefully', () => {
       const result = calculateWaterIntake({ ...baseInputs, bodyWeight: 0 });
 

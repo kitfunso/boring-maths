@@ -11,17 +11,25 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { USQuarterlyTaxCalculator } from '../../components/calculators/USQuarterlyTaxCalculator';
-import { ESTIMATED_TAX_DUE_DATES_2026 } from '../../lib/us-tax-2026';
+import { ESTIMATED_TAX_DUE_DATES, priorYearLastPayment } from '../../lib/us-tax';
+import { rateYear } from '../../lib/rateYear';
+
+const year = rateYear();
+const priorLastPayment = priorYearLastPayment(year);
+const priorNote = priorLastPayment
+  ? ` The last payment for ${year - 1} is due ${priorLastPayment}.`
+  : '';
 
 // "Jan 1 - Mar 31" -> "Jan-Mar"
-const dueDatesText = ESTIMATED_TAX_DUE_DATES_2026.map((q) => {
-  const [firstMonth, lastMonth] = q.period.split(' - ').map((d) => d.split(' ')[0]);
-  return `Q${q.quarter} (${firstMonth}-${lastMonth} income) on ${q.date}`;
-}).join('; ');
+const dueDatesText = ESTIMATED_TAX_DUE_DATES[year]
+  .map((q) => {
+    const [firstMonth, lastMonth] = q.period.split(' - ').map((d) => d.split(' ')[0]);
+    return `Q${q.quarter} (${firstMonth}-${lastMonth} income) on ${q.date}`;
+  })
+  .join('; ');
 
 const title = 'Free Quarterly Estimated Tax Calculator: 1040-ES | Boring Math';
-const description =
-  'Free quarterly estimated tax calculator for 2026. Calculate your quarterly payments, understand safe harbor rules, and avoid underpayment penalties. Essential for self-employed taxpayers.';
+const description = `Free quarterly estimated tax calculator for ${year}. Calculate your quarterly payments, understand safe harbor rules, and avoid underpayment penalties.`;
 const keywords =
   'quarterly tax calculator, estimated tax calculator, 1040-ES calculator, quarterly estimated tax payments, safe harbor tax, self employed quarterly taxes';
 const canonicalURL = '/calculators/us-quarterly-tax-calculator';
@@ -59,7 +67,7 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'When are quarterly estimated tax payments due?',
-    answer: `For 2026, quarterly payments are due: ${dueDatesText}. If a due date falls on a weekend or holiday, the deadline moves to the next business day.`,
+    answer: `For ${year}, quarterly payments are due: ${dueDatesText}.${priorNote} If a due date falls on a weekend or holiday, the deadline moves to the next business day.`,
   },
   {
     question: 'Do I need to pay quarterly estimated taxes?',
@@ -79,7 +87,7 @@ const faqs = [
   {
     question: 'How do I calculate my quarterly estimated tax?',
     answer:
-      'Add your expected income tax and self-employment tax, then subtract any withholding from W-2 jobs. Divide the remaining amount by 4 for equal quarterly payments. Use Form 1040-ES to submit payments to the IRS via mail, IRS Direct Pay, or EFTPS.',
+      'Add your expected income tax and self-employment tax, then subtract any withholding from W-2 jobs. Divide the remaining amount by 4 for equal quarterly payments. Use Form 1040-ES to submit payments to the IRS by mail, or pay with IRS Direct Pay or your IRS Online Account.',
   },
   {
     question: 'What is the annualized income installment method?',
@@ -94,7 +102,7 @@ const faqs = [
   {
     question: 'How do I pay my quarterly estimated taxes?',
     answer:
-      'You can pay quarterly taxes through: (1) IRS Direct Pay (free bank transfer at irs.gov), (2) EFTPS (Electronic Federal Tax Payment System), (3) Credit/debit card (processing fees apply), or (4) Mail a check with Form 1040-ES payment voucher. IRS Direct Pay is the fastest and free method.',
+      'You can pay quarterly taxes through: (1) IRS Direct Pay (free bank transfer at irs.gov), (2) your IRS Online Account, (3) Credit/debit card (processing fees apply), or (4) Mail a check with Form 1040-ES payment voucher. IRS Direct Pay is free. EFTPS closed to individuals on November 12, 2026.',
   },
 ];
 
@@ -123,7 +131,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Quarterly Estimated Tax Calculator"
-    description="Calculate your quarterly tax payments for 2026 and understand the safe harbor rules to avoid underpayment penalties."
+    description={`Calculate your quarterly tax payments for ${year} and understand the safe harbor rules to avoid underpayment penalties.`}
     faqs={faqs}
   />
 
@@ -134,24 +142,25 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
       <li>
-        <strong class="text-[var(--color-cream)]">Enter your expected income</strong> – Your total anticipated
-        income from all sources for 2026.
+        <strong class="text-[var(--color-cream)]">Enter self-employment income</strong> – Expected net
+        profit for {year} from 1099 work (after business expenses).
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Specify self-employment income</strong> – Net profit
-        from 1099 work (after business expenses).
+        <strong class="text-[var(--color-cream)]">Enter W-2 wages</strong> – Your own salary, which uses
+        up the Social Security wage base before your self-employment earnings do, and a spouse's wages
+        if you file jointly. The calculator adds up your total income.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Enter W-2 wages</strong> – Salary from any job. Wages
-        use up the Social Security wage base before your self-employment earnings do.
+        <strong class="text-[var(--color-cream)]">Add other income</strong> – Interest, rent, pension
+        and similar. Leave out long-term capital gains, which have their own rates.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Include W-2 withholdings</strong> – Tax already being
         withheld from any W-2 jobs.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Add prior year tax info</strong> – Your 2025 total tax
-        and AGI for safe harbor calculation.
+        <strong class="text-[var(--color-cream)]">Add prior year tax info</strong> – Your {year - 1} total
+        tax and AGI for safe harbor calculation.
       </li>
     </ol>
   </ContentSection>
@@ -160,21 +169,25 @@ const schemaBreadcrumbs = [
     <div class="space-y-4 text-[var(--color-subtle)]">
       <p>
         The <strong class="text-violet-400">quarterly payment</strong> shown is what you should pay each
-        quarter to meet your tax obligation and avoid penalties.
+        quarter to cover the whole year's tax. The safe harbor amounts further down can be lower: they
+        are the least you must pay on time to avoid a penalty, with the rest due when you file.
       </p>
       <p>
-        The <strong class="text-emerald-400">safe harbor status</strong> indicates whether your planned
-        payments protect you from underpayment penalties, even if you end up owing more at tax time.
+        The <strong class="text-emerald-400">safe harbor status</strong> indicates whether your withholding
+        alone protects you from underpayment penalties, before any estimated payment.
       </p>
       <p>
         The <strong class="text-amber-400">payment schedule</strong> shows all four due dates and cumulative
-        amounts to help you plan your cash flow throughout the year.
+        amounts to help you plan your cash flow throughout the year. If you have made no payment for {
+          year
+        } yet, the whole amount is due by {ESTIMATED_TAX_DUE_DATES[year][3].date}, and a penalty can
+        apply to the earlier dates.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-25"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: Qualified business income deduction',
@@ -183,6 +196,10 @@ const schemaBreadcrumbs = [
       {
         label: 'IRS: Estimated taxes',
         href: 'https://www.irs.gov/businesses/small-businesses-self-employed/estimated-taxes',
+      },
+      {
+        label: 'IRS: EFTPS, closed to individuals from Nov. 12, 2026',
+        href: 'https://www.irs.gov/payments/eftps-the-electronic-federal-tax-payment-system',
       },
       {
         label: 'IRS: Publication 505, Tax Withholding and Estimated Tax',
@@ -199,6 +216,14 @@ const schemaBreadcrumbs = [
       {
         label: 'SSA: Contribution and Benefit Base',
         href: 'https://www.ssa.gov/oact/cola/cbb.html',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
+      },
+      {
+        label: 'IRS: Topic no. 751, Social Security wage base for 2026 and 2027',
+        href: 'https://www.irs.gov/taxtopics/tc751',
       },
     ]}
   />

@@ -80,8 +80,10 @@ const nyEcon = econOf('New York');
 const sydEcon = econOf('Sydney');
 const sydBiz = cabin(byCity('Sydney').business);
 
+const shortHaulEconCash = econOf('Amsterdam').cash;
+const shortHaulBizCash = cabin(byCity('Amsterdam').business)!.cash;
 const shortHaulEcon = DESTINATIONS.map((d) => cabin(d.economy)).filter(
-  (e): e is SeasonalAvios => e !== null && e.cash === 1
+  (e): e is SeasonalAvios => e !== null && e.cash === shortHaulEconCash
 );
 const shortHaulMinOffPeak = Math.min(...shortHaulEcon.map((e) => e.offPeak));
 const shortHaulMaxPeak = Math.max(...shortHaulEcon.map((e) => e.peak));
@@ -113,7 +115,7 @@ if (!bestValue) {
 // SEO Configuration
 const title = 'Avios Calculator & Destination Finder: Where Can Avios Take You?';
 const description =
-  'Free unofficial Avios calculator, no signup. See every British Airways destination your points reach, with peak and off-peak prices, cash co-pay and companion voucher support.';
+  'Free unofficial Avios calculator. See every British Airways destination your points reach, with peak and off-peak prices, cash co-pay and companion voucher.';
 const keywords =
   'avios calculator, avios flight calculator, how many avios do I need, avios points calculator, reward flight saver calculator, where can I go with my avios, avios destination finder, 50000 avios where can I fly, avios flights from london, companion voucher destinations, BA reward flight guide, avios peak off-peak calculator';
 const canonicalURL = '/calculators/avios-destination-finder';
@@ -144,15 +146,14 @@ const relatedCalculators = [
   },
   {
     title: 'Currency Converter',
-    description: 'Convert between world currencies with live exchange rates.',
+    description: 'Convert between world currencies at recent reference rates.',
     href: '/calculators/currency-converter/',
     icon: 'swap' as const,
     color: 'green' as const,
   },
   {
     title: 'Card Rewards & Perks Calculator',
-    description:
-      'Compare UK credit, charge, debit and BNPL cards by estimated net value for your spend.',
+    description: 'Compare UK credit, debit and BNPL cards by estimated net value for your spend.',
     href: '/calculators/card-rewards-calculator/',
     icon: 'dollar' as const,
     color: 'purple' as const,
@@ -169,12 +170,12 @@ const faqs = [
   {
     question: 'How accurate are the prices shown?',
     answer:
-      "Prices come from BA's published Reward Flight Saver table, reflecting the update from 15 December 2025, and are shown as the lowest-cash combination for each route and cabin. British Airways also sells combinations with fewer Avios and more cash on ba.com. The calendar data behind this tool was last verified on the date shown inside the calculator.",
+      'Prices are the lowest-cash Reward Flight Saver combination for each route and cabin, with the Avios amounts from 15 December 2025 and the cash charges from 27 May 2026. BA does not show a full price table online, so they come from the list that Head for Points keeps. British Airways also sells combinations with fewer Avios and more cash on ba.com. The calendar data behind this tool was last verified on the date shown inside the calculator.',
   },
   {
     question: 'What are peak and off-peak dates?',
     answer:
-      'British Airways splits the year into off-peak and peak periods and publishes the calendar in advance. The same route and cabin costs more Avios on peak dates than off-peak dates. Enter your travel dates in the finder to see which price applies to your trip.',
+      'British Airways splits the year into off-peak and peak periods and publishes the calendar in advance. The same route and cabin costs more Avios on peak dates than off-peak dates. Enter your travel dates in the finder and it prices the outbound flight on the first date and the return flight on the last date. Without dates the ranking uses off-peak prices. The finder holds the calendar to 31 December 2027; later flights count as peak. BA has changed published dates before, so check the date on ba.com.',
   },
   {
     question: 'How does the companion voucher work?',
@@ -188,8 +189,7 @@ const faqs = [
   },
   {
     question: 'Do Avios cover the whole cost of a reward flight?',
-    answer:
-      'No. Every reward booking also has a cash element for taxes, fees and charges, shown alongside the Avios total. Short-haul economy starts from £1 each way and short-haul business starts from £15 each way, per the published table. With a companion voucher, the cash element is still payable for both passengers even though the second seat is Avios-free.',
+    answer: `No. Every reward booking also has a cash element for taxes, fees and charges, shown alongside the Avios total. Short-haul economy starts from ${fmtCash(shortHaulEconCash)} each way and short-haul business starts from ${fmtCash(shortHaulBizCash)} each way. With a companion voucher, the cash element is still payable for both passengers even though the second seat is Avios-free.`,
   },
   {
     question: 'Can I book flights through this tool?',
@@ -198,7 +198,7 @@ const faqs = [
   },
   {
     question: 'How do I calculate how many Avios I need?',
-    answer: `Enter your Avios balance, travel dates and cabin in the calculator above; it prices all ${DESTINATIONS.length} British Airways destinations at once from the published reward table and shows which ones fit your budget, with the cash co-pay alongside. As a rule of thumb: short-haul Europe starts at ${nf.format(shortHaulMinOffPeak)} Avios one-way off-peak, and long-haul economy such as New York is ${nf.format(nyEcon.offPeak)} Avios one-way off-peak.`,
+    answer: `Enter your Avios balance, travel dates and cabin in the calculator above; it prices all ${DESTINATIONS.length} British Airways destinations at once from the lowest-cash reward prices and shows which ones fit your budget, with the cash co-pay alongside. As a rule of thumb: short-haul Europe starts at ${nf.format(shortHaulMinOffPeak)} Avios one-way off-peak, and long-haul economy such as New York is ${nf.format(nyEcon.offPeak)} Avios one-way off-peak.`,
   },
   {
     question: 'How many Avios do I need to fly from London to New York?',
@@ -206,7 +206,7 @@ const faqs = [
   },
   {
     question: 'How many Avios do I need for a short-haul flight to Europe?',
-    answer: `Short-haul economy reward flights from London start at ${nf.format(shortHaulMinOffPeak)} Avios one-way off-peak plus £1 in cash, rising to ${nf.format(shortHaulMaxPeak)} Avios on peak dates for the longest short-haul routes. Use the finder above to see the exact figure for each city.`,
+    answer: `Short-haul economy reward flights from London start at ${nf.format(shortHaulMinOffPeak)} Avios one-way off-peak plus ${fmtCash(shortHaulEconCash)} in cash, rising to ${nf.format(shortHaulMaxPeak)} Avios on peak dates for the longest short-haul routes. Use the finder above to see the exact figure for each city.`,
   },
   {
     question: 'How many Avios do I need to fly to Australia?',
@@ -241,25 +241,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter your Avios budget',
-        text: 'Type in how many Avios you have to spend on a reward flight.',
-      },
-      {
-        name: 'Pick dates and filters',
-        text: 'Optionally set travel dates, then filter by region, holiday type, cabin, travellers, and companion voucher.',
-      },
-      {
-        name: 'Review the ranked list',
-        text: 'See every matching BA destination ranked by Avios cost, with off-peak and peak prices and the cash element shown.',
-      },
-      {
-        name: 'Check availability on ba.com',
-        text: 'These are guide prices only - confirm live reward seat availability and final pricing with British Airways before booking.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <!-- Hero Section -->
@@ -303,10 +284,11 @@ const schemaBreadcrumbs = [
   <!-- How BA Prices Reward Flights -->
   <ContentSection title="How BA Prices Reward Flights">
     <p>
-      British Airways prices reward flights from a fixed, published Avios table rather than dynamic
-      pricing. Each destination has separate off-peak and peak prices, and BA publishes the
-      peak/off-peak calendar for the year in advance. The prices shown here reflect BA's published
-      table following the 15 December 2025 update.
+      British Airways prices reward flights at fixed Avios amounts for each destination rather than
+      dynamic prices, though it no longer shows the full table online. Each destination has separate
+      off-peak and peak prices, and BA publishes the peak/off-peak calendar for the year in advance.
+      The prices shown here have the Avios amounts from 15 December 2025 and the cash charges from
+      27 May 2026.
     </p>
     <p>
       Every figure in this tool is one-way from London, quoted at the lowest-cash Reward Flight
@@ -314,11 +296,15 @@ const schemaBreadcrumbs = [
       Avios and more cash for the same route - check ba.com for the full range of options.
     </p>
     <p>
-      As a guide to scale: short-haul economy reward flights start from 10,000 Avios plus £1 in cash
-      each way (Amsterdam, off-peak), and short-haul business starts from £15 each way in cash.
-      Long-haul examples range from around 27,500 Avios plus £60 one-way (New York, off-peak
-      economy) up to 55,000 Avios plus £160 one-way (Sydney, off-peak economy). Short-haul routes
-      have no Premium Economy cabin, and this tool does not cover First class.
+      As a guide to scale: short-haul economy reward flights start from 10,000 Avios plus {
+        fmtCash(shortHaulEconCash)
+      } in cash each way (Amsterdam, off-peak), and short-haul business starts from {
+        fmtCash(shortHaulBizCash)
+      } each way in cash. Long-haul examples range from around 27,500 Avios plus {
+        fmtCash(nyEcon.cash)
+      } one-way (New York, off-peak economy) up to 55,000 Avios plus {fmtCash(sydEcon.cash)} one-way (Sydney,
+      off-peak economy). Short-haul routes have no Premium Economy cabin, and this tool does not cover
+      First class.
     </p>
   </ContentSection>
 
@@ -327,8 +313,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="Avios Prices from London: Popular Destinations">
     <div id="avios-price-tables">
       <p>
-        One-way guide prices per person at the lowest-cash Reward Flight Saver combination, from
-        BA's published table (last verified {DATA_LAST_VERIFIED}). The cash element is payable per
+        One-way guide prices per person at the lowest-cash Reward Flight Saver combination, from the
+        Head for Points list (last verified {DATA_LAST_VERIFIED}). The cash element is payable per
         person each way; peak and off-peak dates follow BA's published calendar. Showing
         <strong data-cabin="economy">Economy</strong><strong data-cabin="premiumEconomy"
           >Premium Economy</strong

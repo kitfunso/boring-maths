@@ -10,7 +10,7 @@ export interface UK100kInputs {
   studentLoanPlan: StudentLoanPlan;
   /** Current pension contribution as percentage of salary */
   currentPensionPercent: number;
-  /** Additional income (bonus, dividends, etc.) */
+  /** Bonus and other pay from work that has National Insurance on it */
   bonusIncome: number;
 }
 
@@ -66,11 +66,14 @@ export interface UK100kResult {
   /** Amount of income in the 60%+ marginal rate zone */
   incomeInTrapZone: number;
 
-  /** Pension contribution needed to restore full Personal Allowance */
+  /** Pension contribution that restores the Personal Allowance, up to the annual allowance */
   optimalPensionContribution: number;
 
-  /** Optimal pension as percentage of salary */
+  /** Optimal pension as percentage of salary, the base of the pension box */
   optimalPensionPercent: number;
+
+  /** Personal Allowance left after the optimal pension */
+  optimizedPersonalAllowance: number;
 
   optimizedTakeHomePay: number;
 

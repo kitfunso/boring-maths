@@ -87,6 +87,12 @@ export default function HouseFlipCalculator() {
                       updateInput('closingCostsPercent', Number(e.currentTarget.value))
                     }
                   />
+                  {result.stampDuty > 0 && (
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Plus {formatCurrency(result.stampDuty, inputs.currency)} stamp duty for an
+                      additional property in England or Northern Ireland
+                    </p>
+                  )}
                 </div>
               </Grid>
             </div>
@@ -278,21 +284,31 @@ export default function HouseFlipCalculator() {
                       >
                         70% Rule: {meetsSeventyRule ? 'PASSES' : 'FAILS'}
                       </h3>
-                      <p className="text-sm text-[var(--color-subtle)] mt-1">
-                        Maximum purchase price:{' '}
-                        {formatCurrency(result.seventyPercentRuleMax, inputs.currency)} (ARV{' '}
-                        {formatCurrency(inputs.afterRepairValue, inputs.currency)} x 70% -{' '}
-                        {formatCurrency(inputs.renovationBudget, inputs.currency)} repairs)
-                      </p>
-                      <p className="text-sm text-[var(--color-subtle)] mt-1">
-                        Your purchase price: {formatCurrency(inputs.purchasePrice, inputs.currency)}{' '}
-                        ({meetsSeventyRule ? 'below' : 'above'} max by{' '}
-                        {formatCurrency(
-                          Math.abs(result.seventyPercentRuleMax - inputs.purchasePrice),
-                          inputs.currency
-                        )}
-                        )
-                      </p>
+                      {result.seventyPercentRuleMax > 0 ? (
+                        <>
+                          <p className="text-sm text-[var(--color-subtle)] mt-1">
+                            Maximum purchase price:{' '}
+                            {formatCurrency(result.seventyPercentRuleMax, inputs.currency)} (ARV{' '}
+                            {formatCurrency(inputs.afterRepairValue, inputs.currency)} x 70% -{' '}
+                            {formatCurrency(inputs.renovationBudget, inputs.currency)} repairs)
+                          </p>
+                          <p className="text-sm text-[var(--color-subtle)] mt-1">
+                            Your purchase price:{' '}
+                            {formatCurrency(inputs.purchasePrice, inputs.currency)} (
+                            {meetsSeventyRule ? 'below' : 'above'} max by{' '}
+                            {formatCurrency(
+                              Math.abs(result.seventyPercentRuleMax - inputs.purchasePrice),
+                              inputs.currency
+                            )}
+                            )
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-sm text-[var(--color-subtle)] mt-1">
+                          No purchase price passes the 70% rule. The renovation budget uses up the
+                          whole 70% of the after repair value.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -316,7 +332,11 @@ export default function HouseFlipCalculator() {
                   />
                   <MetricCard
                     label="Break-Even ARV"
-                    value={formatCurrency(result.breakEvenARV, inputs.currency)}
+                    value={
+                      result.breakEvenARV > 0
+                        ? formatCurrency(result.breakEvenARV, inputs.currency)
+                        : 'None'
+                    }
                     sublabel="minimum sale price"
                   />
                 </Grid>

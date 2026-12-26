@@ -13,7 +13,7 @@ import { CandleWaxCalculator } from '../../components/calculators/CandleWaxCalcu
 
 const title = 'Candle Wax Calculator: How Much Wax Do I Need? | Boring Math';
 const description =
-  'Free candle wax calculator. Calculate how much wax you need for any container size. Includes wax density for soy, coconut, paraffin, and beeswax. Wick size recommendations.';
+  'Free candle wax calculator. Calculate how much wax you need for any container size. Includes wax density for soy, coconut, paraffin, and beeswax.';
 const keywords =
   'candle wax calculator, wax weight, candle making, container candle, soy wax, coconut wax, paraffin, wick size, candle supplies';
 const canonicalURL = '/calculators/candle-wax-calculator';
@@ -64,12 +64,12 @@ const faqs = [
   {
     question: 'Why do I need less wax than container volume?',
     answer:
-      'Wax is less dense than water (which fluid ounces measure). Soy wax is about 86% as dense, so a 10oz container needs only about 8.6oz of wax by weight. You also leave room at the top for wick centering and aesthetics.',
+      'Fluid ounces measure volume and wax is lighter than water. One fluid ounce of soy wax weighs about 0.86oz, so a 10 fl oz container holds only about 8.6oz of wax by weight, even when it is full to the rim. You also leave room at the top for wick centering and aesthetics.',
   },
   {
     question: 'How much extra wax should I prepare?',
     answer:
-      'Prepare 10-15% more wax than calculated. This accounts for: wax left in pour pot, topping off after cooling (sink holes), test candles, and spillage. For production runs, the overage percentage can decrease with experience.',
+      'Prepare at least 10% more wax than calculated; the calculator shows this amount too. This accounts for: wax left in pour pot, topping off after cooling (sink holes), test candles, and spillage. For production runs, the overage percentage can decrease with experience.',
   },
   {
     question: 'What fill level should I use?',
@@ -128,22 +128,22 @@ const schemaBreadcrumbs = [
     </p>
     <div class="grid md:grid-cols-4 gap-4 mt-4">
       <div class="bg-purple-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-purple-400 mb-2">Soy (464/444)</h4>
+        <h3 class="font-semibold text-purple-400 mb-2">Soy (464/444)</h3>
         <div class="text-2xl font-bold text-purple-300">0.86</div>
         <div class="text-xs text-[var(--color-subtle)]">oz wax per oz volume</div>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-blue-400 mb-2">Coconut</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Coconut</h3>
         <div class="text-2xl font-bold text-blue-300">0.90</div>
         <div class="text-xs text-[var(--color-subtle)]">oz wax per oz volume</div>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-green-400 mb-2">Paraffin</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Paraffin</h3>
         <div class="text-2xl font-bold text-green-300">0.90</div>
         <div class="text-xs text-[var(--color-subtle)]">oz wax per oz volume</div>
       </div>
       <div class="bg-amber-900/20 rounded-lg p-4 text-center">
-        <h4 class="font-semibold text-amber-400 mb-2">Beeswax</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">Beeswax</h3>
         <div class="text-2xl font-bold text-amber-300">0.96</div>
         <div class="text-xs text-[var(--color-subtle)]">oz wax per oz volume</div>
       </div>
@@ -153,32 +153,33 @@ const schemaBreadcrumbs = [
   <ContentSection title="Common Container Sizes">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Tins</h4>
+        <h3 class="font-semibold text-[var(--color-text)]">Tins</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>4oz tin: ~3.4oz wax</li>
-          <li>6oz tin: ~5.1oz wax</li>
-          <li>8oz tin: ~6.8oz wax</li>
+          <li>4oz tin: ~3.2oz wax</li>
+          <li>6oz tin: ~4.4oz wax</li>
+          <li>8oz tin: ~6.4oz wax</li>
         </ul>
       </div>
       <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Jars</h4>
+        <h3 class="font-semibold text-[var(--color-text)]">Jars</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>9oz tumbler: ~7.7oz wax</li>
-          <li>12oz status: ~10oz wax</li>
-          <li>16oz mason: ~14oz wax</li>
+          <li>9oz tumbler: ~8.7oz wax (it holds about 12 fl oz to the rim)</li>
+          <li>12oz status: ~9.2oz wax</li>
+          <li>16oz mason: ~12oz wax</li>
         </ul>
       </div>
       <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Multi-Wick</h4>
+        <h3 class="font-semibold text-[var(--color-text)]">Multi-Wick</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>3-wick 14oz: ~12oz wax</li>
-          <li>3-wick 22oz: ~19oz wax</li>
-          <li>3-wick 36oz: ~31oz wax</li>
+          <li>3-wick 14oz: ~10oz wax</li>
+          <li>3-wick 22oz: ~16oz wax</li>
+          <li>3-wick 36oz: ~26oz wax</li>
         </ul>
       </div>
     </div>
     <p class="mt-4 text-sm text-[var(--color-subtle)]">
-      Based on 85% fill with soy wax (0.86 density). Adjust for your wax type.
+      Based on 85% fill with soy wax (0.86 density). Adjust for your wax type. A name such as "9oz"
+      is only a label, so check the volume that your supplier states.
     </p>
   </ContentSection>
 

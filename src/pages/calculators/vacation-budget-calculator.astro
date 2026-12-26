@@ -10,7 +10,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import VacationBudget from '../../components/calculators/VacationBudget/VacationBudget';
 
-const title = 'Free Vacation Budget Calculator: Plan Your Trip Costs | Boring Math';
+const title = 'Free Vacation Budget Calculator: Plan Your Trip Costs';
 const description =
   'Plan your vacation budget with our free calculator. Estimate costs for flights, hotels, food, activities, and more to avoid overspending on your next trip.';
 const keywords =
@@ -100,7 +100,7 @@ const faqs = [
   {
     question: 'Should I get travel insurance?',
     answer:
-      'Travel insurance is recommended for: expensive trips ($5,000+), international travel, trips with non-refundable bookings, adventure activities, or if you have health concerns. It typically costs 4-8% of your trip cost and covers cancellation, medical emergencies, and lost luggage.',
+      'Travel insurance is recommended for: expensive trips ($5,000+), international travel, trips with non-refundable bookings, adventure activities, or if you have health concerns. In the US it typically costs 4-8% of your trip cost (this tool uses 6%) and covers cancellation, medical emergencies, and lost luggage.',
   },
   {
     question: 'How much should I budget for food while traveling?',
@@ -158,12 +158,14 @@ const schemaBreadcrumbs = [
       Remember, more nights means more daily expenses add up.
     </p>
     <p>
-      Select your <strong>destination type</strong> to get reasonable default costs. Customize these based
-      on your research for specific locations.
+      Select your <strong>destination type</strong> to get starting prices for rooms, meals, activities
+      and local transport. The flight price does not follow the destination, so enter the fare you found.
     </p>
     <p>
       Choose your <strong>travel style</strong>. Budget travelers stay in hostels and cook meals.
-      Luxury travelers stay at resorts and dine out for every meal.
+      Luxury travelers stay at resorts and dine out for every meal. A new style or destination puts
+      new starting prices in the boxes: 60% of the moderate price for budget, 200% for luxury. The
+      sum then uses the prices in the boxes as they are.
     </p>
     <p>
       Adjust <strong>daily expenses</strong> based on actual research for your destination. Costs vary
@@ -177,12 +179,13 @@ const schemaBreadcrumbs = [
       expenses.
     </p>
     <p>
-      <strong>Per person per day</strong> is a useful metric to compare with travel guides and other travelers'
-      experiences at your destination.
+      <strong>Per person per day</strong> includes flights, insurance and the 10% contingency fund. Travel
+      guides mostly quote rooms, food and activities only, so this figure is higher than theirs.
     </p>
     <p>
       The <strong>savings plan</strong> shows how long it would take to save this amount if you put aside
-      10% of a median income. Adjust your timeline based on your actual savings rate.
+      10% of an assumed monthly income ($4,500, £2,800 or €3,200). Your income is not asked for, so adjust
+      the timeline to your own savings rate.
     </p>
   </ContentSection>
 

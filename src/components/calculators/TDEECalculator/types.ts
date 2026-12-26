@@ -40,6 +40,7 @@ export interface TDEEResult {
     maintain: number;
     gain: number;
   };
+  loseNote: string | null; // Why the lose target is not TDEE less 500
 }
 
 export const ACTIVITY_LEVELS: Record<

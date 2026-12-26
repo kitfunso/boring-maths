@@ -1,14 +1,15 @@
 /**
- * France Net Salary Calculations (2026)
+ * France Net Salary Calculations
  *
  * Computes net salary AVANT impot sur le revenu (before income tax / prelevement
  * a la source). French income tax is withheld at source separately and depends on
  * the whole household, so it is not part of this employee-contribution model.
  *
- * Rates and the social security ceiling (PMSS) are 2026 statutory figures from
- * CALC-SPEC-US-EU.md (URSSAF / legisocial / Agirc-Arrco 2026).
+ * Rates from CALC-SPEC-US-EU.md (URSSAF / Agirc-Arrco); the 2027 Agirc-Arrco rates are the same.
  * Pure TypeScript, no Preact import, so it can be unit tested in isolation.
  */
+
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 
 export type FranceStatus = 'non-cadre' | 'cadre';
 
@@ -21,13 +22,15 @@ export interface FranceSalaryResult {
   grossAnnualSalary: number;
   status: FranceStatus;
   totalContributions: number;
+  /** CSG 2.40% and CRDS 0.50%: paid, but still part of taxable income. */
+  nonDeductibleCsgCrds: number;
   netAnnual: number;
   netMonthly: number;
   effectiveRate: number;
 }
 
-// Plafond de la Securite sociale 2026: 4005/mo * 12 (3925/mo, 47100/yr was 2025).
-export const PMSS_ANNUAL = 48060;
+// Plafond de la Securite sociale, a year: 4005 a month in 2026, 4075 in 2027 (JO 28 November 2026).
+export const PMSS_ANNUAL: Record<RateYear, number> = { 2026: 48060, 2027: 48900 };
 
 // Vieillesse (old-age pension), employee share.
 export const VIEILLESSE_PLAFONNEE_RATE = 0.069; // 6.90% on tranche 1 (up to 1 PMSS)
@@ -70,16 +73,18 @@ export function getDefaultInputs(): FranceSalaryInputs {
  * Note: employee assurance chomage and assurance maladie (general regime) are 0%
  * and intentionally NOT deducted.
  */
-function calculateContributions(gross: number, status: FranceStatus): number {
-  if (gross <= 0) return 0;
+function calculateContributions(
+  gross: number,
+  status: FranceStatus,
+  year: RateYear
+): { total: number; nonDeductible: number } {
+  if (gross <= 0) return { total: 0, nonDeductible: 0 };
 
-  const tranche1 = Math.min(gross, PMSS_ANNUAL);
-  const tranche2 = Math.max(
-    0,
-    Math.min(gross, TRANCHE_2_CEILING_MULTIPLE * PMSS_ANNUAL) - PMSS_ANNUAL
-  );
+  const pmss = PMSS_ANNUAL[year];
+  const tranche1 = Math.min(gross, pmss);
+  const tranche2 = Math.max(0, Math.min(gross, TRANCHE_2_CEILING_MULTIPLE * pmss) - pmss);
 
-  const csgCeiling = CSG_ABATTEMENT_CEILING_MULTIPLE * PMSS_ANNUAL;
+  const csgCeiling = CSG_ABATTEMENT_CEILING_MULTIPLE * pmss;
   const csgBase =
     gross <= csgCeiling
       ? gross * CSG_CRDS_ABATTEMENT
@@ -89,18 +94,23 @@ function calculateContributions(gross: number, status: FranceStatus): number {
   const csgCrds = csgBase * (CSG_DEDUCTIBLE_RATE + CSG_NON_DEDUCTIBLE_RATE + CRDS_RATE);
   const agircArrco = tranche1 * AGIRC_ARRCO_T1_RATE + tranche2 * AGIRC_ARRCO_T2_RATE;
   const ceg = tranche1 * CEG_T1_RATE + tranche2 * CEG_T2_RATE;
-  const cet = gross > PMSS_ANNUAL ? (tranche1 + tranche2) * CET_RATE : 0;
-  const apec =
-    status === 'cadre' ? Math.min(gross, APEC_CEILING_MULTIPLE * PMSS_ANNUAL) * APEC_RATE : 0;
+  const cet = gross > pmss ? (tranche1 + tranche2) * CET_RATE : 0;
+  const apec = status === 'cadre' ? Math.min(gross, APEC_CEILING_MULTIPLE * pmss) * APEC_RATE : 0;
 
-  return vieillesse + csgCrds + agircArrco + ceg + cet + apec;
+  return {
+    total: vieillesse + csgCrds + agircArrco + ceg + cet + apec,
+    nonDeductible: csgBase * (CSG_NON_DEDUCTIBLE_RATE + CRDS_RATE),
+  };
 }
 
-export function calculateFranceSalary(inputs: FranceSalaryInputs): FranceSalaryResult {
+export function calculateFranceSalary(
+  inputs: FranceSalaryInputs,
+  year: RateYear = rateYear()
+): FranceSalaryResult {
   const gross = Math.max(0, inputs.grossAnnualSalary || 0);
   const status = inputs.status === 'cadre' ? 'cadre' : 'non-cadre';
 
-  const totalContributions = calculateContributions(gross, status);
+  const { total: totalContributions, nonDeductible } = calculateContributions(gross, status, year);
   const netAnnual = gross - totalContributions;
   const netMonthly = netAnnual / 12;
   const effectiveRate = gross > 0 ? (totalContributions / gross) * 100 : 0;
@@ -109,6 +119,7 @@ export function calculateFranceSalary(inputs: FranceSalaryInputs): FranceSalaryR
     grossAnnualSalary: gross,
     status,
     totalContributions,
+    nonDeductibleCsgCrds: nonDeductible,
     netAnnual,
     netMonthly,
     effectiveRate,

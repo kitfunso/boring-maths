@@ -8,18 +8,22 @@ export interface ToolDeflectionInputs {
   stickout: number;
   lengthUnit: 'inches' | 'mm';
   toolMaterial: 'carbide' | 'hss' | 'cobalt';
-  fluteCount: 2 | 3 | 4 | 6;
   cuttingForce: number;
   forceUnit: 'lbs' | 'N';
   calculationMode: 'force' | 'parameters';
   // For parameter-based calculation
   depthOfCut: number;
   widthOfCut: number;
+  /** Inches or millimetres per minute, as lengthUnit says. */
   feedRate: number;
-  materialFactor: number;
+  spindleRpm: number;
+  /** N/mm² of chip, from WORKPIECE_MATERIALS. */
+  specificForce: number;
 }
 
 export interface ToolDeflectionResults {
+  /** False while a size, or a number that makes the cutting force, is 0. */
+  isValid: boolean;
   deflection: number;
   deflectionUnit: string;
   maxRecommended: number;
@@ -37,25 +41,17 @@ export const TOOL_MATERIALS = [
   { value: 'cobalt', label: 'Cobalt HSS', modulus: 32000000, modulusGPa: 220 },
 ];
 
-// Common flute configurations
-export const FLUTE_OPTIONS = [
-  { value: 2, label: '2 Flute', factor: 0.85 },
-  { value: 3, label: '3 Flute', factor: 0.9 },
-  { value: 4, label: '4 Flute', factor: 1.0 },
-  { value: 6, label: '6 Flute', factor: 1.05 },
-];
-
-// Material cutting force factors
-export const MATERIAL_FACTORS = [
-  { label: 'Aluminum', factor: 0.3, kc: 800 },
-  { label: 'Brass', factor: 0.4, kc: 1100 },
-  { label: 'Mild Steel', factor: 1.0, kc: 2100 },
-  { label: 'Stainless Steel', factor: 1.5, kc: 2800 },
-  { label: 'Tool Steel', factor: 1.8, kc: 3200 },
-  { label: 'Titanium', factor: 1.6, kc: 1400 },
-  { label: 'Cast Iron', factor: 0.8, kc: 1500 },
-  { label: 'Plastics', factor: 0.15, kc: 400 },
-  { label: 'Wood', factor: 0.1, kc: 300 },
+// Specific cutting force of the workpiece: newtons for each mm² of chip
+export const WORKPIECE_MATERIALS = [
+  { label: 'Aluminum', kc: 800 },
+  { label: 'Brass', kc: 1100 },
+  { label: 'Mild Steel', kc: 2100 },
+  { label: 'Stainless Steel', kc: 2800 },
+  { label: 'Tool Steel', kc: 3200 },
+  { label: 'Titanium', kc: 1400 },
+  { label: 'Cast Iron', kc: 1500 },
+  { label: 'Plastics', kc: 400 },
+  { label: 'Wood', kc: 300 },
 ];
 
 // Common tool sizes

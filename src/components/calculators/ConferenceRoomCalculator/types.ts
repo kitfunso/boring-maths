@@ -13,12 +13,9 @@ export type SeatingStyle =
   | 'boardroom'
   | 'cocktail';
 
-export type RoomShape = 'rectangular' | 'square' | 'l_shaped';
-
 export interface ConferenceRoomInputs {
   roomLength: number; // feet
   roomWidth: number; // feet
-  roomShape: RoomShape;
   seatingStyle: SeatingStyle;
 
   // Spacing requirements
@@ -64,9 +61,8 @@ export interface ConferenceRoomResult {
   // All style capacities for comparison
   capacitiesByStyle: CapacityResult[];
 
-  // Recommended setup
-  recommendedSetup: string;
-  setupNotes: string[];
+  // What the chosen style is good for
+  setupNotes: readonly string[];
 
   // Materials needed
   materials: SetupRequirement[];
@@ -105,11 +101,23 @@ export const STYLE_DESCRIPTIONS: Record<SeatingStyle, string> = {
   cocktail: 'Standing room, high-top tables optional',
 };
 
+export const STYLE_BEST_FOR: Record<SeatingStyle, readonly string[]> = {
+  theater: ['Maximum capacity for large presentations', 'Best for one-way communication'],
+  classroom: ['Ideal for training and presentations', 'Attendees have writing surface'],
+  banquet: ['Good for meals and working lunches', 'Each table can work as a small group'],
+  u_shape: ['Good for workshops and interactive sessions', 'Everyone can see each other'],
+  hollow_square: ['Good for workshops and interactive sessions', 'Everyone can see each other'],
+  boardroom: [
+    'Small groups work best around a single table',
+    'Encourages discussion and collaboration',
+  ],
+  cocktail: ['Good for networking and informal mixers', 'Guests stand and move between groups'],
+};
+
 export function getDefaultInputs(): ConferenceRoomInputs {
   return {
     roomLength: 40,
     roomWidth: 30,
-    roomShape: 'rectangular',
     seatingStyle: 'classroom',
     aisleWidth: 4,
     wallClearance: 3,

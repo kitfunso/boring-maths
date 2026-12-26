@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import ElectricityCostCalculator from '../../components/calculators/ElectricityCost/ElectricityCostCalculator';
 
 // SEO Configuration
-const title = 'Free Electricity Cost Calculator: Appliance Running Costs | Boring Math';
+const title = 'Free Electricity Cost Calculator: Appliance Running Costs';
 const description =
-  'Calculate how much it costs to run any appliance. Enter wattage and usage hours to see daily, monthly, and yearly electricity costs. Pre-loaded with common appliances.';
+  'Calculate what 23 common appliances cost to run. Pick your appliances and set your usage hours to see monthly and yearly electricity costs.';
 const keywords =
   'electricity cost calculator, appliance energy calculator, power consumption calculator, kWh calculator, electric bill estimator, running cost calculator';
 const canonicalURL = '/calculators/electricity-cost-calculator';
@@ -39,7 +39,7 @@ const relatedCalculators = [
   },
   {
     title: 'EV vs Gas Calculator',
-    description: 'Compare electric vs gas car costs over 10 years.',
+    description: 'Compare the total cost of electric and gas cars.',
     href: '/calculators/ev-vs-gas-calculator/',
     icon: 'calculator' as const,
     color: 'blue' as const,
@@ -71,7 +71,7 @@ const faqs = [
   {
     question: 'How much does it cost to run a space heater?',
     answer:
-      'A typical 1,500W space heater running 8 hours a day at $0.15/kWh costs about $1.80 per day, $54 per month, or $648 per year. Space heaters are one of the most expensive appliances to run - consider a programmable thermostat or zone heating instead.',
+      'A typical 1,500W space heater running 8 hours a day at $0.18/kWh costs about $2.16 per day, $65 per month, or $788 per year. Space heaters are one of the most expensive appliances to run - consider a programmable thermostat or zone heating instead.',
   },
   {
     question: 'What uses the most electricity in a home?',
@@ -91,7 +91,7 @@ const faqs = [
   {
     question: 'How do I find my electricity rate?',
     answer:
-      "Check your electricity bill - it shows the rate per kWh (often listed as 'price to compare' or in the charges breakdown). Average US residential rates are about $0.15/kWh, but range from $0.10 in some states to $0.30+ in others.",
+      "Check your electricity bill - it shows the rate per kWh (often listed as 'price to compare' or in the charges breakdown). US homes paid about $0.18/kWh on average in 2026, but rates range from $0.10 in some states to $0.30+ in others.",
   },
 ];
 
@@ -123,7 +123,7 @@ const schemaBreadcrumbs = [
   <!-- Hero Section -->
   <HeroSection
     title="Electricity Cost Calculator"
-    description="Calculate how much it costs to run any appliance. See daily, monthly, and yearly costs based on your electricity rate."
+    description="Calculate what 23 common appliances cost to run. See monthly and yearly costs based on your electricity rate."
     faqs={faqs}
   />
 
@@ -135,20 +135,21 @@ const schemaBreadcrumbs = [
   <!-- How to Use Section -->
   <ContentSection title="How to Use This Calculator">
     <p>
-      Use the <strong>quick select buttons</strong> to choose a common appliance, which will auto-fill
-      the wattage and typical usage hours. Or enter values manually.
+      Use the <strong>quick select buttons</strong> to choose one or more common appliances. Each comes
+      with a typical wattage and typical usage hours. A refrigerator is plugged in all day but its motor
+      cycles on and off, so it starts at 8 hours of full power a day.
     </p>
     <p>
-      Enter the <strong>power consumption in watts</strong>. This is usually printed on a label on
-      the appliance or in the user manual. It might be listed as "W" or "Watts".
+      The <strong>power consumption in watts</strong> is fixed for each preset. If the label on your appliance
+      shows a different wattage, scale the cost: twice the watts costs twice as much.
     </p>
     <p>
       Set your <strong>electricity rate</strong> (cost per kWh). You can find this on your electricity
-      bill. The calculator starts with an average rate for your region.
+      bill. The calculator starts with a typical rate for your currency.
     </p>
     <p>
-      Adjust the <strong>hours per day</strong> and <strong>days per month</strong>
-      sliders to match your actual usage patterns.
+      Adjust the <strong>hours per day</strong> and <strong>days per month</strong> to match your actual
+      usage patterns.
     </p>
   </ContentSection>
 
@@ -163,12 +164,12 @@ const schemaBreadcrumbs = [
       used. One kWh = 1,000 watts running for one hour.
     </p>
     <p>
-      The <strong>per-hour cost</strong> shows what you spend each hour the appliance runs. Multiply this
-      by hours of use for any custom calculation.
+      For the <strong>cost per hour</strong> of any appliance, multiply its kilowatts (watts divided by
+      1,000) by your rate. A 2,000W heater at $0.18/kWh costs $0.36 per hour.
     </p>
     <p>
-      The <strong>CO2 estimate</strong> uses an average of 0.4 kg CO2 per kWh - actual emissions vary
-      by your region's power sources (coal, gas, nuclear, renewables).
+      The <strong>CO2 estimate</strong> uses the US grid average of 0.36 kg CO2 per kWh - actual emissions
+      vary by your region's power sources (coal, gas, nuclear, renewables).
     </p>
   </ContentSection>
 

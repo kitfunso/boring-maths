@@ -7,11 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Savings and Investment Calculators 2026: Compound Interest, Net Worth, Debt Payoff';
+const title = 'Best Free Savings and Investment Calculators 2026';
 const description =
-  'The best free savings and investment calculators - compound interest, savings goals, net worth tracking, ROI, debt payoff, inflation impact, and emergency fund planning. No signup required.';
+  'The best free savings and investment calculators: compound interest, savings goals, net worth, ROI, debt payoff, inflation, and emergency funds.';
 const canonicalURL = '/guides/best-savings-investment-calculators';
 
 const calculators = [
@@ -27,8 +27,7 @@ const calculators = [
     rank: 2,
     name: 'Savings Goal Calculator',
     href: '/calculators/savings-goal-calculator/',
-    description:
-      'Calculates how much to save monthly to reach a target amount by a specific date, or how long a given savings rate takes.',
+    description: 'Calculates how much to save monthly to reach a target amount by a specific date.',
     bestFor: 'Anyone setting a specific financial target like a house deposit or holiday fund.',
   },
   {
@@ -79,7 +78,7 @@ const faqs = [
   {
     question: 'How does compound interest work?',
     answer:
-      'Compound interest means you earn interest on both your original deposit and on the interest already accumulated. Over time, this creates exponential growth. For example, $10,000 at 7% annual interest grows to $19,672 in 10 years and $38,697 in 20 years without any additional contributions. The longer you leave money invested, the more powerful compounding becomes.',
+      'Compound interest means you earn interest on both your original deposit and on the interest already accumulated. Over time, this creates exponential growth. For example, $10,000 at 7% annual interest, compounded once a year, grows to $19,672 in 10 years and $38,697 in 20 years without any additional contributions. Compounded monthly, it grows to $20,097 and $40,387. The longer you leave money invested, the more powerful compounding becomes.',
   },
   {
     question: 'How much should I save each month?',
@@ -94,7 +93,7 @@ const faqs = [
   {
     question: 'What is a good ROI on investments?',
     answer:
-      'The S&P 500 has returned an average of roughly 10% per year before inflation (about 7% after inflation) over the long term. A "good" ROI depends on the asset class and risk level. Savings accounts offer 4-5% in the current rate environment. Real estate typically returns 8-12% including rental income and appreciation. Any investment should be compared against these benchmarks.',
+      'The S&P 500 has returned an average of roughly 10% per year before inflation (about 7% after inflation) over the long term. A "good" ROI depends on the asset class and risk level. The average US savings account paid 0.43% in December 2026 (FDIC national rate), and high-yield accounts pay more. Real estate typically returns 8-12% including rental income and appreciation. Any investment should be compared against these benchmarks.',
   },
   {
     question: 'Should I pay off debt or invest first?',
@@ -142,7 +141,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -190,7 +189,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -261,12 +260,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering savings, investment, tax, property,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering savings, investment, tax, property,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -291,7 +290,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -449,7 +448,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -495,7 +494,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

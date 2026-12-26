@@ -9,7 +9,7 @@ import {
   getDefaultInputs,
   generateMaterialId,
   TRADE_OPTIONS,
-  TRADE_RATE_PRESETS,
+  getTradeRate,
   type JobQuoteInputs,
   type TradeType,
   type MaterialLineItem,
@@ -29,6 +29,7 @@ import {
   Alert,
   Select,
   Slider,
+  NumberField,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
@@ -50,11 +51,10 @@ export default function JobQuoteCalculator() {
 
   const handleTradeChange = (value: string) => {
     const trade = value as TradeType;
-    const multiplier = inputs.currency === 'GBP' ? 0.8 : inputs.currency === 'EUR' ? 0.9 : 1;
     setInputs((prev) => ({
       ...prev,
       tradeType: trade,
-      hourlyRate: Math.round(TRADE_RATE_PRESETS[trade] * multiplier),
+      hourlyRate: getTradeRate(trade, inputs.currency),
     }));
   };
 
@@ -161,6 +161,9 @@ export default function JobQuoteCalculator() {
                   + Add Item
                 </button>
               </div>
+              <p className="text-xs text-[var(--color-muted)]">
+                If you are VAT registered, enter what you paid without the VAT you reclaim.
+              </p>
 
               <div className="space-y-3">
                 {inputs.materials.map((material) => (
@@ -174,18 +177,19 @@ export default function JobQuoteCalculator() {
                           type="text"
                           value={material.name}
                           placeholder="Material name"
+                          aria-label="Material name"
                           onChange={(e) =>
                             updateMaterial(material.id, {
                               name: (e.target as HTMLInputElement).value,
                             })
                           }
-                          className="w-full bg-transparent text-sm text-[var(--color-cream)] placeholder-[var(--color-muted)] outline-none"
+                          className="w-full min-h-6 bg-transparent text-sm text-[var(--color-cream)] placeholder-[var(--color-muted)] outline-none"
                         />
                       </div>
                       <div className="w-28">
-                        <input
-                          type="number"
+                        <NumberField
                           value={material.cost}
+                          aria-label={`Cost of ${material.name || 'material'}`}
                           min={0}
                           step={0.01}
                           onChange={(e) =>
@@ -200,7 +204,7 @@ export default function JobQuoteCalculator() {
                         <button
                           type="button"
                           onClick={() => removeMaterial(material.id)}
-                          className="text-red-400/60 hover:text-red-400 text-lg leading-none"
+                          className="min-w-6 min-h-6 text-red-400/60 hover:text-red-400 text-lg leading-none"
                           aria-label={`Remove ${material.name || 'material'}`}
                         >
                           x
@@ -252,7 +256,9 @@ export default function JobQuoteCalculator() {
                     onChange={(e) => updateInput('vatRate', Number(e.currentTarget.value))}
                     variant="percentage"
                   />
-                  <p className="text-xs text-[var(--color-muted)] mt-1">UK standard: 20%, US: 0%</p>
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    UK: 20% if you are VAT registered, 0% if not. US: 0%
+                  </p>
                 </div>
 
                 <div>
@@ -360,17 +366,13 @@ export default function JobQuoteCalculator() {
 
               {/* Trade Rate Guidance */}
               <Alert variant="tip" title="Typical Hourly Rates">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-sm">
+                <div className="grid gap-y-1 mt-2 text-sm">
                   {TRADE_OPTIONS.map((trade) => {
-                    const rate =
-                      TRADE_RATE_PRESETS[trade.value] *
-                      (inputs.currency === 'GBP' ? 0.8 : inputs.currency === 'EUR' ? 0.9 : 1);
+                    const rate = getTradeRate(trade.value, inputs.currency);
                     return (
-                      <div key={trade.value} className="flex justify-between">
+                      <div key={trade.value} className="flex flex-wrap justify-between gap-x-2">
                         <span>{trade.label}</span>
-                        <span className="tabular-nums font-medium">
-                          {fmtInt(Math.round(rate))}/hr
-                        </span>
+                        <span className="tabular-nums font-medium">{fmtInt(rate)}/hr</span>
                       </div>
                     );
                   })}
@@ -379,8 +381,8 @@ export default function JobQuoteCalculator() {
 
               {result.profitMarginPercent < 10 && (
                 <Alert variant="error" title="Low Margin">
-                  Your profit margin is below 10%. Consider increasing your markup or hourly rate to
-                  maintain a sustainable business.
+                  Your markup leaves less than 10% of the quote. That is enough only if your hourly
+                  rate already covers your overheads; if it does not, raise the markup.
                 </Alert>
               )}
 

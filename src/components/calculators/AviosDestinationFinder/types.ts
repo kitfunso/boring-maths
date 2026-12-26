@@ -3,9 +3,9 @@
  *
  * Data model for BA reward-flight guide pricing. All pricing figures are
  * the lowest-cash Reward Flight Saver combination, one-way, to/from London,
- * post 15-Dec-2025 devaluation.
+ * with the Avios of 15 Dec 2025 and the cash of 27 May 2026.
  * Source: headforpoints.com/2025/12/16/how-many-avios-do-i-need-to-fly-to-4/
- * (verified 2026-07-19). Guide prices only - reward seats are limited and
+ * (verified 2026-12-24). Guide prices only - reward seats are limited and
  * availability must be checked with the airline.
  */
 
@@ -122,9 +122,12 @@ export interface AviosFinderInputs {
 export interface SeasonWindow {
   readonly hasOffPeak: boolean;
   readonly hasPeak: boolean;
-  /** Date range extends past the published calendar (2027+). */
+  /** Date range extends past the published calendar. */
   readonly beyondCalendar: boolean;
 }
+
+/** Share of the trip's flights priced at peak in rankAvios. */
+export type PeakShare = 0 | 0.5 | 1;
 
 export interface DestinationResult {
   readonly destination: Destination;
@@ -133,11 +136,11 @@ export interface DestinationResult {
   readonly aviosPeak: number | null;
   /** Total GBP cash element for the whole party and trip. */
   readonly cashTotal: number;
-  /** Ranking basis: cheapest applicable season total. */
+  /** Ranking basis: total Avios for the two chosen flights. */
   readonly rankAvios: number;
   readonly withinBudget: boolean;
   /** rankAvios as % of budget (0 budget -> 0). */
-  readonly budgetPercent: number;
+  readonly budgetPercent: number | null; // null without a budget
   readonly distanceMiles: number;
   /** Party miles flown per 1,000 Avios spent (rankAvios basis), 1dp. */
   readonly valuePer1k: number;
@@ -155,6 +158,7 @@ export interface AviosFinderResult {
   /** Destinations hidden because the chosen cabin is not offered. */
   readonly notOfferedCount: number;
   readonly seasons: SeasonWindow;
+  readonly peakShare: PeakShare;
   readonly totalDestinations: number;
   /** True when the chosen voucher gives the 2-for-1 in this cabin for two travellers. */
   readonly voucherApplied: boolean;

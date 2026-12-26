@@ -2,14 +2,15 @@
  * Car Buy vs Lease Calculator - Calculation Logic
  */
 
-import type { Currency } from '../../../lib/regions';
+import { formatCurrency } from '../../../lib/regions';
 import type { CarBuyLeaseInputs, CarBuyLeaseResult, YearComparison } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
 export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResult {
   const {
     currency,
-    vehiclePrice,
-    downPayment,
+    vehiclePrice: typedPrice,
+    downPayment: typedDownPayment,
     loanInterestRate,
     loanTermMonths,
     annualDepreciation,
@@ -20,11 +21,11 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
     excessMileageCost,
     expectedAnnualMiles,
     yearsToOwn,
-    insuranceDifference,
-    maintenanceSavings,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Calculate loan payment
+  const vehiclePrice = Math.max(0, typedPrice);
+  const downPayment = Math.min(vehiclePrice, Math.max(0, typedDownPayment));
   const loanAmount = vehiclePrice - downPayment;
   const monthlyRate = loanInterestRate / 12;
   let buyMonthlyPayment = 0;
@@ -44,8 +45,7 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
   let leaseCumulative = leaseDownPayment;
   let currentCarValue = vehiclePrice;
   let loanBalance = loanAmount;
-  let leaseMonthsUsed = 0;
-  let totalExcessMiles = 0;
+  const excessMilesPerMonth = Math.max(0, expectedAnnualMiles - mileageAllowance) / 12;
 
   for (let year = 1; year <= yearsToOwn; year++) {
     // Depreciate the car
@@ -69,23 +69,12 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
     let leaseYearCost = 0;
     for (let month = 0; month < 12; month++) {
       leaseYearCost += leaseMonthlyPayment;
-      leaseYearCost += insuranceDifference;
-      leaseYearCost -= maintenanceSavings;
-      leaseMonthsUsed++;
+      leaseYearCost += excessMilesPerMonth * excessMileageCost;
 
-      // Check if lease term ended, need new lease
-      if (leaseMonthsUsed >= leaseTermMonths) {
-        // Add excess mileage fees
-        const leaseMiles = (leaseTermMonths / 12) * expectedAnnualMiles;
-        const allowedMiles = (leaseTermMonths / 12) * mileageAllowance;
-        if (leaseMiles > allowedMiles) {
-          const excessMiles = leaseMiles - allowedMiles;
-          totalExcessMiles += excessMiles;
-          leaseYearCost += excessMiles * excessMileageCost;
-        }
-        // Start new lease
+      // A new lease, and its deposit, only when there are months left to drive
+      const monthsDone = (year - 1) * 12 + month + 1;
+      if (monthsDone % leaseTermMonths === 0 && monthsDone < yearsToOwn * 12) {
         leaseYearCost += leaseDownPayment;
-        leaseMonthsUsed = 0;
       }
     }
     leaseCumulative += leaseYearCost;
@@ -109,10 +98,19 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
   // Final calculations
   const buyResidualValue = Math.round(currentCarValue);
   const buyTotalCost = Math.round(buyCumulative);
-  const buyNetCost = buyTotalCost - buyResidualValue;
+  const buyLoanBalance = Math.round(Math.max(0, loanBalance));
+  const buyNetCost = buyTotalCost + buyLoanBalance - buyResidualValue;
 
   const leaseTotalCost = Math.round(leaseCumulative);
-  const leaseExcessMileageFees = Math.round(totalExcessMiles * excessMileageCost);
+  const leaseExcessMileageFees = Math.round(
+    excessMilesPerMonth * yearsToOwn * 12 * excessMileageCost
+  );
+
+  // Months that the last lease runs on after the years counted here
+  const leaseMonthsLeft =
+    leaseTermMonths > 0
+      ? (leaseTermMonths - ((yearsToOwn * 12) % leaseTermMonths)) % leaseTermMonths
+      : 0;
 
   const totalSavings = leaseTotalCost - buyNetCost;
   const winner: 'buy' | 'lease' | 'tie' =
@@ -135,12 +133,10 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
   const factors: string[] = [];
 
   if (winner === 'buy') {
-    factors.push(
-      `Buying saves ${formatSimpleCurrency(totalSavings, currency)} over ${yearsToOwn} years`
-    );
+    factors.push(`Buying saves ${formatCurrency(totalSavings, currency)} over ${yearsToOwn} years`);
   } else if (winner === 'lease') {
     factors.push(
-      `Leasing saves ${formatSimpleCurrency(-totalSavings, currency)} over ${yearsToOwn} years`
+      `Leasing saves ${formatCurrency(-totalSavings, currency)} over ${yearsToOwn} years`
     );
   } else {
     factors.push('Both options have similar total costs');
@@ -165,10 +161,12 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
     buyMonthlyPayment: Math.round(buyMonthlyPayment),
     buyTotalCost,
     buyResidualValue,
+    buyLoanBalance,
     buyNetCost: Math.round(buyNetCost),
-    leaseMonthlyPayment: Math.round(leaseMonthlyPayment + insuranceDifference - maintenanceSavings),
+    leaseMonthlyPayment: Math.round(leaseMonthlyPayment),
     leaseTotalCost,
     leaseExcessMileageFees,
+    leaseMonthsLeft,
     yearByYear,
     breakEvenYear,
     totalSavings: Math.round(totalSavings),
@@ -177,9 +175,4 @@ export function calculateCarBuyLease(inputs: CarBuyLeaseInputs): CarBuyLeaseResu
     costPerMileLease: Math.round(costPerMileLease * 100) / 100,
     factors,
   };
-}
-
-function formatSimpleCurrency(value: number, currency: Currency): string {
-  const symbol = currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  return `${symbol}${Math.abs(Math.round(value)).toLocaleString()}`;
 }

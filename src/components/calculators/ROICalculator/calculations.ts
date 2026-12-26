@@ -35,8 +35,9 @@ export function calculateROI(inputs: ROICalculatorInputs): ROICalculatorResult {
   let effectiveFinalValue: number;
 
   if (inputMode === 'finalValue') {
-    effectiveFinalValue = finalValue;
-    effectiveGain = finalValue - initialInvestment;
+    // An empty box is NaN, and null when it comes back from storage
+    effectiveFinalValue = finalValue ?? NaN;
+    effectiveGain = effectiveFinalValue - initialInvestment;
   } else {
     effectiveGain = gainAmount;
     effectiveFinalValue = initialInvestment + gainAmount;
@@ -46,7 +47,7 @@ export function calculateROI(inputs: ROICalculatorInputs): ROICalculatorResult {
   const timeInYears = timePeriodUnit === 'months' ? timePeriod / 12 : timePeriod;
 
   // Check validity
-  const isValid = initialInvestment > 0 && timeInYears > 0;
+  const isValid = initialInvestment > 0 && timeInYears > 0 && Number.isFinite(effectiveFinalValue);
 
   // Calculate ROI percentage
   const roiPercentage = isValid ? (effectiveGain / initialInvestment) * 100 : 0;
@@ -67,7 +68,6 @@ export function calculateROI(inputs: ROICalculatorInputs): ROICalculatorResult {
     finalValue: round(effectiveFinalValue),
     roiPercentage: round(roiPercentage),
     annualisedROI: round(annualisedROI),
-    timeInYears: round(timeInYears, 1),
     isGain: effectiveGain >= 0,
     isValid,
   };

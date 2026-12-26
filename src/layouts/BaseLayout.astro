@@ -238,17 +238,20 @@ const ogImageURL = ogImage
       <nav class="max-w-7xl mx-auto px-6 py-4">
         <div class="flex items-center justify-between">
           <!-- Logo -->
-          <a href="/" class="group flex items-center gap-3 shrink-0" aria-label="Boring Math">
+          <a href="/" class="group flex items-center gap-3 shrink-0">
             <div
               class="relative w-10 h-10 rounded-xl bg-[var(--color-accent)] flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform duration-500"
             >
-              <span class="font-display text-[var(--color-void)] text-xl font-normal">B</span>
+              <span
+                aria-hidden="true"
+                class="font-display text-[var(--color-void)] text-xl font-normal">B</span
+              >
               <div
                 class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
               >
               </div>
             </div>
-            <div class="hidden sm:flex flex-col">
+            <div class="sr-only sm:not-sr-only sm:flex flex-col">
               <span
                 class="font-display text-xl text-[var(--color-cream)] leading-none tracking-tight"
                 >Boring Math</span
@@ -281,6 +284,7 @@ const ogImageURL = ogImage
                     type="text"
                     id="header-search-input"
                     placeholder="Search..."
+                    aria-label="Search calculators"
                     class="w-full pl-9 pr-3 py-2 bg-[var(--color-charcoal)] border border-white/10 rounded-xl
                          text-sm text-[var(--color-cream)] placeholder:text-[var(--color-muted)]
                          focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)]/20
@@ -401,11 +405,13 @@ const ogImageURL = ogImage
         <div class="grid grid-cols-1 md:grid-cols-12 gap-12">
           <!-- Brand Column -->
           <div class="md:col-span-5">
-            <a href="/" class="inline-flex items-center gap-3 mb-6" aria-label="Boring Math">
+            <a href="/" class="inline-flex items-center gap-3 mb-6">
               <div
                 class="w-10 h-10 rounded-xl bg-[var(--color-accent)] flex items-center justify-center"
               >
-                <span class="font-display text-[var(--color-void)] text-xl">B</span>
+                <span aria-hidden="true" class="font-display text-[var(--color-void)] text-xl"
+                  >B</span
+                >
               </div>
               <span class="font-display text-2xl text-[var(--color-cream)]">Boring Math</span>
             </a>
@@ -537,25 +543,25 @@ const ogImageURL = ogImage
           <div class="flex gap-6 text-sm">
             <a
               href="/privacy-policy/"
-              class="text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
+              class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
             >
               Privacy
             </a>
             <a
               href="/terms/"
-              class="text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
+              class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
             >
               Terms
             </a>
             <a
               href="/contact/"
-              class="text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
+              class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
             >
               Contact
             </a>
             <a
               href="/affiliate-disclosure/"
-              class="text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
+              class="py-0.5 text-[var(--color-muted)] hover:text-[var(--color-cream)] transition-colors"
             >
               Affiliates
             </a>

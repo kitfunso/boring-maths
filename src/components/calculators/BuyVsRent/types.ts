@@ -27,7 +27,7 @@ export interface BuyVsRentInputs {
   /** Mortgage term in years */
   mortgageTerm: number;
 
-  /** Annual property tax rate (as decimal, e.g., 0.012 = 1.2%) */
+  /** Annual property tax rate (as decimal, e.g., 0.009 = 0.9%) */
   propertyTaxRate: number;
 
   /** Annual homeowners insurance */
@@ -41,6 +41,9 @@ export interface BuyVsRentInputs {
 
   /** Closing costs as percentage of home price */
   closingCostsPercent: number;
+
+  /** Cost of selling at the end of the stay, as a share of the sale price */
+  sellingCostsPercent: number;
 
   /** Expected annual home appreciation (as decimal) */
   homeAppreciation: number;
@@ -94,6 +97,8 @@ export interface YearlyBreakdown {
   renterInsurance: number;
   totalRentingCost: number;
   investmentValue: number;
+  /** Spare money the buyer invests in years when owning is cheaper than renting */
+  buyerInvestmentValue: number;
 
   // Comparison
   cumulativeBuyCost: number;
@@ -126,6 +131,9 @@ export interface BuyVsRentResult {
   /** Closing costs */
   closingCosts: number;
 
+  /** GBP only: SDLT on a main home, already inside closingCosts */
+  stampDuty: number;
+
   // --- Rental Summary ---
   /** Initial monthly rent */
   initialRent: number;
@@ -134,7 +142,7 @@ export interface BuyVsRentResult {
   monthlyRentCost: number;
 
   // --- Comparison Results ---
-  /** Break-even year (when buying becomes better) */
+  /** First year from which buying stays ahead to the end of the stay */
   breakEvenYear: number | null;
 
   /** Final comparison at end of stay duration */
@@ -162,6 +170,8 @@ export interface BuyVsRentResult {
       downPayment: number;
       closingCosts: number;
       mortgageInterest: number;
+      loanPrincipal: number;
+      taxSavings: number;
       propertyTax: number;
       insurance: number;
       hoa: number;
@@ -189,10 +199,12 @@ export interface BuyVsRentResult {
 export function getDefaultInputs(currency: Currency = 'USD'): BuyVsRentInputs {
   const homePrice = currency === 'GBP' ? 300000 : currency === 'EUR' ? 350000 : 400000;
   const rent = currency === 'GBP' ? 1500 : currency === 'EUR' ? 1400 : 2000;
-  const insurance = currency === 'GBP' ? 800 : currency === 'EUR' ? 600 : 1500;
+  // GBP: average combined cover was £389 a year in July to September 2026 (ABI)
+  const insurance = currency === 'GBP' ? 400 : currency === 'EUR' ? 600 : 1500;
   const renterIns = currency === 'GBP' ? 150 : currency === 'EUR' ? 120 : 200;
   const mortgageRate = currency === 'GBP' ? 0.045 : currency === 'EUR' ? 0.04 : 0.065;
-  const propertyTax = currency === 'GBP' ? 0.005 : currency === 'EUR' ? 0.004 : 0.012;
+  // UK council tax falls on the resident, owner or tenant (Local Government Finance Act 1992, s. 6)
+  const propertyTax = currency === 'GBP' ? 0 : currency === 'EUR' ? 0.004 : 0.009; // US: Census ACS 2024
 
   return {
     currency,
@@ -204,7 +216,9 @@ export function getDefaultInputs(currency: Currency = 'USD'): BuyVsRentInputs {
     homeInsurance: insurance,
     hoaFees: 0,
     maintenancePercent: 0.01,
-    closingCostsPercent: 0.03,
+    closingCostsPercent: currency === 'GBP' ? 0.01 : 0.03, // GBP adds stamp duty on top
+    // UK agents charged about 1.3% with VAT in 2025 (Rightmove, read 2026-12-24); legal fees on top
+    sellingCostsPercent: currency === 'GBP' ? 0.02 : 0.06,
     homeAppreciation: 0.03,
     monthlyRent: rent,
     rentIncrease: 0.03,
@@ -212,7 +226,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): BuyVsRentInputs {
     stayDuration: 10,
     investmentReturn: 0.07,
     marginalTaxRate: 0.22,
-    includeTaxBenefits: currency === 'USD', // Only US has mortgage interest deduction
+    includeTaxBenefits: false, // It pays nothing to the many who take the standard deduction
   };
 }
 

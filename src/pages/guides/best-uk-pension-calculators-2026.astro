@@ -7,10 +7,24 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatCurrency,
+  PENSION_CONSTANTS,
+} from '../../components/calculators/UKPensionCalculator';
+import { calculators as registry } from '../../lib/calculators';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'Best UK Pension Calculators 2026: Which? Alternatives, FIRE and Salary Sacrifice';
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+const { statePensionFull, withdrawalRate } = PENSION_CONSTANTS[year];
+
+// £45,400 a year plus £9,320 of income tax, which is the same in 2026/27 and 2027/28
+const fromPot = 54720 - statePensionFull;
+const nearest = (value: number, step: number) => formatCurrency(Math.round(value / step) * step);
+
+const title = `Best UK Pension Calculators ${taxYear}: Which? Alternatives and FIRE`;
 const description =
-  'Compare Boring Math with Which? and other UK pension tools for retirement pot projections, salary sacrifice planning, FIRE calculations, and no-signup pension estimates.';
+  'Compare Boring Math with Which? and other UK pension tools for retirement pot projections, salary sacrifice, FIRE, and no-signup pension estimates.';
 const canonicalURL = '/guides/best-uk-pension-calculators-2026';
 
 const calculators = [
@@ -52,7 +66,7 @@ const calculators = [
     name: 'Savings Goal Calculator',
     href: '/calculators/savings-goal-calculator/',
     description:
-      'Calculates how long it will take to reach a savings target, or how much to save each month to hit a goal by a specific date.',
+      'Calculates how much to save each month to reach a savings target in a set number of years.',
     bestFor: 'Anyone setting a savings target, including a retirement pot goal.',
   },
 ];
@@ -84,8 +98,7 @@ const competitorComparisons = [
 const faqs = [
   {
     question: 'How much do I need in my pension to retire comfortably in the UK?',
-    answer:
-      'The Pensions and Lifetime Savings Association suggests a "comfortable" retirement requires about £43,100 per year for a single person. Assuming a 4% withdrawal rate, that means a pension pot of roughly £1,075,000 on top of the full state pension. The actual amount depends on your lifestyle, location, whether you own your home outright, and when you plan to retire.',
+    answer: `The Retirement Living Standards (read December 2026) put the cost of a "comfortable" retirement at £45,400 a year for one person who owns their home. That is spending after tax, so it needs about £54,700 of income before tax. The full State Pension pays ${formatCurrency(statePensionFull)} of it in ${taxYear}. At a 4% withdrawal rate, the other ${nearest(fromPot, 50)} needs a pension pot of roughly ${nearest(fromPot / withdrawalRate, 5000)}, and less if you use your 25% tax-free cash. The actual amount depends on your lifestyle, location, whether you own your home outright, and when you plan to retire.`,
   },
   {
     question: 'How much should I have saved in my pension by age 40?',
@@ -105,7 +118,7 @@ const faqs = [
   {
     question: 'Is salary sacrifice worth it for pension contributions?',
     answer:
-      'Salary sacrifice is almost always worth it because both you and your employer save on National Insurance contributions, meaning more money goes into your pension for the same cost. A higher-rate taxpayer sacrificing £1,000 of salary could see £1,138 or more land in their pension after employer NI savings are passed on. The main trade-off is that it reduces your gross salary, which can affect mortgage affordability assessments and some salary-linked benefits.',
+      'Salary sacrifice is almost always worth it because both you and your employer save on National Insurance contributions, meaning more money goes into your pension for the same cost. A higher-rate taxpayer sacrificing £1,000 of salary could see £1,150 land in their pension if the employer passes on all of its 15% NI saving. The main trade-off is that it reduces your gross salary, which can affect mortgage affordability assessments and some salary-linked benefits.',
   },
   {
     question: 'When can I access my pension in the UK?',
@@ -134,7 +147,7 @@ const schemaData = {
   '@graph': [
     {
       '@type': 'ItemList',
-      name: 'Best UK Pension Calculators 2026',
+      name: `Best UK Pension Calculators ${taxYear}`,
       url: 'https://boring-math.com/guides/best-uk-pension-calculators-2026/',
       numberOfItems: calculators.length,
       itemListElement: calculators.map((c, i) => ({
@@ -163,22 +176,24 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Pension Calculators 2026
+          <a href="/">Home</a> › <a href="/guides/">Guides</a> › Best UK Pension Calculators {
+            taxYear
+          }
         </nav>
         <h1>{title}</h1>
         <p class="subtitle">
-          Updated for 2026 &bull; All calculators free &bull; No signup required
+          Updated for the {taxYear} tax year &bull; All calculators free &bull; No signup required
         </p>
       </header>
 
       <section class="tldr-block" aria-label="Quick summary">
         <h2>TL;DR</h2>
         <p>
-          For UK retirement planning in 2026, the most important calculator is a pension pot
+          For UK retirement planning in {taxYear}, the most important calculator is a pension pot
           projector: enter your current pot, contributions, growth rate, and retirement age to get a
           projection. Boring Math's UK Pension Calculator does this for free with no account. If
           you're pursuing FIRE (financial independence, retire early), the FIRE Calculator shows how
@@ -189,7 +204,7 @@ const schemaData = {
       </section>
 
       <section class="ranked-list">
-        <h2>Top 5 UK Pension Calculators for 2026</h2>
+        <h2>Top 5 UK Pension Calculators for {taxYear}</h2>
         {
           calculators.map((c) => (
             <article class="calculator-card">
@@ -213,7 +228,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -221,7 +236,7 @@ const schemaData = {
                 <th>Best for</th>
                 <th>Free</th>
                 <th>No account needed</th>
-                <th>Updated 2026/27</th>
+                <th>Updated {taxYear}</th>
               </tr>
             </thead>
             <tbody>
@@ -272,8 +287,8 @@ const schemaData = {
       <section class="competitor-section">
         <h2>Alternatives to Which? and payslip-first pension tools</h2>
         <p>
-          Brand-name searches in this cluster usually mean you are close to a decision and want the
-          tool that answers the next question fastest.
+          Each tool is good at something slightly different. Pick the one that answers your next
+          question.
         </p>
         <div class="comparison-cards">
           {
@@ -316,12 +331,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering UK tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering UK tax, pensions, property, savings,
+          freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -346,7 +361,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -504,7 +519,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .competitor-section p {
@@ -538,7 +553,7 @@ const schemaData = {
   .comparison-card a,
   .competitor-note a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .comparison-card a:hover,
@@ -593,7 +608,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

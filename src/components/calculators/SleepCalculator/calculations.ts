@@ -6,6 +6,7 @@
 
 import type { SleepInputs, SleepResult, SleepCycle, NapResult, AgeGroup } from './types';
 import { AGE_SLEEP_NEEDS } from './types';
+import { safe } from '../../../lib/nonNegative';
 
 const SLEEP_CYCLE_MINUTES = 90;
 
@@ -35,7 +36,6 @@ function formatDuration(minutes: number): string {
 }
 
 function parseTime(timeStr: string): Date {
-  const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
   const [hours, minutes] = timeStr.split(':').map(Number);
   const date = new Date();
   date.setHours(safe(hours), safe(minutes), 0, 0);
@@ -55,8 +55,9 @@ function getQuality(cycles: number, ageGroup: AgeGroup): 'optimal' | 'good' | 'f
 
 export function calculateSleepTimes(inputs: SleepInputs): SleepResult {
   const recommendations: SleepCycle[] = [];
+  const hasTime = (time: string): boolean => /^\d{2}:\d{2}/.test(time);
 
-  if (inputs.mode === 'wakeTime') {
+  if (inputs.mode === 'wakeTime' && hasTime(inputs.wakeTime)) {
     // Calculate optimal bed times for a given wake time
     const wakeDate = parseTime(inputs.wakeTime);
 
@@ -76,7 +77,7 @@ export function calculateSleepTimes(inputs: SleepInputs): SleepResult {
         quality: getQuality(cycles, inputs.ageGroup),
       });
     }
-  } else if (inputs.mode === 'bedTime') {
+  } else if (inputs.mode === 'bedTime' && hasTime(inputs.bedTime)) {
     // Calculate optimal wake times for a given bed time
     const bedDate = parseTime(inputs.bedTime);
     const fallAsleepDate = new Date(bedDate);
@@ -110,8 +111,18 @@ export function calculateSleepTimes(inputs: SleepInputs): SleepResult {
   };
 }
 
-export function calculateNapTimes(startTime: string): NapResult[] {
+/** The option to share: the one marked optimal, else the first one marked good. */
+export function bestOption(options: readonly SleepCycle[]): SleepCycle | undefined {
+  return (
+    options.find((o) => o.quality === 'optimal') ??
+    options.find((o) => o.quality === 'good') ??
+    options[0]
+  );
+}
+
+export function calculateNapTimes(startTime: string, fallAsleepMinutes: number): NapResult[] {
   const napStart = parseTime(startTime);
+  napStart.setMinutes(napStart.getMinutes() + fallAsleepMinutes);
 
   return [
     {
@@ -124,7 +135,7 @@ export function calculateNapTimes(startTime: string): NapResult[] {
       wakeTime: formatTime(new Date(napStart.getTime() + 45 * 60000)),
       napDuration: '45 min',
       napType: 'short',
-      benefit: 'Light sleep, avoid if possible (wake during light sleep)',
+      benefit: 'Avoid if possible: you may wake from deep sleep and feel groggy',
     },
     {
       wakeTime: formatTime(new Date(napStart.getTime() + 90 * 60000)),

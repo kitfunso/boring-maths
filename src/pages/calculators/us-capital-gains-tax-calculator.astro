@@ -11,7 +11,8 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { USCapitalGainsTaxCalculator } from '../../components/calculators/USCapitalGainsTaxCalculator';
-import { LTCG_BRACKETS_2026 } from '../../components/calculators/USCapitalGainsTaxCalculator/types';
+import { LTCG_BRACKETS } from '../../components/calculators/USCapitalGainsTaxCalculator/types';
+import { rateYear } from '../../lib/rateYear';
 
 const usd = (n: number) =>
   new Intl.NumberFormat('en-US', {
@@ -19,12 +20,12 @@ const usd = (n: number) =>
     currency: 'USD',
     maximumFractionDigits: 0,
   }).format(n);
-const [single0, single15, single20] = LTCG_BRACKETS_2026.single;
-const [joint0, joint15, joint20] = LTCG_BRACKETS_2026.married_jointly;
+const year = rateYear();
+const [single0, single15, single20] = LTCG_BRACKETS[year].single;
+const [joint0, joint15, joint20] = LTCG_BRACKETS[year].married_jointly;
 
 const title = 'US Capital Gains Tax Calculator: Stocks, Crypto & Real Estate';
-const description =
-  'Free US capital gains tax calculator for 2026. Federal short-term vs long-term rates on stocks, crypto, and real estate, plus the 3.8% NIIT for high earners.';
+const description = `Free US capital gains tax calculator for ${year}. Federal short-term vs long-term rates on stocks, crypto, and real estate, plus the 3.8% NIIT for high earners.`;
 const keywords =
   'capital gains tax calculator, stock tax calculator, crypto tax calculator, long term capital gains, short term capital gains, NIIT calculator, investment tax';
 const canonicalURL = '/calculators/us-capital-gains-tax-calculator';
@@ -66,8 +67,8 @@ const faqs = [
       'Short-term gains are from assets held 12 months or less and are taxed as ordinary income (10-37%). Long-term gains are from assets held more than 12 months and qualify for preferential rates (0%, 15%, or 20%). The holding period starts the day after purchase and includes the day of sale.',
   },
   {
-    question: 'What are the 2026 long-term capital gains tax rates?',
-    answer: `For 2026, long-term capital gains rates are: ${single0.rate}% for single filers up to ${usd(single0.max)} taxable income, ${single15.rate}% from ${usd(single0.max + 1)}-${usd(single15.max)}, and ${single20.rate}% above ${usd(single15.max)}. For married filing jointly: ${joint0.rate}% up to ${usd(joint0.max)}, ${joint15.rate}% up to ${usd(joint15.max)}, and ${joint20.rate}% above. These rates are significantly lower than ordinary income rates.`,
+    question: `What are the ${year} long-term capital gains tax rates?`,
+    answer: `For ${year}, long-term capital gains rates are: ${single0.rate}% for single filers up to ${usd(single0.max)} taxable income, ${single15.rate}% from ${usd(single0.max + 1)}-${usd(single15.max)}, and ${single20.rate}% above ${usd(single15.max)}. For married filing jointly: ${joint0.rate}% up to ${usd(joint0.max)}, ${joint15.rate}% up to ${usd(joint15.max)}, and ${joint20.rate}% above. These rates are significantly lower than ordinary income rates.`,
   },
   {
     question: 'What is the Net Investment Income Tax (NIIT)?',
@@ -82,7 +83,7 @@ const faqs = [
   {
     question: 'Can I offset gains with losses (tax-loss harvesting)?',
     answer:
-      'Yes, capital losses can offset capital gains dollar-for-dollar. If losses exceed gains, you can deduct up to $3,000 ($1,500 if married filing separately) from ordinary income. Remaining losses carry forward indefinitely. Note: the wash sale rule prevents claiming a loss if you buy the same or substantially identical security within 30 days.',
+      'Yes, capital losses can offset capital gains dollar-for-dollar. If losses exceed gains, you can deduct up to $3,000 ($1,500 if married filing separately) from ordinary income. Remaining losses carry forward indefinitely. Note: the wash sale rule prevents claiming a loss if you buy the same or substantially identical security within 30 days before or after the sale.',
   },
   {
     question: 'How do I calculate cost basis for stocks?',
@@ -97,7 +98,7 @@ const faqs = [
   {
     question: 'How are real estate gains taxed?',
     answer:
-      'Real estate gains are taxed as capital gains, with special rules for primary residences. You can exclude up to $250,000 in gains ($500,000 for married couples) if you owned and lived in the home for at least 2 of the last 5 years. Investment property gains are fully taxable, though 1031 exchanges can defer taxes.',
+      'Real estate gains are taxed as capital gains, with special rules for primary residences. You can exclude up to $250,000 in gains ($500,000 for married couples) if you owned and lived in the home for at least 2 of the last 5 years. Pick Real Estate and tick the main home box to apply this. A loss on your own home cannot be deducted. Investment property gains are fully taxable, though 1031 exchanges can defer taxes. This calculator does not include the tax on past depreciation of a rental, which can be charged at a higher rate.',
   },
 ];
 
@@ -169,17 +170,22 @@ const schemaBreadcrumbs = [
       </p>
       <p>
         If you have a <strong class="text-blue-400">capital loss</strong>, you can use it to offset
-        other gains or deduct up to $3,000 from ordinary income per year.
+        other gains or deduct up to $3,000 ($1,500 if married filing separately) from ordinary
+        income per year.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: Topic no. 409, Capital gains and losses',
         href: 'https://www.irs.gov/taxtopics/tc409',
+      },
+      {
+        label: 'IRS: Topic no. 701, Sale of your home',
+        href: 'https://www.irs.gov/taxtopics/tc701',
       },
       {
         label: 'IRS: Topic no. 559, Net investment income tax',
@@ -192,6 +198,10 @@ const schemaBreadcrumbs = [
       {
         label: 'IRS: Revenue Procedure 2025-32, 2026 tax rate tables and inflation adjustments',
         href: 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
       },
     ]}
   />

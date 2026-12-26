@@ -454,8 +454,9 @@ export interface StartupCostInputs {
   contingencyPercent: number;
   founderSalary: number;
   needsOffice: boolean;
-  customEquipment: number;
-  customInventory: number;
+  /** null = use the preset for the business type */
+  customEquipment: number | null;
+  customInventory: number | null;
 }
 
 export interface CostBreakdownItem {
@@ -512,8 +513,8 @@ export function getDefaultInputs(currency: Currency = 'USD'): StartupCostInputs 
     contingencyPercent: 20,
     founderSalary: Math.round(4000 * salaryMultiplier),
     needsOffice: false,
-    customEquipment: 0,
-    customInventory: 0,
+    customEquipment: null,
+    customInventory: null,
   };
 }
 

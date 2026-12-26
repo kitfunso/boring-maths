@@ -2,7 +2,7 @@
  * UK Stamp Duty Calculations
  *
  * SDLT (England & NI), LBTT (Scotland), LTT (Wales)
- * Updated for 2026/27 rates
+ * 2026/27 rates; the UK, Scottish and Welsh budgets leave them alone for 2027/28
  */
 
 import type {
@@ -31,7 +31,7 @@ const SDLT_FIRST_TIME: Array<{ from: number; to: number; rate: number }> = [
   // Above £500k, first-time buyer relief not available - use standard rates
 ];
 
-const SDLT_FIRST_TIME_THRESHOLD = 500000; // Max property price for FTB relief
+export const SDLT_FIRST_TIME_THRESHOLD = 500000; // Max property price for FTB relief
 
 // =============================================================================
 // SCOTLAND - LBTT BANDS

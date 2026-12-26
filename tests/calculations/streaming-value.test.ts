@@ -140,5 +140,40 @@ describe('StreamingValueCalculator', () => {
 
       expect(result1).toEqual(result2);
     });
+
+    it('names the dearest service when several are not watched at all', () => {
+      const result = calculateStreamingValue({
+        subscriptions: [
+          { name: 'Dear', monthlyPrice: 18, hoursWatchedPerMonth: 0, enabled: true },
+          { name: 'Cheap', monthlyPrice: 8, hoursWatchedPerMonth: 0, enabled: true },
+        ],
+      });
+      expect(result.recommendedCut).toBe('Dear');
+      expect(result.bestValue).toBe('');
+    });
+
+    it('tells the owner of one unwatched service to drop it', () => {
+      const result = calculateStreamingValue({
+        subscriptions: [{ name: 'Only', monthlyPrice: 15, hoursWatchedPerMonth: 0, enabled: true }],
+      });
+      expect(result.recommendedCut).toBe('Only');
+      expect(result.bestValue).toBe('');
+    });
+  });
+
+  it('never recommends to cut a free service, which saves nothing', () => {
+    const service = (name: string, monthlyPrice: number, hoursWatchedPerMonth: number) => ({
+      name,
+      monthlyPrice,
+      hoursWatchedPerMonth,
+      enabled: true,
+    });
+    const result = calculateStreamingValue({
+      subscriptions: [service('Free', 0, 0), service('Dear', 20, 2)],
+    });
+    expect(result.recommendedCut).toBe('Dear'); // 20 / 2 = 10 an hour
+    expect(calculateStreamingValue({ subscriptions: [service('Free', 0, 0)] }).recommendedCut).toBe(
+      ''
+    );
   });
 });

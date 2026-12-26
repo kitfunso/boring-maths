@@ -2,21 +2,18 @@
  * Road Trip Cost Calculator - Calculation Logic
  */
 
-import type { RoadTripInputs, RoadTripResult } from './types';
+import type { FuelUnit, RoadTripInputs, RoadTripResult } from './types';
+import { toLitresPer100Km } from './types';
+import { KM_PER_MILE, LITRES_PER_US_GALLON, litresPerGallon } from '../../../lib/fuelUnits';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
-/** CO2 per gallon of gasoline in kg */
+/** CO2 per US gallon of gasoline in kg */
 const CO2_PER_GALLON_KG = 8.887;
 
 /** Average CO2 a tree absorbs per year in kg */
 const CO2_PER_TREE_PER_YEAR_KG = 22;
-
-/** Miles per km conversion */
-const KM_PER_MILE = 1.60934;
-
-/** Liters per US gallon */
-const LITERS_PER_GALLON = 3.78541;
 
 /**
  * Convert distance to miles for internal calculation
@@ -25,78 +22,14 @@ function toMiles(distance: number, unit: 'miles' | 'km'): number {
   return unit === 'km' ? distance / KM_PER_MILE : distance;
 }
 
-/**
- * Calculate fuel volume in gallons from inputs
- */
-function calculateFuelGallons(
+/** Litres burned over a distance, whatever the fuel economy unit. */
+function litresBurned(
   distanceMiles: number,
-  fuelEconomy: number,
-  fuelUnit: 'mpg' | 'l100km' | 'kmpl'
+  economy: number,
+  unit: FuelUnit,
+  currency: Currency
 ): number {
-  if (fuelEconomy <= 0) return 0;
-
-  switch (fuelUnit) {
-    case 'mpg':
-      return distanceMiles / fuelEconomy;
-    case 'l100km': {
-      // Convert miles to km, then liters = (km / 100) * l100km, then to gallons
-      const km = distanceMiles * KM_PER_MILE;
-      const liters = (km / 100) * fuelEconomy;
-      return liters / LITERS_PER_GALLON;
-    }
-    case 'kmpl': {
-      // Convert miles to km, then liters = km / kmpl, then to gallons
-      const km = distanceMiles * KM_PER_MILE;
-      const liters = km / fuelEconomy;
-      return liters / LITERS_PER_GALLON;
-    }
-    default:
-      return 0;
-  }
-}
-
-/**
- * Calculate fuel cost based on fuel unit and price
- * Price is per gallon for mpg, per liter for l100km and kmpl
- */
-function calculateFuelCost(
-  distanceMiles: number,
-  fuelEconomy: number,
-  fuelUnit: 'mpg' | 'l100km' | 'kmpl',
-  fuelPrice: number
-): { cost: number; volume: number; volumeLabel: string } {
-  if (fuelEconomy <= 0) return { cost: 0, volume: 0, volumeLabel: 'gal' };
-
-  switch (fuelUnit) {
-    case 'mpg': {
-      const gallons = distanceMiles / fuelEconomy;
-      return {
-        cost: gallons * fuelPrice,
-        volume: gallons,
-        volumeLabel: 'gal',
-      };
-    }
-    case 'l100km': {
-      const km = distanceMiles * KM_PER_MILE;
-      const liters = (km / 100) * fuelEconomy;
-      return {
-        cost: liters * fuelPrice,
-        volume: liters,
-        volumeLabel: 'L',
-      };
-    }
-    case 'kmpl': {
-      const km = distanceMiles * KM_PER_MILE;
-      const liters = km / fuelEconomy;
-      return {
-        cost: liters * fuelPrice,
-        volume: liters,
-        volumeLabel: 'L',
-      };
-    }
-    default:
-      return { cost: 0, volume: 0, volumeLabel: 'gal' };
-  }
+  return ((distanceMiles * KM_PER_MILE) / 100) * toLitresPer100Km(economy, unit, currency);
 }
 
 /**
@@ -118,26 +51,28 @@ function estimateFlightCost(distanceMiles: number, passengers: number, currency:
 export function calculateRoadTripCost(inputs: RoadTripInputs): RoadTripResult {
   const {
     currency,
-    totalDistance,
     unit,
     fuelEconomy,
     fuelUnit,
-    fuelPrice,
     passengers,
+    tripDays,
+    totalDistance,
+    fuelPrice,
     tolls,
     foodBudgetPerDay,
     hotelPerNight,
-    tripDays,
-  } = inputs;
+  } = nonNegative(inputs);
 
   const distanceMiles = toMiles(totalDistance, unit);
   const effectivePassengers = Math.max(1, passengers);
   const effectiveDays = Math.max(1, tripDays);
 
   // Fuel
-  const fuel = calculateFuelCost(distanceMiles, fuelEconomy, fuelUnit, fuelPrice);
-  const totalFuelCost = round2(fuel.cost);
-  const fuelVolume = round2(fuel.volume);
+  const litres = litresBurned(distanceMiles, fuelEconomy, fuelUnit, currency);
+  const volume = fuelUnit === 'mpg' ? litres / litresPerGallon(currency) : litres;
+  const totalFuelCost = round2(volume * fuelPrice);
+  const fuelVolume = round2(volume);
+  const gallonLabel = currency === 'USD' ? 'gal' : 'UK gal';
 
   // Other costs
   const totalFoodCost = round2(foodBudgetPerDay * effectiveDays * effectivePassengers);
@@ -157,19 +92,20 @@ export function calculateRoadTripCost(inputs: RoadTripInputs): RoadTripResult {
   const dailyCost = round2(totalTripCost / effectiveDays);
 
   // CO2 emissions
-  const fuelGallons = calculateFuelGallons(distanceMiles, fuelEconomy, fuelUnit);
-  const co2Emissions = round2(fuelGallons * CO2_PER_GALLON_KG);
+  const co2Emissions = round2((litres / LITRES_PER_US_GALLON) * CO2_PER_GALLON_KG);
   const treesNeeded = Math.ceil(co2Emissions / CO2_PER_TREE_PER_YEAR_KG);
 
   // Flight comparison
   const comparisonToFlying = round2(
     estimateFlightCost(distanceMiles, effectivePassengers, currency)
   );
+  const drivingFare = round2(totalFuelCost + tolls);
+  const drivingSavings = round2(comparisonToFlying - drivingFare);
 
   return {
     totalFuelCost,
     fuelVolume,
-    fuelVolumeLabel: fuel.volumeLabel,
+    fuelVolumeLabel: fuelUnit === 'mpg' ? gallonLabel : 'L',
     costPerPerson,
     totalTripCost,
     costPerMile,
@@ -178,6 +114,8 @@ export function calculateRoadTripCost(inputs: RoadTripInputs): RoadTripResult {
     co2Emissions,
     treesNeeded,
     comparisonToFlying,
+    drivingFare,
+    drivingSavings,
     totalFoodCost,
     totalHotelCost,
   };

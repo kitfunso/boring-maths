@@ -40,10 +40,10 @@ function toFahrenheit(temp: number, unit: 'fahrenheit' | 'celsius'): number {
  * Calculate priming sugar amount
  */
 export function calculatePrimingSugar(inputs: PrimingSugarInputs): PrimingSugarResults {
-  // Convert to standard units (gallons, Fahrenheit)
-  let volumeGallons = inputs.batchVolume;
-  if (inputs.volumeUnit === 'liters') {
-    volumeGallons = inputs.batchVolume / 3.78541;
+  // Convert to standard units (liters, Fahrenheit)
+  let volumeLiters = Math.max(0, inputs.batchVolume);
+  if (inputs.volumeUnit === 'gallons') {
+    volumeLiters *= 3.78541;
   }
 
   const tempF = toFahrenheit(inputs.beerTemp, inputs.tempUnit);
@@ -56,33 +56,38 @@ export function calculatePrimingSugar(inputs: PrimingSugarInputs): PrimingSugarR
 
   // Get sugar factor
   const sugarType = SUGAR_TYPES.find((s) => s.value === inputs.sugarType);
-  const gramsPerGalVol = sugarType?.gramsPerGalVol || 4.0;
+  const gramsPerLiterVol = sugarType?.gramsPerLiterVol || 4.0;
 
   // Calculate sugar needed (grams)
-  // Formula: grams = gallons × volumes_needed × grams_per_gal_vol
-  const sugarGrams = volumeGallons * addedCO2 * gramsPerGalVol;
+  // Formula: grams = liters × volumes_needed × grams_per_liter_vol
+  const sugarGrams = volumeLiters * addedCO2 * gramsPerLiterVol;
 
-  // Calculate sugar per bottle (assuming 12oz bottles, ~0.03125 gal)
-  const bottlesPerBatch = volumeGallons / 0.03125; // approximately 32 per gallon
-  const gramsPerBottle = sugarGrams / bottlesPerBatch;
+  // A 12 US fl oz bottle holds 0.3549 L
+  const gramsPerBottle = 0.3549 * addedCO2 * gramsPerLiterVol;
 
   // Calculate alternatives
   const sugarAlternatives = SUGAR_TYPES.filter((s) => s.value !== inputs.sugarType)
     .slice(0, 4)
     .map((s) => ({
       name: s.label,
-      amount: Math.round(volumeGallons * addedCO2 * s.gramsPerGalVol * 10) / 10,
+      amount: Math.round(volumeLiters * addedCO2 * s.gramsPerLiterVol * 10) / 10,
       unit: 'g',
     }));
 
   // Generate warnings
   const warnings: string[] = [];
 
-  if (inputs.targetCO2 > 3.5) {
-    warnings.push('High carbonation level - ensure bottles can handle pressure');
+  const isBottled = inputs.containerType === 'bottle';
+
+  // BYO: "Ordinary beer bottles are designed for use with beers with up to about 3.0 volumes"
+  // https://byo.com/?p=10311
+  if (isBottled && inputs.targetCO2 > 3.0) {
+    warnings.push(
+      'Above 3.0 volumes an ordinary beer bottle can burst - use heavy Belgian or champagne bottles'
+    );
   }
 
-  if (inputs.targetCO2 > 4.0) {
+  if (isBottled && inputs.targetCO2 > 4.0) {
     warnings.push('Very high CO2 - risk of bottle bombs, consider Belgian bottles');
   }
 
@@ -91,28 +96,20 @@ export function calculatePrimingSugar(inputs: PrimingSugarInputs): PrimingSugarR
   }
 
   if (tempF > 70) {
-    warnings.push('Warm beer may not carbonate evenly - consider chilling first');
+    warnings.push(
+      'Chilling the beer now does not put CO₂ back - keep the warmest temperature here'
+    );
   }
 
   if (inputs.containerType === 'keg') {
     warnings.push('For kegs, consider force carbonating instead of priming');
   }
 
-  // Determine units for display
-  let sugarAmount = sugarGrams;
-  let sugarUnit = 'g';
-  const gramsPerBottleValue = gramsPerBottle;
-
-  // Convert to oz if amount is large enough
-  if (sugarGrams > 100) {
-    sugarAmount = sugarGrams / 28.3495;
-    sugarUnit = 'oz';
-  }
-
   return {
-    sugarAmount: Math.round(sugarAmount * 10) / 10,
-    sugarUnit,
-    sugarPerBottle: Math.round(gramsPerBottleValue * 100) / 100,
+    // Always grams, so the amount can be compared with the alternatives; the page adds ounces.
+    sugarAmount: Math.round(sugarGrams * 10) / 10,
+    sugarUnit: 'g',
+    sugarPerBottle: Math.round(gramsPerBottle * 100) / 100,
     bottleUnit: 'g',
     residualCO2: Math.round(residualCO2 * 100) / 100,
     addedCO2: Math.round(addedCO2 * 100) / 100,

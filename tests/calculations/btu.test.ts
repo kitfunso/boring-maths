@@ -56,6 +56,16 @@ describe('calculateBTUCalculator', () => {
     expect(r.recommendedBtu).toBe(9600);
   });
 
+  it('does not size a heater up for heat that a kitchen or people give off', () => {
+    const r = calculateBTUCalculator({
+      ...base,
+      mode: 'heating',
+      roomUse: 'kitchen',
+      occupants: 6,
+    });
+    expect(r.recommendedBtu).toBe(4500); // 180 sq ft * 25, as in a standard room
+  });
+
   it('edge case: zero dimensions produce a warning and no NaN', () => {
     const r = calculateBTUCalculator({ ...base, roomLength: 0, roomWidth: 0 });
     expect(r.isValid).toBe(false);

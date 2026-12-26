@@ -65,6 +65,9 @@ export default function DebtPayoffCalculator() {
   };
 
   const selectedResult = inputs.strategy === 'avalanche' ? result.avalanche : result.snowball;
+  const other = inputs.strategy === 'avalanche' ? result.snowball : result.avalanche;
+  // One method can clear debts that the other never does, so each is judged alone
+  const cleared = selectedResult.cleared;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -100,7 +103,7 @@ export default function DebtPayoffCalculator() {
               <Label>Your Debts</Label>
               <button
                 onClick={addDebt}
-                className="text-sm text-[var(--color-accent)] hover:underline"
+                className="min-h-6 text-sm text-[var(--color-accent)] hover:underline"
               >
                 + Add Debt
               </button>
@@ -117,7 +120,7 @@ export default function DebtPayoffCalculator() {
                     {inputs.debts.length > 1 && (
                       <button
                         onClick={() => removeDebt(debt.id)}
-                        className="text-sm text-red-400 hover:text-red-300"
+                        className="min-h-6 text-sm text-red-400 hover:text-red-300"
                       >
                         Remove
                       </button>
@@ -150,7 +153,9 @@ export default function DebtPayoffCalculator() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor={`rate-${debt.id}`}>Interest Rate</Label>
+                      <Label htmlFor={`rate-${debt.id}`}>
+                        {inputs.currency === 'USD' ? 'Interest Rate' : 'APR'}
+                      </Label>
                       <Input
                         id={`rate-${debt.id}`}
                         variant="percentage"
@@ -206,7 +211,16 @@ export default function DebtPayoffCalculator() {
 
           {/* Results */}
           <div className="space-y-6">
-            {result.totalDebt > 0 ? (
+            {!cleared ? (
+              <Alert variant="warning" title="These payments do not clear the debt">
+                At {formatCurrency(result.monthlyPayment, inputs.currency)} a month you still owe
+                money after 30 years. The first month of interest is{' '}
+                {formatCurrency(selectedResult.timeline[0].totalInterest, inputs.currency)}. Pay
+                more each month to clear the debt.
+                {other.cleared &&
+                  ` With the same money, the ${other.strategy} method clears it in ${formatDuration(other.months)}.`}
+              </Alert>
+            ) : result.totalDebt > 0 ? (
               <>
                 {/* Primary Result */}
                 <ResultCard
@@ -264,11 +278,16 @@ export default function DebtPayoffCalculator() {
                     >
                       <p className="text-sm text-[var(--color-muted)] mb-1">Avalanche</p>
                       <p className="text-xl font-bold text-[var(--color-cream)]">
-                        {formatDuration(result.avalanche.months)}
+                        {result.avalanche.cleared
+                          ? formatDuration(result.avalanche.months)
+                          : 'Not in 30 years'}
                       </p>
-                      <p className="text-sm text-[var(--color-muted)]">
-                        Interest: {formatCurrency(result.avalanche.totalInterest, inputs.currency)}
-                      </p>
+                      {result.avalanche.cleared && (
+                        <p className="text-sm text-[var(--color-muted)]">
+                          Interest:{' '}
+                          {formatCurrency(result.avalanche.totalInterest, inputs.currency)}
+                        </p>
+                      )}
                     </div>
 
                     {/* Snowball */}
@@ -281,15 +300,19 @@ export default function DebtPayoffCalculator() {
                     >
                       <p className="text-sm text-[var(--color-muted)] mb-1">Snowball</p>
                       <p className="text-xl font-bold text-[var(--color-cream)]">
-                        {formatDuration(result.snowball.months)}
+                        {result.snowball.cleared
+                          ? formatDuration(result.snowball.months)
+                          : 'Not in 30 years'}
                       </p>
-                      <p className="text-sm text-[var(--color-muted)]">
-                        Interest: {formatCurrency(result.snowball.totalInterest, inputs.currency)}
-                      </p>
+                      {result.snowball.cleared && (
+                        <p className="text-sm text-[var(--color-muted)]">
+                          Interest: {formatCurrency(result.snowball.totalInterest, inputs.currency)}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  {result.interestSaved > 0 && (
+                  {other.cleared && result.interestSaved > 0 && (
                     <p className="text-sm text-emerald-400 mt-4 text-center">
                       Avalanche saves {formatCurrency(result.interestSaved, inputs.currency)} in
                       interest
@@ -333,7 +356,7 @@ export default function DebtPayoffCalculator() {
             )}
 
             {/* Share Results */}
-            {result.totalDebt > 0 && (
+            {cleared && result.totalDebt > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
                   result={`Debt-free in ${formatDuration(selectedResult.months)} using ${inputs.strategy} method. Total interest: ${formatCurrency(selectedResult.totalInterest, inputs.currency)}`}

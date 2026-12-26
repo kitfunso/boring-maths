@@ -122,4 +122,18 @@ describe('calculateMortgageOverpayment', () => {
     expect(r.interestSaved).toBe(0);
     expect(r.monthsSaved).toBe(0);
   });
+
+  it('names the right payoff month when today is the 31st', () => {
+    const r = calculateMortgageOverpayment(
+      { balance: 6100, interestRate: 0, termYears: 5, monthlyOverpayment: 0, lumpSum: 0 },
+      new Date(2027, 0, 31)
+    );
+    const oneMore = calculateMortgageOverpayment(
+      { balance: 13000, interestRate: 0, termYears: 10, monthlyOverpayment: 891.67, lumpSum: 0 },
+      new Date(2027, 0, 31)
+    );
+    expect(r.newPayoffDate).toBe('2032-01-01');
+    expect(oneMore.newMonths).toBe(13);
+    expect(oneMore.newPayoffDate).toBe('2028-02-01');
+  });
 });

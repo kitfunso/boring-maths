@@ -36,6 +36,7 @@ export interface BatchCostResults {
   totalBatchCost: number;
   suggestedRetailPrice: number;
   wholesalePrice: number;
+  wholesaleProfitPerUnit: number; // below zero is a loss
   profitPerUnit: number;
   totalProfit: number;
   breakEvenUnits: number;
@@ -54,8 +55,8 @@ export const MATERIAL_PRESETS: Record<string, MaterialItem[]> = {
   candle: [
     { id: '1', name: 'Soy Wax', quantity: 16, unit: 'oz', costPerUnit: 0.15 },
     { id: '2', name: 'Fragrance Oil', quantity: 1.5, unit: 'oz', costPerUnit: 2.0 },
-    { id: '3', name: 'Wick', quantity: 1, unit: 'ea', costPerUnit: 0.25 },
-    { id: '4', name: 'Container', quantity: 1, unit: 'ea', costPerUnit: 1.5 },
+    { id: '3', name: 'Wick', quantity: 6, unit: 'ea', costPerUnit: 0.25 },
+    { id: '4', name: 'Container', quantity: 6, unit: 'ea', costPerUnit: 1.5 },
     { id: '5', name: 'Dye', quantity: 0.1, unit: 'oz', costPerUnit: 1.0 },
   ],
   cosmetic: [
@@ -90,12 +91,15 @@ export const CRAFT_TYPES = [
 // Common units for materials
 export const MATERIAL_UNITS = ['oz', 'lb', 'g', 'kg', 'ml', 'L', 'tsp', 'tbsp', 'cup', 'ea'];
 
+// Highest margin (percent of the selling price) the tool accepts
+export const MAX_PROFIT_MARGIN = 90;
+
 // Profit margin presets
 export const MARGIN_PRESETS = [
   { label: 'Low (30%)', value: 30 },
   { label: 'Standard (50%)', value: 50 },
   { label: 'Premium (75%)', value: 75 },
-  { label: 'Luxury (100%)', value: 100 },
+  { label: 'Luxury (80%)', value: 80 },
 ];
 
 // Overhead presets

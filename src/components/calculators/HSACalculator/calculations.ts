@@ -5,25 +5,30 @@
  */
 
 import type { HSAInputs, HSAResult } from './types';
-import { HSA_LIMITS_2026, FICA_RATE } from './types';
+import { HSA_LIMITS, MEDICARE_ONLY_FROM_BRACKET, PROJECTION_AGE } from './types';
+import { EMPLOYEE_MEDICARE_RATE, EMPLOYEE_SOCIAL_SECURITY_RATE } from '../../../lib/us-tax';
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 
-export function calculateHSA(inputs: HSAInputs): HSAResult {
-  const {
-    coverageType,
-    annualContribution,
-    employerContribution,
-    age,
-    federalTaxRate,
-    stateTaxRate,
-    currentBalance,
-    expectedReturn,
-    yearsToRetirement,
-    annualMedicalExpenses,
-  } = inputs;
+/** Payroll tax saved on each dollar contributed; pay above the wage base only saves Medicare tax. */
+export function ficaSavingRate(federalTaxRate: number): number {
+  return federalTaxRate >= MEDICARE_ONLY_FROM_BRACKET
+    ? EMPLOYEE_MEDICARE_RATE
+    : EMPLOYEE_SOCIAL_SECURITY_RATE + EMPLOYEE_MEDICARE_RATE;
+}
+
+export function calculateHSA(inputs: HSAInputs, taxYear: RateYear = rateYear()): HSAResult {
+  const limits = HSA_LIMITS[taxYear];
+  const { coverageType, federalTaxRate, stateTaxRate } = inputs;
+  const annualContribution = Math.max(0, inputs.annualContribution);
+  const employerContribution = Math.max(0, inputs.employerContribution);
+  const age = Math.max(0, inputs.age);
+  const currentBalance = Math.max(0, inputs.currentBalance);
+  const expectedReturn = Math.min(1000, Math.max(-100, inputs.expectedReturn));
+  const annualMedicalExpenses = Math.max(0, inputs.annualMedicalExpenses);
 
   // Calculate contribution limits
-  const baseLimit = HSA_LIMITS_2026[coverageType];
-  const catchUpAmount = age >= HSA_LIMITS_2026.catchUpAge ? HSA_LIMITS_2026.catchUp : 0;
+  const baseLimit = limits[coverageType];
+  const catchUpAmount = age >= limits.catchUpAge ? limits.catchUp : 0;
   const totalLimit = baseLimit + catchUpAmount;
 
   // Total contribution (employee + employer)
@@ -39,12 +44,12 @@ export function calculateHSA(inputs: HSAInputs): HSAResult {
   );
   const federalTaxSavings = taxableContribution * (federalTaxRate / 100);
   const stateTaxSavings = taxableContribution * (stateTaxRate / 100);
-  const ficaTaxSavings = taxableContribution * FICA_RATE;
+  const ficaTaxSavings = taxableContribution * ficaSavingRate(federalTaxRate);
   const totalAnnualTaxSavings = federalTaxSavings + stateTaxSavings + ficaTaxSavings;
 
-  // Effective discount on contributions
+  // Effective discount on all that you pay in, the part above the limit included
   const effectiveDiscount =
-    taxableContribution > 0 ? (totalAnnualTaxSavings / taxableContribution) * 100 : 0;
+    annualContribution > 0 ? (totalAnnualTaxSavings / annualContribution) * 100 : 0;
 
   // Project balance over time
   const annualReturn = expectedReturn / 100;
@@ -53,19 +58,24 @@ export function calculateHSA(inputs: HSAInputs): HSAResult {
   const projections: HSAResult['projections'] = [];
   let runningBalance = currentBalance;
   let totalContributions = currentBalance;
+  let totalWithdrawals = 0;
   let cumulativeTaxSavings = 0;
 
-  for (let year = 1; year <= Math.min(yearsToRetirement, 40); year++) {
+  for (let year = 1; year <= PROJECTION_AGE - age; year++) {
     const currentAge = age + year;
-    const yearCatchUp = currentAge >= HSA_LIMITS_2026.catchUpAge ? HSA_LIMITS_2026.catchUp : 0;
+    const yearCatchUp = currentAge >= limits.catchUpAge ? limits.catchUp : 0;
     const yearLimit = baseLimit + yearCatchUp;
     const yearContribution = Math.min(totalContribution, yearLimit);
 
     // Growth on existing balance
     runningBalance = runningBalance * (1 + annualReturn);
 
-    // Add contribution minus expenses
-    runningBalance += yearContribution - annualMedicalExpenses;
+    runningBalance += yearContribution;
+
+    // An HSA cannot be overdrawn, so spending stops at the balance
+    const withdrawal = Math.min(annualMedicalExpenses, runningBalance);
+    runningBalance -= withdrawal;
+    totalWithdrawals += withdrawal;
 
     totalContributions += yearContribution;
     cumulativeTaxSavings += totalAnnualTaxSavings;
@@ -80,7 +90,7 @@ export function calculateHSA(inputs: HSAInputs): HSAResult {
   }
 
   const projectedBalance = Math.round(runningBalance);
-  const totalGrowth = projectedBalance - totalContributions;
+  const totalGrowth = projectedBalance + totalWithdrawals - totalContributions;
   const taxFreeGrowth = totalGrowth; // All HSA growth is tax-free
 
   return {
@@ -94,9 +104,11 @@ export function calculateHSA(inputs: HSAInputs): HSAResult {
     stateTaxSavings: round(stateTaxSavings),
     ficaTaxSavings: round(ficaTaxSavings),
     totalAnnualTaxSavings: round(totalAnnualTaxSavings),
+    deductibleContribution: taxableContribution,
     effectiveDiscount: round(effectiveDiscount, 1),
     projectedBalance,
     totalContributions: Math.round(totalContributions),
+    totalWithdrawals: Math.round(totalWithdrawals),
     totalGrowth: Math.round(totalGrowth),
     taxFreeGrowth: Math.round(taxFreeGrowth),
     projections,

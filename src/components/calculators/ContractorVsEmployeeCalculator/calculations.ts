@@ -1,4 +1,4 @@
-/** Contractor vs employee: net pay plus benefits on each side; tax comes from taxModels.ts. */
+/** Contractor vs employee: net pay plus benefits and retirement savings on each side; tax comes from taxModels.ts. */
 
 import { type Currency, getCurrencySymbol } from '../../../lib/regions';
 import {
@@ -9,7 +9,9 @@ import {
   type LineItem,
   type EmploymentType,
 } from './types';
+import { rateYear, ukTaxYear, type RateYear } from '../../../lib/rateYear';
 import { type TaxContext, contractorTax, employeeTax } from './taxModels';
+import { safe } from '../../../lib/nonNegative';
 
 /**
  * Standard work hours for comparison
@@ -17,11 +19,15 @@ import { type TaxContext, contractorTax, employeeTax } from './taxModels';
 const STANDARD_WORK_HOURS_PER_WEEK = 40;
 const STANDARD_WORK_WEEKS_PER_YEAR = 52;
 
+// Limit on all contributions to a defined contribution plan (SEP, solo 401(k)): Notices 2025-67 and 2026-66
+export const US_RETIREMENT_LIMIT: Readonly<Record<RateYear, number>> = { 2026: 72000, 2027: 75000 };
+
 // The suggested rate sits this far above break-even to cover unbilled weeks and late payers
 const RATE_BUFFER = 0.1;
 
-function taxContext(inputs: ContractorVsEmployeeInputs): TaxContext {
+function taxContext(inputs: ContractorVsEmployeeInputs, year: RateYear): TaxContext {
   return {
+    year,
     currency: inputs.currency,
     filingStatus: inputs.filingStatus,
     stateTaxRate: inputs.currency === 'USD' ? inputs.stateTaxRate : 0,
@@ -34,7 +40,8 @@ function taxContext(inputs: ContractorVsEmployeeInputs): TaxContext {
  * Calculate contractor compensation breakdown
  */
 function calculateContractorCompensation(
-  inputs: ContractorVsEmployeeInputs
+  inputs: ContractorVsEmployeeInputs,
+  year: RateYear
 ): CompensationBreakdown {
   const {
     contractorHourlyRate,
@@ -53,7 +60,11 @@ function calculateContractorCompensation(
   const healthInsuranceCost = contractorHealthInsuranceMonthly * 12;
   const businessExpenses = contractorBusinessExpensesMonthly * 12;
   const professionalServices = contractorAccountingAnnual + contractorInsuranceAnnual;
-  const retirementContribution = grossIncome * (contractorRetirementContribPercent / 100);
+  const plannedRetirement = grossIncome * (contractorRetirementContribPercent / 100);
+  const retirementContribution =
+    inputs.currency === 'USD'
+      ? Math.min(plannedRetirement, US_RETIREMENT_LIMIT[year])
+      : plannedRetirement;
 
   // Accounting and liability insurance are business expenses, so tax falls on profit
   const profit = grossIncome - businessExpenses - professionalServices;
@@ -61,7 +72,7 @@ function calculateContractorCompensation(
     profit,
     retirementContribution,
     healthInsuranceCost,
-    taxContext(inputs)
+    taxContext(inputs, year)
   );
 
   const totalCosts =
@@ -90,6 +101,8 @@ function calculateContractorCompensation(
     totalCompensation: grossIncome,
     totalCosts,
     netIncome,
+    // Own retirement savings stay the contractor's money, as the employer match does on the other side
+    totalValue: netIncome + retirementContribution,
     effectiveHourlyRate: annualBillableHours > 0 ? netIncome / annualBillableHours : 0,
   };
 }
@@ -97,12 +110,14 @@ function calculateContractorCompensation(
 /**
  * Calculate employee compensation breakdown
  */
-function calculateEmployeeCompensation(inputs: ContractorVsEmployeeInputs): CompensationBreakdown {
+function calculateEmployeeCompensation(
+  inputs: ContractorVsEmployeeInputs,
+  year: RateYear
+): CompensationBreakdown {
   const {
     employeeSalary,
     employeeBonusPercent,
     employer401kMatch,
-    employer401kMatchLimit,
     employerHealthInsuranceMonthly,
     employerDentalVisionMonthly,
     employerLifeDisabilityMonthly,
@@ -118,14 +133,10 @@ function calculateEmployeeCompensation(inputs: ContractorVsEmployeeInputs): Comp
   const dentalVisionValue = employerDentalVisionMonthly * 12;
   const lifeDisabilityValue = employerLifeDisabilityMonthly * 12;
 
-  // 401k match value (assumes employee contributes enough to get full match)
-  const maxMatchableContribution = employeeSalary * (employer401kMatchLimit / 100);
-  const retirementMatchValue =
-    employer401kMatchLimit > 0
-      ? maxMatchableContribution * (employer401kMatch / employer401kMatchLimit)
-      : 0;
+  // Assumes the employee contributes enough to get the full match
+  const retirementMatchValue = employeeSalary * (employer401kMatch / 100);
 
-  // PTO value (daily rate × days)
+  // Paid days off are already in the salary, so this is shown and never added
   const dailyRate = employeeSalary / 260; // ~260 working days per year
   const ptoValue = dailyRate * (paidTimeOffDays + paidHolidaysDays);
 
@@ -134,12 +145,11 @@ function calculateEmployeeCompensation(inputs: ContractorVsEmployeeInputs): Comp
     dentalVisionValue +
     lifeDisabilityValue +
     retirementMatchValue +
-    ptoValue +
     otherBenefitsAnnual;
 
   const totalCompensation = grossIncome + bonus + totalBenefitsValue;
 
-  const { socialTax, incomeTax } = employeeTax(grossIncome + bonus, taxContext(inputs));
+  const { socialTax, incomeTax } = employeeTax(grossIncome + bonus, taxContext(inputs, year));
   const totalCosts = socialTax + incomeTax;
   const netIncome = grossIncome + bonus - totalCosts;
 
@@ -164,18 +174,17 @@ function calculateEmployeeCompensation(inputs: ContractorVsEmployeeInputs): Comp
     totalCompensation,
     totalCosts,
     netIncome,
+    totalValue: netIncome + totalBenefitsValue,
     effectiveHourlyRate: actualWorkHours > 0 ? netIncome / actualWorkHours : 0,
   };
 }
 
-const employeeValue = (e: CompensationBreakdown) => e.totalCompensation - e.totalCosts;
-
-/** Smallest x >= 0 with f(x) >= target, for f increasing; 0 if f never gets there. */
-function solveIncreasing(f: (x: number) => number, target: number, start: number): number {
+/** Smallest x >= 0 with f(x) >= target, for f increasing; null if f never gets there. */
+function solveIncreasing(f: (x: number) => number, target: number, start: number): number | null {
   if (f(0) >= target) return 0;
   let hi = Math.max(1, start);
   for (let i = 0; f(hi) < target; i++) {
-    if (i > 40) return 0;
+    if (i > 40) return null;
     hi *= 2;
   }
   let lo = 0;
@@ -193,13 +202,13 @@ function solveIncreasing(f: (x: number) => number, target: number, start: number
 function calculateComparison(
   contractor: CompensationBreakdown,
   employee: CompensationBreakdown,
-  inputs: ContractorVsEmployeeInputs
+  inputs: ContractorVsEmployeeInputs,
+  year: RateYear
 ): ComparisonMetrics {
   const { contractorHourlyRate, employeeSalary } = inputs;
 
-  // A contractor has no benefits, so their value is net income
-  const contractorValue = contractor.netIncome;
-  const empValue = employeeValue(employee);
+  const contractorValue = contractor.totalValue;
+  const empValue = employee.totalValue;
 
   const winner: EmploymentType = contractorValue > empValue ? 'contractor' : 'employee';
   const annualDifference = Math.abs(contractorValue - empValue);
@@ -207,12 +216,14 @@ function calculateComparison(
 
   // Re-run the same tax models instead of guessing a cost ratio
   const breakEvenContractRate = solveIncreasing(
-    (rate) => calculateContractorCompensation({ ...inputs, contractorHourlyRate: rate }).netIncome,
+    (rate) =>
+      calculateContractorCompensation({ ...inputs, contractorHourlyRate: rate }, year).totalValue,
     empValue,
     contractorHourlyRate
   );
   const breakEvenSalary = solveIncreasing(
-    (salary) => employeeValue(calculateEmployeeCompensation({ ...inputs, employeeSalary: salary })),
+    (salary) =>
+      calculateEmployeeCompensation({ ...inputs, employeeSalary: salary }, year).totalValue,
     contractorValue,
     employeeSalary
   );
@@ -225,7 +236,10 @@ function calculateComparison(
     breakEvenContractRate,
     breakEvenSalary,
     rateToSalaryMultiplier: employeeSalary > 0 ? (contractorHourlyRate * 2080) / employeeSalary : 0,
-    recommendedContractRate: Math.ceil((breakEvenContractRate * (1 + RATE_BUFFER)) / 5) * 5,
+    recommendedContractRate:
+      breakEvenContractRate === null
+        ? null
+        : Math.ceil((breakEvenContractRate * (1 + RATE_BUFFER)) / 5) * 5,
   };
 }
 
@@ -264,13 +278,7 @@ function generateLineItems(
       label: 'Retirement Match / Contribution',
       contractor: -contractor.retirementContribution,
       employee: employee.retirementMatchValue,
-      note: 'Employee: Free match. Contractor: Self-funded',
-    },
-    {
-      label: 'PTO Value',
-      contractor: 0,
-      employee: employee.ptoValue,
-      note: 'Contractor unpaid time off already factored into weeks worked',
+      note: 'Employee: Free match. Contractor: own savings, counted in total value',
     },
     {
       label: 'Other Benefits',
@@ -302,11 +310,8 @@ function generateLineItems(
   ];
 }
 
-/** A cleared or partial entry ("-", "1e") parses to NaN; treat it as 0. */
-const safe = (v: number): number => (Number.isFinite(v) ? v : 0);
-
 /**
- * Coerce every numeric input to a finite value, leaving non-numeric fields intact.
+ * Coerce every numeric input to a finite value of 0 or more, leaving non-numeric fields intact.
  */
 function sanitizeInputs(inputs: ContractorVsEmployeeInputs): ContractorVsEmployeeInputs {
   return {
@@ -317,7 +322,6 @@ function sanitizeInputs(inputs: ContractorVsEmployeeInputs): ContractorVsEmploye
     employeeSalary: safe(inputs.employeeSalary),
     employeeBonusPercent: safe(inputs.employeeBonusPercent),
     employer401kMatch: safe(inputs.employer401kMatch),
-    employer401kMatchLimit: safe(inputs.employer401kMatchLimit),
     employerHealthInsuranceMonthly: safe(inputs.employerHealthInsuranceMonthly),
     employerDentalVisionMonthly: safe(inputs.employerDentalVisionMonthly),
     employerLifeDisabilityMonthly: safe(inputs.employerLifeDisabilityMonthly),
@@ -338,19 +342,22 @@ function sanitizeInputs(inputs: ContractorVsEmployeeInputs): ContractorVsEmploye
  * Main calculation function
  */
 export function calculateComparison_main(
-  rawInputs: ContractorVsEmployeeInputs
+  rawInputs: ContractorVsEmployeeInputs,
+  year: RateYear = rawInputs.currency === 'GBP' ? ukTaxYear() : rateYear()
 ): ContractorVsEmployeeResult {
   const inputs = sanitizeInputs(rawInputs);
-  const contractor = calculateContractorCompensation(inputs);
-  const employee = calculateEmployeeCompensation(inputs);
-  const comparison = calculateComparison(contractor, employee, inputs);
+  const contractor = calculateContractorCompensation(inputs, year);
+  const employee = calculateEmployeeCompensation(inputs, year);
+  const comparison = calculateComparison(contractor, employee, inputs, year);
   const lineItems = generateLineItems(contractor, employee, inputs.currency);
 
   const hoursWorkedContractor =
     inputs.contractorBillableHoursPerWeek * inputs.contractorWeeksPerYear;
-  const hoursWorkedEmployee =
+  const hoursWorkedEmployee = Math.max(
+    0,
     STANDARD_WORK_HOURS_PER_WEEK * STANDARD_WORK_WEEKS_PER_YEAR -
-    (inputs.paidTimeOffDays + inputs.paidHolidaysDays) * 8;
+      (inputs.paidTimeOffDays + inputs.paidHolidaysDays) * 8
+  );
 
   return {
     contractor,
@@ -375,7 +382,7 @@ export function formatCurrency(amount: number, currency: Currency): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  return amount < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
+  return Math.round(amount) < 0 ? `-${symbol}${formatted}` : `${symbol}${formatted}`;
 }
 
 /**
@@ -383,7 +390,7 @@ export function formatCurrency(amount: number, currency: Currency): string {
  */
 export function formatHourlyRate(amount: number, currency: Currency): string {
   const symbol = getCurrencySymbol(currency);
-  return `${symbol}${amount.toFixed(2)}/hr`;
+  return `${amount < 0 ? '-' : ''}${symbol}${Math.abs(amount).toFixed(2)}/hr`;
 }
 
 /**
@@ -421,10 +428,10 @@ export const SOCIAL_TAX_INFO: Record<Currency, { label: string; note: string }> 
   },
   GBP: {
     label: 'Class 4: 6%, then 2%',
-    note: 'Contractor: Class 4 on profit. Employee: Class 1 on pay',
+    note: 'Contractor: Class 4 on profit, as a sole trader. A limited company, an umbrella company or an inside-IR35 contract gives a different result. Employee: Class 1 on pay',
   },
   EUR: {
     label: 'At the rate you enter',
-    note: "Contractor: the rate you enter. Employee: the country's employee rate",
+    note: "Contractor: the rate you enter under Tax Settings, so a rough guide. Employee: the country's employee rate",
   },
 };

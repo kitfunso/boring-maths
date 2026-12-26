@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { CARDS } from '../../src/components/calculators/CardPerksCalculator/data/cards';
 import {
+  DEFAULT_ASSUMPTIONS,
   DEFAULT_POINT_VALUE_PENCE,
   VOUCHER_BENCHMARK,
   VOUCHER_BENCHMARK_AVIOS,
@@ -10,11 +11,13 @@ import {
   resolveVoucherBenchmarkAvios,
   DATA_LAST_VERIFIED,
 } from '../../src/components/calculators/CardPerksCalculator/data/pointValues';
+import { valueFor } from '../../src/components/calculators/CardPerksCalculator/calculations';
+import { buildDefaultInputs } from '../../src/components/calculators/CardPerksCalculator/types';
 import { NOT_OFFERED } from '../../src/components/calculators/AviosDestinationFinder/types';
 import type { Destination } from '../../src/components/calculators/AviosDestinationFinder/types';
 
 // Hardcoded so this test does not need a runtime import from types.ts (owned by Task 1).
-const VALID_TYPES = ['credit', 'charge', 'debit', 'bnpl', 'plan'] as const;
+const VALID_TYPES = ['credit', 'debit', 'bnpl', 'plan'] as const;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -62,9 +65,9 @@ describe('CardProduct dataset', () => {
     }
   });
 
-  it('section75 is true only for credit and charge rows', () => {
+  it('section75 is true only for credit rows', () => {
     for (const c of CARDS) {
-      if (c.type === 'credit' || c.type === 'charge') continue;
+      if (c.type === 'credit') continue;
       expect(c.section75).toBe(false);
     }
   });
@@ -176,5 +179,56 @@ describe('DATA_LAST_VERIFIED', () => {
       CARDS[0].lastVerified
     );
     expect(DATA_LAST_VERIFIED).toBe(max);
+  });
+
+  it('values the Barclaycard and Virgin vouchers as what they are, not as a BA companion voucher', () => {
+    const inputs = buildDefaultInputs(DEFAULT_ASSUMPTIONS);
+    const net = (id: string) => valueFor(CARDS.find((c) => c.id === id)!, inputs).net;
+
+    // rewards 219 + 7,000 Avios (70) - fee 240 - FX 45
+    expect(net('barclaycard-avios-plus')).toBe(4);
+    // rewards 219 - fee 160 - FX 45; the upgrade or ticket is not priced
+    expect(net('virgin-atlantic-reward-plus')).toBe(14);
+  });
+
+  // UK prices since 14 October 2026, x 12: investingintheweb.com/reviews/revolut-review/, read 2026-12-24
+  it.each([
+    ['revolut-plus', 47.88],
+    ['revolut-premium', 107.88],
+    ['revolut-metal', 203.88],
+    ['revolut-ultra', 720],
+  ])('%s has the fee of a year at the present monthly price', (id, fee) => {
+    expect(CARDS.find((c) => c.id === id)!.fee).toEqual({ year1: fee, ongoing: fee });
+  });
+
+  // Issuer pages, read 2026-12-24
+  it.each([
+    // "Earn Rate 1.25 Avios for every £1 spent on purchases"
+    ['amex-ba-premium-plus', { groceries: 1.25, travel: 1.25, dining: 1.25, other: 1.25 }, 30000],
+    // "Receive 40,000 reward points when you spend £2,000", two points to a mile
+    ['hsbc-premier-world-elite', { groceries: 1.5, travel: 1.5, dining: 1.5, other: 1.5 }, 20000],
+    // "2% Cashback Up to £200 Cashback for the first 12 months of Cardmembership"
+    [
+      'amex-platinum-cashback-everyday',
+      { groceries: 0.5, travel: 0.5, dining: 0.5, other: 0.5 },
+      20000,
+    ],
+  ])('%s carries the earn rate and welcome offer on the issuer page', (id, earn, units) => {
+    const card = CARDS.find((c) => c.id === id)!;
+    expect(card.earn).toEqual(earn);
+    expect(card.welcomeBonus?.units).toBe(units);
+  });
+
+  // "please read the information here before applying for the new Platinum Credit Card", purchase
+  // rate 29.1%: americanexpress.com/en-gb/credit-cards/platinum-card/, read 2026-12-24
+  it('charges interest on a balance carried on Amex Platinum, which is a credit card now', () => {
+    const inputs = {
+      ...buildDefaultInputs(DEFAULT_ASSUMPTIONS),
+      clearsBalance: false,
+      carriedBalance: 2000,
+    };
+    const platinum = CARDS.find((c) => c.id === 'amex-platinum')!;
+    expect(platinum.type).toBe('credit');
+    expect(valueFor(platinum, inputs).interest).toBe(582);
   });
 });

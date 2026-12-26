@@ -6,57 +6,62 @@
 
 import type { USSelfEmploymentTaxInputs, USSelfEmploymentTaxResult } from './types';
 import {
-  ESTIMATED_TAX_DUE_DATES_2026,
-  STANDARD_DEDUCTION_2026,
+  ESTIMATED_TAX_DUE_DATES,
+  STANDARD_DEDUCTION,
+  employeeFica,
   federalIncomeTax,
   qbiDeduction,
   selfEmploymentTax,
-} from '../../../lib/us-tax-2026';
+} from '../../../lib/us-tax';
+import { rateYear, type RateYear } from '../../../lib/rateYear';
+import { safe } from '../../../lib/nonNegative';
 
 export function calculateSelfEmploymentTax(
-  inputs: USSelfEmploymentTaxInputs
+  inputs: USSelfEmploymentTaxInputs,
+  year: RateYear = rateYear()
 ): USSelfEmploymentTaxResult {
-  const {
-    filingStatus,
-    selfEmploymentIncome,
-    businessExpenses,
-    otherIncome,
-    deductionType,
-    itemizedDeductions,
-  } = inputs;
+  const { filingStatus, deductionType } = inputs;
+  const ownWages = safe(inputs.ownWages);
+  const spouseWages = filingStatus === 'married_jointly' ? safe(inputs.spouseWages) : 0;
+  const otherIncome = safe(inputs.otherIncome);
 
-  // Net self-employment income (after business expenses)
-  const netSelfEmployment = Math.max(0, selfEmploymentIncome - businessExpenses);
+  // Net self-employment income (after business expenses); a loss still lowers income tax
+  const netSelfEmployment = safe(inputs.selfEmploymentIncome) - safe(inputs.businessExpenses);
 
-  // Other income counts as W-2 wages for the Social Security base and the 0.9% threshold
-  const se = selfEmploymentTax(netSelfEmployment, otherIncome, filingStatus);
+  const se = selfEmploymentTax(netSelfEmployment, ownWages, filingStatus, spouseWages, year);
   const halfSETaxDeduction = se.deductibleHalf;
 
   // Calculate federal income tax
-  const standardDeduction = STANDARD_DEDUCTION_2026[filingStatus];
+  const standardDeduction = STANDARD_DEDUCTION[year][filingStatus];
   const deductionUsed =
-    deductionType === 'standard' ? standardDeduction : Math.max(itemizedDeductions, 0);
+    deductionType === 'standard' ? standardDeduction : safe(inputs.itemizedDeductions);
 
-  // Adjusted Gross Income = Net SE + Other Income - Half SE Tax
-  const agi = netSelfEmployment + otherIncome - halfSETaxDeduction;
+  // Adjusted Gross Income = all income - half SE tax
+  const totalIncome = netSelfEmployment + ownWages + spouseWages + otherIncome;
+  const agi = totalIncome - halfSETaxDeduction;
 
   // The 20% QBI deduction comes after the standard or itemized deduction
   const taxableBeforeQbi = Math.max(0, agi - deductionUsed);
-  const qbi = qbiDeduction(netSelfEmployment - halfSETaxDeduction, taxableBeforeQbi, filingStatus);
+  const qbi = qbiDeduction(
+    netSelfEmployment - halfSETaxDeduction,
+    taxableBeforeQbi,
+    filingStatus,
+    year
+  );
   const taxableIncome = Math.max(0, taxableBeforeQbi - qbi);
-  const federalTax = federalIncomeTax(taxableIncome, filingStatus);
+  const federalTax = federalIncomeTax(taxableIncome, filingStatus, year);
 
   const totalTax = se.total + federalTax;
 
-  // Effective rate on total income
-  const totalIncome = selfEmploymentIncome + otherIncome;
+  // Effective rate on income after business expenses
   const effectiveRate = totalIncome > 0 ? (totalTax / totalIncome) * 100 : 0;
 
-  // Quarterly estimated payment
-  const quarterlyPayment = totalTax / 4;
+  // Quarterly estimated payment: what paychecks have not already covered
+  const quarterlyPayment = Math.max(0, totalTax - safe(inputs.taxWithheld)) / 4;
 
-  // After-tax income
-  const afterTaxIncome = totalIncome - businessExpenses - totalTax;
+  // After-tax income, less the Social Security and Medicare withheld from wages
+  const afterTaxIncome =
+    totalIncome - totalTax - employeeFica(ownWages, filingStatus, spouseWages, year);
 
   return {
     netSelfEmployment: Math.round(netSelfEmployment),
@@ -72,7 +77,7 @@ export function calculateSelfEmploymentTax(
     effectiveRate: Math.round(effectiveRate * 100) / 100,
     quarterlyPayment: Math.round(quarterlyPayment),
     afterTaxIncome: Math.round(afterTaxIncome),
-    quarterlyDueDates: ESTIMATED_TAX_DUE_DATES_2026.map((q) => q.date),
+    quarterlyDueDates: ESTIMATED_TAX_DUE_DATES[year].map((q) => q.date),
   };
 }
 

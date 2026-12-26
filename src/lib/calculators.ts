@@ -422,7 +422,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Electricity Cost',
-    description: 'Calculate appliance running costs - daily, monthly, and yearly.',
+    description: 'Calculate appliance running costs per month and per year.',
     href: '/calculators/electricity-cost-calculator/',
     icon: 'bolt',
     color: 'amber',
@@ -479,7 +479,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Baking Conversion Calculator',
-    description: 'Convert cups to grams, ounces to ml, and more for 14 baking ingredients.',
+    description: 'Convert cups to grams, fluid ounces to ml, and more for 14 baking ingredients.',
     href: '/calculators/baking-conversion-calculator/',
     icon: 'swap',
     color: 'amber',
@@ -497,7 +497,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Dog Age Calculator',
-    description: 'Convert dog years to human years using accurate, science-based formulas.',
+    description: 'Convert dog years to human years with ageing rates for four dog sizes.',
     href: '/calculators/dog-age-calculator/',
     icon: 'paw',
     color: 'amber',
@@ -676,7 +676,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'US Tax Bracket Calculator',
     description:
-      'Find your 2025 federal tax bracket with visual breakdown of how your income is taxed.',
+      'Find your 2025, 2026 or 2027 federal tax bracket with visual breakdown of how your income is taxed.',
     href: '/calculators/us-tax-bracket-calculator/',
     icon: 'chart',
     color: 'blue',
@@ -742,7 +742,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Inflation Calculator',
     description:
-      'Calculate how inflation affects purchasing power using historical US CPI data from 1920-2025.',
+      'Calculate how inflation affects purchasing power using US CPI data from 1920 to 2025.',
     href: '/calculators/inflation-calculator/',
     icon: 'trending',
     color: 'amber',
@@ -1025,7 +1025,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Catering Calculator',
-    description: 'Calculate food quantities and costs for catered events of any size.',
+    description: 'Calculate food quantities for catered events of any size.',
     href: '/calculators/catering-calculator/',
     icon: 'glass',
     color: 'coral',
@@ -1084,7 +1084,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Fence Calculator',
     description:
-      'Calculate materials needed for fencing projects including posts, rails, and pickets.',
+      'Calculate the panels, posts, concrete, and gates for a fence, with a cost estimate.',
     href: '/calculators/fence-calculator/',
     icon: 'layers',
     color: 'amber',
@@ -1112,8 +1112,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Job Offer Comparison',
-    description:
-      'Compare multiple job offers including salary, benefits, commute, and growth potential.',
+    description: 'Compare two job offers including salary, benefits, commute, and time off.',
     href: '/calculators/job-offer-comparison-calculator/',
     icon: 'swap',
     color: 'green',
@@ -1122,7 +1121,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Marketplace Fees Calculator',
-    description: 'Calculate seller fees across Amazon, eBay, Etsy, and other marketplaces.',
+    description: 'Compare seller fees across Amazon, eBay, and Etsy.',
     href: '/calculators/marketplace-fees-calculator/',
     icon: 'percent',
     color: 'amber',
@@ -1132,8 +1131,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Moving Cost Calculator',
-    description:
-      'Estimate the total cost of moving including movers, supplies, and travel expenses.',
+    description: 'Estimate the total cost of moving including movers, supplies, and storage.',
     href: '/calculators/moving-cost-calculator/',
     icon: 'home',
     color: 'blue',
@@ -1189,7 +1187,8 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Salary to Hourly',
-    description: 'Convert annual salary to hourly rate with tax and benefits adjustments.',
+    description:
+      'Convert annual salary to hourly rate from the hours you work, time off and benefits.',
     href: '/calculators/salary-to-hourly-calculator/',
     icon: 'calculator',
     color: 'blue',
@@ -1209,7 +1208,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Solar Panel Calculator',
-    description: 'Estimate solar panel system size, costs, and savings for your home.',
+    description: 'Estimate solar panel costs, payback, and savings for your home.',
     href: '/calculators/solar-panel-calculator/',
     icon: 'bolt',
     color: 'amber',
@@ -1318,7 +1317,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'TDEE Calculator',
     description:
-      'Calculate your Total Daily Energy Expenditure based on activity level and body composition.',
+      'Calculate your Total Daily Energy Expenditure from your age, height, weight and activity level.',
     href: '/calculators/tdee-calculator/',
     icon: 'heart',
     color: 'coral',
@@ -1327,7 +1326,8 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Body Fat Calculator',
-    description: 'Estimate your body fat percentage using multiple measurement methods.',
+    description:
+      'Estimate your body fat percentage from tape measurements with the US Navy method.',
     href: '/calculators/body-fat-calculator/',
     icon: 'heart',
     color: 'green',
@@ -1346,7 +1346,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Currency Converter',
-    description: 'Convert between world currencies with live exchange rates.',
+    description: 'Convert between 20 world currencies at recent reference rates.',
     href: '/calculators/currency-converter/',
     icon: 'swap',
     color: 'green',
@@ -1356,7 +1356,8 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Time Zone Converter',
-    description: 'Convert times between world time zones with daylight saving support.',
+    description:
+      'Convert times between world time zones, with daylight saving for the date you pick.',
     href: '/calculators/time-zone-converter/',
     icon: 'calendar',
     color: 'blue',
@@ -1365,7 +1366,7 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Council Tax Calculator',
-    description: 'Calculate council tax bills by band and local authority across the UK.',
+    description: 'Estimate council tax bills by band and region in England, Scotland and Wales.',
     href: '/calculators/council-tax-calculator/',
     icon: 'home',
     color: 'blue',
@@ -1700,7 +1701,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'UK Statutory Maternity Pay',
     description:
-      'Work out SMP: 90% of your earnings for 6 weeks, then the lower of £194.32 and 90% for up to 33 more weeks.',
+      'Work out SMP: 90% of your earnings for 6 weeks, then the lower of the standard weekly rate and 90% for up to 33 more weeks.',
     href: '/calculators/uk-statutory-maternity-pay-calculator/',
     icon: 'briefcase',
     color: 'violet',
@@ -1747,7 +1748,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Roth IRA Calculator',
     description:
-      'Project the tax-free growth of your Roth IRA to retirement, with 2026 contribution limits.',
+      'Project the tax-free growth of your Roth IRA to retirement, with 2026 and 2027 contribution limits.',
     href: '/calculators/roth-ira-calculator/',
     icon: 'trending',
     color: 'accent',
@@ -1792,7 +1793,8 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'Ireland Salary Calculator',
-    description: 'Calculate your Irish take-home pay after income tax, USC, and PRSI for 2026.',
+    description:
+      'Calculate your Irish take-home pay after income tax, USC, and PRSI for 2026 and 2027.',
     href: '/calculators/ireland-salary-calculator/',
     icon: 'calculator',
     color: 'green',
@@ -1804,7 +1806,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Germany Salary Calculator',
     description:
-      'Estimate your German net salary (Brutto-Netto) after income tax and social contributions for 2026.',
+      'Estimate your German net salary (Brutto-Netto) after income tax and social contributions for 2026 and 2027.',
     href: '/calculators/germany-salary-calculator/',
     icon: 'calculator',
     color: 'blue',
@@ -1815,7 +1817,8 @@ export const calculators: readonly CalculatorEntry[] = [
   },
   {
     title: 'France Salary Calculator',
-    description: 'Convert your French gross salary to net pay after social contributions for 2026.',
+    description:
+      'Convert your French gross salary to net pay after social contributions for 2026 and 2027.',
     href: '/calculators/france-salary-calculator/',
     icon: 'calculator',
     color: 'violet',
@@ -1901,7 +1904,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Singapore Take-Home Pay Calculator',
     description:
-      'Work out your Singapore net salary after CPF, using the contribution rates that apply from 1 January 2026.',
+      'Work out your Singapore net salary after CPF, using the contribution rates for 2026 and 2027.',
     href: '/calculators/singapore-take-home-pay-calculator/',
     icon: 'calculator',
     color: 'green',
@@ -1923,7 +1926,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Singapore Income Tax Calculator',
     description:
-      'Estimate your Singapore resident income tax for YA2026 using the published progressive brackets.',
+      'Estimate your Singapore resident income tax for YA2026 or YA2027 using the published progressive brackets.',
     href: '/calculators/singapore-income-tax-calculator/',
     icon: 'percent',
     color: 'coral',
@@ -1956,7 +1959,7 @@ export const calculators: readonly CalculatorEntry[] = [
   {
     title: 'Singapore CPF Retirement Sum Calculator',
     description:
-      'See where your CPF balance sits against the 2026 Basic, Full and Enhanced Retirement Sums.',
+      'See where your CPF balance sits against the 2026 or 2027 Basic, Full and Enhanced Retirement Sums.',
     href: '/calculators/singapore-cpf-retirement-sum-calculator/',
     icon: 'shield',
     color: 'ocean',

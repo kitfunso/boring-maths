@@ -12,10 +12,14 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { USSelfEmploymentTaxCalculator } from '../../components/calculators/USSelfEmploymentTaxCalculator';
 import {
-  SOCIAL_SECURITY_WAGE_BASE_2026,
-  QBI_THRESHOLD_2026,
-  QBI_PHASE_IN_END_2026,
-} from '../../lib/us-tax-2026';
+  ESTIMATED_TAX_DUE_DATES,
+  SOCIAL_SECURITY_WAGE_BASE,
+  QBI_THRESHOLD,
+  QBI_PHASE_IN_END,
+} from '../../lib/us-tax';
+import { rateYear } from '../../lib/rateYear';
+
+const year = rateYear();
 
 const usd = (n: number) =>
   new Intl.NumberFormat('en-US', {
@@ -24,9 +28,8 @@ const usd = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-const title = 'Free Self-Employment Tax Calculator: 1099 Freelancer Tax | Boring Math';
-const description =
-  'Free self-employment tax calculator for freelancers and contractors. Calculate your 15.3% SE tax, federal income tax, and quarterly estimated payments for 2026.';
+const title = 'Free Self-Employment Tax Calculator: 1099 Freelancer Tax';
+const description = `Free self-employment tax calculator for freelancers and contractors. Calculate your 15.3% SE tax, federal income tax, and quarterly estimated payments for ${year}.`;
 const keywords =
   'self employment tax calculator, 1099 tax calculator, freelance tax calculator, quarterly estimated tax, SE tax calculator, independent contractor tax';
 const canonicalURL = '/calculators/us-self-employment-tax-calculator';
@@ -70,26 +73,26 @@ const faqs = [
   },
   {
     question: 'How do I calculate my self-employment tax?',
-    answer: `SE tax is calculated on 92.35% of your net self-employment income (income minus business expenses). Multiply that by 15.3% for incomes under the Social Security wage base (${usd(SOCIAL_SECURITY_WAGE_BASE_2026)} in 2026). Above that, only the 2.9% Medicare portion applies to additional income.`,
+    answer: `SE tax is calculated on 92.35% of your net self-employment income (income minus business expenses), and nothing is due if that comes to less than $400. Multiply that by 15.3% for incomes under the Social Security wage base (${usd(SOCIAL_SECURITY_WAGE_BASE[year])} in ${year}). Above that, only the 2.9% Medicare portion applies to additional income.`,
   },
   {
     question: 'Do I need to pay quarterly estimated taxes?',
     answer:
-      'Yes, if you expect to owe $1,000 or more in taxes. The IRS requires quarterly payments to avoid underpayment penalties. Due dates are April 15, June 15, September 15, and January 15. Missing payments can result in penalties even if you pay the full amount when filing.',
+      'Yes, if you expect to owe $1,000 or more in taxes. Tax withheld from a job counts first. The IRS requires quarterly payments to avoid underpayment penalties. Due dates are April 15, June 15, September 15, and January 15. Missing payments can result in penalties even if you pay the full amount when filing.',
   },
   {
     question: 'What business expenses can I deduct?',
     answer:
-      'Common deductions include: home office expenses, equipment and software, internet and phone bills (business portion), professional services, marketing costs, travel expenses, health insurance premiums (if self-employed), and retirement contributions (SEP IRA, Solo 401k).',
+      'Common deductions include: home office expenses, equipment and software, internet and phone bills (business portion), professional services, marketing costs, and travel expenses. Your own health insurance premiums and retirement contributions (SEP IRA, Solo 401k) are different: they lower your income tax on Schedule 1, not your business profit, so leave them out of the expenses box here.',
   },
   {
     question: 'How can I reduce my self-employment tax?',
     answer:
-      'Key strategies include: maximizing legitimate business deductions, contributing to a SEP IRA or Solo 401(k), considering S-Corp election if income exceeds ~$50k, and deducting health insurance premiums. An S-Corp can help split income between salary (subject to SE tax) and distributions (not subject to SE tax).',
+      'Claim every legitimate business expense, since SE tax falls on profit, and consider an S-Corp election if profit is high enough to cover the extra payroll and filing costs. Contributions to a SEP IRA or Solo 401(k) and your health insurance premiums lower your income tax only, not your SE tax. An S-Corp can help split income between salary, which carries Social Security and Medicare payroll tax at the same 15.3% (half from the company, half from your pay), and distributions, which carry neither payroll tax nor SE tax.',
   },
   {
-    question: 'What is the Social Security wage base for 2026?',
-    answer: `The Social Security wage base for 2026 is ${usd(SOCIAL_SECURITY_WAGE_BASE_2026)}. This means you only pay the 12.4% Social Security portion of SE tax on the first ${usd(SOCIAL_SECURITY_WAGE_BASE_2026)} of net self-employment earnings. Income above this is only subject to the 2.9% Medicare tax (plus 0.9% additional Medicare tax if over $200k).`,
+    question: `What is the Social Security wage base for ${year}?`,
+    answer: `The Social Security wage base for ${year} is ${usd(SOCIAL_SECURITY_WAGE_BASE[year])}. This means you only pay the 12.4% Social Security portion of SE tax on the first ${usd(SOCIAL_SECURITY_WAGE_BASE[year])} of net self-employment earnings. Income above this is only subject to the 2.9% Medicare tax (plus 0.9% additional Medicare tax if over $200k).`,
   },
   {
     question: 'What is the additional Medicare tax?',
@@ -147,8 +150,9 @@ const schemaBreadcrumbs = [
         home office, travel, and other legitimate expenses.
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Add any other income</strong> – W-2 wages or other income
-        that affects your tax bracket.
+        <strong class="text-[var(--color-cream)]">Add wages and other income</strong> – Your own W-2 wages,
+        a spouse's wages if you file jointly, and income such as interest or rent. Enter the federal tax
+        already withheld from paychecks.
       </li>
       <li>
         <strong class="text-[var(--color-cream)]">Review your quarterly payments</strong> – See how much
@@ -168,21 +172,23 @@ const schemaBreadcrumbs = [
         <strong class="text-blue-400">Federal income tax</strong> is calculated after deducting half your
         SE tax and the standard deduction. The calculator then takes the 20% qualified business income
         (QBI) deduction, which most sole proprietors can claim. It phases out for single filers with taxable
-        income between {usd(QBI_THRESHOLD_2026.single)} and {usd(QBI_PHASE_IN_END_2026.single)}
-        (joint {usd(QBI_THRESHOLD_2026.married_jointly)} to {
-          usd(QBI_PHASE_IN_END_2026.married_jointly)
+        income between {usd(QBI_THRESHOLD[year].single)} and {usd(QBI_PHASE_IN_END[year].single)}
+        (joint {usd(QBI_THRESHOLD[year].married_jointly)} to {
+          usd(QBI_PHASE_IN_END[year].married_jointly)
         }) when the business has no employees. A specified service business, such as consulting, can
         lose it faster.
       </p>
       <p>
         <strong class="text-amber-400">Quarterly payments</strong> help you avoid underpayment penalties.
-        Pay 1/4 of your estimated annual tax each quarter on the due dates shown.
+        Pay 1/4 of the tax that is not already withheld on each due date shown. If you have made no payment
+        for {year} yet, the whole amount is due by {ESTIMATED_TAX_DUE_DATES[year][3].date}, and a
+        penalty can apply to the earlier dates.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-25"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: Qualified business income deduction',
@@ -215,6 +221,14 @@ const schemaBreadcrumbs = [
       {
         label: 'IRS: Publication 505, Tax Withholding and Estimated Tax',
         href: 'https://www.irs.gov/publications/p505',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
+      },
+      {
+        label: 'IRS: Topic no. 751, Social Security wage base for 2026 and 2027',
+        href: 'https://www.irs.gov/taxtopics/tc751',
       },
     ]}
   />

@@ -8,8 +8,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeStampDuty } from '../../components/calculators/SingaporeStampDuty';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore Stamp Duty Calculator 2026: BSD + ABSD | Boring Math';
+const title = `Singapore Stamp Duty Calculator ${rateYear()}: BSD + ABSD | Boring Math`;
 const description =
   'Calculate Singapore Buyer Stamp Duty (BSD) and Additional Buyer Stamp Duty (ABSD) on a residential property purchase, by buyer profile and property count.';
 const keywords =
@@ -72,17 +73,17 @@ const faqs = [
   {
     question: 'How much ABSD do Permanent Residents, Foreigners and Entities pay?',
     answer:
-      'A Permanent Resident pays 5% ABSD on a first property, 30% on a second, and 35% on a third or later. Foreigners pay a flat 60% ABSD on any residential property, and entities such as companies pay a flat 65%, regardless of how many properties they already hold.',
+      'A Permanent Resident pays 5% ABSD on a first property, 30% on a second, and 35% on a third or later. Foreigners pay a flat 60% ABSD on any residential property, and entities such as companies pay a flat 65%, regardless of how many properties they already hold. Housing developers have their own rate, 40%, which this calculator does not offer. When buyers with different profiles buy together, the highest rate among them applies to the whole price, unless the relief for married couples below applies.',
   },
   {
     question: 'Does a Free Trade Agreement change the ABSD rate?',
     answer:
-      'Nationals and permanent residents of a few countries with a relevant Free Trade Agreement with Singapore, such as the US, Switzerland, Liechtenstein and Norway, are treated the same as Singapore Citizens for ABSD purposes. This calculator does not model that exemption; if it may apply to you, check IRAS directly.',
+      'Nationals of the United States, and nationals and permanent residents of Iceland, Liechtenstein, Norway and Switzerland, are treated the same as Singapore Citizens for ABSD purposes. This calculator does not model that exemption; if it may apply to you, check IRAS directly.',
   },
   {
-    question: 'Is there ABSD relief for married couples buying a replacement home?',
+    question: 'Is there ABSD relief for married couples?',
     answer:
-      'Yes, a scheme exists that lets a married couple claim a refund of ABSD paid on a replacement residential property if they sell their first one within a set time limit. This calculator does not model that relief; if you may qualify, check the current IRAS conditions before relying on this estimate.',
+      'Yes, for couples with at least one Singapore Citizen who buy in their two names only. If neither owns a home, IRAS can waive the ABSD in full, even when the other spouse is a foreigner. If it is their second home, they can claim the ABSD back when they sell the first within 6 months. This calculator does not model either relief, so its ABSD figure can be far too high for such a couple. Check the IRAS conditions.',
   },
   {
     question: 'Is BSD or ABSD charged on the purchase price or the market value?',
@@ -131,15 +132,17 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="How to use this calculator">
     <p>
-      Enter the purchase price of the residential property, choose your buyer profile (Singapore
-      Citizen, Permanent Resident, Foreigner or Entity), and select how many residential properties
-      you already own. The calculator updates instantly with no submit button to press.
+      Enter the purchase price of the residential property, or its market value if that is higher,
+      choose your buyer profile (Singapore Citizen, Permanent Resident, Foreigner or Entity), and
+      select how many homes you already own in Singapore. The calculator updates instantly with no
+      submit button to press.
     </p>
     <p>
-      The property count means how many residential properties you owned before this purchase, so
-      selecting 0 means this will be your first, 1 means it will be your second, and 2 or more means
-      it will be your third or later. Foreigners and entities pay the same flat ABSD rate regardless
-      of this figure.
+      The property count means how many residential properties in Singapore you owned before this
+      purchase, so selecting 0 means this will be your first, 1 means it will be your second, and 2
+      or more means it will be your third or later. A home you own only a share of, or inherited,
+      counts in full. Homes outside Singapore do not count. Foreigners and entities pay the same
+      flat ABSD rate regardless of this figure.
     </p>
     <p>
       The result shows Buyer Stamp Duty, Additional Buyer Stamp Duty, the combined total, and that
@@ -163,8 +166,9 @@ const schemaBreadcrumbs = [
       Foreigners and Entities pay a flat 60% and 65% respectively on any purchase.
     </p>
     <p>
-      Total stamp duty is BSD plus ABSD. The calculator also expresses that total as a percentage of
-      the purchase price so you can see the overall tax burden at a glance.
+      BSD and ABSD are each rounded down to the whole dollar, with a minimum of $1. Total stamp duty
+      is BSD plus ABSD. The calculator also expresses that total as a percentage of the purchase
+      price so you can see the overall tax burden at a glance.
     </p>
   </ContentSection>
 
@@ -190,7 +194,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: "IRAS: Buyer's Stamp Duty (BSD)",
@@ -199,6 +203,10 @@ const schemaBreadcrumbs = [
       {
         label: "IRAS: Additional Buyer's Stamp Duty (ABSD)",
         href: "https://www.iras.gov.sg/taxes/stamp-duty/for-property/buying-or-acquiring-property/additional-buyer's-stamp-duty-(absd)",
+      },
+      {
+        label: 'IRAS: Remission of ABSD for a married couple',
+        href: 'https://www.iras.gov.sg/taxes/stamp-duty/for-property/appeals-refunds-reliefs-and-remissions/common-stamp-duty-remissions-and-reliefs-for-property/remission-of-absd-for-a-married-couple',
       },
     ]}
   />

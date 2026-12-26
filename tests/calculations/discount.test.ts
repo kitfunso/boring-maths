@@ -3,7 +3,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateDiscount } from '../../src/components/calculators/DiscountCalculator/calculations';
+import {
+  calculateDiscount,
+  calculateDiscountScenarios,
+  findImpossibleInput,
+} from '../../src/components/calculators/DiscountCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/DiscountCalculator/types';
 
 describe('DiscountCalculator', () => {
@@ -17,6 +21,28 @@ describe('DiscountCalculator', () => {
       expect(result.discountPercent).toBe(25);
       expect(result.discountAmount).toBe(25);
       expect(result.finalPrice).toBe(75);
+    });
+
+    it.each([
+      [9.99, 50],
+      [0.05, 10],
+      [19.99, 25],
+      [100, 100],
+    ])('price paid and saving add up to %f at %f% off', (originalPrice, discountPercent) => {
+      const one = calculateDiscount({ ...getDefaultInputs(), originalPrice, discountPercent });
+      expect(one.finalPrice + one.discountAmount).toBeCloseTo(originalPrice, 6);
+      const [row] = calculateDiscountScenarios(originalPrice, [discountPercent]);
+      expect([row.final, row.savings]).toEqual([one.finalPrice, one.discountAmount]);
+    });
+
+    it.each([
+      ['percentOff', { discountPercent: 101 }, { discountPercent: 100 }],
+      ['finalPrice', { finalPrice: 100.01 }, { finalPrice: 100 }],
+      ['savedAmount', { savedAmount: 100.01 }, { savedAmount: 100 }],
+    ] as const)('names an impossible sale in mode %s', (mode, impossible, possible) => {
+      const base = { ...getDefaultInputs(), originalPrice: 100, mode };
+      expect(findImpossibleInput({ ...base, ...impossible })).toBeTruthy();
+      expect(findImpossibleInput({ ...base, ...possible })).toBeNull();
     });
 
     it('should handle edge case: zero values', () => {

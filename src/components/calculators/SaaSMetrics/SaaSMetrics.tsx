@@ -51,6 +51,20 @@ export default function SaaSMetrics() {
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
+  const quickRatio = !(result.mrr > 0)
+    ? 'n/a'
+    : inputs.churnRate > 0
+      ? result.quickRatio.toString()
+      : 'No churn';
+  const hasSalesSpend = result.mrr > 0 && inputs.cac > 0 && inputs.growthRate > 0;
+
+  const payback =
+    inputs.cac <= 0
+      ? 'n/a'
+      : inputs.arpu > 0 && inputs.grossMargin > 0
+        ? `${result.cacPaybackMonths} mo`
+        : 'Never';
+
   return (
     <ThemeProvider defaultColor="purple">
       <Card variant="elevated">
@@ -178,13 +192,17 @@ export default function SaaSMetrics() {
                   value={inputs.monthlyOpex}
                   onChange={(e) => updateInput('monthlyOpex', Number(e.currentTarget.value))}
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Include sales and marketing. Leave out hosting and support: the gross margin has
+                  taken them off already.
+                </p>
               </div>
             </div>
 
             {/* Right Column - Results */}
             <div className="space-y-6">
               {/* Overall Health Badge */}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <ResultCard
                   label="Monthly Recurring Revenue"
                   value={fmt(result.mrr)}
@@ -201,9 +219,12 @@ export default function SaaSMetrics() {
 
               <Grid responsive={{ sm: 2, md: 4 }} gap="md">
                 <MetricCard label="LTV" value={fmt(result.ltv)} />
-                <MetricCard label="LTV:CAC" value={`${result.ltvCacRatio}x`} />
-                <MetricCard label="CAC Payback" value={`${result.cacPaybackMonths} mo`} />
-                <MetricCard label="Quick Ratio" value={result.quickRatio.toString()} />
+                <MetricCard
+                  label="LTV:CAC"
+                  value={inputs.cac > 0 ? `${result.ltvCacRatio}x` : 'n/a'}
+                />
+                <MetricCard label="CAC Payback" value={payback} />
+                <MetricCard label="Quick Ratio" value={quickRatio} />
               </Grid>
 
               {/* Health Scores */}
@@ -255,7 +276,9 @@ export default function SaaSMetrics() {
                     <div className="text-xs text-[var(--color-muted)]">Target: 40%+</div>
                   </div>
                   <div>
-                    <div className="text-xs text-[var(--color-muted)]">Net Revenue Retention</div>
+                    <div className="text-xs text-[var(--color-muted)]">
+                      Monthly Revenue Retention
+                    </div>
                     <div className="text-2xl font-bold text-[var(--color-cream)]">
                       {result.netRevenueRetention}%
                     </div>
@@ -264,7 +287,7 @@ export default function SaaSMetrics() {
                   <div>
                     <div className="text-xs text-[var(--color-muted)]">Magic Number</div>
                     <div className="text-2xl font-bold text-[var(--color-cream)]">
-                      {result.magicNumber}
+                      {hasSalesSpend ? result.magicNumber : 'n/a'}
                     </div>
                     <div className="text-xs text-[var(--color-muted)]">Target: &gt;0.75</div>
                   </div>
@@ -276,27 +299,30 @@ export default function SaaSMetrics() {
                       {result.burnRate > 0 ? fmt(result.burnRate) : 'Profitable'}
                     </div>
                     <div className="text-xs text-[var(--color-muted)]">
-                      {result.burnRate > 0
-                        ? `${result.runwayMonths}+ months runway`
-                        : 'Cash flow positive'}
+                      {result.burnRate > 0 ? 'Costs above gross profit' : 'Cash flow positive'}
                     </div>
                   </div>
                 </Grid>
               </div>
 
               {/* 12-Month Projection */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
+              <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6">
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   12-Month Projection
                 </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
+                  <table className="w-full text-xs sm:text-sm">
                     <thead>
-                      <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
+                      <tr className="text-[var(--color-muted)] text-[10px] sm:text-xs uppercase sm:tracking-wider border-b border-white/10">
                         <th className="text-left py-2">Month</th>
-                        <th className="text-right py-2">Customers</th>
-                        <th className="text-right py-2">MRR</th>
-                        <th className="text-right py-2">ARR</th>
+                        <th className="text-right py-2 pl-2 sm:pl-3">Customers</th>
+                        <th className="text-right py-2 pl-2 sm:pl-3">MRR</th>
+                        <th className="text-right py-2 pl-2 sm:pl-3">ARR</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -304,12 +330,14 @@ export default function SaaSMetrics() {
                         .filter((_, i) => i % 3 === 2 || i === 0 || i === 11)
                         .map((proj) => (
                           <tr key={proj.month}>
-                            <td className="py-2 text-[var(--color-cream)]">Month {proj.month}</td>
-                            <td className="text-right py-2 tabular-nums">
+                            <td className="py-2 text-[var(--color-cream)]">{proj.month}</td>
+                            <td className="text-right py-2 pl-2 sm:pl-3 tabular-nums">
                               {proj.customers.toLocaleString()}
                             </td>
-                            <td className="text-right py-2 tabular-nums">{fmt(proj.mrr)}</td>
-                            <td className="text-right py-2 tabular-nums text-purple-400">
+                            <td className="text-right py-2 pl-2 sm:pl-3 tabular-nums">
+                              {fmt(proj.mrr)}
+                            </td>
+                            <td className="text-right py-2 pl-2 sm:pl-3 tabular-nums text-purple-400">
                               {fmt(proj.arr)}
                             </td>
                           </tr>
@@ -334,7 +362,7 @@ export default function SaaSMetrics() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`SaaS Metrics: ${fmt(result.mrr)} MRR | ${result.ltvCacRatio}x LTV:CAC | ${result.cacPaybackMonths}mo payback | ${result.ruleOf40}% Rule of 40`}
+                  result={`SaaS Metrics: ${fmt(result.mrr)} MRR | ${inputs.cac > 0 ? `${result.ltvCacRatio}x` : 'n/a'} LTV:CAC | ${payback} payback | ${result.ruleOf40}% Rule of 40`}
                   calculatorName="SaaS Metrics Calculator"
                 />
               </div>

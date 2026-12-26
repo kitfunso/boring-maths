@@ -22,6 +22,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+const unitCount = (n: number): string => `${n.toLocaleString()} unit${n === 1 ? '' : 's'}`;
+
 export default function BreakEvenCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     BreakEvenInputs,
@@ -146,14 +148,14 @@ export default function BreakEvenCalculator() {
               {/* Primary Result */}
               <ResultCard
                 label="Break-Even Point"
-                value={`${result.breakEvenUnits.toLocaleString()} units`}
+                value={unitCount(result.breakEvenUnits)}
                 subtitle={`${formatCurrency(result.breakEvenRevenue, result.currency)} in revenue`}
                 footer={
                   inputs.targetProfit > 0 ? (
                     <>
                       For {formatCurrency(inputs.targetProfit, result.currency)} profit:{' '}
                       <span className="font-semibold">
-                        {result.unitsForTargetProfit.toLocaleString()} units
+                        {unitCount(result.unitsForTargetProfit)}
                       </span>
                     </>
                   ) : undefined
@@ -177,11 +179,13 @@ export default function BreakEvenCalculator() {
                   value={formatCurrency(inputs.fixedCosts, result.currency)}
                   sublabel="per month"
                 />
-                <MetricCard
-                  label="Profit at Target"
-                  value={formatCurrency(result.revenueForTargetProfit, result.currency)}
-                  sublabel="revenue needed"
-                />
+                {inputs.targetProfit > 0 && (
+                  <MetricCard
+                    label="Revenue at Target"
+                    value={formatCurrency(result.revenueForTargetProfit, result.currency)}
+                    sublabel="for your target profit"
+                  />
+                )}
               </Grid>
 
               {/* Profit Analysis Table */}
@@ -189,57 +193,72 @@ export default function BreakEvenCalculator() {
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Profit at Different Sales Levels
                 </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
-                        <th className="text-left py-2 pr-4">Units</th>
-                        <th className="text-right py-2 px-2">Revenue</th>
-                        <th className="text-right py-2 px-2">Costs</th>
-                        <th className="text-right py-2 px-2">Profit</th>
-                        <th className="text-right py-2 pl-2">Margin</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {result.profitAnalysis.map((row, index) => (
-                        <tr
-                          key={index}
-                          className={
-                            row.units === result.breakEvenUnits
-                              ? 'bg-blue-900/40 font-medium text-blue-400'
-                              : ''
-                          }
-                        >
-                          <td className="py-2 pr-4">
-                            {row.units.toLocaleString()}
-                            {row.units === result.breakEvenUnits && (
-                              <span className="ml-2 text-xs text-blue-400">(Break-even)</span>
-                            )}
-                          </td>
-                          <td className="text-right py-2 px-2 tabular-nums">
-                            {formatCurrency(row.revenue, result.currency)}
-                          </td>
-                          <td className="text-right py-2 px-2 tabular-nums">
-                            {formatCurrency(row.totalCosts, result.currency)}
-                          </td>
-                          <td
-                            className={`text-right py-2 px-2 tabular-nums ${
-                              row.profit > 0
-                                ? 'text-green-600'
-                                : row.profit < 0
-                                  ? 'text-red-600'
-                                  : ''
-                            }`}
-                          >
-                            {row.profit >= 0 ? '+' : ''}
-                            {formatCurrency(row.profit, result.currency)}
-                          </td>
-                          <td className="text-right py-2 pl-2 tabular-nums">{row.profitMargin}%</td>
+                {result.breakEvenUnits > 0 ? (
+                  <div
+                    className="overflow-x-auto"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Table, scrolls sideways"
+                  >
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className="text-[var(--color-muted)] text-xs uppercase sm:tracking-wider border-b border-white/10">
+                          <th className="text-left py-2 pr-1 sm:pr-4">Units</th>
+                          <th className="text-right py-2 px-1 sm:px-2">Revenue</th>
+                          <th className="hidden sm:table-cell text-right py-2 px-2">Costs</th>
+                          <th className="text-right py-2 px-1 sm:px-2">Profit</th>
+                          <th className="text-right py-2 pl-1 sm:pl-2">Margin</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {result.profitAnalysis.map((row, index) => (
+                          <tr
+                            key={index}
+                            className={
+                              row.units === result.breakEvenUnits
+                                ? 'bg-blue-900/40 font-medium text-blue-400'
+                                : ''
+                            }
+                          >
+                            <td className="py-2 pr-1 sm:pr-4">
+                              {row.units.toLocaleString()}
+                              {row.units === result.breakEvenUnits && (
+                                <span className="block sm:inline sm:ml-2 text-xs text-blue-400">
+                                  (Break-even)
+                                </span>
+                              )}
+                            </td>
+                            <td className="text-right py-2 px-1 sm:px-2 tabular-nums">
+                              {formatCurrency(row.revenue, result.currency)}
+                            </td>
+                            <td className="hidden sm:table-cell text-right py-2 px-2 tabular-nums">
+                              {formatCurrency(row.totalCosts, result.currency)}
+                            </td>
+                            <td
+                              className={`text-right py-2 px-1 sm:px-2 tabular-nums ${
+                                row.profit > 0
+                                  ? 'text-green-600'
+                                  : row.profit < 0
+                                    ? 'text-red-600'
+                                    : ''
+                              }`}
+                            >
+                              {row.profit >= 0 ? '+' : ''}
+                              {formatCurrency(row.profit, result.currency)}
+                            </td>
+                            <td className="text-right py-2 pl-1 sm:pl-2 tabular-nums">
+                              {row.profitMargin}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-subtle)]">
+                    No fixed costs, so every sale makes a profit.
+                  </p>
+                )}
               </div>
 
               {/* Formula Explanation */}
@@ -250,15 +269,15 @@ export default function BreakEvenCalculator() {
                 <div className="space-y-2 text-sm text-blue-300">
                   <p>
                     <strong>Contribution Margin</strong> = Price (
-                    {formatCurrency(inputs.pricePerUnit, result.currency)}) - Variable Cost (
-                    {formatCurrency(inputs.variableCostPerUnit, result.currency)}) ={' '}
+                    {formatCurrency(inputs.pricePerUnit, result.currency, 2)}) - Variable Cost (
+                    {formatCurrency(inputs.variableCostPerUnit, result.currency, 2)}) ={' '}
                     <strong>{formatCurrency(result.contributionMargin, result.currency, 2)}</strong>
                   </p>
                   <p>
                     <strong>Break-Even Units</strong> = Fixed Costs (
                     {formatCurrency(inputs.fixedCosts, result.currency)}) ÷ Contribution Margin (
                     {formatCurrency(result.contributionMargin, result.currency, 2)}) ={' '}
-                    <strong>{result.breakEvenUnits} units</strong>
+                    <strong>{unitCount(result.breakEvenUnits)}</strong>
                   </p>
                 </div>
               </div>
@@ -273,7 +292,7 @@ export default function BreakEvenCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Break-even point: ${result.breakEvenUnits.toLocaleString()} units (${formatCurrency(result.breakEvenRevenue, result.currency)} revenue) - Contribution margin: ${formatCurrency(result.contributionMargin, result.currency, 2)}/unit`}
+                  result={`Break-even point: ${unitCount(result.breakEvenUnits)} (${formatCurrency(result.breakEvenRevenue, result.currency)} revenue) - Contribution margin: ${formatCurrency(result.contributionMargin, result.currency, 2)}/unit`}
                   calculatorName="Break-Even Calculator"
                 />
               </div>

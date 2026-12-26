@@ -9,7 +9,8 @@ import { calculateSolar } from './calculations';
 import {
   getDefaultInputs,
   SYSTEM_SIZES,
-  COST_PER_WATT,
+  estimateSystemCost,
+  withSystemSize,
   type SolarCalculatorInputs,
   type SystemSize,
 } from './types';
@@ -59,22 +60,29 @@ export default function SolarCalculator() {
 
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
+    setSystemSizePreset('medium');
   };
 
   const handleSystemSizeChange = (preset: SystemSize) => {
     setSystemSizePreset(preset);
     if (preset !== 'custom') {
       const sizeKw = SYSTEM_SIZES[preset];
-      const cost = Math.round(sizeKw * 1000 * COST_PER_WATT[inputs.currency]);
       setInputs((prev) => ({
         ...prev,
         systemSizeKw: sizeKw,
-        systemCost: cost,
+        systemCost: estimateSystemCost(sizeKw, prev.currency),
       }));
     }
   };
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
+  const roiText = result.roi25Year === null ? 'N/A' : `${result.roi25Year}%`;
+  const hasNumbers =
+    inputs.systemSizeKw > 0 &&
+    inputs.systemCost > 0 &&
+    inputs.monthlyElectricBill > 0 &&
+    inputs.electricityRate > 0;
+  const hasTerm = !inputs.financed || inputs.loanTermYears > 0;
 
   return (
     <ThemeProvider defaultColor="yellow">
@@ -114,9 +122,10 @@ export default function SolarCalculator() {
                       max={30}
                       step={0.5}
                       value={inputs.systemSizeKw}
-                      onChange={(e) =>
-                        updateInput('systemSizeKw', Number((e.target as HTMLInputElement).value))
-                      }
+                      onChange={(e) => {
+                        const sizeKw = Number((e.target as HTMLInputElement).value);
+                        setInputs((prev) => withSystemSize(prev, sizeKw));
+                      }}
                     />
                   </div>
                   <div>
@@ -187,6 +196,24 @@ export default function SolarCalculator() {
                   />
                 </div>
               </Grid>
+
+              <div>
+                <Label htmlFor="exportRate">Export Rate ({currencySymbol}/kWh)</Label>
+                <Input
+                  id="exportRate"
+                  type="number"
+                  min={0}
+                  max={0.5}
+                  step={0.01}
+                  value={inputs.exportRate}
+                  onChange={(e) =>
+                    updateInput('exportRate', Number((e.target as HTMLInputElement).value))
+                  }
+                />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Paid for power you make above your yearly use. Enter 0 if you get nothing.
+                </p>
+              </div>
 
               <Slider
                 label="Annual Rate Increase"
@@ -337,149 +364,178 @@ export default function SolarCalculator() {
             </div>
 
             {/* Right Column - Results */}
-            <div className="space-y-6">
-              <ResultCard
-                label="Payback Period"
-                value={`${result.paybackYears} years`}
-                subtitle={`Net cost: ${fmt(result.netCost)} after ${fmt(result.totalIncentives)} in incentives`}
-              />
-
-              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-                <MetricCard
-                  label="Annual Production"
-                  value={`${result.annualProductionKwh.toLocaleString()} kWh`}
+            {hasNumbers && hasTerm ? (
+              <div className="space-y-6">
+                <ResultCard
+                  label="Payback Period"
+                  value={
+                    result.paybackYears === null ? 'Over 25 years' : `${result.paybackYears} years`
+                  }
+                  subtitle={`Net cost: ${fmt(result.netCost)} after ${fmt(result.totalIncentives)} in incentives${inputs.financed ? `, plus ${fmt(result.loanInterest)} loan interest` : ''}`}
                 />
-                <MetricCard label="Bill Coverage" value={`${result.coveragePercent}%`} />
-                <MetricCard label="25-Year ROI" value={`${result.roi25Year}%`} />
-                <MetricCard label="25-Year Savings" value={fmt(result.lifetimeSavings)} />
-              </Grid>
 
-              {/* Cost Breakdown */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Cost Breakdown
-                </h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-[var(--color-muted)]">Gross System Cost</span>
-                    <span className="text-[var(--color-cream)] font-medium">
-                      {fmt(result.grossCost)}
-                    </span>
-                  </div>
-                  {result.federalCredit > 0 && (
-                    <div className="flex justify-between items-center py-2 border-t border-white/5">
-                      <span className="text-green-400">Federal Tax Credit</span>
-                      <span className="text-green-400 font-medium">
-                        -{fmt(result.federalCredit)}
-                      </span>
-                    </div>
-                  )}
-                  {result.stateCredit > 0 && (
-                    <div className="flex justify-between items-center py-2 border-t border-white/5">
-                      <span className="text-green-400">State Tax Credit</span>
-                      <span className="text-green-400 font-medium">-{fmt(result.stateCredit)}</span>
-                    </div>
-                  )}
-                  {inputs.localRebate > 0 && (
-                    <div className="flex justify-between items-center py-2 border-t border-white/5">
-                      <span className="text-green-400">Local Rebate</span>
-                      <span className="text-green-400 font-medium">-{fmt(inputs.localRebate)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between items-center py-2 border-t border-white/20">
-                    <span className="text-[var(--color-cream)] font-semibold">Net Cost</span>
-                    <span className="text-amber-400 font-bold text-lg">{fmt(result.netCost)}</span>
-                  </div>
-                </div>
+                <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                  <MetricCard
+                    label="Annual Production"
+                    value={`${result.annualProductionKwh.toLocaleString()} kWh`}
+                  />
+                  <MetricCard label="Bill Coverage" value={`${result.coveragePercent}%`} />
+                  <MetricCard label="25-Year ROI" value={roiText} />
+                  <MetricCard label="25-Year Savings" value={fmt(result.lifetimeSavings)} />
+                </Grid>
 
-                {inputs.financed && (
-                  <div className="mt-4 pt-4 border-t border-white/10">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[var(--color-muted)]">Monthly Loan Payment</span>
+                {/* Cost Breakdown */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Cost Breakdown
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center py-2">
+                      <span className="text-[var(--color-muted)]">Gross System Cost</span>
                       <span className="text-[var(--color-cream)] font-medium">
-                        {fmt(result.monthlyPayment)}/mo
+                        {fmt(result.grossCost)}
+                      </span>
+                    </div>
+                    {result.federalCredit > 0 && (
+                      <div className="flex justify-between items-center py-2 border-t border-white/5">
+                        <span className="text-green-400">Federal Tax Credit</span>
+                        <span className="text-green-400 font-medium">
+                          -{fmt(result.federalCredit)}
+                        </span>
+                      </div>
+                    )}
+                    {result.stateCredit > 0 && (
+                      <div className="flex justify-between items-center py-2 border-t border-white/5">
+                        <span className="text-green-400">State Tax Credit</span>
+                        <span className="text-green-400 font-medium">
+                          -{fmt(result.stateCredit)}
+                        </span>
+                      </div>
+                    )}
+                    {inputs.localRebate > 0 && (
+                      <div className="flex justify-between items-center py-2 border-t border-white/5">
+                        <span className="text-green-400">Local Rebate</span>
+                        <span className="text-green-400 font-medium">
+                          -{fmt(inputs.localRebate)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center py-2 border-t border-white/20">
+                      <span className="text-[var(--color-cream)] font-semibold">Net Cost</span>
+                      <span className="text-amber-400 font-bold text-lg">
+                        {fmt(result.netCost)}
                       </span>
                     </div>
                   </div>
+
+                  {inputs.financed && (
+                    <div className="mt-4 pt-4 border-t border-white/10">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[var(--color-muted)]">Monthly Loan Payment</span>
+                        <span className="text-[var(--color-cream)] font-medium">
+                          {fmt(result.monthlyPayment)}/mo
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center mt-2">
+                        <span className="text-[var(--color-muted)]">Total Loan Interest</span>
+                        <span className="text-[var(--color-cream)] font-medium">
+                          {fmt(result.loanInterest)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Savings Over Time */}
+                <div className="@container bg-amber-950/30 rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-4">
+                    Cumulative Savings
+                  </h3>
+                  <div className="grid grid-cols-2 @md:grid-cols-4 gap-4 text-center">
+                    <div>
+                      <div className="text-xl font-bold text-amber-300">
+                        {fmt(result.firstYearSavings)}
+                      </div>
+                      <div className="text-xs text-amber-400">Year 1</div>
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold text-amber-300">
+                        {fmt(result.year5Savings)}
+                      </div>
+                      <div className="text-xs text-amber-400">Year 5</div>
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold text-amber-300">
+                        {fmt(result.year10Savings)}
+                      </div>
+                      <div className="text-xs text-amber-400">Year 10</div>
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold text-amber-300">
+                        {fmt(result.year25Savings)}
+                      </div>
+                      <div className="text-xs text-amber-400">Year 25</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Environmental Impact */}
+                <div className="bg-green-950/30 rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-4">
+                    Annual Environmental Impact
+                  </h3>
+                  <div className="grid grid-cols-2 gap-6 text-center">
+                    <div>
+                      <div className="text-2xl font-bold text-green-300">
+                        {result.co2OffsetTons} tons
+                      </div>
+                      <div className="text-sm text-green-400">CO2 Offset</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-green-300">
+                        {result.treesEquivalent}
+                      </div>
+                      <div className="text-sm text-green-400">Trees Equivalent</div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[var(--color-muted)] mt-4 text-center">
+                    At the US grid average of 0.8 lb of CO2 per kWh, in US tons of 2,000 lb. Another
+                    grid gives another figure.
+                  </p>
+                </div>
+
+                {/* Tips */}
+                {result.tips.length > 0 && (
+                  <Alert variant="tip" title="Solar Tips">
+                    <ul className="space-y-1 mt-2">
+                      {result.tips.slice(0, 3).map((tip, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <span className="text-amber-400">-</span>
+                          <span>{tip}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
                 )}
-              </div>
 
-              {/* Savings Over Time */}
-              <div className="bg-amber-950/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-4">
-                  Cumulative Savings
-                </h3>
-                <div className="grid grid-cols-4 gap-4 text-center">
-                  <div>
-                    <div className="text-xl font-bold text-amber-300">
-                      {fmt(result.firstYearSavings)}
-                    </div>
-                    <div className="text-xs text-amber-400">Year 1</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-amber-300">
-                      {fmt(result.year5Savings)}
-                    </div>
-                    <div className="text-xs text-amber-400">Year 5</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-amber-300">
-                      {fmt(result.year10Savings)}
-                    </div>
-                    <div className="text-xs text-amber-400">Year 10</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-amber-300">
-                      {fmt(result.year25Savings)}
-                    </div>
-                    <div className="text-xs text-amber-400">Year 25</div>
-                  </div>
+                {/* Share */}
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`Solar: ${inputs.systemSizeKw}kW system, ${result.paybackYears === null ? 'no payback within 25 years' : `${result.paybackYears} year payback`}, ${fmt(result.lifetimeSavings)} 25-year savings, ${roiText} ROI`}
+                    calculatorName="Solar Panel Calculator"
+                  />
                 </div>
               </div>
-
-              {/* Environmental Impact */}
-              <div className="bg-green-950/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wider mb-4">
-                  Annual Environmental Impact
-                </h3>
-                <div className="grid grid-cols-2 gap-6 text-center">
-                  <div>
-                    <div className="text-2xl font-bold text-green-300">
-                      {result.co2OffsetTons} tons
-                    </div>
-                    <div className="text-sm text-green-400">CO2 Offset</div>
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold text-green-300">
-                      {result.treesEquivalent}
-                    </div>
-                    <div className="text-sm text-green-400">Trees Equivalent</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tips */}
-              {result.tips.length > 0 && (
-                <Alert variant="tip" title="Solar Tips">
-                  <ul className="space-y-1 mt-2">
-                    {result.tips.slice(0, 3).map((tip, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className="text-amber-400">-</span>
-                        <span>{tip}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Alert>
-              )}
-
-              {/* Share */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Solar: ${inputs.systemSizeKw}kW system, ${result.paybackYears} year payback, ${fmt(result.lifetimeSavings)} 25-year savings, ${result.roi25Year}% ROI`}
-                  calculatorName="Solar Panel Calculator"
-                />
-              </div>
-            </div>
+            ) : (
+              <Alert
+                variant="info"
+                title={hasNumbers ? 'Enter a loan term' : 'Enter your system and bill'}
+              >
+                {hasNumbers
+                  ? 'Enter a term of 1 year or more to see the payback with a loan.'
+                  : 'Enter the system size, its cost, your monthly bill and your rate to see the payback.'}
+              </Alert>
+            )}
           </Grid>
         </div>
       </Card>

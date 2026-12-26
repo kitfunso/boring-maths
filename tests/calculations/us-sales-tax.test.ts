@@ -30,6 +30,11 @@ describe('calculateSalesTax', () => {
     expect(result.effectiveRate).toBe(8.25);
   });
 
+  it('keeps the third decimal of a rate such as New York City 8.875 percent', () => {
+    const result = calculateSalesTax({ amount: 100, salesTaxRate: 8.875, mode: 'add' });
+    expect(result.effectiveRate).toBe(8.875);
+  });
+
   it('reverses a round 9.5 percent total exactly', () => {
     // net = 219 / 1.095 = 200.00; tax = 19.00
     const result = calculateSalesTax({ amount: 219, salesTaxRate: 9.5, mode: 'remove' });

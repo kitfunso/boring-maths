@@ -3,6 +3,8 @@
  * For pension, cycle-to-work, childcare, and EV schemes
  */
 
+import { ukTaxYearLabel, type RateYear } from '../../../lib/rateYear';
+
 export type SacrificeType = 'pension' | 'cycle' | 'childcare' | 'ev';
 export type TaxRegion = 'england' | 'scotland';
 
@@ -14,6 +16,8 @@ export interface UKSalarySacrificeInputs {
 }
 
 export interface UKSalarySacrificeResult {
+  /** The sacrifice used in the sums: never negative, never above the salary */
+  sacrificeApplied: number;
   grossSalaryBefore: number;
   grossSalaryAfter: number;
   incomeTaxBefore: number;
@@ -39,50 +43,41 @@ export function getDefaultInputs(): UKSalarySacrificeInputs {
   };
 }
 
-export const SACRIFICE_TYPES = {
+// "You can take up to £55 a week of your wages, which you do not pay tax or National Insurance on"
+export const CHILDCARE_TAX_FREE_LIMIT = 55 * 52;
+
+/** Company car tax on an electric car (0 g/km), as a percentage of the list price */
+export const EV_CAR_TAX_PERCENT: Record<RateYear, number> = { 2026: 4, 2027: 5 };
+
+const sacrificeTypes = (year: RateYear) => ({
   pension: {
     name: 'Pension',
-    description: 'Employer pension contributions via salary sacrifice',
+    description:
+      'Counts towards your £60,000 pension annual allowance, with everything else you and your employer pay in. Above that you may pay a tax charge.',
   },
   cycle: {
     name: 'Cycle to Work',
-    description: 'Tax-free bike and equipment up to £1,000 (or higher with employer)',
+    description: 'Tax-free bike and equipment. Your employer sets the price limit.',
   },
   childcare: {
     name: 'Childcare Vouchers',
-    description: 'Tax-free childcare vouchers (legacy scheme)',
+    description:
+      'Closed to new joiners since October 2018. The tax-free limit is up to £55 a week (£2,860 a year); you pay tax and NI on the rest.',
   },
   ev: {
     name: 'Electric Vehicle',
-    description: 'Ultra low emission vehicle via salary sacrifice',
+    description: `Company car tax is not included. For an electric car it is ${EV_CAR_TAX_PERCENT[year]}% of the list price in ${ukTaxYearLabel(year)}, times your income tax rate.`,
   },
+});
+
+export const SACRIFICE_TYPES: Record<RateYear, ReturnType<typeof sacrificeTypes>> = {
+  2026: sacrificeTypes(2026),
+  2027: sacrificeTypes(2027),
 };
 
-// 2026/27 England/NI Income Tax bands
-export const ENGLAND_TAX_BANDS = {
-  personalAllowance: 12570,
-  basicRate: { threshold: 50270, rate: 0.2 },
-  higherRate: { threshold: 125140, rate: 0.4 },
-  additionalRate: { rate: 0.45 },
-};
+const EMPLOYER_NI_2026 = { rate: 0.15, threshold: 5000 };
 
-// 2026/27 Scotland Income Tax bands
-export const SCOTLAND_TAX_BANDS = {
-  personalAllowance: 12570,
-  starterRate: { threshold: 16537, rate: 0.19 },
-  basicRate: { threshold: 29526, rate: 0.2 },
-  intermediateRate: { threshold: 43662, rate: 0.21 },
-  higherRate: { threshold: 75000, rate: 0.42 },
-  advancedRate: { threshold: 125140, rate: 0.45 },
-  topRate: { rate: 0.48 },
-};
-
-// 2026/27 National Insurance rates
-export const NI_RATES = {
-  primaryThreshold: 12570,
-  upperEarningsLimit: 50270,
-  mainRate: 0.08, // 8% between thresholds
-  upperRate: 0.02, // 2% above UEL
-  employerRate: 0.15, // 15% employer NI (from 6 April 2025)
-  employerThreshold: 5000,
+export const EMPLOYER_NI: Record<RateYear, typeof EMPLOYER_NI_2026> = {
+  2026: EMPLOYER_NI_2026,
+  2027: EMPLOYER_NI_2026,
 };

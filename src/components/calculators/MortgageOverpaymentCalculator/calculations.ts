@@ -28,7 +28,7 @@ export interface MortgageOverpaymentResult {
   monthsSaved: number;
   yearsSaved: number;
   remainingMonthsSaved: number;
-  // ISO date string (yyyy-mm-dd), counted from today.
+  // First day of the payoff month (yyyy-mm-dd), counted from today; empty when there is no term.
   newPayoffDate: string;
 }
 
@@ -106,8 +106,8 @@ function amortise(
 }
 
 function addMonthsToToday(months: number, from: Date = new Date()): string {
-  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  d.setMonth(d.getMonth() + months);
+  // Day 1, because 31 January plus one month would roll into March
+  const d = new Date(from.getFullYear(), from.getMonth() + months, 1);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

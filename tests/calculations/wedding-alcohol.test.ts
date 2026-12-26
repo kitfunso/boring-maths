@@ -4,7 +4,10 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateWeddingAlcohol } from '../../src/components/calculators/WeddingAlcohol/calculations';
-import type { WeddingAlcoholInputs } from '../../src/components/calculators/WeddingAlcohol/types';
+import {
+  DEFAULT_INPUTS,
+  type WeddingAlcoholInputs,
+} from '../../src/components/calculators/WeddingAlcohol/types';
 
 describe('WeddingAlcoholCalculator', () => {
   describe('calculateWeddingAlcohol', () => {
@@ -80,6 +83,35 @@ describe('WeddingAlcoholCalculator', () => {
       const result2 = calculateWeddingAlcohol(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    // One slider moved: the shares no longer add up to 100, the bottles must still cover all drinks
+    it.each([
+      ['no liquor', 40, 40, 0, 40, 200, 0],
+      ['no beer', 40, 0, 20, 54, 0, 9],
+      ['more wine', 80, 40, 20, 46, 114, 4],
+      ['two sliders over 100', 80, 45.5, 0, 51, 145, 0],
+    ])('keeps 400 drinks with %s', (_name, wine, beer, liquor, wineB, beerB, liquorB) => {
+      const inputs = {
+        ...DEFAULT_INPUTS,
+        winePercent: wine,
+        beerPercent: beer,
+        liquorPercent: liquor,
+      };
+      const before = { ...inputs };
+      const r = calculateWeddingAlcohol(inputs);
+      expect([r.wineBottles, r.beerBottles, r.liquorBottles]).toEqual([wineB, beerB, liquorB]);
+      expect(inputs).toEqual(before);
+    });
+
+    it.each([
+      ['no guests', { guestCount: 0 }],
+      ['negative guests', { guestCount: -5 }],
+      ['no hours', { eventHours: 0 }],
+      ['all sliders at zero', { winePercent: 0, beerPercent: 0, liquorPercent: 0 }],
+    ])('asks for no bottles with %s', (_name, change) => {
+      const r = calculateWeddingAlcohol({ ...DEFAULT_INPUTS, ...change });
+      expect(r.wineBottles + r.beerBottles + r.liquorBottles).toBe(0);
     });
   });
 });

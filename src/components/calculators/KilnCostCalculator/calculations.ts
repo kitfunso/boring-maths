@@ -5,6 +5,8 @@
 
 import type { KilnCostInputs, KilnCostResults } from './types';
 import { CONE_TEMPS, FIRING_TIPS } from './types';
+import { CO2_PER_KWH } from '../SolarCalculator/types';
+import { plural } from '../../../lib/plural';
 
 /**
  * Estimate firing time based on cone and schedule
@@ -16,7 +18,7 @@ function estimateFiringTime(
   kilnSize: number
 ): number {
   const cone = CONE_TEMPS.find((c) => c.cone === targetCone);
-  const tempF = cone?.tempF || 2228;
+  const tempF = cone?.tempF || 2232;
 
   // Base time varies by temperature target
   let baseHours: number;
@@ -99,10 +101,18 @@ function calculateGasEnergy(
 /**
  * Main kiln cost calculation
  */
-export function calculateKilnCost(inputs: KilnCostInputs): KilnCostResults {
+export function calculateKilnCost(rawInputs: KilnCostInputs): KilnCostResults {
+  // The number boxes accept a minus sign
+  const inputs = {
+    ...rawInputs,
+    kilnSize: Math.max(0, rawInputs.kilnSize),
+    kilnWattage: Math.max(0, rawInputs.kilnWattage),
+    firingTime: Math.max(0, rawInputs.firingTime),
+    gasRate: Math.max(0, rawInputs.gasRate),
+  };
   const cone = CONE_TEMPS.find((c) => c.cone === inputs.targetCone);
-  const peakTemperature = cone?.tempF || 2228;
-  const peakTempC = cone?.tempC || 1220;
+  const peakTemperature = cone?.tempF || 2232;
+  const peakTempC = cone?.tempC || 1222;
 
   // Get firing time
   let estimatedTime: number;
@@ -124,8 +134,8 @@ export function calculateKilnCost(inputs: KilnCostInputs): KilnCostResults {
   if (inputs.kilnType === 'electric') {
     energyUsed = calculateElectricEnergy(inputs.kilnWattage, estimatedTime, inputs.loadDensity);
     totalCost = energyUsed * inputs.electricityRate;
-    // CO2 emissions: ~0.92 lbs CO2 per kWh (US average)
-    co2Emissions = energyUsed * 0.92;
+    // The same US grid figure as the solar, EV and electricity tools
+    co2Emissions = energyUsed * CO2_PER_KWH;
   } else {
     energyUsed = calculateGasEnergy(
       inputs.kilnSize,
@@ -146,8 +156,7 @@ export function calculateKilnCost(inputs: KilnCostInputs): KilnCostResults {
 
   const costPerCubicFoot = inputs.kilnSize > 0 ? totalCost / inputs.kilnSize : 0;
 
-  // Random tip
-  const tipOfTheDay = FIRING_TIPS[Math.floor(Math.random() * FIRING_TIPS.length)];
+  const tipOfTheDay = FIRING_TIPS[Math.floor(Date.now() / 86_400_000) % FIRING_TIPS.length];
 
   return {
     estimatedTime: Math.round(estimatedTime * 10) / 10,
@@ -161,13 +170,23 @@ export function calculateKilnCost(inputs: KilnCostInputs): KilnCostResults {
   };
 }
 
+/** The first empty box that the cost cannot do without, or null. */
+export function findMissing(inputs: KilnCostInputs): string | null {
+  const { kilnType, kilnSize, kilnWattage, firingType, firingTime, gasRate, gasUnit } = inputs;
+  if (kilnSize <= 0) return 'kiln size';
+  if (kilnType === 'electric' && kilnWattage <= 0) return 'kiln wattage';
+  if (firingType === 'custom' && firingTime <= 0) return 'firing time';
+  if (kilnType === 'gas' && gasRate <= 0) return `price per ${gasUnit}`;
+  return null;
+}
+
 /**
  * Format time as hours and minutes
  */
 export function formatTime(hours: number): string {
   const h = Math.floor(hours);
   const m = Math.round((hours - h) * 60);
-  if (m === 0) return `${h} hours`;
+  if (m === 0) return plural(h, 'hour');
   return `${h}h ${m}m`;
 }
 

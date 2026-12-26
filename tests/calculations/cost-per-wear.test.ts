@@ -160,5 +160,43 @@ describe('CostPerWearCalculator', () => {
       expect(isFinite(result.costPerWear)).toBe(true);
       expect(isFinite(result.totalLifetimeCost)).toBe(true);
     });
+
+    // price, wears, months | alternative price, wears, months | savings
+    it.each([
+      ['a cheap wear that still loses', [200, 20, 36], [50, 20, 12], -50],
+      ['lifespans that do not divide', [90, 8, 36], [50, 8, 24], 10],
+      ['different wears a month', [200, 8, 36], [50, 2, 12], 400],
+    ])('the winner, the savings and the verdict agree: %s', (_name, main, alt, savings) => {
+      const result = calculateCostPerWear({
+        ...getDefaultInputs(),
+        careCostPerMonth: 0,
+        purchasePrice: main[0],
+        wearsPerMonth: main[1],
+        expectedLifespanMonths: main[2],
+        alternativePrice: alt[0],
+        alternativeWearsPerMonth: alt[1],
+        alternativeLifespanMonths: alt[2],
+      });
+      expect(result.savingsVsAlternative).toBe(savings);
+      expect(result.isBetterValue).toBe(savings >= 0);
+      expect(result.costPerWear <= result.alternativeCostPerWear).toBe(savings >= 0);
+      expect(result.verdict.includes('Great value')).toBe(savings >= 0);
+    });
+
+    it('names the $1 target in the chosen currency', () => {
+      const inputs = { ...getDefaultInputs('GBP'), wearsPerMonth: 20, careCostPerMonth: 0 };
+      inputs.alternativePrice = 160;
+      expect(calculateCostPerWear(inputs).verdict).toContain('Under £1 per wear');
+    });
+  });
+
+  it('shows a whole or two-decimal number of wears', () => {
+    // 0.3 x 12 is 3.5999999999999996 in floating point
+    const result = calculateCostPerWear({
+      ...getDefaultInputs(),
+      wearsPerMonth: 0.3,
+      expectedLifespanMonths: 12,
+    });
+    expect(result.totalWears).toBe(3.6);
   });
 });

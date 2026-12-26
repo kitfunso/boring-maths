@@ -28,6 +28,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function EmergencyFundCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
@@ -65,6 +66,8 @@ export default function EmergencyFundCalculator() {
     if (result.percentComplete >= 25) return 'bg-orange-500';
     return 'bg-red-500';
   };
+
+  const goalReached = result.targetAmount > 0 && result.amountNeeded === 0;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -145,7 +148,8 @@ export default function EmergencyFundCalculator() {
                   onChange={(e) => updateInput('dependents', Number(e.currentTarget.value))}
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  Children, elderly parents, etc.
+                  Children, elderly parents, etc. Each one adds 1 month, up to 3. The total stays
+                  between 3 and 12 months.
                 </p>
               </div>
 
@@ -179,8 +183,14 @@ export default function EmergencyFundCalculator() {
 
           <Divider />
 
+          {result.targetAmount === 0 && (
+            <Alert variant="info" title="Enter your monthly expenses">
+              The target is a number of months of your essential expenses.
+            </Alert>
+          )}
+
           {/* Results Section */}
-          <div className="space-y-6">
+          <div className="space-y-6" hidden={result.targetAmount === 0}>
             {/* Primary Result */}
             <ResultCard
               label="Your Emergency Fund Target"
@@ -214,13 +224,25 @@ export default function EmergencyFundCalculator() {
                 label="Amount Needed"
                 value={formatCurrency(result.amountNeeded, result.currency)}
                 sublabel="to reach goal"
-                valueColor={result.amountNeeded === 0 ? 'success' : 'default'}
+                valueColor={goalReached ? 'success' : 'default'}
               />
               <MetricCard
                 label="Time to Goal"
-                value={result.monthsToGoal > 0 ? `${result.monthsToGoal} months` : 'Complete!'}
-                sublabel={result.monthsToGoal > 0 ? 'at current rate' : ''}
-                valueColor={result.monthsToGoal === 0 ? 'success' : 'default'}
+                value={
+                  goalReached
+                    ? 'Complete!'
+                    : result.monthsToGoal > 0
+                      ? plural(result.monthsToGoal, 'month')
+                      : 'Not set'
+                }
+                sublabel={
+                  goalReached
+                    ? ''
+                    : result.monthsToGoal > 0
+                      ? 'at current rate'
+                      : 'enter what you can save each month'
+                }
+                valueColor={goalReached ? 'success' : 'default'}
               />
               <MetricCard
                 label="Monthly Expenses"
@@ -257,7 +279,7 @@ export default function EmergencyFundCalculator() {
                   <div key={tier.label} className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-3 h-3 rounded-full ${
+                        className={`w-3 h-3 flex-shrink-0 rounded-full ${
                           inputs.currentSavings >= tier.amount ? 'bg-green-500' : 'bg-white/20'
                         }`}
                       />

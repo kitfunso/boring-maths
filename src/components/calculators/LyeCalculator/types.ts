@@ -41,11 +41,16 @@ export const OILS: { value: string; label: string; sapNaOH: number; category: st
   { value: 'castor', label: 'Castor Oil', sapNaOH: 0.128, category: 'Base Oils' },
   // Liquid Oils
   { value: 'sunflower', label: 'Sunflower Oil', sapNaOH: 0.134, category: 'Liquid Oils' },
-  { value: 'canola', label: 'Canola/Rapeseed', sapNaOH: 0.124, category: 'Liquid Oils' },
+  {
+    value: 'canola',
+    label: 'Canola (low-erucic rapeseed)',
+    sapNaOH: 0.133,
+    category: 'Liquid Oils',
+  },
   { value: 'soybean', label: 'Soybean Oil', sapNaOH: 0.135, category: 'Liquid Oils' },
   { value: 'corn', label: 'Corn Oil', sapNaOH: 0.136, category: 'Liquid Oils' },
   { value: 'rice-bran', label: 'Rice Bran Oil', sapNaOH: 0.128, category: 'Liquid Oils' },
-  { value: 'grapeseed', label: 'Grapeseed Oil', sapNaOH: 0.126, category: 'Liquid Oils' },
+  { value: 'grapeseed', label: 'Grapeseed Oil', sapNaOH: 0.135, category: 'Liquid Oils' },
   { value: 'avocado', label: 'Avocado Oil', sapNaOH: 0.133, category: 'Liquid Oils' },
   // Specialty Oils
   { value: 'sweet-almond', label: 'Sweet Almond Oil', sapNaOH: 0.136, category: 'Specialty' },
@@ -60,7 +65,7 @@ export const OILS: { value: string; label: string; sapNaOH: number; category: st
   { value: 'kokum', label: 'Kokum Butter', sapNaOH: 0.135, category: 'Butters' },
   // High Cleansing
   { value: 'babassu', label: 'Babassu Oil', sapNaOH: 0.175, category: 'High Cleansing' },
-  { value: 'pko', label: 'Palm Kernel Oil', sapNaOH: 0.156, category: 'High Cleansing' },
+  { value: 'pko', label: 'Palm Kernel Oil', sapNaOH: 0.17, category: 'High Cleansing' },
 ];
 
 export const LYE_TYPES: { value: LyeType; label: string; multiplier: number }[] = [
@@ -69,8 +74,8 @@ export const LYE_TYPES: { value: LyeType; label: string; multiplier: number }[] 
 ];
 
 export const WATER_RATIOS: { value: number; label: string }[] = [
-  { value: 1.5, label: '1.5:1 (33% lye solution)' },
-  { value: 2.0, label: '2:1 (full water - recommended)' },
+  { value: 1.5, label: '1.5:1 (40% lye, strong)' },
+  { value: 2.0, label: '2:1 (33% lye, usual)' },
   { value: 2.5, label: '2.5:1 (extra water)' },
   { value: 3.0, label: '3:1 (high water)' },
 ];

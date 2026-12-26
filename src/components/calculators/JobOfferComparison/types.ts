@@ -14,7 +14,7 @@ export interface JobOffer {
   /** Equity/RSU value vested per year. */
   annualEquity: number;
 
-  /** Employer 401k match percentage (as decimal, e.g., 0.06 = 6%) */
+  /** Share of your own contribution that the employer adds (as decimal, e.g., 0.5 = 50%) */
   match401kPercentage: number;
 
   /** Maximum salary matched for 401k (as decimal, e.g., 0.06 = 6% of salary) */
@@ -23,13 +23,16 @@ export interface JobOffer {
   /** Monthly cost, employee contribution. */
   healthInsuranceCost: number;
 
-  /** Employer contribution, annual (healthInsuranceCost above is monthly). */
+  /** Whole plan, your share plus the employer share, annual (healthInsuranceCost is monthly). */
   healthBenefitValue: number;
 
   ptoDays: number;
 
   /** One-way, miles. */
   commuteDistance: number;
+
+  /** Average, mph. */
+  commuteSpeed: number;
 
   officeDaysPerWeek: number;
 
@@ -70,7 +73,7 @@ export interface OfferCalculation {
 
   match401kValue: number;
 
-  /** Net value (employer contribution minus employee cost). */
+  /** Whole plan value minus employee cost. */
   healthBenefitNet: number;
 
   ptoValue: number;
@@ -82,7 +85,7 @@ export interface OfferCalculation {
 
   otherBenefitsValue: number;
 
-  /** Prorated over first year. */
+  /** Counted in full, so totals are for year 1. */
   signingBonusValue: number;
 
   totalCashComp: number;
@@ -126,12 +129,13 @@ export function getDefaultOffer(name: string, currency: Currency): JobOffer {
     baseSalary,
     bonusPercentage: 0.1,
     annualEquity: 0,
-    match401kPercentage: 0.04,
+    match401kPercentage: 0.5,
     match401kLimit: 0.06,
     healthInsuranceCost: currency === 'GBP' ? 0 : currency === 'EUR' ? 50 : 200,
     healthBenefitValue: currency === 'GBP' ? 0 : currency === 'EUR' ? 3000 : 7000,
     ptoDays: currency === 'GBP' ? 25 : currency === 'EUR' ? 28 : 15,
     commuteDistance: 15,
+    commuteSpeed: 30,
     officeDaysPerWeek: 5,
     otherBenefits: 0,
     signingBonus: 0,
@@ -140,7 +144,7 @@ export function getDefaultOffer(name: string, currency: Currency): JobOffer {
 
 export function getDefaultInputs(currency: Currency = 'USD'): JobOfferComparisonInputs {
   const hourlyTimeValue = currency === 'GBP' ? 25 : currency === 'EUR' ? 28 : 35;
-  // HMRC 2026/27 car rate and the IRS rate from 1 July 2026 as true-cost benchmarks
+  // HMRC car rate since 6 April 2026 and the IRS rate from 1 July 2026 as true-cost benchmarks
   const costPerMile = currency === 'GBP' ? 0.55 : currency === 'EUR' ? 0.3 : 0.76;
 
   return {

@@ -32,8 +32,11 @@ export interface PressureDropInputs {
 }
 
 export interface PressureDropResult {
+  /** False when a size, the velocity or a fluid property is 0 or less. */
+  isValid: boolean;
   pressureDrop: number; // kPa or psi
   headLoss: number; // m or ft of fluid
+  velocityHead: number; // m or ft of fluid
   frictionFactor: number; // Darcy friction factor
   reynoldsNumber: number;
   flowRegime: 'Laminar' | 'Transitional' | 'Turbulent';

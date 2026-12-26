@@ -1,10 +1,20 @@
-/** Singapore income tax (YA2026) tests. Brackets confirmed against PwC Tax Summaries and Statrys (IRAS's own rate page is a JS app WebFetch cannot read): 0-20k@0%, 20-30k@2%, 30-40k@3.5%, 40-80k@7%, 80-120k@11.5%, 120-160k@15%, 160-200k@18%, 200-240k@19%, 240-280k@19.5%, 280-320k@20%, 320-500k@22%, 500k-1M@23%, above 1M@24%. */
+/** Singapore income tax tests, rates from YA2024 onwards. Brackets confirmed against PwC Tax Summaries and Statrys (IRAS's own rate page is a JS app WebFetch cannot read): 0-20k@0%, 20-30k@2%, 30-40k@3.5%, 40-80k@7%, 80-120k@11.5%, 120-160k@15%, 160-200k@18%, 200-240k@19%, 240-280k@19.5%, 280-320k@20%, 320-500k@22%, 500k-1M@23%, above 1M@24%. */
 
 import { describe, it, expect } from 'vitest';
 import { calculateSingaporeIncomeTax } from '../../src/components/calculators/SingaporeIncomeTax/calculations';
 
 describe('SingaporeIncomeTax', () => {
   describe('calculateSingaporeIncomeTax', () => {
+    // IRAS: "A personal income tax relief cap of $80,000 applies to the total amount of all tax reliefs claimed"
+    it.each([
+      [80000, 7950],
+      [80001, 7950],
+      [100000, 7950],
+    ])('taxes 200,000 with %d of reliefs at %d', (totalReliefs, tax) => {
+      const result = calculateSingaporeIncomeTax({ assessableIncome: 200000, totalReliefs });
+      expect(result.totalTax).toBeCloseTo(tax, 2);
+    });
+
     it('charges zero tax at exactly the 20,000 tax-free threshold', () => {
       const result = calculateSingaporeIncomeTax({ assessableIncome: 20000, totalReliefs: 0 });
       expect(result.totalTax).toBe(0);

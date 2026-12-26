@@ -5,18 +5,17 @@
 
 import type { UKChildBenefitInputs, UKChildBenefitResult } from './types';
 import { CHILD_BENEFIT_RATES, HICBC_THRESHOLDS } from './types';
+import { ukTaxYear, type RateYear } from '../../../lib/rateYear';
 
 /**
  * Calculate weekly child benefit amount
  */
-function calculateWeeklyBenefit(numberOfChildren: number): number {
+function calculateWeeklyBenefit(numberOfChildren: number, year: RateYear): number {
   if (numberOfChildren <= 0) return 0;
 
-  const firstChild = CHILD_BENEFIT_RATES.firstChild;
-  const additionalChildren =
-    Math.max(0, numberOfChildren - 1) * CHILD_BENEFIT_RATES.additionalChild;
+  const { firstChild, additionalChild } = CHILD_BENEFIT_RATES[year];
 
-  return firstChild + additionalChildren;
+  return firstChild + Math.max(0, numberOfChildren - 1) * additionalChild;
 }
 
 /**
@@ -43,19 +42,23 @@ function calculatePensionToAvoid(income: number): number {
   return income - HICBC_THRESHOLDS.start;
 }
 
-export function calculateChildBenefit(inputs: UKChildBenefitInputs): UKChildBenefitResult {
+export function calculateChildBenefit(
+  inputs: UKChildBenefitInputs,
+  year: RateYear = ukTaxYear()
+): UKChildBenefitResult {
   const { annualIncome, numberOfChildren, partnerIncome } = inputs;
 
   // Use higher earner's income for HICBC
   const relevantIncome = Math.max(annualIncome, partnerIncome);
 
   // Calculate benefit
-  const weeklyBenefit = calculateWeeklyBenefit(numberOfChildren);
+  const weeklyBenefit = calculateWeeklyBenefit(numberOfChildren, year);
   const annualBenefit = weeklyBenefit * 52;
 
   // Calculate HICBC
   const clawbackPercentage = calculateClawbackPercentage(relevantIncome);
-  const hicbcCharge = (annualBenefit * clawbackPercentage) / 100;
+  // ITEPA 2003 s.681C(3): the benefit total and the charge are each rounded down to whole pounds
+  const hicbcCharge = Math.floor((Math.floor(annualBenefit) * clawbackPercentage) / 100);
   const netBenefit = annualBenefit - hicbcCharge;
 
   // Calculate if worth claiming
@@ -65,8 +68,9 @@ export function calculateChildBenefit(inputs: UKChildBenefitInputs): UKChildBene
   // Break-even income is where HICBC = full benefit (£80,000)
   const breakEvenIncome = HICBC_THRESHOLDS.end;
 
-  // Pension contribution to avoid HICBC
-  const pensionToAvoid = calculatePensionToAvoid(relevantIncome);
+  // The charge follows the higher earner, so each person above the start has to come down to it
+  const pensionToAvoid = calculatePensionToAvoid(annualIncome);
+  const partnerPensionToAvoid = calculatePensionToAvoid(partnerIncome);
 
   return {
     weeklyBenefit: Math.round(weeklyBenefit * 100) / 100,
@@ -77,6 +81,7 @@ export function calculateChildBenefit(inputs: UKChildBenefitInputs): UKChildBene
     isWorthClaiming,
     breakEvenIncome,
     pensionToAvoid,
+    partnerPensionToAvoid,
   };
 }
 
@@ -84,7 +89,7 @@ export function formatCurrency(value: number): string {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency: 'GBP',
-    minimumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(value);
 }

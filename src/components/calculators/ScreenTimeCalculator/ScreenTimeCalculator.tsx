@@ -3,7 +3,12 @@
  */
 
 import { useMemo } from 'preact/hooks';
-import { calculateScreenTime, formatNumber, getAgeGroupAverage } from './calculations';
+import {
+  calculateScreenTime,
+  formatNumber,
+  getAgeGroupAverage,
+  setCategoryHours,
+} from './calculations';
 import { getDefaultInputs, AGE_GROUPS, type ScreenTimeInputs, type CategoryName } from './types';
 import {
   ThemeProvider,
@@ -20,6 +25,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+
+const AGE_GROUP_PLURALS = { child: 'children', teen: 'teens', adult: 'adults' } as const;
 
 const CATEGORY_COLORS: Record<CategoryName, string> = {
   'Social Media': 'bg-purple-500',
@@ -79,15 +86,8 @@ export default function ScreenTimeCalculator() {
 
   const average = useMemo(() => getAgeGroupAverage(inputs.ageGroup), [inputs.ageGroup]);
 
-  const updateCategoryHours = (index: number, hours: number) => {
-    const newCategories = inputs.categories.map((c, i) => (i === index ? { ...c, hours } : c));
-    const newTotal = newCategories.reduce((sum, c) => sum + c.hours, 0);
-    setInputs((prev) => ({
-      ...prev,
-      categories: newCategories,
-      dailyHours: Math.round(newTotal * 10) / 10,
-    }));
-  };
+  const updateCategoryHours = (index: number, hours: number) =>
+    setInputs((prev) => setCategoryHours(prev, index, hours));
 
   const comparisonLabel =
     result.comparedToAverage > 0
@@ -184,7 +184,7 @@ export default function ScreenTimeCalculator() {
                       <span className="font-semibold text-[var(--color-accent)]">
                         {formatNumber(result.lifetimeYears)} years
                       </span>{' '}
-                      of your remaining lifetime
+                      over the next {result.projectionYears} years
                     </>
                   }
                 />
@@ -208,9 +208,9 @@ export default function ScreenTimeCalculator() {
                     valueColor="themed"
                   />
                   <MetricCard
-                    label="Lifetime"
+                    label="Projection"
                     value={`${formatNumber(result.lifetimeYears)}y`}
-                    sublabel="projected"
+                    sublabel={`next ${result.projectionYears} years`}
                     valueColor="error"
                   />
                 </Grid>
@@ -218,27 +218,26 @@ export default function ScreenTimeCalculator() {
                 {/* Age Group Comparison */}
                 <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
                   <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                    Compared to Average ({average}h/day for {inputs.ageGroup}s)
+                    Compared to Average ({average}h/day for {AGE_GROUP_PLURALS[inputs.ageGroup]},
+                    without school or work)
                   </h3>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                     <div className="flex-1">
                       <div className="h-4 bg-[var(--color-void)] rounded-full overflow-hidden">
                         <div
                           className="h-full bg-[var(--color-accent)] rounded-full transition-all duration-500"
                           style={{
-                            width: `${Math.min(100, (inputs.dailyHours / Math.max(average * 2, inputs.dailyHours * 1.2)) * 100)}%`,
+                            width: `${Math.min(100, (result.leisureHours / (average * 2)) * 100)}%`,
                           }}
                         />
                       </div>
                       <div className="flex justify-between mt-1 text-xs text-[var(--color-muted)]">
                         <span>0h</span>
                         <span className="text-[var(--color-subtle)]">Avg: {average}h</span>
-                        <span>
-                          {Math.max(Math.ceil(average * 2), Math.ceil(inputs.dailyHours * 1.2))}h
-                        </span>
+                        <span>{average * 2}h+</span>
                       </div>
                     </div>
-                    <div className={`text-right min-w-[100px] ${comparisonColor}`}>
+                    <div className={`sm:text-right min-w-[100px] ${comparisonColor}`}>
                       <div className="text-lg font-bold">{comparisonLabel}</div>
                     </div>
                   </div>
@@ -328,7 +327,7 @@ export default function ScreenTimeCalculator() {
             {inputs.dailyHours > 0 && (
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`I spend ${inputs.dailyHours}h/day on screens. That's ${formatNumber(result.yearlyDays)} days per year and ${formatNumber(result.lifetimeYears)} years of my remaining life. ${result.productivePercent}% is productive.`}
+                  result={`I spend ${inputs.dailyHours}h/day on screens. That's ${formatNumber(result.yearlyDays)} days per year and ${formatNumber(result.lifetimeYears)} years over the next ${result.projectionYears}. ${result.productivePercent}% is productive.`}
                   calculatorName="Screen Time Calculator"
                 />
               </div>

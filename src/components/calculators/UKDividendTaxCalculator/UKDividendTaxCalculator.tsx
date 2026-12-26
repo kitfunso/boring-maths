@@ -1,8 +1,22 @@
+import { less } from '../../../lib/regions';
 import { calculateDividendTaxResult, formatCurrency } from './calculations';
-import { getDefaultInputs, DIVIDEND_RATES, type UKDividendTaxInputs } from './types';
-import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid } from '../../ui';
+import {
+  getDefaultInputs,
+  DIVIDEND_RATES,
+  ratePercent,
+  type TaxRegion,
+  type UKDividendTaxInputs,
+} from './types';
+import { ThemeProvider, Card, CalculatorHeader, Label, Input, ButtonGroup, Grid } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { ukTaxYear, ukTaxYearLabel } from '../../../lib/rateYear';
+
+const taxRegionOptions = [
+  { value: 'england' as TaxRegion, label: 'England/NI/Wales' },
+  { value: 'scotland' as TaxRegion, label: 'Scotland' },
+];
+
 export default function UKDividendTaxCalculator() {
   const { inputs, result, updateInput } = useCalculatorBase<
     UKDividendTaxInputs,
@@ -12,6 +26,8 @@ export default function UKDividendTaxCalculator() {
     defaults: getDefaultInputs,
     compute: calculateDividendTaxResult,
   });
+  const year = ukTaxYear();
+  const rates = DIVIDEND_RATES[year];
 
   return (
     <ThemeProvider defaultColor="yellow">
@@ -24,13 +40,28 @@ export default function UKDividendTaxCalculator() {
         <div className="p-6 md:p-8">
           {/* Input Section */}
           <div className="space-y-6 mb-8">
+            {/* Tax Region */}
+            <div>
+              <Label htmlFor="taxRegion" required>
+                Tax Region
+              </Label>
+              <ButtonGroup
+                options={taxRegionOptions}
+                value={inputs.taxRegion}
+                onChange={(value) => updateInput('taxRegion', value)}
+              />
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                Changes the tax on your salary. Dividend rates are the same across the UK.
+              </p>
+            </div>
+
             {/* Salary Income */}
             <div>
               <Label htmlFor="salaryIncome" required>
                 Annual Salary / Employment Income
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -54,7 +85,7 @@ export default function UKDividendTaxCalculator() {
                 Annual Dividend Income
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -77,7 +108,7 @@ export default function UKDividendTaxCalculator() {
           <div className="space-y-6">
             {/* Main Result - Dividend Tax */}
             <div className="rounded-2xl p-6 bg-amber-950/50 border-2 border-amber-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Tax on Dividends</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-amber-400">
                   {formatCurrency(result.dividendTax)}
@@ -85,6 +116,12 @@ export default function UKDividendTaxCalculator() {
                 <p className="text-sm text-[var(--color-muted)] mt-2">
                   Effective rate: {result.effectiveDividendRate}%
                 </p>
+                {result.extraSalaryTax >= 1 && (
+                  <p className="text-sm text-[var(--color-cream)] mt-2">
+                    The dividends also add {formatCurrency(result.extraSalaryTax)} to the tax on
+                    your salary, because they cut your Personal Allowance.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -118,7 +155,7 @@ export default function UKDividendTaxCalculator() {
                       result.allowanceRemaining > 0 ? 'text-emerald-400' : 'text-amber-400'
                     }`}
                   >
-                    Dividend Allowance (£{DIVIDEND_RATES.allowance})
+                    Dividend Allowance (£{rates.allowance})
                   </p>
                   <p className="text-sm text-[var(--color-subtle)] mt-1">
                     {result.allowanceRemaining > 0
@@ -132,9 +169,9 @@ export default function UKDividendTaxCalculator() {
             {/* Dividend Breakdown */}
             {result.dividendBreakdown.length > 0 && (
               <div className="bg-white/5 rounded-xl p-4">
-                <h4 className="text-sm font-medium text-[var(--color-muted)] mb-4">
+                <h3 className="text-sm font-medium text-[var(--color-muted)] mb-4">
                   Dividend Tax Breakdown
-                </h4>
+                </h3>
                 <div className="space-y-3">
                   {result.dividendBreakdown.map((item, index) => (
                     <div
@@ -199,8 +236,10 @@ export default function UKDividendTaxCalculator() {
                       <span className="text-emerald-400 font-semibold">
                         {formatCurrency(result.salaryVsDividendSaving)}
                       </span>{' '}
-                      per year. Dividends don't attract National Insurance, making them more
-                      tax-efficient.
+                      per year. This counts only your own Income Tax and National Insurance. The
+                      Corporation Tax your company pays on the profit, and the employer National
+                      Insurance it pays on a salary, are not included and can make salary the better
+                      choice.
                     </p>
                   </div>
                 </div>
@@ -209,30 +248,34 @@ export default function UKDividendTaxCalculator() {
 
             {/* Total Summary */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">Annual Summary</h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">Annual Summary</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Total income</span>
                   <span className="text-[var(--color-cream)]">
-                    {formatCurrency(result.totalIncome)}
+                    {formatCurrency(result.totalIncome, 2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Income tax (salary)</span>
-                  <span className="text-red-400">-{formatCurrency(result.incomeTaxOnSalary)}</span>
+                  <span className="text-red-400">
+                    {less(formatCurrency(result.incomeTaxOnSalary, 2))}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>National Insurance</span>
-                  <span className="text-red-400">-{formatCurrency(result.niOnSalary)}</span>
+                  <span className="text-red-400">{less(formatCurrency(result.niOnSalary, 2))}</span>
                 </div>
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Dividend tax</span>
-                  <span className="text-amber-400">-{formatCurrency(result.dividendTax)}</span>
+                  <span className="text-amber-400">
+                    {less(formatCurrency(result.dividendTax, 2))}
+                  </span>
                 </div>
                 <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
                   <span className="text-[var(--color-cream)] font-medium">Net income</span>
                   <span className="text-emerald-400 font-semibold">
-                    {formatCurrency(result.totalIncome - result.totalTax)}
+                    {formatCurrency(result.totalIncome - result.totalTax, 2)}
                   </span>
                 </div>
               </div>
@@ -240,25 +283,27 @@ export default function UKDividendTaxCalculator() {
 
             {/* Tax Rates Info */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
-                2026/27 Dividend Tax Rates
-              </h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+                {ukTaxYearLabel(year)} Dividend Tax Rates
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
                   <span>Tax-free allowance</span>
-                  <span className="text-[var(--color-cream)]">£500</span>
+                  <span className="text-[var(--color-cream)]">£{rates.allowance}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Basic rate (up to £50,270)</span>
-                  <span className="text-[var(--color-cream)]">10.75%</span>
+                  <span className="text-[var(--color-cream)]">{ratePercent(rates.basicRate)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Higher rate (£50,271-£125,140)</span>
-                  <span className="text-[var(--color-cream)]">35.75%</span>
+                  <span className="text-[var(--color-cream)]">{ratePercent(rates.higherRate)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Additional rate (over £125,140)</span>
-                  <span className="text-[var(--color-cream)]">39.35%</span>
+                  <span className="text-[var(--color-cream)]">
+                    {ratePercent(rates.additionalRate)}
+                  </span>
                 </div>
               </div>
             </div>

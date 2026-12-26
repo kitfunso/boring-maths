@@ -11,7 +11,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import PhzsePromo from '../../components/common/PhzsePromo.astro';
 import OvulationCalculator from '../../components/calculators/OvulationCalculator/OvulationCalculator';
 
-const title = 'Free Ovulation Calculator: Track Your Fertile Window | Boring Math';
+const title = 'Free Ovulation Calculator: Track Your Fertile Window';
 const description =
   'Estimate your ovulation date and fertile window based on your cycle length. Plan ahead with upcoming cycle predictions. Instant results, no signup.';
 const keywords =
@@ -59,7 +59,7 @@ const faqs = [
   {
     question: 'When does ovulation occur?',
     answer:
-      'Ovulation typically occurs about 14 days before the start of your next period. For a 28-day cycle, that\'s around day 14. For a 30-day cycle, it\'s around day 16. The "14 days before" rule is more reliable than counting from the start of your period.',
+      'Ovulation typically occurs about 14 days before the start of your next period. For a 28-day cycle, that\'s about 14 days after your period starts. For a 30-day cycle, it\'s about 16 days after. The "14 days before" rule is more reliable than counting from the start of your period.',
   },
   {
     question: 'What is the fertile window?',
@@ -69,7 +69,7 @@ const faqs = [
   {
     question: 'How accurate is an ovulation calculator?',
     answer:
-      'Ovulation calculators provide estimates based on average cycle patterns. They work best for women with regular cycles. Factors like stress, illness, travel, and hormonal changes can shift ovulation. For higher accuracy, combine with ovulation predictor kits (OPKs) or basal body temperature tracking.',
+      'Ovulation calculators provide estimates based on average cycle patterns. They work best for women with regular cycles. Factors like stress, illness, travel, and hormonal changes can shift ovulation. For higher accuracy, combine with ovulation predictor kits (OPKs) or basal body temperature tracking. Do not use the dates as birth control: the NHS says that you need an expert to teach you natural family planning.',
   },
   {
     question: 'What is a normal cycle length?',
@@ -109,26 +109,11 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter your last period date',
-        text: 'Select the first day of your most recent menstrual period.',
-      },
-      {
-        name: 'Enter cycle length',
-        text: 'Input your average cycle length in days (typically 21-35).',
-      },
-      {
-        name: 'View results',
-        text: 'See your estimated ovulation date, fertile window, and upcoming cycles.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection
     title="Ovulation Calculator"
-    description="Estimate your fertile window and ovulation date to help plan or prevent pregnancy."
+    description="Estimate your fertile window and ovulation date to help plan a pregnancy. Do not use this as birth control: the dates are only an estimate."
     faqs={faqs}
   />
 
@@ -172,8 +157,8 @@ const schemaBreadcrumbs = [
       The menstrual cycle has four phases: <strong>menstruation</strong> (days 1-5), the <strong
         >follicular phase</strong
       >
-      (days 1-13), <strong>ovulation</strong> (around day 14), and the <strong>luteal phase</strong> (days
-      15-28).
+      (from day 1 to ovulation), <strong>ovulation</strong> (in a 28-day cycle, about 14 days after your
+      period starts), and the <strong>luteal phase</strong> (from ovulation to your next period).
     </p>
     <p>
       The <strong>luteal phase</strong> (from ovulation to your next period) is remarkably consistent

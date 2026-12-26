@@ -52,7 +52,8 @@ export interface FIREMilestone {
 
 export interface SavingsRateAnalysis {
   currentRate: number; // As percentage
-  requiredRateForTarget: number; // Rate needed to hit target age
+  requiredRateForTarget: number; // Rate needed to hit target age, above 100 when income is too low
+  requiredMonthlySavings: number;
   optimalRate: number; // Recommended rate based on income
   monthlyShortfall: number; // Additional monthly savings needed
 }
@@ -64,6 +65,7 @@ export interface FIRECalculatorResult {
   ageAtFIRE: number;
   totalNeeded: number; // Based on desired retirement expenses
   currentProgress: number; // Percentage toward goal
+  targetAge: number; // Target retirement age, at least one year from now
 
   savingsRate: SavingsRateAnalysis;
   totalContributions: number; // Sum of all contributions until FIRE

@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import PricingCalculator from '../../components/calculators/PricingCalculator/PricingCalculator';
 
 // SEO Configuration
-const title = 'Free Pricing Calculator: Find Your Optimal Product Price | Boring Math';
+const title = 'Free Pricing Calculator: Find Your Optimal Product Price';
 const description =
-  'Calculate the optimal price for your products using cost-plus, value-based, and competitive pricing strategies. Compare approaches and find the best price for profitability.';
+  'Find the best price for your products. Compare cost-plus, value-based, and competitive pricing, and see the profit each one leaves.';
 const keywords =
   'pricing calculator, product pricing, cost plus pricing, value based pricing, competitive pricing, pricing strategy, profit margin calculator';
 const canonicalURL = '/calculators/pricing-calculator';
@@ -73,7 +73,7 @@ const faqs = [
   {
     question: 'What is a good profit margin?',
     answer:
-      'It varies by industry. Software typically achieves 70-90% gross margins. Retail sees 30-50%. Restaurants average 60-70% on food. Compare your margin to industry benchmarks and ensure it covers all costs plus desired profit.',
+      'It varies by industry. Software typically achieves 70-90% gross margins. Retail sees 20-40%. Restaurants average 60-70% on food. Compare your margin to industry benchmarks and ensure it covers all costs plus desired profit.',
   },
   {
     question: 'How do I determine perceived value?',
@@ -125,11 +125,13 @@ const schemaBreadcrumbs = [
       Enter your <strong>product cost</strong> (materials, manufacturing) and <strong
         >overhead per unit</strong
       >
-      (your fixed costs divided by expected units sold).
+      (your fixed costs divided by expected units sold). Overhead per unit is used to set the price; the
+      monthly fixed costs are then taken off the profit once.
     </p>
     <p>
       Add your <strong>competitor price</strong> and <strong>perceived value</strong> to enable value-based
-      and competitive pricing calculations.
+      and competitive pricing calculations. If you are VAT registered, enter every price and cost without
+      VAT (divide a price that includes 20% VAT by 1.2), and add VAT to the price you get.
     </p>
     <p>
       Select your primary <strong>pricing strategy</strong> to see the recommended price, then compare
@@ -144,8 +146,8 @@ const schemaBreadcrumbs = [
       approaches side by side so you can make an informed decision.
     </p>
     <p>
-      The <strong>price range</strong> shows your floor (minimum to cover costs) and ceiling (maximum
-      before losing customers) to help you understand your pricing flexibility.
+      The <strong>price range</strong> shows your floor (10% above your unit cost) and ceiling (85% of
+      the perceived value) to help you understand your pricing flexibility.
     </p>
     <p>
       <strong>Break-even units</strong> tells you how many you need to sell at the recommended price to

@@ -8,6 +8,7 @@ export type BakingUnit =
   | 'teaspoons'
   | 'grams'
   | 'ounces'
+  | 'fluid-ounces'
   | 'ml'
   | 'liters';
 
@@ -49,11 +50,12 @@ export interface BakingConversionResult {
 
 /**
  * Grams per 1 US cup for each ingredient.
- * Sources: USDA, King Arthur Flour, and standard baking references.
+ * Flours: King Arthur Baking Ingredient Weight Chart, 120 g a cup for all-purpose and bread flour.
+ * The rest: USDA and standard baking references.
  */
 export const INGREDIENT_DENSITIES: Readonly<Record<Ingredient, number>> = {
   'all-purpose-flour': 120,
-  'bread-flour': 130,
+  'bread-flour': 120,
   sugar: 200,
   'brown-sugar': 220,
   'powdered-sugar': 120,
@@ -90,7 +92,8 @@ export const UNIT_LABELS: Readonly<Record<BakingUnit, string>> = {
   tablespoons: 'Tablespoons',
   teaspoons: 'Teaspoons',
   grams: 'Grams',
-  ounces: 'Ounces',
+  ounces: 'Ounces (weight)',
+  'fluid-ounces': 'Fluid Ounces (US)',
   ml: 'Milliliters',
   liters: 'Liters',
 };
@@ -102,6 +105,7 @@ export const IS_VOLUME_UNIT: Readonly<Record<BakingUnit, boolean>> = {
   teaspoons: true,
   grams: false,
   ounces: false,
+  'fluid-ounces': true,
   ml: true,
   liters: true,
 };

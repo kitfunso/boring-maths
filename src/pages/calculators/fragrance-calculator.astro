@@ -9,13 +9,76 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { FragranceCalculator } from '../../components/calculators/FragranceCalculator';
+import {
+  calculateFragrance,
+  calculateWaxForContainers,
+} from '../../components/calculators/FragranceCalculator/calculations';
+import {
+  CONTAINER_SIZES,
+  WAX_TYPES,
+  type FragranceInputs,
+} from '../../components/calculators/FragranceCalculator/types';
 
-const title = 'Free Candle Fragrance Calculator: Fragrance Load Calculator | Boring Math';
-const description =
-  'Free fragrance load calculator for candle making. Calculate the right amount of fragrance oil for any wax type. Includes max load limits for soy, coconut, and paraffin.';
+const LOADS = [6, 8, 10] as const;
+const OZ_PER_LB = 16;
+
+const mix = (
+  waxWeight: number,
+  fragranceLoad: number,
+  weightUnit: FragranceInputs['weightUnit'] = 'ounces',
+  numberOfCandles = 1
+) =>
+  calculateFragrance({
+    waxWeight,
+    weightUnit,
+    fragranceLoad,
+    waxType: 'soy-464',
+    numberOfCandles,
+  });
+const oil = (...args: Parameters<typeof mix>): number => mix(...args).fragranceAmount;
+
+const WAX_WEIGHTS: readonly [string, number, 'ounces' | 'grams'][] = [
+  ['1 lb (16 oz)', OZ_PER_LB, 'ounces'],
+  ['5 lb (80 oz)', 5 * OZ_PER_LB, 'ounces'],
+  ['10 lb (160 oz)', 10 * OZ_PER_LB, 'ounces'],
+  ['500 g', 500, 'grams'],
+  ['1 kg (1,000 g)', 1000, 'grams'],
+];
+const oilRows = WAX_WEIGHTS.map(([label, weight, unit]) => [
+  label,
+  ...LOADS.map((load) => `${oil(weight, load, unit)} ${unit === 'grams' ? 'g' : 'oz'}`),
+]);
+
+// Supplier limits, read from the pages in SourcesSection
+const SUPPLIER_LIMITS: readonly [string, string, string, string][] = [
+  ['soy-464', 'Soy 464', '10%', '7 to 9%'],
+  ['soy-444', 'Soy 444', '10%', '9 to 11%'],
+  ['coconut-soy', 'Coconut-soy blend', '10%', '5 to 10%'],
+  ['coconut', 'Coconut wax', '10% (coconut apricot)', 'Not listed'],
+  ['parasoy', 'Paraffin-soy blend', '10%', '8 to 10%'],
+  ['paraffin', 'Container paraffin', '10 to 12%', '6 to 10%'],
+];
+const maxLoad = (wax: string): number => WAX_TYPES.find((w) => w.value === wax)?.maxFragrance ?? 0;
+const limitRows = SUPPLIER_LIMITS.map(([wax, label, candleScience, loneStar]) => [
+  label,
+  `${maxLoad(wax)}%`,
+  `${oil(OZ_PER_LB, maxLoad(wax))} oz`,
+  candleScience,
+  loneStar,
+]);
+
+const example = mix(OZ_PER_LB, 8, 'ounces', 2);
+const jarFill = CONTAINER_SIZES.find((c) => c.label === '8 oz Jar')?.fillOz ?? 0;
+const jar = calculateWaxForContainers(jarFill, 1, 8);
+const tenJars = calculateWaxForContainers(8, 10, 8);
+
+const title = 'Candle Fragrance Load Calculator: Oil per Pound of Wax';
+const description = `One pound of wax needs ${oil(OZ_PER_LB, 8)} oz of fragrance oil at an 8% load. Enter your wax weight, wax type and load to get the oil for your batch and each candle.`;
 const keywords =
-  'fragrance calculator, candle calculator, fragrance load, candle making, soy wax, fragrance oil, scent throw, candle wax';
+  'candle fragrance load calculator, candle fragrance calculator, how much fragrance oil per pound of wax, fragrance load, soy wax, candle making';
 const canonicalURL = '/calculators/fragrance-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -41,7 +104,7 @@ const relatedCalculators = [
   },
   {
     title: 'Candle Wax Calculator',
-    description: 'Calculate wax, fragrance, and dye for candle making.',
+    description: 'Calculate wax weight, burn time and wick size for candles.',
     href: '/calculators/candle-wax-calculator/',
     icon: 'fire' as const,
     color: 'coral' as const,
@@ -57,34 +120,40 @@ const relatedCalculators = [
 
 const faqs = [
   {
+    question: 'How much fragrance oil do I need per pound of wax?',
+    answer: `One pound (16 ounces) of wax needs ${oil(OZ_PER_LB, 6)} oz of fragrance oil at a 6% load, ${oil(OZ_PER_LB, 8)} oz at 8% and ${oil(OZ_PER_LB, 10)} oz at 10%. A common starting point is 1 ounce per pound, which is about 6%. Weigh both the wax and the oil.`,
+  },
+  {
+    question: 'How do I calculate fragrance load?',
+    answer: `Multiply the wax weight by the load percentage. For 500 g of wax at 8%, that is 500 x 0.08 = ${oil(500, 8, 'grams')} g of oil. To find the load of a mix you already made, divide the oil weight by the wax weight and multiply by 100.`,
+  },
+  {
     question: 'What fragrance load should I use?',
     answer:
-      "Most candle makers use 6-10% fragrance load. Start at 6-8% and increase if you want stronger scent throw. Never exceed your wax manufacturer's recommended maximum (usually 10-12% for soy, 6% for beeswax). More isn't always better - too much can cause safety issues.",
+      'Start near 6% and test before you go higher. Stay at or below the limit your wax supplier gives. If you blend several oils, their total weight counts toward the limit, not each oil on its own.',
+  },
+  {
+    question: 'How much fragrance oil do I need for an 8 oz candle?',
+    answer: `Use the weight of wax in the jar, not the size on the label. The calculator fills an 8 oz jar with about ${jarFill} oz in all: at 8% that is ${jar.waxNeeded} oz of wax and ${jar.fragranceNeeded} oz of oil. If the jar really holds 8 oz of wax, it needs ${oil(8, 8)} oz.`,
+  },
+  {
+    question: 'How do I work backwards from the filled weight of my jars?',
+    answer: `Divide the filled weight by 1 plus the load. Ten jars filled to 8 oz each hold 80 oz in total. At 8%, that is 80 / 1.08 = ${tenJars.waxNeeded} oz of wax and ${tenJars.fragranceNeeded} oz of oil. Enter the wax figure in the calculator, because it asks for wax weight only.`,
+  },
+  {
+    question: 'What temperature should I add fragrance oil?',
+    answer:
+      'CandleScience adds fragrance to its 464 soy wax at 185°F (85°C). Lone Star Candle Supply says around 180°F. Lone Star also says to stir for two full minutes. Follow the page for your own wax if it gives a different figure.',
+  },
+  {
+    question: 'What happens if I add too much fragrance oil?',
+    answer:
+      'Wax holds only so much oil. Past its limit, the extra oil separates from the wax and can pool or bead on the surface. It does not make the scent stronger. It can also make the candle burn badly or flare up, so stay within the maximum for your wax.',
   },
   {
     question: "Why isn't my candle smelling strong enough?",
     answer:
-      'Weak scent throw can have many causes: insufficient fragrance load, adding fragrance at wrong temperature, not enough cure time (allow 1-2 weeks), poor quality fragrance, or wrong wick size. Test each variable systematically.',
-  },
-  {
-    question: 'What temperature should I add fragrance?',
-    answer:
-      "For soy wax, add fragrance at 180-185°F. For paraffin, typically 175-180°F. Adding too hot burns off scent; too cool prevents proper binding. Check your specific wax manufacturer's recommendations.",
-  },
-  {
-    question: "What's the difference between hot throw and cold throw?",
-    answer:
-      'Cold throw is the scent from an unlit candle. Hot throw is the scent when burning. Some fragrances perform better cold than hot (and vice versa). Test burn every combination to evaluate hot throw.',
-  },
-  {
-    question: 'Can I mix fragrance oils together?',
-    answer:
-      'Yes! Blending fragrances is common. Calculate total fragrance load (all oils combined should not exceed max load). Let blends sit 24+ hours before adding to wax to let notes marry. Keep detailed notes on ratios.',
-  },
-  {
-    question: 'Why is my candle sweating or has wet spots?',
-    answer:
-      'Sweating (oil beads on surface) usually means too much fragrance or adding fragrance too hot. Wet spots (lighter patches on container side) are adhesion issues from cooling too fast or pouring too cool. Neither affects burn quality.',
+      'The usual causes are too little oil, oil added at the wrong temperature, a wick that is too small, or too short a cure. For cure time, CandleScience says two weeks for 464 soy wax and Lone Star says about a week. Change one thing at a time and burn a test candle.',
   },
 ];
 
@@ -104,7 +173,7 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="Candle Fragrance Calculator"
+    name="Candle Fragrance Load Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -112,8 +181,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Candle Fragrance Calculator"
-    description="Calculate the exact amount of fragrance oil for your candles. Includes wax-specific maximum loads and container size references."
+    title="Candle Fragrance Load Calculator"
+    description="Find out how much fragrance oil to add to your wax, per batch and per candle."
+    quickAnswer={`At an 8% fragrance load, 1 pound of wax needs ${oil(OZ_PER_LB, 8)} ounces of fragrance oil and 1 kilogram needs ${oil(1000, 8, 'grams')} grams. A common starting point is 1 ounce per pound, about 6%.`}
     faqs={faqs}
   />
 
@@ -121,67 +191,82 @@ const schemaBreadcrumbs = [
     <FragranceCalculator client:load />
   </section>
 
-  <ContentSection title="Understanding Fragrance Load">
+  <ContentSection title="Fragrance Oil by Wax Weight">
+    <ValueTable
+      caption="Fragrance oil to add, by weight"
+      headers={['Wax', ...LOADS.map((load) => `${load}% load`)]}
+      rows={oilRows}
+    />
     <p>
-      Fragrance load is the percentage of fragrance oil relative to wax weight. Each wax type has a
-      maximum fragrance load it can hold without causing issues like sweating, poor burn, or safety
-      hazards.
-    </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Maximum Loads by Wax Type</h3>
-    <ul class="list-disc list-inside space-y-1">
-      <li><strong>Soy Wax (464, 444):</strong> 10% maximum</li>
-      <li><strong>Coconut Wax:</strong> 10-12% maximum</li>
-      <li><strong>Paraffin:</strong> 10-12% maximum</li>
-      <li><strong>Parasoy Blends:</strong> 10-11% maximum</li>
-      <li><strong>Beeswax:</strong> 6% maximum (often less is better)</li>
-      <li><strong>Palm Wax:</strong> 6% maximum</li>
-    </ul>
-  </ContentSection>
-
-  <ContentSection title="Worked example">
-    <p>
-      You pour <strong>1,000 g</strong> of soy wax 464 into <strong>10 candles</strong> at an
-      <strong>8%</strong> fragrance load.
-    </p>
-    <p>
-      Fragrance is 1,000 g x 8% = <strong>80 g</strong>. The total batch is 1,000 + 80 =
-      <strong>1,080 g</strong>. Each candle gets 100 g of wax and <strong>8 g</strong> of fragrance. The
-      tool prices fragrance oil at $2 per ounce, so 80 g (2.82 oz) costs about
-      <strong>$5.64</strong>. Soy wax 464 allows up to 10%, so 8% is within the limit.
+      For small batches, set the calculator to ounces or grams. In pounds it rounds the oil to a
+      thousandth of a pound, so 1 lb of wax at 8% shows as {oil(1, 8, 'pounds')} lb. The amounts for one
+      candle then show in ounces.
     </p>
   </ContentSection>
 
-  <ContentSection title="Scent Throw Guidelines">
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="bg-purple-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Light Throw (5-6%)</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>Subtle background scent</li>
-          <li>Good for bedrooms</li>
-          <li>Delicate fragrances</li>
-          <li>Lower cost per candle</li>
-        </ul>
-      </div>
-      <div class="bg-pink-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-pink-400 mb-2">Medium Throw (7-8%)</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>Most popular range</li>
-          <li>Noticeable but not overpowering</li>
-          <li>Good for living rooms</li>
-          <li>Balanced cost/performance</li>
-        </ul>
-      </div>
-      <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Strong Throw (9-10%)</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>Fills large rooms</li>
-          <li>Bold fragrances</li>
-          <li>Premium products</li>
-          <li>Watch for sweating</li>
-        </ul>
-      </div>
-    </div>
+  <ContentSection title="Maximum Fragrance Load by Wax Type">
+    <p>
+      The calculator warns you above the limit in the second column. Two suppliers' limits are shown
+      beside it, and they do not always agree. Where your supplier gives a lower number, use that.
+    </p>
+    <ValueTable
+      caption="Maximum load by weight of wax"
+      headers={['Wax', 'Calculator', 'Oil per lb at that limit', 'CandleScience', 'Lone Star']}
+      rows={limitRows}
+    />
+    <p>
+      The paraffin limit is for soft container wax. Lone Star lists pillar and mold waxes at 3 to
+      6%, so do not use the {maxLoad('paraffin')}% limit for those. For beeswax, palm and gel the
+      calculator uses {maxLoad('beeswax')}%. CandleScience gives no figure for beeswax, so go by
+      your supplier.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="Worked Example">
+    <p>
+      You melt <strong>16 oz</strong> (1 lb) of soy wax 464 for <strong>2 candles</strong> at an
+      <strong>8%</strong> load.
+    </p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        Oil: 16 oz &times; 0.08 = <strong>{example.fragranceAmount} oz</strong>.
+      </li>
+      <li>
+        Batch: 16 + {example.fragranceAmount} = <strong>{example.totalWeight} oz</strong> of scented wax.
+      </li>
+      <li>
+        Each candle: {example.waxPerCandle} oz of wax and {example.fragrancePerCandle} oz of oil.
+      </li>
+      <li>
+        Oil cost: {example.fragranceAmount} oz &times; $2 = <strong
+          >${example.costEstimate.toFixed(2)}</strong
+        >. The $2 per ounce is a fixed guess in the tool, so check it against what you paid.
+      </li>
+    </ol>
   </ContentSection>
 
   <FAQSection faqs={faqs} />
+
+  <SourcesSection
+    checked="2026-12-24"
+    what="Fragrance limits, temperatures and cure times checked against these supplier pages"
+    sources={[
+      {
+        label: 'CandleScience: Candle Wax Guide',
+        href: 'https://www.candlescience.com/learning/wax-guide/',
+      },
+      {
+        label: 'CandleScience: Golden Brands 464 Soy Wax',
+        href: 'https://www.candlescience.com/wax/golden-brands-464-soy-wax/',
+      },
+      {
+        label: 'Lone Star Candle Supply: Fragrance Oils FAQ',
+        href: 'https://www.lonestarcandlesupply.com/fragrance-oils-faq/',
+      },
+      {
+        label: 'Lone Star Candle Supply: Fragrance Oil Calculators',
+        href: 'https://www.lonestarcandlesupply.com/fragrance-oil-calculators/',
+      },
+    ]}
+  />
 </CalculatorLayout>

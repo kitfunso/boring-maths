@@ -31,6 +31,36 @@ describe('EIDosingCalculator', () => {
       expect(result.doseUnit).toBeDefined();
     });
 
+    const defaults: EIDosingInputs = {
+      tankVolume: 55,
+      volumeUnit: 'gallons',
+      dosingSched: 'ei-standard',
+      nitrateTarget: 20,
+      phosphateTarget: 2,
+      potassiumTarget: 20,
+      ironTarget: 0.3,
+      fertilizerType: 'dry',
+      waterChangePercent: 50,
+      waterChangeFrequency: 'weekly',
+    };
+
+    // Dose 30 ppm a week; at 25% the level settles where 120 x 0.75 + 30 = 120
+    it.each([
+      [50, 60],
+      [25, 120],
+      [75, 40],
+    ])('shows how high nitrate builds up with a %d%% water change', (waterChangePercent, peak) => {
+      expect(calculateEIDosing({ ...defaults, waterChangePercent }).nitratePeak).toBe(peak);
+    });
+
+    it.each([0, -10])('gives zeros, not NaN, for a volume of %d', (tankVolume) => {
+      const numbers = Object.values(calculateEIDosing({ ...defaults, tankVolume })).filter(
+        (v) => typeof v === 'number'
+      );
+
+      expect(numbers.every((v) => v === 0)).toBe(true);
+    });
+
     it('should scale doses with tank volume', () => {
       const small: EIDosingInputs = {
         tankVolume: 10,

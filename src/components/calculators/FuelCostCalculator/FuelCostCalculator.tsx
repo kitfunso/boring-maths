@@ -7,6 +7,8 @@
  */
 import { calculateFuelCost, formatCurrency, formatNumber } from './calculations';
 import {
+  changeDistanceUnit,
+  changeFuelPriceUnit,
   getDefaultInputs,
   type FuelCostInputs,
   type FuelCostResult,
@@ -37,7 +39,8 @@ export default function FuelCostCalculator() {
     FuelCostInputs,
     FuelCostResult
   >({
-    slug: 'calc-fuel-cost-inputs',
+    // -v2: the first key holds pound amounts saved with a dollar sign.
+    slug: 'calc-fuel-cost-inputs-v2',
     defaults: () => getDefaultInputs(getInitialCurrency('GBP')),
     compute: calculateFuelCost,
   });
@@ -49,12 +52,10 @@ export default function FuelCostCalculator() {
   };
 
   const handleDistanceUnitChange = (unit: DistanceUnit) => {
-    setInputs((prev) => ({
-      ...prev,
-      distanceUnit: unit,
-      efficiencyUnit: unit === 'miles' ? 'mpg' : 'l100km',
-    }));
+    setInputs((prev) => changeDistanceUnit(prev, unit));
   };
+
+  const gallonName = inputs.gallonType === 'us' ? 'US' : 'UK';
 
   const fuelPriceLabel = (() => {
     switch (inputs.fuelPriceUnit) {
@@ -63,12 +64,9 @@ export default function FuelCostCalculator() {
       case 'pounds-per-litre':
         return `Fuel Price (${currencySymbol} per litre)`;
       case 'per-gallon':
-        return `Fuel Price (${currencySymbol} per UK gallon)`;
+        return `Fuel Price (${currencySymbol} per ${gallonName} gallon)`;
     }
   })();
-
-  const costPerUnitLabel = inputs.distanceUnit === 'miles' ? 'Cost per Mile' : 'Cost per Kilometre';
-  const costPerUnitValue = inputs.distanceUnit === 'miles' ? result.costPerMile : result.costPerKm;
 
   return (
     <ThemeProvider defaultColor="yellow">
@@ -135,7 +133,7 @@ export default function FuelCostCalculator() {
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
                 {inputs.efficiencyUnit === 'mpg'
-                  ? 'Miles per UK gallon. A typical car does 35-45 mpg.'
+                  ? `Miles per ${gallonName} gallon. A typical car does ${inputs.gallonType === 'us' ? '29-37' : '35-45'} mpg.`
                   : 'Litres per 100 km. A typical car uses 5-8 L/100km.'}
               </p>
             </div>
@@ -154,7 +152,7 @@ export default function FuelCostCalculator() {
                         },
                         {
                           value: 'per-gallon' as FuelPriceUnit,
-                          label: `${currencySymbol}/${inputs.gallonType === 'us' ? 'US' : 'UK'} Gallon`,
+                          label: `${currencySymbol}/${gallonName} Gallon`,
                         },
                       ]
                     : [
@@ -162,11 +160,14 @@ export default function FuelCostCalculator() {
                           value: 'pounds-per-litre' as FuelPriceUnit,
                           label: `${currencySymbol}/Litre`,
                         },
-                        { value: 'per-gallon' as FuelPriceUnit, label: `${currencySymbol}/Gallon` },
+                        {
+                          value: 'per-gallon' as FuelPriceUnit,
+                          label: `${currencySymbol}/${gallonName} Gallon`,
+                        },
                       ]
                 }
                 value={inputs.fuelPriceUnit}
-                onChange={(unit) => updateInput('fuelPriceUnit', unit)}
+                onChange={(unit) => setInputs((prev) => changeFuelPriceUnit(prev, unit))}
                 columns={inputs.currency === 'GBP' ? 3 : 2}
                 size="sm"
                 aria-label="Fuel price unit"
@@ -193,41 +194,43 @@ export default function FuelCostCalculator() {
 
           {/* Results Section */}
           <div className="space-y-6">
-            {/* Primary Result */}
-            <ResultCard
-              label="Total Fuel Cost"
-              value={formatCurrency(result.totalCost, result.currency)}
-              subtitle={
-                inputs.roundTrip
-                  ? `Round trip: ${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}`
-                  : `${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}`
-              }
-            />
+            {inputs.efficiency > 0 ? (
+              <>
+                {/* Primary Result */}
+                <ResultCard
+                  label="Total Fuel Cost"
+                  value={formatCurrency(result.totalCost, result.currency)}
+                  subtitle={
+                    inputs.roundTrip
+                      ? `Round trip: ${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}`
+                      : `${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}`
+                  }
+                />
 
-            {/* Breakdown */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Fuel Needed"
-                value={`${formatNumber(result.fuelNeededLitres)} L`}
-                sublabel={`${formatNumber(result.fuelNeededGallons)} ${inputs.gallonType === 'us' ? 'US' : 'UK'} gallons`}
-              />
-              <MetricCard
-                label={costPerUnitLabel}
-                value={formatCurrency(costPerUnitValue, result.currency)}
-                sublabel="running cost"
-                valueColor="success"
-              />
-              <MetricCard
-                label="Cost per Mile"
-                value={formatCurrency(result.costPerMile, result.currency)}
-                sublabel="per mile"
-              />
-              <MetricCard
-                label="Cost per Kilometre"
-                value={formatCurrency(result.costPerKm, result.currency)}
-                sublabel="per km"
-              />
-            </Grid>
+                {/* Breakdown */}
+                <Grid responsive={{ sm: 3 }} gap="md">
+                  <MetricCard
+                    label="Fuel Needed"
+                    value={`${formatNumber(result.fuelNeededLitres)} L`}
+                    sublabel={`${formatNumber(result.fuelNeededGallons)} ${gallonName} gallons`}
+                  />
+                  <MetricCard
+                    label="Cost per Mile"
+                    value={formatCurrency(result.costPerMile, result.currency, 3)}
+                    sublabel="per mile"
+                  />
+                  <MetricCard
+                    label="Cost per Kilometre"
+                    value={formatCurrency(result.costPerKm, result.currency, 3)}
+                    sublabel="per km"
+                  />
+                </Grid>
+              </>
+            ) : (
+              <Alert variant="info" title="Enter your fuel efficiency">
+                Without it the cost of the trip is not known.
+              </Alert>
+            )}
 
             {/* Tip */}
             <Alert variant="tip" title="Saving on fuel:">
@@ -237,44 +240,46 @@ export default function FuelCostCalculator() {
             </Alert>
 
             {/* Share and Print */}
-            <div className="flex justify-center gap-3 pt-4">
-              <ShareResults
-                result={`Fuel cost: ${formatCurrency(result.totalCost, result.currency)} for ${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit} (${formatNumber(result.fuelNeededLitres)} litres needed)`}
-                calculatorName="Fuel Cost Calculator"
-              />
-              <PrintResults
-                title="Fuel Cost Calculator Results"
-                results={[
-                  {
-                    label: 'Distance',
-                    value: `${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}${inputs.roundTrip ? ' (round trip)' : ''}`,
-                  },
-                  {
-                    label: 'Fuel Efficiency',
-                    value:
-                      inputs.efficiencyUnit === 'mpg'
-                        ? `${inputs.efficiency} mpg`
-                        : `${inputs.efficiency} L/100km`,
-                  },
-                  {
-                    label: 'Fuel Needed',
-                    value: `${formatNumber(result.fuelNeededLitres)} litres`,
-                  },
-                  {
-                    label: 'Total Cost',
-                    value: formatCurrency(result.totalCost, result.currency),
-                  },
-                  {
-                    label: 'Cost per Mile',
-                    value: formatCurrency(result.costPerMile, result.currency),
-                  },
-                  {
-                    label: 'Cost per Kilometre',
-                    value: formatCurrency(result.costPerKm, result.currency),
-                  },
-                ]}
-              />
-            </div>
+            {inputs.efficiency > 0 && (
+              <div className="flex justify-center gap-3 pt-4">
+                <ShareResults
+                  result={`Fuel cost: ${formatCurrency(result.totalCost, result.currency)} for ${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit} (${formatNumber(result.fuelNeededLitres)} litres needed)`}
+                  calculatorName="Fuel Cost Calculator"
+                />
+                <PrintResults
+                  title="Fuel Cost Calculator Results"
+                  results={[
+                    {
+                      label: 'Distance',
+                      value: `${formatNumber(result.effectiveDistance, 0)} ${result.distanceUnit}${inputs.roundTrip ? ' (round trip)' : ''}`,
+                    },
+                    {
+                      label: 'Fuel Efficiency',
+                      value:
+                        inputs.efficiencyUnit === 'mpg'
+                          ? `${inputs.efficiency} mpg`
+                          : `${inputs.efficiency} L/100km`,
+                    },
+                    {
+                      label: 'Fuel Needed',
+                      value: `${formatNumber(result.fuelNeededLitres)} litres`,
+                    },
+                    {
+                      label: 'Total Cost',
+                      value: formatCurrency(result.totalCost, result.currency),
+                    },
+                    {
+                      label: 'Cost per Mile',
+                      value: formatCurrency(result.costPerMile, result.currency, 3),
+                    },
+                    {
+                      label: 'Cost per Kilometre',
+                      value: formatCurrency(result.costPerKm, result.currency, 3),
+                    },
+                  ]}
+                />
+              </div>
+            )}
           </div>
         </div>
       </Card>

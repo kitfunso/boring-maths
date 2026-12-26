@@ -3,7 +3,12 @@
  */
 
 import { useMemo } from 'preact/hooks';
-import { calculateRentAffordability, formatCurrency, formatPercent } from './calculations';
+import {
+  calculateRentAffordability,
+  formatCurrency,
+  formatPercent,
+  taxAssumption,
+} from './calculations';
 import {
   getDefaultInputs,
   INCOME_TYPE_OPTIONS,
@@ -141,6 +146,9 @@ export default function RentAffordabilityCalculator() {
                 value={inputs.monthlyIncome}
                 onChange={(e) => updateInput('monthlyIncome', Number(e.currentTarget.value))}
               />
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                {taxAssumption(inputs.currency)}
+              </p>
             </div>
 
             {/* Existing Monthly Debts */}
@@ -174,6 +182,9 @@ export default function RentAffordabilityCalculator() {
                 value={inputs.savingsGoalPercent}
                 onChange={(e) => updateInput('savingsGoalPercent', Number(e.currentTarget.value))}
               />
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                Only changes the money left over, not the rent limit.
+              </p>
             </div>
 
             {/* Include Utilities */}
@@ -270,7 +281,7 @@ export default function RentAffordabilityCalculator() {
                   </h3>
                   <div className="space-y-4">
                     <BudgetBar
-                      label="Needs (rent, debts, utilities)"
+                      label="Needs (rent, debts, utilities, food)"
                       amount={result.budgetBreakdown.needs}
                       percent={50}
                       color="bg-emerald-500"
@@ -293,10 +304,12 @@ export default function RentAffordabilityCalculator() {
                   </div>
                 </div>
 
-                {result.remainingAfterRent < 0 && (
+                {result.savingsShortfall > 0 && (
                   <Alert variant="warning" title="Tight budget">
-                    At the recommended rent, your remaining income after debts and savings goals is
-                    negative. Consider reducing your target rent or debts.
+                    At the recommended rent you have{' '}
+                    {formatCurrency(result.remainingAfterRent, inputs.currency)} a month left after
+                    debts. That is {formatCurrency(result.savingsShortfall, inputs.currency)} less
+                    than your savings goal, before food and other bills.
                   </Alert>
                 )}
 

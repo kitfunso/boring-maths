@@ -1,5 +1,5 @@
 /** UK Card Rewards & Perks Calculator - Preact island; estimates only, not financial advice. */
-import { computeResults, perksValue, rewardsValue } from './calculations';
+import { computeResults, costsTotal, perksValue, rewardsValue } from './calculations';
 import { inputsFromParams, paramsFromInputs } from './urlState';
 import {
   CARD_TYPES,
@@ -9,6 +9,7 @@ import {
   SPEND_CATEGORIES,
   SPEND_CATEGORY_LABELS,
   buildDefaultInputs,
+  withAirlinePointValue,
   type CardPerksInputs,
   type CardPerksResult,
   type CardResult,
@@ -18,7 +19,7 @@ import {
   type ValueBreakdown,
 } from './types';
 import { CARDS } from './data/cards';
-import { DEFAULT_ASSUMPTIONS, VOUCHER_BENCHMARK } from './data/pointValues';
+import { DEFAULT_ASSUMPTIONS, VOUCHER_BENCHMARK, benchmarkVoucherValue } from './data/pointValues';
 import {
   ThemeProvider,
   Card,
@@ -47,10 +48,6 @@ const SUMMARY_CLASS = 'cursor-pointer px-5 py-4 min-h-11 text-[var(--color-cream
 
 function clampMin0(value: number): number {
   return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-function costsTotal(b: ValueBreakdown): number {
-  return b.fee + b.fx + b.interest;
 }
 
 function gbp(value: number): string {
@@ -89,7 +86,12 @@ function CardBreakdown({ result }: { result: CardResult }) {
         </div>
         <div>
           <dt className="text-xs uppercase tracking-wider">Lounge</dt>
-          <dd className="text-[var(--color-cream)]">{gbp(breakdown.lounge)}</dd>
+          <dd className="text-[var(--color-cream)]">
+            {gbp(breakdown.lounge)}
+            {card.lounge !== null &&
+              card.lounge.pricePerVisit > 0 &&
+              ` (you pay ${gbp(card.lounge.pricePerVisit)} a visit)`}
+          </dd>
         </div>
         <div>
           <dt className="text-xs uppercase tracking-wider">Insurance</dt>
@@ -102,7 +104,9 @@ function CardBreakdown({ result }: { result: CardResult }) {
               ? 'None'
               : result.voucherMissed
                 ? 'Spend threshold not met'
-                : gbp(breakdown.voucher)}
+                : card.companionVoucher.worth === 0
+                  ? 'Not priced'
+                  : gbp(breakdown.voucher)}
           </dd>
         </div>
         <div>
@@ -120,6 +124,7 @@ function CardBreakdown({ result }: { result: CardResult }) {
       </dl>
       {card.minIncome !== null && <p className="mt-3">Minimum income: {gbp(card.minIncome)}/yr</p>}
       {card.welcomeBonus && <p className="mt-2">{card.welcomeBonus.note}</p>}
+      {card.companionVoucher && <p className="mt-2">{card.companionVoucher.note}</p>}
       {card.notes.length > 0 && (
         <ul className="mt-2 list-disc list-inside space-y-1">
           {card.notes.map((note) => (
@@ -307,6 +312,17 @@ export default function CardPerksCalculator() {
     });
   };
 
+  const handlePointValueChange = (pence: number): void => {
+    setInputs((prev) => ({
+      ...prev,
+      pointValuePence: withAirlinePointValue(prev.pointValuePence, pence),
+      voucherValue:
+        prev.voucherValue === benchmarkVoucherValue(prev.pointValuePence.avios)
+          ? benchmarkVoucherValue(pence)
+          : prev.voucherValue,
+    }));
+  };
+
   const topCard = result.ranked.reduce<CardResult | null>(
     (best, item) => (best === null || item.breakdown.net > best.breakdown.net ? item : best),
     null
@@ -314,14 +330,15 @@ export default function CardPerksCalculator() {
   const headlineColor =
     topCard === null ? 'default' : topCard.breakdown.net >= 0 ? 'success' : 'error';
   const shareSummary = topCard
-    ? `${topCard.card.name} has the highest estimated net value for ${gbp(result.totalSpend)}/yr spend: ${gbp(topCard.breakdown.net)} a year`
+    ? `${topCard.card.name} has the highest estimated net value for ${gbp(result.totalSpend)}/yr spend: ${signedGbp(topCard.breakdown.net)} a year`
     : 'No cards match these filters';
 
   const shortlist = result.ranked.slice(0, SHORTLIST_SIZE);
-  const scopeLine =
+  const scope =
     result.hiddenCount === 0
       ? `Ranked from all ${result.totalCards} cards.`
       : `Ranked from ${result.ranked.length} of ${result.totalCards} cards that match your filters.`;
+  const scopeLine = `${scope} Each estimate assumes that you meet the card's conditions: open the breakdown to read them.`;
   const spendSummary = [
     `${gbp(result.totalSpend)} a year`,
     `${gbp(inputs.spendAbroad)} abroad`,
@@ -336,7 +353,7 @@ export default function CardPerksCalculator() {
       <Card variant="elevated">
         <CalculatorHeader
           title="Card Rewards & Perks Calculator"
-          subtitle="Compare UK credit, charge, debit and BNPL cards by estimated net value for your spend"
+          subtitle="Compare UK credit, debit and BNPL cards by estimated net value for your spend"
         />
 
         <div className="p-6 md:p-8 space-y-6">
@@ -375,7 +392,7 @@ export default function CardPerksCalculator() {
                 </Grid>
                 <Grid responsive={{ sm: 1, md: 2 }} gap="md" className="mt-4">
                   <div>
-                    <Label htmlFor="spendAbroad">Spend abroad (GBP/yr)</Label>
+                    <Label htmlFor="spendAbroad">Spend abroad, part of the above (GBP/yr)</Label>
                     <Input
                       id="spendAbroad"
                       variant="currency"
@@ -390,6 +407,12 @@ export default function CardPerksCalculator() {
                         )
                       }
                     />
+                    {inputs.spendAbroad > result.totalSpend && (
+                      <p className="text-xs text-[var(--color-muted)] mt-1">
+                        This is more than your total spend of {gbp(result.totalSpend)}. Add it to
+                        the boxes above too.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label htmlFor="loungeVisits">Lounge visits per year</Label>
@@ -438,6 +461,8 @@ export default function CardPerksCalculator() {
                 <Alert variant="info" className="mt-4">
                   Interest wipes out rewards fast. The estimate charges the card purchase rate on
                   the balance you carry.
+                  {!inputs.clearsBalance &&
+                    ' Debit cards and account plans show no interest because they cannot carry a balance, not because the debt is free.'}
                 </Alert>
               </div>
 
@@ -461,14 +486,7 @@ export default function CardPerksCalculator() {
                   <div>
                     <Slider
                       value={inputs.pointValuePence.avios}
-                      onChange={(v) =>
-                        updateInput('pointValuePence', {
-                          ...inputs.pointValuePence,
-                          avios: v,
-                          membershipRewards: v,
-                          virginPoints: v,
-                        })
-                      }
+                      onChange={handlePointValueChange}
                       min={0.5}
                       max={2.0}
                       step={0.1}
@@ -477,7 +495,8 @@ export default function CardPerksCalculator() {
                       labels={{ current: (v) => `${v.toFixed(1)}p` }}
                     />
                     <p className="text-xs text-[var(--color-muted)] mt-1">
-                      Applies to Avios, Membership Rewards and Virgin Points
+                      Applies to Avios, Membership Rewards, Virgin Points and RevPoints, and to the
+                      BA companion voucher until you enter your own value for it
                     </p>
                   </div>
                   <Grid responsive={{ sm: 1, md: 2 }} gap="md">
@@ -517,7 +536,7 @@ export default function CardPerksCalculator() {
                     </div>
                   </Grid>
                   <div>
-                    <Label htmlFor="voucherValue">Companion voucher value (GBP)</Label>
+                    <Label htmlFor="voucherValue">BA companion voucher value (GBP)</Label>
                     <Input
                       id="voucherValue"
                       variant="currency"
@@ -534,7 +553,8 @@ export default function CardPerksCalculator() {
                     />
                     <p className="text-xs text-[var(--color-muted)] mt-1">
                       Default = Avios saved on a {VOUCHER_BENCHMARK.city} economy return, off-peak,
-                      from the Avios finder. Raise it if you would use it in a higher cabin.
+                      from the Avios finder. It counts for the two BA Amex cards only. The free
+                      card's voucher is for economy, so a higher cabin fits Premium Plus only.
                     </p>
                   </div>
                 </div>
@@ -545,7 +565,7 @@ export default function CardPerksCalculator() {
           <Grid responsive={{ sm: 1, md: 3 }} gap="md">
             <MetricCard
               label="Highest net value"
-              value={topCard ? `${gbp(topCard.breakdown.net)} / yr` : 'No match'}
+              value={topCard ? `${signedGbp(topCard.breakdown.net)} / yr` : 'No match'}
               sublabel={topCard ? topCard.card.name : undefined}
               valueColor={headlineColor}
             />
@@ -555,6 +575,10 @@ export default function CardPerksCalculator() {
             />
             <MetricCard label="Your yearly spend" value={`${gbp(result.totalSpend)}/yr`} />
           </Grid>
+
+          <p role="status" className="sr-only">
+            {shareSummary}
+          </p>
 
           <section aria-label="Top ranked cards for your spend">
             {result.ranked.length === 0 ? (

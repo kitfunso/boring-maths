@@ -1,6 +1,7 @@
 /** Mortgage Calculator: monthly payment breakdown (principal, interest, tax, insurance, HOA) across USD/GBP/EUR. */
 
 import type { Currency } from '../../../lib/regions';
+import { getDefaultInputs as getBuyVsRentDefaults } from '../BuyVsRent/types';
 
 export interface MortgageInputs {
   currency: Currency;
@@ -43,15 +44,17 @@ export function getDefaultInputs(currency: Currency = 'USD'): MortgageInputs {
   };
 
   const homePrice = homePrices[currency];
+  // One set of start rates for both home tools: a UK buyer does not pay US rates or property tax
+  const { mortgageRate, propertyTaxRate, homeInsurance } = getBuyVsRentDefaults(currency);
 
   return {
     currency,
     homePrice,
     downPayment: homePrice * 0.2, // 20% down
-    interestRate: 0.065, // 6.5%
+    interestRate: mortgageRate,
     loanTermYears: 30,
-    propertyTax: homePrice * 0.012, // ~1.2% annually
-    homeInsurance: 1500,
+    propertyTax: Math.round(homePrice * propertyTaxRate),
+    homeInsurance,
     hoaFees: 0,
   };
 }

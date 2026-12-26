@@ -4,8 +4,8 @@
  * Works backwards from desired take-home income:
  *   required rate = (income + yearly overheads + tax) / billable hours
  *
- * Tax is applied on (income + overheads) so the tradesperson earns enough
- * gross to cover everything after tax.
+ * Tax is applied on the profit only: business overheads are an allowable cost
+ * and are paid out of untaxed income.
  */
 
 import type { TradesHourlyRateInputs, TradesHourlyRateResult, Overheads } from './types';
@@ -38,12 +38,11 @@ export function calculateTradesHourlyRate(inputs: TradesHourlyRateInputs): Trade
   const totalOverheadsYearly = totalOverheadsMonthly * 12;
   const billableHoursPerYear = workingWeeksPerYear * billableHoursPerWeek;
 
-  // Total amount needed before tax = income + overheads.
-  // If tax rate is T%, then gross = (income + overheads) / (1 - T/100).
+  // Profit before tax = income / (1 - T/100). Overheads come off before tax, so they are added as they are.
   const taxFraction = Math.min(Math.max(taxRate, 0), 99) / 100;
-  const preTaxRequired = desiredAnnualIncome + totalOverheadsYearly;
-  const grossRequired = preTaxRequired / (1 - taxFraction);
-  const totalTax = grossRequired - preTaxRequired;
+  const profitRequired = desiredAnnualIncome / (1 - taxFraction);
+  const grossRequired = profitRequired + totalOverheadsYearly;
+  const totalTax = profitRequired - desiredAnnualIncome;
 
   // Rate per billable hour
   const requiredHourlyRate =
@@ -58,7 +57,10 @@ export function calculateTradesHourlyRate(inputs: TradesHourlyRateInputs): Trade
   const totalWeeklyHours = 40;
   const nonBillablePercent =
     totalWeeklyHours > 0
-      ? Math.round(((totalWeeklyHours - billableHoursPerWeek) / totalWeeklyHours) * 1000) / 10
+      ? Math.max(
+          0,
+          Math.round(((totalWeeklyHours - billableHoursPerWeek) / totalWeeklyHours) * 1000) / 10
+        )
       : 0;
 
   // Per-hour breakdown

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTheme } from '../theme/ThemeContext';
+import { FitText } from './FitText';
 
 export interface ResultCardProps {
   /** Label above the value */
@@ -69,7 +70,7 @@ export function ResultCard({
       <p
         className={`${SIZE_CLASSES[size].value} font-bold ${tokens.text700} tabular-nums tracking-tight`}
       >
-        {value}
+        <FitText>{value}</FitText>
       </p>
       {subtitle && <p className={`${tokens.text600} mt-2`}>{subtitle}</p>}
       {footer && (

@@ -9,13 +9,69 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { TapDrillCalculator } from '../../components/calculators/TapDrillCalculator';
+import { calculateTapDrill } from '../../components/calculators/TapDrillCalculator/calculations';
+import {
+  IMPERIAL_THREADS,
+  METRIC_THREADS,
+  LETTER_DRILLS,
+  NUMBERED_DRILLS,
+} from '../../components/calculators/TapDrillCalculator/types';
+
+type ThreadType = 'imperial' | 'metric';
+
+function drill(threadType: ThreadType, threadSize: string, threadPercentage: number) {
+  const result = calculateTapDrill({ threadType, threadSize, threadPercentage });
+  if (!result) throw new Error(`Unknown thread ${threadSize}`);
+  const size =
+    threadType === 'imperial'
+      ? `${result.closestDrillSize.toFixed(4)}"`
+      : `${(result.closestDrillSize / 25.4).toFixed(4)}"`;
+  return { ...result, name: result.closestDrill.replace('mm', ' mm'), size };
+}
+
+function chartRow(threadType: ThreadType, thread: { value: string; label: string }) {
+  const at75 = drill(threadType, thread.value, 75);
+  const at50 = drill(threadType, thread.value, 50);
+  return [
+    thread.label.replace(/ UN[CF]$/, ''),
+    `${at75.name} (${at75.size})`,
+    `${at75.actualThreadPercentage}%`,
+    `${at50.name} (${at50.size})`,
+    `${at50.actualThreadPercentage}%`,
+  ];
+}
+
+const chartHeaders = ['Thread', 'Drill for 75%', 'Real thread', 'Drill for 50%', 'Real thread'];
+const uncRows = IMPERIAL_THREADS.filter((t) => t.label.endsWith('UNC')).map((t) =>
+  chartRow('imperial', t)
+);
+const unfRows = IMPERIAL_THREADS.filter((t) => t.label.endsWith('UNF')).map((t) =>
+  chartRow('imperial', t)
+);
+const metricRows = METRIC_THREADS.map((t) => chartRow('metric', t));
+
+const quarter20 = drill('imperial', '1/4-20', 75);
+const quarter20Steel = drill('imperial', '1/4-20', 50);
+const quarter28 = drill('imperial', '1/4-28', 75);
+const oneInch12 = drill('imperial', '1-12', 75);
+const m6 = drill('metric', 'M6', 75);
+const m6Steel = drill('metric', 'M6', 50);
+const m8 = drill('metric', 'M8', 75);
+const m12 = drill('metric', 'M12', 75);
+const m14 = drill('metric', 'M14', 75);
+
+const threadPercent = (major: number, hole: number, pitch: number) =>
+  Math.round((100 * (major - hole)) / (1.299 * pitch));
+const sizeOf = (drills: { label: string; size: number }[], label: string) =>
+  drills.find((d) => d.label === label)?.size;
 
 const title = 'Tap Drill Size Calculator: Thread Percentage & Drill Chart';
-const description =
-  'Free tap drill and thread percentage calculator for imperial and metric threads. Find the right drill size for any thread engagement. UNC, UNF, and ISO metric charts included.';
+const description = `A 1/4-20 tap takes a ${quarter20.name} drill, an M6 tap ${m6.name}. Pick a UNC, UNF or metric thread and a thread percentage to get the drill, or use the charts.`;
 const keywords =
-  'tap drill calculator, tap drill size calculator, thread percentage calculator, tap drill chart, thread drill size, UNC tap drill, metric tap drill, thread percentage, minor diameter';
+  'tap drill size calculator, tap drill chart, metric tap drill chart, thread percentage calculator, 1/4-20 tap drill size';
 const canonicalURL = '/calculators/tap-drill-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -26,15 +82,8 @@ const breadcrumbs = [
 
 const relatedCalculators = [
   {
-    title: 'Speeds & Feeds',
-    description: 'Calculate RPM and feed rates.',
-    href: '/calculators/speeds-feeds-calculator/',
-    icon: 'gear' as const,
-    color: 'blue' as const,
-  },
-  {
     title: 'Speeds & Feeds Calculator',
-    description: 'Calculate optimal CNC cutting speeds and feed rates.',
+    description: 'Get the RPM and feed rate for the drill or end mill.',
     href: '/calculators/speeds-feeds-calculator/',
     icon: 'calculator' as const,
     color: 'amber' as const,
@@ -53,43 +102,64 @@ const relatedCalculators = [
     icon: 'calculator' as const,
     color: 'blue' as const,
   },
+  {
+    title: 'Unit Converter',
+    description: 'Convert inches to millimeters and back.',
+    href: '/calculators/unit-converter/',
+    icon: 'swap' as const,
+    color: 'blue' as const,
+  },
 ];
 
 const faqs = [
   {
-    question: 'What is thread percentage and why does it matter?',
-    answer:
-      'Thread percentage (or thread engagement) is how much of the theoretical thread form is cut into the hole. 75% is standard for most applications - it provides full strength with reasonable tapping torque. Going above 75% adds minimal strength but significantly increases tap breakage risk.',
+    question: 'What size drill do I need for a 1/4-20 tap?',
+    answer: `A ${quarter20.name} drill, which is ${quarter20.size}. It gives a ${quarter20.actualThreadPercentage}% thread. For a 50% thread, which is easier to tap in steel, use ${quarter20Steel.name} (${quarter20Steel.size}). The finer 1/4-28 thread takes a ${quarter28.name} drill (${quarter28.size}).`,
+  },
+  {
+    question: 'What size drill do I need for an M6 tap?',
+    answer: `${m6.name} for the coarse M6 x 1.0 thread, which gives a ${m6.actualThreadPercentage}% thread. A quick rule for metric threads is diameter minus pitch: 6 - 1 = 5 mm. For M8 x 1.25 the rule gives 6.75 mm, and the drill to use is ${m8.name}.`,
   },
   {
     question: 'How do I calculate thread percentage?',
-    answer:
-      'Thread % = 100 × (major diameter - drill size) × TPI / 1.299 for inch threads, or 100 × (major diameter - drill size) / (1.299 × pitch) for metric. Example: a 1/4-20 hole drilled with a #7 drill (0.201") gives 100 × (0.250 - 0.201) × 20 / 1.299 = 75% thread. This calculator works the other way: pick a thread percentage and it returns the drill size.',
+    answer: `For inch threads: thread % = 100 x (major diameter - drill size) x TPI / 1.299. For metric threads: thread % = 100 x (major diameter - drill size) / (1.299 x pitch). A 1/4-20 hole drilled with a ${quarter20.name} drill gives 100 x (0.250 - ${quarter20.closestDrillSize.toFixed(3)}) x 20 / 1.299 = ${quarter20.actualThreadPercentage}%. This calculator works the other way: pick a percentage and it finds the drill, then shows the percentage that drill really gives.`,
   },
   {
-    question: "What's the difference between UNC and UNF threads?",
+    question: 'What thread percentage should I use?',
     answer:
-      'UNC (Unified National Coarse) has fewer threads per inch and is the default for most applications - faster to assemble and more tolerant of damage. UNF (Unified National Fine) has more threads per inch, providing finer adjustment, higher tensile strength, and better resistance to vibration loosening.',
+      '75% is what most tap drill charts are built on. The tap maker Guhring suggests 60% to 70% for most jobs, because taps last longer. Its figures say a 100% thread is only 5% stronger than a 75% thread but takes 3 times the torque to cut. LittleMachineShop lists 75% drills for aluminum, brass and plastics, and 50% drills for steel, stainless and iron.',
   },
   {
-    question: 'Why use a smaller drill for harder materials?',
-    answer:
-      'For hard materials like stainless steel, using a larger drill (lower thread percentage like 65%) reduces tapping torque and tap breakage. The threads are still plenty strong. For soft materials like aluminum, you can use a smaller drill (higher thread percentage) since tapping is easier.',
+    question: 'Can I use the next drill size if I do not have the right one?',
+    answer: `Go one size larger, not smaller. A larger hole gives a slightly shallower thread and is easier on the tap. A smaller hole makes the tap cut more metal and can break it. The calculator warns you when the hole is smaller than the basic minor diameter of the thread, which is ${quarter20.minorDiameter.toFixed(4)}" for 1/4-20.`,
   },
   {
-    question: "What if I don't have the exact drill size?",
-    answer:
-      'Use the closest standard drill size. Going slightly larger is generally safer (reduces thread percentage slightly but prevents tap breakage). Going smaller increases tap breakage risk. Letter and number drills often provide closer sizes than fractional drills.',
+    question: 'What sizes are number and letter drills?',
+    answer: `Number drills run from #80 (${sizeOf(NUMBERED_DRILLS, '#80')}") up to #1 (${sizeOf(NUMBERED_DRILLS, '#1')}"). A bigger number is a smaller drill. Letter drills carry on from A (${sizeOf(LETTER_DRILLS, 'A')}") to Z (${sizeOf(LETTER_DRILLS, 'Z')}").`,
   },
   {
-    question: 'How do I convert between numbered/letter drills and decimal?',
+    question: 'Does this work for pipe threads (NPT) or form taps?',
     answer:
-      'Numbered drills (#1-#80) and letter drills (A-Z) are specified by their decimal inch size. Our calculator shows the exact decimal equivalent. #1 is 0.228", #80 is 0.0135". Letter A is 0.234", Z is 0.413".',
+      'No. NPT threads are tapered, so they have their own drill chart. Form taps push the metal into shape instead of cutting it and need a larger hole, so use the chart from the tap maker. This page covers cut taps in UNC, UNF and metric coarse threads.',
+  },
+];
+
+const sources = [
+  {
+    label: 'Guhring: Tap Drill Calculator, notes on percentage of thread',
+    href: 'https://www.guhring.com/Tech/tapdrill',
   },
   {
-    question: 'What about pipe threads (NPT)?',
-    answer:
-      "NPT (National Pipe Thread) uses tapered threads and requires specific tap drill sizes based on the pipe size. NPT tap drills are standardized and don't follow the same percentage calculations as straight threads.",
+    label: 'LittleMachineShop: Tap and Clearance Drill Sizes',
+    href: 'https://littlemachineshop.com/reference/tapdrill.php',
+  },
+  {
+    label: 'eFunda: Tap Drill Sizes',
+    href: 'https://www.efunda.com/designstandards/screws/tapdrill.cfm',
+  },
+  {
+    label: 'Tap Drill Sizes: UNC, UNF and metric charts, from NBS Handbook H28 and ISO 2306',
+    href: 'https://www.tapdrillsizes.com/',
   },
 ];
 
@@ -117,8 +187,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Tap Drill Size Calculator"
-    description="Find the correct drill size for any thread. Supports imperial (UNC/UNF) and metric (ISO) threads with adjustable thread percentage."
+    title="Tap Drill Size Calculator and Chart"
+    description="Pick a UNC, UNF or metric coarse thread and get the drill to use before you tap."
+    quickAnswer={`A 1/4-20 tap needs a ${quarter20.name} drill (${quarter20.size}), which gives a ${quarter20.actualThreadPercentage}% thread. An M6 x 1.0 tap needs a ${m6.name} drill.`}
     faqs={faqs}
   />
 
@@ -126,63 +197,84 @@ const schemaBreadcrumbs = [
     <TapDrillCalculator client:load />
   </section>
 
-  <ContentSection title="Understanding Tap Drills">
+  <ContentSection title="Tap Drill Chart: UNC and UNF Threads">
     <p>
-      A tap drill creates the hole that will be threaded. The drill size determines how much
-      material remains for the tap to cut, expressed as thread percentage. Choosing the right size
-      balances thread strength against tapping difficulty.
+      Each row shows the closest standard drill for a 75% thread and for a 50% thread, and the
+      thread that drill really gives. Drills only come in fixed sizes, so the real figure is often a
+      few points off the target.
     </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Thread Percentage Guidelines</h3>
+    <ValueTable caption="UNC (coarse) tap drill sizes" headers={chartHeaders} rows={uncRows} />
+    <ValueTable caption="UNF (fine) tap drill sizes" headers={chartHeaders} rows={unfRows} />
+    <p>
+      The 75% sizes match LittleMachineShop's printed chart on every thread here but one. For 1"-12
+      it lists 15/16", which gives a {threadPercent(1, 0.9375, 1 / 12)}% thread. {oneInch12.name} is closer
+      to 75%.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="Metric Tap Drill Chart">
+    <ValueTable
+      caption="Metric coarse tap drill sizes, with the drill in inches in brackets"
+      headers={chartHeaders}
+      rows={metricRows}
+    />
+    <p>
+      The Tap Drill Sizes chart, which follows ISO 2306, lists 10.2 mm for M12 and 12.0 mm for M14.
+      This page shows {m12.name} and
+      {m14.name} because those are the closest to a 75% thread. Both work: 10.2 mm gives a {
+        threadPercent(12, 10.2, 1.75)
+      }% thread in M12, and 12.0 mm gives {threadPercent(14, 12, 2)}% in M14.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="Worked Example: 1/4-20 at 75%">
+    <p>Tap drill = major diameter - (thread % / 100) x 1.299 / threads per inch.</p>
+    <ol class="list-decimal list-inside space-y-1">
+      <li>The major diameter is 0.250" and there are 20 threads per inch.</li>
+      <li>0.75 x 1.299 / 20 = {(0.25 - quarter20.tapDrillSize).toFixed(4)}".</li>
+      <li>
+        0.2500 - {(0.25 - quarter20.tapDrillSize).toFixed(4)} = {
+          quarter20.tapDrillSize.toFixed(4)
+        }".
+      </li>
+      <li>
+        The closest standard drill is <strong>{quarter20.name}</strong>, at {quarter20.size}. It
+        gives a {quarter20.actualThreadPercentage}% thread.
+      </li>
+    </ol>
+    <p>
+      For metric threads, use the pitch in place of 1 / threads per inch: tap drill = major diameter
+      - (thread % / 100) x 1.299 x pitch. For M6 x 1.0 that is {m6.tapDrillSize.toFixed(2)} mm, so use
+      a {m6.name} drill.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="75% or 50% Thread?">
+    <p>
+      Thread percentage is how much of the full thread depth the tap cuts. A deeper thread is a
+      little stronger, but the tap works much harder. In 1/4-20, going from 75% to 50% changes the
+      drill from {quarter20.name} to {quarter20Steel.name}. In M6 it goes from {m6.name} to {
+        m6Steel.name
+      }.
+    </p>
     <ul class="list-disc list-inside space-y-1">
-      <li><strong>50-60%:</strong> Easy tapping, soft materials, hand taps</li>
-      <li><strong>65-70%:</strong> Reduced torque, hard materials, CNC tapping</li>
-      <li><strong>75%:</strong> Standard - full strength with reasonable effort</li>
-      <li><strong>80-85%:</strong> Maximum strength, requires care</li>
+      <li>
+        <strong>Aluminum, brass and plastics:</strong> LittleMachineShop's chart uses 75%.
+      </li>
+      <li>
+        <strong>Steel, stainless and iron:</strong> the same chart uses 50%.
+      </li>
+      <li>
+        <strong>Most jobs:</strong> Guhring suggests 60% to 70%. Set the slider to 65% to see that drill.
+      </li>
     </ul>
   </ContentSection>
 
-  <ContentSection title="What Is Thread Percentage?">
-    <p>
-      Thread percentage is how much of the full theoretical thread depth gets cut into the hole. 75%
-      is the standard trade-off: it gives nearly the full strength of a 100% thread while keeping
-      tapping torque low enough to avoid breaking taps. Above 75%, strength gains are marginal but
-      breakage risk climbs fast.
-    </p>
-    <p>
-      This calculator uses the standard Machinery's Handbook formula. For inch threads: tap drill =
-      major diameter - (thread % / 100) × 1.299 / TPI. For metric threads: tap drill = major
-      diameter - (thread % / 100) × 1.299 × pitch. The 1.299 constant is double the 60° sharp-V
-      thread depth per unit of pitch, so 75% engagement works out to major - 0.974/TPI. For a 1/4-20
-      tap that is 0.250 - 0.049 = 0.201", the #7 drill listed in the chart below.
-    </p>
-  </ContentSection>
-
-  <ContentSection title="Common Thread Sizes">
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="bg-slate-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-slate-400 mb-2">Imperial (UNC)</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>#6-32: #36 drill (0.1065")</li>
-          <li>#8-32: #29 drill (0.136")</li>
-          <li>#10-24: #25 drill (0.1495")</li>
-          <li>1/4-20: #7 drill (0.201")</li>
-          <li>5/16-18: F drill (0.257")</li>
-          <li>3/8-16: 5/16" drill (0.3125")</li>
-        </ul>
-      </div>
-      <div class="bg-slate-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-slate-400 mb-2">Metric (ISO)</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li>M3 × 0.5: 2.5mm drill</li>
-          <li>M4 × 0.7: 3.3mm drill</li>
-          <li>M5 × 0.8: 4.2mm drill</li>
-          <li>M6 × 1.0: 5.0mm drill</li>
-          <li>M8 × 1.25: 6.8mm drill</li>
-          <li>M10 × 1.5: 8.5mm drill</li>
-        </ul>
-      </div>
-    </div>
-  </ContentSection>
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Drill sizes and thread percentage advice checked against these published charts"
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

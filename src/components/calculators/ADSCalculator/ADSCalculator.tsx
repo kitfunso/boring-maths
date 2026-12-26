@@ -9,10 +9,11 @@ import {
   getDefaultInputs,
   BUYER_TYPE_LABELS,
   ADS_RATE,
+  ADS_MIN_PRICE,
   type ADSCalculatorInputs,
   type BuyerType,
 } from './types';
-import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid, Toggle } from '../../ui';
+import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid, Toggle, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function ADSCalculator() {
@@ -25,15 +26,19 @@ export default function ADSCalculator() {
     compute: calculateADS,
   });
 
-  // Sync isAdditionalProperty with buyerType
+  // Clear only the flag that "Additional Property" set, never one the user switched on
   const handleBuyerTypeChange = (type: BuyerType) => {
     updateInput('buyerType', type);
-    if (type === 'additional') {
-      updateInput('isAdditionalProperty', true);
+    if (type === 'additional' || inputs.buyerType === 'additional') {
+      updateInput('isAdditionalProperty', type === 'additional');
     }
   };
 
-  const adsApplies = inputs.isAdditionalProperty || inputs.buyerType === 'additional';
+  const adsApplies = result.adsAmount > 0;
+  const underAdsMinimum =
+    (inputs.isAdditionalProperty || inputs.buyerType === 'additional') &&
+    inputs.propertyPrice > 0 &&
+    inputs.propertyPrice < ADS_MIN_PRICE;
 
   return (
     <ThemeProvider defaultColor="purple">
@@ -52,7 +57,7 @@ export default function ADSCalculator() {
                 Property Price
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -108,7 +113,7 @@ export default function ADSCalculator() {
                   : 'bg-purple-950/50 border-purple-500/30'
               }`}
             >
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Total Tax Due</p>
                 <p
                   className={`text-4xl md:text-5xl font-display font-bold ${
@@ -150,6 +155,12 @@ export default function ADSCalculator() {
                 </p>
               </div>
             </Grid>
+
+            {underAdsMinimum && (
+              <Alert variant="info" title="No ADS on this price.">
+                ADS does not apply to a price under {formatCurrency(ADS_MIN_PRICE)}.
+              </Alert>
+            )}
 
             {/* ADS Warning */}
             {adsApplies && (
@@ -211,17 +222,22 @@ export default function ADSCalculator() {
                 LBTT Band Breakdown
               </h3>
               <div className="bg-white/5 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[400px]">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
+                  <table className="w-full">
                     <thead>
                       <tr className="border-b border-white/10">
-                        <th className="text-left px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-left px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Band
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Rate
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Tax
                         </th>
                       </tr>
@@ -229,13 +245,13 @@ export default function ADSCalculator() {
                     <tbody>
                       {result.lbttBands.map((band, index) => (
                         <tr key={index} className="border-b border-white/5 last:border-0">
-                          <td className="px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatCurrency(band.from)} - {formatCurrency(band.to)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatPercent(band.rate * 100, 0)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
                             {formatCurrency(band.taxDue)}
                           </td>
                         </tr>
@@ -244,7 +260,7 @@ export default function ADSCalculator() {
                         <tr>
                           <td
                             colSpan={3}
-                            className="px-4 py-3 text-sm text-[var(--color-muted)] text-center"
+                            className="px-2 sm:px-4 py-3 text-sm text-[var(--color-muted)] text-center"
                           >
                             No LBTT due - below threshold
                           </td>
@@ -253,31 +269,31 @@ export default function ADSCalculator() {
                     </tbody>
                     <tfoot>
                       <tr className="bg-white/5">
-                        <td className="px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
+                        <td className="px-2 sm:px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
                           LBTT Total
                         </td>
                         <td></td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
+                        <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
                           {formatCurrency(result.lbttAmount)}
                         </td>
                       </tr>
                       {adsApplies && (
                         <tr className="bg-purple-950/30">
-                          <td className="px-4 py-3 text-sm font-semibold text-purple-400">
+                          <td className="px-2 sm:px-4 py-3 text-sm font-semibold text-purple-400">
                             + ADS (8%)
                           </td>
                           <td></td>
-                          <td className="text-right px-4 py-3 text-sm font-bold text-purple-400">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-purple-400">
                             {formatCurrency(result.adsAmount)}
                           </td>
                         </tr>
                       )}
                       <tr className="bg-white/10">
-                        <td className="px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
+                        <td className="px-2 sm:px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
                           Grand Total
                         </td>
                         <td></td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-purple-400">
+                        <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-purple-400">
                           {formatCurrency(result.totalTax)}
                         </td>
                       </tr>

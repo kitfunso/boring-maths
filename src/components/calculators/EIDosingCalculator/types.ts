@@ -36,6 +36,7 @@ export interface EIDosingResults {
   phosphateAchieved: number;
   potassiumAchieved: number;
   ironAchieved: number;
+  nitratePeak: number; // ppm just before the water change, once the weeks settle
   // Display unit
   doseUnit: string;
 }
@@ -44,7 +45,7 @@ export interface EIDosingResults {
 export const DOSING_SCHEDULES = [
   {
     value: 'ei-standard',
-    label: 'EI Standard (High Light/CO2)',
+    label: 'EI Standard (High Light)',
     no3: 30,
     po4: 3,
     k: 30,

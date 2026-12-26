@@ -6,6 +6,7 @@
  */
 
 import type { Currency } from '../../../lib/regions';
+import { HOME_ELECTRICITY_PER_KWH } from '../../../lib/energyPrices';
 
 export interface EVChargingCostCalculatorInputs {
   /** EV money is always shown in GBP (UK-first per spec). */
@@ -50,7 +51,7 @@ export function getDefaultInputs(): EVChargingCostCalculatorInputs {
     batterySize: 60,
     currentCharge: 20,
     targetCharge: 80,
-    ratePence: 28,
+    ratePence: HOME_ELECTRICITY_PER_KWH.GBP * 100,
     chargingEfficiency: 90,
     milesPerKwh: 3.5,
   };

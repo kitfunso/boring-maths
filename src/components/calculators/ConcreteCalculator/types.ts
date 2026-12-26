@@ -60,13 +60,17 @@ export const M3_TO_CUBIC_YARDS = 1.30795;
 /** Default bag yield: a 25kg pre-mix bag yields ~0.011 m3. */
 export const DEFAULT_BAG_YIELD_M3 = 0.011;
 
+/** A slab's width and depth make no sense as a column's diameter and height. */
+export const DEFAULT_SIZES_M = {
+  slab: { length: 4, width: 3, depth: 0.1 },
+  column: { length: 4, width: 0.5, depth: 2 },
+} as const;
+
 export function getDefaultInputs(currency: Currency = 'GBP'): ConcreteCalculatorInputs {
   return {
     currency,
     shape: 'slab',
-    length: 4,
-    width: 3,
-    depth: 0.1,
+    ...DEFAULT_SIZES_M.slab,
     unit: 'm',
     wastePct: 10,
     bagYield: DEFAULT_BAG_YIELD_M3,

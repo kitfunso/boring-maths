@@ -41,6 +41,7 @@ export interface PetCostResult {
   monthlyCost: number;
   lifetimeCost: number;
   expectedLifespan: number;
+  remainingYears: number;
 
   // Breakdown
   breakdown: CostBreakdown[];
@@ -76,6 +77,12 @@ export const DOG_SIZE_MULTIPLIERS: Record<DogSize, number> = {
   medium: 1.0,
   large: 1.4,
   giant: 1.8,
+};
+
+export const EMERGENCY_FUND: Record<Currency, Record<'dog' | 'cat' | 'other', number>> = {
+  USD: { dog: 3000, cat: 2000, other: 500 },
+  GBP: { dog: 2400, cat: 1600, other: 400 },
+  EUR: { dog: 2700, cat: 1800, other: 450 },
 };
 
 export const BASE_COSTS = {
@@ -295,7 +302,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): PetCostInputs {
     premiumFood: false,
     groomingFrequency: 4,
     useDaycare: false,
-    daycareFrequency: 0,
+    daycareFrequency: 4,
     useBoarding: true,
     boardingWeeksPerYear: 1,
     hasPetInsurance: false,

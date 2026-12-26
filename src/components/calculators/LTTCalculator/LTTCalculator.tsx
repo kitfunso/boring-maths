@@ -28,7 +28,7 @@ export default function LTTCalculator() {
                 Property Price
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   £
                 </span>
                 <Input
@@ -73,7 +73,7 @@ export default function LTTCalculator() {
                   : 'bg-blue-950/50 border-blue-500/30'
               }`}
             >
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Land Transaction Tax Due</p>
                 <p
                   className={`text-4xl md:text-5xl font-display font-bold ${
@@ -110,17 +110,22 @@ export default function LTTCalculator() {
                 LTT Band Breakdown
               </h3>
               <div className="bg-white/5 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[400px]">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
+                  <table className="w-full">
                     <thead>
                       <tr className="border-b border-white/10">
-                        <th className="text-left px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-left px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Band
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Rate
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Tax
                         </th>
                       </tr>
@@ -128,13 +133,13 @@ export default function LTTCalculator() {
                     <tbody>
                       {result.bands.map((band, i) => (
                         <tr key={i} className="border-b border-white/5 last:border-0">
-                          <td className="px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatCurrency(band.from)} – {formatCurrency(band.to)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatPercent(band.rate * 100, 1)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
                             {formatCurrency(band.taxDue)}
                           </td>
                         </tr>
@@ -142,11 +147,11 @@ export default function LTTCalculator() {
                     </tbody>
                     <tfoot>
                       <tr className="bg-white/5">
-                        <td className="px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
+                        <td className="px-2 sm:px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
                           Total LTT
                         </td>
                         <td></td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-blue-400">
+                        <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-blue-400">
                           {formatCurrency(result.totalTax)}
                         </td>
                       </tr>

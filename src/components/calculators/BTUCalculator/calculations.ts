@@ -18,9 +18,7 @@ import {
   SQFT_PER_SQM,
   FEET_PER_METER,
 } from './types';
-
-/** Clamp any numeric input to a finite, non-negative value. */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+import { safe } from '../../../lib/nonNegative';
 
 /** Round BTU to the nearest 100 for a clean, buyable capacity figure. */
 const roundBtu = (v: number): number => Math.round(v / 100) * 100;
@@ -47,7 +45,7 @@ export function calculateBTUCalculator(inputs: BTUCalculatorInputs): BTUCalculat
   const areaSqFt = isMetric ? roomLength * roomWidth * SQFT_PER_SQM : lengthFt * widthFt;
 
   // Degenerate inputs: render a warning instead of NaN / zero capacity.
-  if (areaSqFt <= 0) {
+  if (areaSqFt <= 0 || ceilingHeightFt <= 0) {
     return {
       currency,
       areaSqFt: 0,
@@ -56,7 +54,7 @@ export function calculateBTUCalculator(inputs: BTUCalculatorInputs): BTUCalculat
       recommendedKw: 0,
       tons: 0,
       isValid: false,
-      warning: 'Enter a room length and width greater than zero to size your unit.',
+      warning: 'Enter a room length, width and ceiling height greater than zero to size your unit.',
     };
   }
 
@@ -65,7 +63,7 @@ export function calculateBTUCalculator(inputs: BTUCalculatorInputs): BTUCalculat
   const baseBtu = areaSqFt * baseRate;
 
   // Ceiling height scales the load linearly above the 8 ft standard.
-  const heightFactor = ceilingHeightFt > 0 ? ceilingHeightFt / STANDARD_CEILING_HEIGHT : 1;
+  const heightFactor = ceilingHeightFt / STANDARD_CEILING_HEIGHT;
 
   // Mode-specific environmental factor.
   const environmentFactor =
@@ -73,9 +71,10 @@ export function calculateBTUCalculator(inputs: BTUCalculatorInputs): BTUCalculat
       ? (SUN_EXPOSURE_FACTOR[inputs.sunExposure] ?? 1)
       : (INSULATION_FACTOR[inputs.insulation] ?? 1);
 
-  // Additive loads: kitchen appliance heat + extra occupants beyond two.
-  const kitchenBtu = inputs.roomUse === 'kitchen' ? KITCHEN_EXTRA_BTU : 0;
-  const extraOccupants = Math.max(0, occupants - 2);
+  // Kitchen and body heat add to a cooling load only; in winter they help the heater.
+  const isCooling = mode === 'cooling';
+  const kitchenBtu = isCooling && inputs.roomUse === 'kitchen' ? KITCHEN_EXTRA_BTU : 0;
+  const extraOccupants = isCooling ? Math.max(0, occupants - 2) : 0;
   const occupantBtu = extraOccupants * BTU_PER_EXTRA_OCCUPANT;
 
   const adjustedBtu = baseBtu * heightFactor * environmentFactor + kitchenBtu + occupantBtu;

@@ -13,8 +13,6 @@ export interface CuttingTimeInputs {
   numberOfPasses: number;
   // For turning
   partLength: number;
-  partDiameter: number;
-  depthOfCut: number;
   // For drilling
   holeDepth: number;
   numberOfHoles: number;
@@ -29,6 +27,8 @@ export interface CuttingTimeInputs {
 }
 
 export interface CuttingTimeResults {
+  /** False without a feed rate, a quantity, a pass or hole, or a rapid rate for the rapid moves. */
+  isValid: boolean;
   cuttingTime: number;
   rapidTime: number;
   toolChangeTime: number;
@@ -43,7 +43,7 @@ export interface CuttingTimeResults {
 export const OPERATION_TYPES = [
   { value: 'milling', label: 'Milling / Routing' },
   { value: 'turning', label: 'Turning / Lathe' },
-  { value: 'drilling', label: 'Drilling / Tapping' },
+  { value: 'drilling', label: 'Drilling' },
 ];
 
 // Common machine rates ($/hour)

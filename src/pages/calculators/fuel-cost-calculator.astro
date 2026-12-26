@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import FuelCostCalculator from '../../components/calculators/FuelCostCalculator/FuelCostCalculator';
 
 // SEO Configuration
-const title = 'Free Fuel Cost Calculator: Estimate Petrol Costs Instantly | Boring Math';
+const title = 'Free Fuel Cost Calculator: Estimate Petrol Costs Instantly';
 const description =
   'Calculate the fuel cost of any journey. Enter distance, fuel efficiency, and price per litre to see total cost, fuel needed, and cost per mile. UK defaults included.';
 const keywords =
@@ -36,13 +36,6 @@ const relatedCalculators = [
     href: '/calculators/ev-vs-gas-calculator/',
     icon: 'calculator' as const,
     color: 'green' as const,
-  },
-  {
-    title: 'CO2 Calculator',
-    description: 'Estimate the carbon footprint of your journey.',
-    href: '/calculators/co2-calculator/',
-    icon: 'calculator' as const,
-    color: 'blue' as const,
   },
   {
     title: 'EV Charging Cost Calculator',
@@ -117,29 +110,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter your journey distance',
-        text: 'Input the one-way distance in miles or kilometres.',
-      },
-      {
-        name: 'Set your fuel efficiency',
-        text: 'Enter your vehicle fuel efficiency in mpg or litres per 100 km.',
-      },
-      {
-        name: 'Enter the fuel price',
-        text: 'Input the current price per litre or per gallon for petrol or diesel.',
-      },
-      {
-        name: 'Toggle round trip if needed',
-        text: 'Enable round trip to automatically double the distance.',
-      },
-      {
-        name: 'View your results',
-        text: 'See total fuel cost, fuel needed, and cost per mile or kilometre.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->
@@ -162,8 +132,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Set your vehicle's <strong>fuel efficiency</strong> in miles per gallon (mpg) or litres per 100
-      km. The unit automatically matches your chosen distance unit. UK mpg uses imperial gallons (4.546
-      litres), not US gallons.
+      km. The unit automatically matches your chosen distance unit, and your figures are converted. In
+      dollars, mpg is per US gallon (3.785 litres). In pounds and euros it is per UK gallon (4.546 litres).
     </p>
     <p>
       Enter the current <strong>fuel price</strong> in pence per litre, pounds per litre, or pounds per
@@ -184,7 +154,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Fuel Needed</strong> shows the total volume of fuel required, displayed in both litres and
-      UK gallons. Use this figure when planning whether you need to fill up before departing.
+      gallons (US gallons in dollars, UK gallons in pounds and euros). Use this figure when planning whether
+      you need to fill up before departing.
     </p>
     <p>
       <strong>Cost per Mile/Kilometre</strong> shows your fuel running cost per unit of distance. This

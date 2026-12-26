@@ -7,11 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Wedding and Event Planning Calculators 2026: Budget, Drinks, Catering and Seating';
+const title = 'Best Free Wedding and Event Calculators 2026: Budget, Drinks';
 const description =
-  'The best free wedding and event planning calculators - wedding budget, alcohol quantities, party drinks, catering amounts, seating plans, and birthday parties. No signup required.';
+  'The best free wedding and event planning calculators - wedding budget, alcohol quantities, party drinks, catering amounts, seating plans, and birthday parties.';
 const canonicalURL = '/guides/best-wedding-event-calculators';
 
 const calculators = [
@@ -20,7 +20,7 @@ const calculators = [
     name: 'Wedding Budget Calculator',
     href: '/calculators/wedding-budget-calculator/',
     description:
-      'Breaks down a total wedding budget across categories (venue, catering, photography, flowers, etc.) with typical UK percentage splits.',
+      'Breaks down a total wedding budget across categories (venue, catering, photography, flowers, etc.) with typical percentage splits.',
     bestFor: 'Couples planning a wedding and setting a realistic budget.',
   },
   {
@@ -28,7 +28,7 @@ const calculators = [
     name: 'Wedding Alcohol Calculator',
     href: '/calculators/wedding-alcohol-calculator/',
     description:
-      'Calculates how much wine, beer, spirits, and champagne to buy for your wedding based on guest count, duration, and drinking habits.',
+      'Calculates how much wine, beer, and spirits to buy for your wedding based on guest count, duration, and drinking habits.',
     bestFor: 'Anyone buying alcohol for a wedding reception.',
   },
   {
@@ -36,8 +36,8 @@ const calculators = [
     name: 'Party Drink Calculator',
     href: '/calculators/party-drink-calculator/',
     description:
-      'Estimates how much beer, wine, spirits, and soft drinks to buy for a house party or event based on guest count and duration.',
-    bestFor: 'Anyone hosting a party and wanting to buy the right amount of drinks.',
+      'Estimates how many soft drinks, juice, water, coffee, and ice to buy for a party or event based on guest count, duration, and weather. For alcohol, use the Wedding Alcohol Calculator.',
+    bestFor: 'Anyone hosting a party and wanting to buy the right amount of soft drinks and ice.',
   },
   {
     rank: 4,
@@ -52,7 +52,7 @@ const calculators = [
     name: 'Birthday Party Calculator',
     href: '/calculators/birthday-party-calculator/',
     description:
-      "Estimates costs and quantities for a children's birthday party including food, drinks, party bags, decorations, and cake.",
+      "Estimates the cost of a children's birthday party: venue, food, party bags, decorations, entertainment, and cake.",
     bestFor: 'Parents planning a birthday party on a budget.',
   },
   {
@@ -101,7 +101,7 @@ const faqs = [
   {
     question: 'How much alcohol do you need for a wedding of 100 guests?',
     answer:
-      'For a 100-guest wedding with a 5-hour reception, plan for roughly 500 drinks total. A common split is 200 glasses of wine (about 34 bottles), 150 beers, 100 glasses of champagne for toasts (about 17 bottles), and 50 spirit measures. The Wedding Alcohol Calculator adjusts these numbers based on your guest drinking habits and reception length.',
+      'For a 100-guest wedding with a 5-hour reception, plan for roughly 400 drinks if 80 guests drink one drink an hour. The Wedding Alcohol Calculator splits that by default into 160 glasses of wine (32 bottles), 160 beers, and 80 spirit measures (5 bottles). Add about 17 bottles of champagne if every guest gets a toast. The calculator adjusts these numbers based on your guest drinking habits and reception length.',
   },
   {
     question: 'How much does an average UK wedding cost in 2026?',
@@ -111,22 +111,22 @@ const faqs = [
   {
     question: 'How much food do you need per person for a buffet?',
     answer:
-      'For a buffet, plan 350-450g of food per adult in total. This typically breaks down to 150-200g of protein (mains), 100-150g of sides and salads, and 80-100g of dessert. For events longer than 3 hours, add 20% more food. The Catering Calculator gives you exact quantities for each food category based on your guest count.',
+      'For a buffet, plan 350-450g of food per adult in total. For a moderate appetite, the Catering Calculator uses about 170g of cooked protein and 225g of sides and salads per person, plus one dessert each. It gives you estimates for each food category based on your guest count.',
   },
   {
     question: 'How many drinks per person for a 4-hour party?',
     answer:
-      'The standard rule is 2 drinks for the first hour and 1 drink per hour after that, so about 5 drinks per person for a 4-hour party. For a party of 30 guests, that means roughly 150 drinks total. The Party Drink Calculator adjusts this by drink type and lets you set the ratio of beer, wine, spirits, and soft drinks.',
+      'For alcohol, a common rule is 2 drinks for the first hour and 1 drink per hour after that, so about 5 for each guest who drinks at a 4-hour party. For 30 drinkers, that means roughly 150 drinks total. The Wedding Alcohol Calculator counts 1 drink an hour at its moderate setting, so 4 each and 120 in total. It splits alcohol into wine, beer, and spirits for any party. The Party Drink Calculator covers soft drinks, water, and ice.',
   },
   {
     question: 'How do I calculate event seating with round tables?',
     answer:
-      'A standard 5-foot (150cm) round table seats 8 guests comfortably or 10 at a squeeze. Allow 60cm of space per person around the table edge. For the room layout, each round table needs about 20 square feet of floor space including chair room and walkways. The Event Seating Calculator works out total tables needed for your guest count and table size.',
+      'A standard 5-foot (150cm) round table seats 8 guests comfortably or 10 at a squeeze. Allow 60cm of space per person around the table edge. For the room layout, each round table needs about 100 square feet (9 square metres) of floor space with the chairs and the gap to the next table, plus aisles. The Event Seating Calculator works out total tables needed for your guest count and table size.',
   },
   {
     question: "How much should I budget for a children's birthday party?",
     answer:
-      "A children's birthday party in the UK typically costs £100-£300 for a home party (10-15 children) covering food, cake, decorations, and party bags at about £5-£8 per child. Venue-based parties with entertainment cost £200-£500. The Birthday Party Calculator breaks down quantities for food, drinks, party bags, and decorations based on your guest count.",
+      "A children's birthday party in the UK typically costs £100-£300 for a home party (10-15 children) covering food, cake, decorations, and party bags at about £4-£8 per child. Venue-based parties with entertainment cost £200-£500. The Birthday Party Calculator breaks down the cost of the venue, food, party bags, and decorations based on your guest count.",
   },
   {
     question: 'How many people fit in a meeting room?',
@@ -174,7 +174,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -191,10 +191,10 @@ const schemaData = {
         <p>
           For wedding and event planning in 2026, the most important calculations are budget
           allocation, alcohol quantities, and catering amounts per person. Boring Math's Wedding
-          Budget Calculator splits your total budget across all categories using typical UK
-          percentages. The Wedding Alcohol Calculator tells you exactly how many bottles of wine,
-          beer, and champagne to buy. For any party, the Catering Calculator handles food quantities
-          per head. All calculators are free with no signup.
+          Budget Calculator splits your total budget across all categories using typical
+          percentages. The Wedding Alcohol Calculator estimates how many bottles of wine, beer, and
+          spirits to buy. For any party, the Catering Calculator handles food quantities per head.
+          All calculators are free with no signup.
         </p>
       </section>
 
@@ -223,7 +223,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -264,8 +264,8 @@ const schemaData = {
           <li>
             If you need to buy drinks for a wedding or party, the <a
               href="/calculators/wedding-alcohol-calculator/">Wedding Alcohol Calculator</a
-            > and <a href="/calculators/party-drink-calculator/">Party Drink Calculator</a> tell you exactly
-            how many bottles to buy based on guest count and duration.
+            > and <a href="/calculators/party-drink-calculator/">Party Drink Calculator</a> estimate how
+            many bottles to buy based on guest count and duration.
           </li>
           <li>
             If you're organising food for a group event, the <a
@@ -278,7 +278,7 @@ const schemaData = {
               href="/calculators/birthday-party-calculator/">Birthday Party Calculator</a
             > and <a href="/calculators/graduation-party-calculator/">Graduation Party Calculator</a
             >
-            cover food, drinks, decorations, and party bag quantities.
+            cover the food, the extras, and what they cost.
           </li>
         </ul>
       </section>
@@ -298,12 +298,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering weddings, events, parties, finance, and
-          everyday maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering weddings, events, parties, finance,
+          and everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -328,7 +328,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -486,7 +486,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -532,7 +532,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

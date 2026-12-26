@@ -31,14 +31,14 @@ const relatedCalculators = [
   },
   {
     title: 'Candle Wax Calculator',
-    description: 'Calculate wax, fragrance, and dye for candle making.',
+    description: 'Calculate wax weight, burn time and wick size for candles.',
     href: '/calculators/candle-wax-calculator/',
     icon: 'fire' as const,
     color: 'coral' as const,
   },
   {
     title: 'Fragrance Calculator',
-    description: 'Calculate fragrance oil amounts for candles and soaps.',
+    description: 'Calculate fragrance oil amounts for candles.',
     href: '/calculators/fragrance-calculator/',
     icon: 'leaf' as const,
     color: 'green' as const,
@@ -59,9 +59,14 @@ const faqs = [
       'Superfat (or lye discount) is the percentage of oils left unsaponified in your soap. 5% superfat is standard for most soaps, providing moisturizing properties and a safety margin. Increase to 7-10% for facial soaps or shampoo bars.',
   },
   {
+    question: 'What do I do if lye touches my skin?',
+    answer:
+      'Take off wet clothes, brush off any dry lye, and rinse at once with plenty of water for at least 30 minutes. Then get medical help. Do not put vinegar on a burn: the US health agency CDC says not to use neutralizing substances. If lye gets in your eyes, flush them at once with plain water for at least 30 minutes and call for emergency help.',
+  },
+  {
     question: "What's the difference between NaOH and KOH?",
     answer:
-      'Sodium Hydroxide (NaOH) makes solid bar soap. Potassium Hydroxide (KOH) makes liquid soap. KOH requires about 1.4× more lye than NaOH for the same amount of oils because of its molecular weight.',
+      'Sodium Hydroxide (NaOH) makes solid bar soap. Potassium Hydroxide (KOH) makes liquid soap. The same oils need about 1.4 times as much KOH as NaOH by weight, because a KOH molecule is heavier. The result here is for 100% pure KOH, so divide it by the purity on your label (0.9 for 90% pure).',
   },
   {
     question: 'What water to lye ratio should I use?',
@@ -71,7 +76,7 @@ const faqs = [
   {
     question: 'How do I calculate lye for a custom oil?',
     answer:
-      "You need the SAP (saponification) value for that oil. Multiply oil weight by SAP value to get lye needed. Our calculator includes 25+ common oils with accurate SAP values. For exotic oils, check the supplier's data sheet.",
+      "You need the SAP (saponification) value for that oil. Multiply oil weight by SAP value to get lye needed. Our calculator includes 24 common oils with typical SAP values. For exotic oils, check the supplier's data sheet.",
   },
   {
     question: 'Why is my soap too soft or taking forever to cure?',
@@ -135,7 +140,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Popular Oil Combinations">
     <div class="grid md:grid-cols-3 gap-4">
       <div class="bg-violet-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-violet-400 mb-2">Basic Beginner</h4>
+        <h3 class="font-semibold text-violet-400 mb-2">Basic Beginner</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Olive: 50%</li>
           <li>Coconut: 25%</li>
@@ -144,7 +149,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-pink-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-pink-400 mb-2">Luxury Bars</h4>
+        <h3 class="font-semibold text-pink-400 mb-2">Luxury Bars</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Olive: 40%</li>
           <li>Coconut: 20%</li>
@@ -154,7 +159,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Vegan Alternative</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Vegan Alternative</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Olive: 40%</li>
           <li>Coconut: 25%</li>

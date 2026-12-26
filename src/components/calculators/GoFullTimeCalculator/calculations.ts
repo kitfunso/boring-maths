@@ -15,6 +15,7 @@ import type {
 import { RISK_THRESHOLDS } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { plural } from '../../../lib/plural';
 
 /**
  * Calculate months until income reaches a target with compound growth
@@ -33,6 +34,20 @@ function monthsToReachIncome(
 
   const months = Math.log(targetIncome / currentIncome) / Math.log(1 + monthlyGrowthRate);
   return Math.ceil(months);
+}
+
+/**
+ * Months until monthly savings that grow with the side income add up to the amount still missing.
+ * Sum of a geometric series: first * ((1 + r)^n - 1) / r = missing, solved for n.
+ */
+function monthsToSave(missing: number, firstMonth: number, monthlyGrowthRate: number): number {
+  if (missing <= 0) return 0;
+  if (firstMonth <= 0) return Infinity;
+  if (monthlyGrowthRate <= 0) return Math.ceil(missing / firstMonth);
+
+  return Math.ceil(
+    Math.log(1 + (missing * monthlyGrowthRate) / firstMonth) / Math.log(1 + monthlyGrowthRate)
+  );
 }
 
 /**
@@ -90,6 +105,9 @@ function isReadyAtRiskLevel(
   const requiredSavings = monthlyExpenses * runwayMonths;
   const requiredIncome = monthlyExpenses * threshold.incomePercentOfExpenses;
 
+  // Without living expenses every target is 0, which would read as "ready"
+  if (monthlyExpenses <= 0) return false;
+
   return currentSavings >= requiredSavings && monthlySideIncome >= requiredIncome;
 }
 
@@ -111,17 +129,16 @@ function monthsUntilReady(
   const requiredSavings = monthlyExpenses * runwayMonths;
   const requiredIncome = monthlyExpenses * threshold.incomePercentOfExpenses;
 
+  if (monthlyExpenses <= 0) return Infinity;
+
   // Calculate months to reach income threshold
   const monthsForIncome = monthsToReachIncome(monthlySideIncome, requiredIncome, monthlyGrowthRate);
 
-  // Calculate months to reach savings threshold
-  // Assume we save the surplus (side income - portion needed for expenses while employed)
-  let monthsForSavings = 0;
-  if (currentSavings < requiredSavings && monthlySavingsRate > 0) {
-    monthsForSavings = Math.ceil((requiredSavings - currentSavings) / monthlySavingsRate);
-  } else if (currentSavings < requiredSavings) {
-    monthsForSavings = Infinity;
-  }
+  const monthsForSavings = monthsToSave(
+    requiredSavings - currentSavings,
+    monthlySavingsRate,
+    monthlyGrowthRate
+  );
 
   // You need BOTH conditions met
   return Math.max(monthsForIncome, monthsForSavings);
@@ -175,6 +192,10 @@ function getStatusMessage(
     return "You're ready to make the leap! Your numbers look solid for going full-time.";
   }
 
+  if (monthsToReady === Infinity) {
+    return 'No date yet: add a side income or a growth rate.';
+  }
+
   if (monthsToReady <= 3 && monthsToReady > 0) {
     return 'Almost there! Just a few more months of building your runway and income.';
   }
@@ -192,7 +213,7 @@ function getStatusMessage(
   }
 
   if (incomeGapPercent > 50) {
-    return 'Your side income is growing. Keep building clients and diversifying revenue streams.';
+    return 'Keep building clients and diversifying revenue streams.';
   }
 
   return 'Stay focused on growing your side income. Every new client gets you closer to freedom.';
@@ -220,6 +241,8 @@ function calculateEncouragementLevel(
  */
 function addMonths(date: Date, months: number): Date {
   const result = new Date(date);
+  // Only month and year are shown; from the 31st a shorter month would roll over to the next one
+  result.setDate(1);
   result.setMonth(result.getMonth() + months);
   return result;
 }
@@ -228,17 +251,12 @@ function addMonths(date: Date, months: number): Date {
  * Main calculation function
  */
 export function calculateGoFullTime(inputs: GoFullTimeInputs): GoFullTimeResult {
-  const {
-    currency,
-    annualSalary,
-    monthlyBenefitsValue,
-    monthlyExpenses,
-    currentSavings,
-    monthlySideIncome,
-    monthlyGrowthRate,
-    desiredSafetyBuffer,
-    riskTolerance,
-  } = inputs;
+  const { currency, monthlyGrowthRate, desiredSafetyBuffer, riskTolerance } = inputs;
+  const annualSalary = Math.max(0, inputs.annualSalary);
+  const monthlyBenefitsValue = Math.max(0, inputs.monthlyBenefitsValue);
+  const monthlyExpenses = Math.max(0, inputs.monthlyExpenses);
+  const currentSavings = Math.max(0, inputs.currentSavings);
+  const monthlySideIncome = Math.max(0, inputs.monthlySideIncome);
 
   const now = new Date();
 
@@ -328,26 +346,40 @@ export function calculateGoFullTime(inputs: GoFullTimeInputs): GoFullTimeResult 
       : null;
 
   // Calculate readiness percentage
-  const savingsProgress = Math.min(100, (currentSavings / savingsNeededForRisk) * 100);
-  const incomeProgress = Math.min(100, (monthlySideIncome / incomeNeededForRisk) * 100);
-  const readinessPercent = Math.round((savingsProgress + incomeProgress) / 2);
+  const progress = (have: number, need: number) =>
+    need > 0 ? Math.min(100, Math.max(0, (have / need) * 100)) : 0;
+  const savingsProgress = progress(currentSavings, savingsNeededForRisk);
+  const incomeProgress = progress(monthlySideIncome, incomeNeededForRisk);
+  const readinessPercent = Math.floor((savingsProgress + incomeProgress) / 2);
 
   // === Scenario Comparison ===
   const riskLevels: RiskTolerance[] = ['aggressive', 'moderate', 'conservative'];
-  const scenarios: ScenarioAnalysis[] = riskLevels.map((level) => ({
-    riskLevel: level,
-    savingsNeeded: calculateSavingsNeeded(monthlyExpenses, level),
-    incomeNeeded: calculateIncomeNeeded(monthlyExpenses, level),
-    monthsUntilReady: monthsUntilReady(
+  const scenarios: ScenarioAnalysis[] = riskLevels.map((level) => {
+    // The slider sets the months for the chosen level, so its row matches the headline
+    const buffer = level === riskTolerance ? desiredSafetyBuffer : undefined;
+    const months = monthsUntilReady(
       currentSavings,
       monthlySideIncome,
       monthlyExpenses,
       monthlyGrowthRate,
       monthlySavingsCapacity,
-      level
-    ),
-    isReady: isReadyAtRiskLevel(currentSavings, monthlySideIncome, monthlyExpenses, level),
-  }));
+      level,
+      buffer
+    );
+    return {
+      riskLevel: level,
+      savingsNeeded: calculateSavingsNeeded(monthlyExpenses, level, buffer),
+      incomeNeeded: calculateIncomeNeeded(monthlyExpenses, level),
+      monthsUntilReady: months === Infinity ? -1 : months,
+      isReady: isReadyAtRiskLevel(
+        currentSavings,
+        monthlySideIncome,
+        monthlyExpenses,
+        level,
+        buffer
+      ),
+    };
+  });
 
   // === Projections ===
   const projections = generateProjections(
@@ -361,12 +393,15 @@ export function calculateGoFullTime(inputs: GoFullTimeInputs): GoFullTimeResult 
   const incomeGapPercent =
     monthlyExpenses > 0 ? ((monthlyExpenses - monthlySideIncome) / monthlyExpenses) * 100 : 0;
 
-  const statusMessage = getStatusMessage(
-    isReadyToQuit,
-    monthsToRecommendedQuit,
-    currentRunwayMonths,
-    incomeGapPercent
-  );
+  const statusMessage =
+    monthlyExpenses > 0
+      ? getStatusMessage(
+          isReadyToQuit,
+          monthsToRecommendedQuit,
+          currentRunwayMonths,
+          incomeGapPercent
+        )
+      : 'Enter your monthly living expenses to see when you can go full-time.';
 
   const encouragementLevel = calculateEncouragementLevel(
     readinessPercent,
@@ -427,16 +462,11 @@ export function formatDate(date: Date | null): string {
 export function formatMonths(months: number): string {
   if (months < 0) return 'Not projected';
   if (months === 0) return 'Now';
-  if (months === 1) return '1 month';
-  if (months < 12) return `${months} months`;
+  if (months < 12) return plural(months, 'month');
   const years = Math.floor(months / 12);
   const remainingMonths = months % 12;
-  if (remainingMonths === 0) {
-    return years === 1 ? '1 year' : `${years} years`;
-  }
-  return years === 1
-    ? `1 year, ${remainingMonths} months`
-    : `${years} years, ${remainingMonths} months`;
+  if (remainingMonths === 0) return plural(years, 'year');
+  return `${plural(years, 'year')}, ${plural(remainingMonths, 'month')}`;
 }
 
 /**

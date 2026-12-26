@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateClayShrinkage } from '../../src/components/calculators/ClayShrinkageCalculator/calculations';
+import {
+  calculateClayShrinkage,
+  formatSize,
+} from '../../src/components/calculators/ClayShrinkageCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/ClayShrinkageCalculator/types';
 
 describe('ClayShrinkageCalculator', () => {
@@ -20,6 +23,40 @@ describe('ClayShrinkageCalculator', () => {
       expect(result.shrinkageFactor).toBeCloseTo(0.88, 2);
       expect(result.sizeChange).toBeCloseTo(1.2, 1);
     });
+
+    it.each([
+      [11.95, '12"'],
+      [0.97, '1"'],
+      [8.8, '8¾"'],
+      [11.364, '11⅜"'],
+      [0.1, '⅛"'],
+      [12, '12"'],
+    ])('rounds %d to the nearest eighth of an inch', (value, text) => {
+      expect(formatSize(value, 'in')).toBe(text);
+    });
+
+    it.each([
+      [4, 2, 2],
+      [0, 0, 0],
+      [20, 10, 10],
+      [100, 25, 25],
+      [150, 25, 25],
+      [-5, 0, 0],
+    ])(
+      'splits a custom shrinkage of %d%% into two parts, both 0 or more',
+      (percent, dry, fired) => {
+        const result = calculateClayShrinkage({
+          ...getDefaultInputs(),
+          calculationMode: 'fired-to-thrown',
+          clayType: 'custom',
+          shrinkagePercent: percent,
+        });
+
+        expect([result.dryShrinkage, result.firingShrinkage]).toEqual([dry, fired]);
+        expect(result.resultSize).toBeGreaterThanOrEqual(10);
+        expect(result.resultSize).toBeLessThanOrEqual(20);
+      }
+    );
 
     it('should handle edge case: zero values', () => {
       const inputs = getDefaultInputs();

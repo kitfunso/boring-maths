@@ -7,11 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Baby and Family Planning Calculators 2026: Due Date, Baby Costs, Nursery and Fertility';
+const title = 'Best Free Baby Calculators 2026: Due Date, Costs, Nursery';
 const description =
-  'The best free baby and family planning calculators - due date prediction, first-year baby costs, nursery costs, ovulation tracking, pet costs, and dog age conversion. No signup required.';
+  'The best free baby and family calculators: due date, first-year baby costs, nursery costs, ovulation tracking, pet costs, and dog age conversion.';
 const canonicalURL = '/guides/best-baby-family-calculators';
 
 const calculators = [
@@ -36,8 +36,8 @@ const calculators = [
     name: 'UK Nursery Cost Calculator',
     href: '/calculators/uk-nursery-cost-calculator/',
     description:
-      'Calculates annual nursery costs based on hours, days, and region, including the 30 free hours entitlement for 3-4 year olds.',
-    bestFor: 'UK parents evaluating childcare options and costs.',
+      'Calculates annual nursery costs in England based on hours, weeks, and region, including the 30 free hours for working parents from 9 months.',
+    bestFor: 'Parents in England evaluating childcare options and costs.',
   },
   {
     rank: 4,
@@ -74,12 +74,12 @@ const faqs = [
   {
     question: 'How much does a baby cost in the first year in the UK?',
     answer:
-      'The average first-year cost of a baby in the UK ranges from £6,000 to £12,000 depending on choices around feeding, childcare, and equipment. The biggest expenses are typically childcare (nursery or childminder), a pushchair and car seat, and nappies. Breastfeeding saves significantly over formula, and buying second-hand equipment can cut costs by 40-60%.',
+      'The average first-year cost of a baby in the UK ranges from £6,000 to £12,000 before lost income, depending on choices around feeding, childcare, and equipment. A full year of paid childcare costs more. The biggest expenses are typically childcare (nursery or childminder), a pushchair and car seat, and nappies. Breastfeeding saves significantly over formula, and buying second-hand equipment can cut costs by 40-60%.',
   },
   {
     question: 'How much does nursery cost in the UK?',
     answer:
-      'Full-time nursery in the UK costs between £12,000 and £18,000 per year on average, with London significantly higher at up to £25,000+. Part-time options reduce costs proportionally. Parents of 3 and 4 year olds can claim 30 free hours per week during term time, and the government has been extending free hours to younger children from 2024 onwards.',
+      'At the average hourly rates in our Nursery Cost Calculator (2025 surveys), full-time nursery in England costs about £14,300 to £24,700 per year before support, with Inner London the highest. That is for 50 hours a week, all year. Part-time options reduce costs proportionally. In England, working parents can get 30 free hours per week in term time for children from 9 months to 4 years. All 3 and 4 year olds get 15 free hours, and Scotland, Wales and Northern Ireland have their own schemes.',
   },
   {
     question: 'When am I most fertile during my cycle?',
@@ -89,12 +89,12 @@ const faqs = [
   {
     question: 'How much does a dog cost per year in the UK?',
     answer:
-      'A dog in the UK costs between £1,500 and £3,000 per year on average. Food is the largest recurring cost (£400-£800), followed by pet insurance (£300-£600), vet bills and vaccinations (£200-£500), and grooming (£100-£400 depending on breed). Lifetime costs over 10-13 years can reach £20,000 to £35,000.',
+      'The vet charity PDSA puts the minimum cost at about £69 a month for a small dog and £116 for a large one (2024 prices), which is about £830 to £1,390 per year. Its minimum for a whole life is £6,200 to £18,800, depending on size and breed. This includes insurance but not vet fees if your dog becomes ill. Many owners spend more. The Pet Cost Calculator adds up food, vet care, insurance and grooming for your own pet.',
   },
   {
     question: "How do you calculate a dog's age in human years?",
     answer:
-      'The old "multiply by 7" rule is inaccurate. Modern research shows dogs age rapidly in their first two years, then slow down. A more accurate method accounts for breed size: small dogs age more slowly than large dogs after the first two years. A 5-year-old Labrador is roughly equivalent to a 40-year-old human, while a 5-year-old Chihuahua is closer to 36. The Dog Age Calculator uses breed-size-adjusted formulas for a more accurate result.',
+      'The old "multiply by 7" rule is inaccurate. Modern research shows dogs age rapidly in their first two years, then slow down. A more accurate method accounts for breed size: small dogs age more slowly than large dogs after the first two years. In our calculator, a 6-year-old dog is about 40 in human years for a small breed and 45 for a large one. The Dog Age Calculator uses breed-size-adjusted formulas for a more accurate result.',
   },
 ];
 
@@ -132,7 +132,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -151,8 +151,8 @@ const schemaData = {
           For family planning in 2026, the most important calculators are due date (pregnancy
           timeline), baby costs (first-year budget), and nursery costs (childcare expenses in the
           UK). Boring Math's Baby Cost Calculator covers everything from nappies to car seats. For
-          UK parents, the Nursery Cost Calculator includes the 30 free hours entitlement. For
-          fertility planning, the Ovulation Calculator identifies your most fertile days. All
+          parents in England, the Nursery Cost Calculator includes the 30 free hours entitlement.
+          For fertility planning, the Ovulation Calculator identifies your most fertile days. All
           calculators are free with no signup.
         </p>
       </section>
@@ -182,7 +182,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -253,12 +253,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering family planning, health, finance, property,
-          and everyday life. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering family planning, health, finance,
+          property, and everyday life. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -283,7 +283,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -441,7 +441,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -487,7 +487,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

@@ -4,7 +4,7 @@
  * Compare the true cost of buying a home vs renting,
  * factoring in all hidden costs and opportunity costs.
  */
-import { calculateBuyVsRent, formatCurrency } from './calculations';
+import { calculateBuyVsRent, formatCurrency, mainHomeDuty } from './calculations';
 import { getDefaultInputs, type BuyVsRentInputs, type BuyVsRentResult } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
@@ -22,6 +22,7 @@ import {
   Alert,
   Checkbox,
 } from '../../ui';
+import { plural } from '../../../lib/plural';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function BuyVsRent() {
@@ -34,6 +35,10 @@ export default function BuyVsRent() {
   });
 
   const currencySymbol = getCurrencySymbol(inputs.currency);
+
+  const isComplete = inputs.homePrice > 0 && inputs.mortgageTerm > 0;
+
+  const buyerInvests = result.yearlyBreakdown.some((y) => y.buyerInvestmentValue > 0);
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: Currency) => {
@@ -90,6 +95,22 @@ export default function BuyVsRent() {
                 }}
               />
 
+              {inputs.currency === 'GBP' && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Stamp duty of {formatCurrency(result.stampDuty, inputs.currency)} is counted, at
+                  the England and Northern Ireland rates for a main home. A first-time buyer pays{' '}
+                  {formatCurrency(mainHomeDuty(inputs.homePrice, 'first-time'), inputs.currency)}.
+                  Scotland and Wales have their own taxes.
+                </p>
+              )}
+
+              {inputs.currency === 'USD' && inputs.downPaymentPercent < 0.2 && (
+                <p className="text-xs text-[var(--color-muted)]">
+                  Under 20% down, lenders usually add PMI of about 0.5-1% of the loan a year. It is
+                  not counted here, so add it to Home Insurance.
+                </p>
+              )}
+
               <Grid responsive={{ sm: 2 }} gap="md">
                 <div>
                   <Label htmlFor="mortgageRate">Mortgage Rate</Label>
@@ -99,9 +120,9 @@ export default function BuyVsRent() {
                     min={0}
                     max={15}
                     step={0.125}
-                    value={Math.round(inputs.mortgageRate * 1000) / 10}
+                    value={Math.round(inputs.mortgageRate * 100000) / 1000}
                     onChange={(e) =>
-                      updateInput('mortgageRate', Number(e.currentTarget.value) / 100)
+                      updateInput('mortgageRate', Math.min(Number(e.currentTarget.value) / 100, 1))
                     }
                   />
                 </div>
@@ -114,7 +135,9 @@ export default function BuyVsRent() {
                     max={30}
                     step={5}
                     value={inputs.mortgageTerm}
-                    onChange={(e) => updateInput('mortgageTerm', Number(e.currentTarget.value))}
+                    onChange={(e) =>
+                      updateInput('mortgageTerm', Math.min(Number(e.currentTarget.value), 50))
+                    }
                   />
                 </div>
               </Grid>
@@ -128,11 +151,16 @@ export default function BuyVsRent() {
                     min={0}
                     max={5}
                     step={0.1}
-                    value={Math.round(inputs.propertyTaxRate * 1000) / 10}
+                    value={Math.round(inputs.propertyTaxRate * 100000) / 1000}
                     onChange={(e) =>
                       updateInput('propertyTaxRate', Number(e.currentTarget.value) / 100)
                     }
                   />
+                  {inputs.currency === 'GBP' && (
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Leave at 0: tenants pay council tax too
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="homeInsurance">Home Insurance/yr</Label>
@@ -169,7 +197,7 @@ export default function BuyVsRent() {
                     min={0}
                     max={3}
                     step={0.25}
-                    value={Math.round(inputs.maintenancePercent * 100)}
+                    value={Math.round(inputs.maintenancePercent * 10000) / 100}
                     onChange={(e) =>
                       updateInput('maintenancePercent', Number(e.currentTarget.value) / 100)
                     }
@@ -177,6 +205,24 @@ export default function BuyVsRent() {
                   <p className="text-xs text-[var(--color-muted)] mt-1">% of home value/yr</p>
                 </div>
               </Grid>
+
+              <div>
+                <Label htmlFor="sellingCostsPercent">Selling Costs</Label>
+                <Input
+                  id="sellingCostsPercent"
+                  variant="percentage"
+                  min={0}
+                  max={15}
+                  step={0.5}
+                  value={Math.round(inputs.sellingCostsPercent * 10000) / 100}
+                  onChange={(e) =>
+                    updateInput('sellingCostsPercent', Number(e.currentTarget.value) / 100)
+                  }
+                />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  % of the sale price when you move out. Use your own agent's quote.
+                </p>
+              </div>
 
               <Slider
                 label="Expected Home Appreciation"
@@ -258,12 +304,12 @@ export default function BuyVsRent() {
                   min: '1 yr',
                   mid: '15 yrs',
                   max: '30 yrs',
-                  current: (v) => `${v} years`,
+                  current: (v) => plural(v, 'year'),
                 }}
               />
 
               <Slider
-                label="Investment Return (if renting)"
+                label="Investment Return on Spare Money"
                 value={Math.round(inputs.investmentReturn * 100)}
                 onChange={(value) => updateInput('investmentReturn', value / 100)}
                 min={0}
@@ -278,12 +324,18 @@ export default function BuyVsRent() {
               />
 
               {inputs.currency === 'USD' && (
-                <Checkbox
-                  id="includeTaxBenefits"
-                  checked={inputs.includeTaxBenefits}
-                  onChange={(checked) => updateInput('includeTaxBenefits', checked)}
-                  label="Include mortgage interest tax deduction"
-                />
+                <div>
+                  <Checkbox
+                    id="includeTaxBenefits"
+                    checked={inputs.includeTaxBenefits}
+                    onChange={(checked) => updateInput('includeTaxBenefits', checked)}
+                    label={`Include mortgage interest tax deduction (${Math.round(inputs.marginalTaxRate * 100)}% rate)`}
+                  />
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    Tick only if you already itemize. It pays nothing if you take the standard
+                    deduction.
+                  </p>
+                </div>
               )}
             </div>
           </Grid>
@@ -292,234 +344,277 @@ export default function BuyVsRent() {
 
           {/* Results Section */}
           <div className="space-y-6">
-            {/* Winner */}
-            <ResultCard
-              label={
-                result.finalComparison.winner === 'tie'
-                  ? 'Too Close to Call'
-                  : result.finalComparison.winner === 'buy'
-                    ? 'Buying Wins'
-                    : 'Renting Wins'
-              }
-              value={
-                result.finalComparison.winner === 'tie'
-                  ? 'Similar outcomes'
-                  : `By ${formatCurrency(Math.abs(result.finalComparison.difference), result.currency)}`
-              }
-              subtitle={`After ${inputs.stayDuration} years`}
-              footer={
-                result.breakEvenYear ? (
-                  <>
-                    Break-even point:{' '}
-                    <span className="font-semibold">Year {result.breakEvenYear}</span>
-                  </>
-                ) : (
-                  <>Buying never breaks even within {inputs.stayDuration} years</>
-                )
-              }
-            />
+            {isComplete ? (
+              <>
+                {/* Winner */}
+                <ResultCard
+                  label={
+                    result.finalComparison.winner === 'tie'
+                      ? 'Too Close to Call'
+                      : result.finalComparison.winner === 'buy'
+                        ? 'Buying Wins'
+                        : 'Renting Wins'
+                  }
+                  value={
+                    result.finalComparison.winner === 'tie'
+                      ? 'Similar outcomes'
+                      : `By ${formatCurrency(Math.abs(result.finalComparison.difference), result.currency)}`
+                  }
+                  subtitle={`After ${plural(inputs.stayDuration, 'year')}`}
+                  footer={
+                    result.breakEvenYear ? (
+                      <>
+                        Break-even point:{' '}
+                        <span className="font-semibold">Year {result.breakEvenYear}</span>
+                      </>
+                    ) : (
+                      <>Buying is behind at the end of year {inputs.stayDuration}</>
+                    )
+                  }
+                />
 
-            {/* Side-by-side Net Worth */}
-            <Grid responsive={{ sm: 2 }} gap="md">
-              <div className="bg-emerald-900/20 rounded-xl p-6 border border-emerald-500/30">
-                <div className="text-sm text-emerald-300 uppercase tracking-wider mb-2">
-                  Buying Net Worth
-                </div>
-                <div className="text-3xl font-bold text-emerald-400">
-                  {formatCurrency(result.finalComparison.buyingNetWorth, result.currency)}
-                </div>
-                <div className="text-sm text-[var(--color-muted)] mt-1">
-                  Home equity after {inputs.stayDuration} years
-                </div>
-              </div>
-              <div className="bg-blue-900/20 rounded-xl p-6 border border-blue-500/30">
-                <div className="text-sm text-blue-300 uppercase tracking-wider mb-2">
-                  Renting Net Worth
-                </div>
-                <div className="text-3xl font-bold text-blue-400">
-                  {formatCurrency(result.finalComparison.rentingNetWorth, result.currency)}
-                </div>
-                <div className="text-sm text-[var(--color-muted)] mt-1">
-                  Investment value after {inputs.stayDuration} years
-                </div>
-              </div>
-            </Grid>
+                {/* Side-by-side Net Worth */}
+                <Grid responsive={{ sm: 2 }} gap="md">
+                  <div className="bg-emerald-900/20 rounded-xl p-6 border border-emerald-500/30">
+                    <div className="text-sm text-emerald-300 uppercase tracking-wider mb-2">
+                      Buying Net Worth
+                    </div>
+                    <div className="text-3xl font-bold text-emerald-400">
+                      {formatCurrency(result.finalComparison.buyingNetWorth, result.currency)}
+                    </div>
+                    <div className="text-sm text-[var(--color-muted)] mt-1">
+                      Home equity after selling costs{buyerInvests ? ' plus invested savings' : ''},
+                      after {plural(inputs.stayDuration, 'year')}
+                    </div>
+                  </div>
+                  <div className="bg-blue-900/20 rounded-xl p-6 border border-blue-500/30">
+                    <div className="text-sm text-blue-300 uppercase tracking-wider mb-2">
+                      Renting Net Worth
+                    </div>
+                    <div className="text-3xl font-bold text-blue-400">
+                      {formatCurrency(result.finalComparison.rentingNetWorth, result.currency)}
+                    </div>
+                    <div className="text-sm text-[var(--color-muted)] mt-1">
+                      Investment value after {plural(inputs.stayDuration, 'year')}
+                    </div>
+                  </div>
+                </Grid>
 
-            {/* Monthly Cost Comparison */}
-            <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-              <MetricCard
-                label="Monthly Mortgage"
-                value={formatCurrency(result.monthlyMortgage, result.currency)}
-                sublabel="P&I only"
-              />
-              <MetricCard
-                label="Total Monthly (Buy)"
-                value={formatCurrency(result.monthlyOwnershipCost, result.currency)}
-                sublabel="all costs"
-              />
-              <MetricCard
-                label="Monthly Rent"
-                value={formatCurrency(result.initialRent, result.currency)}
-                sublabel="starting"
-              />
-              <MetricCard
-                label="Total Monthly (Rent)"
-                value={formatCurrency(result.monthlyRentCost, result.currency)}
-                sublabel="with insurance"
-              />
-            </Grid>
+                {/* Monthly Cost Comparison */}
+                <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                  <MetricCard
+                    label="Monthly Mortgage"
+                    value={formatCurrency(result.monthlyMortgage, result.currency)}
+                    sublabel="P&I only"
+                  />
+                  <MetricCard
+                    label="Total Monthly (Buy)"
+                    value={formatCurrency(result.monthlyOwnershipCost, result.currency)}
+                    sublabel="all costs"
+                  />
+                  <MetricCard
+                    label="Monthly Rent"
+                    value={formatCurrency(result.initialRent, result.currency)}
+                    sublabel="starting"
+                  />
+                  <MetricCard
+                    label="Total Monthly (Rent)"
+                    value={formatCurrency(result.monthlyRentCost, result.currency)}
+                    sublabel="with insurance"
+                  />
+                </Grid>
 
-            {/* Milestones */}
-            {(result.milestones.year5 || result.milestones.year10 || result.milestones.year15) && (
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Milestone Comparison
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {[
-                    { year: 5, data: result.milestones.year5 },
-                    { year: 10, data: result.milestones.year10 },
-                    { year: 15, data: result.milestones.year15 },
-                  ]
-                    .filter(({ data }) => data !== null)
-                    .map(({ year, data }) => (
-                      <div key={year} className="text-center p-4 bg-white/5 rounded-lg">
-                        <div className="text-sm text-[var(--color-muted)] mb-2">Year {year}</div>
-                        <div
-                          className={`text-xl font-bold ${
-                            data!.buyAdvantage > 0
-                              ? 'text-emerald-400'
-                              : data!.buyAdvantage < 0
-                                ? 'text-blue-400'
-                                : 'text-[var(--color-cream)]'
-                          }`}
-                        >
-                          {data!.buyAdvantage > 0 ? '+' : ''}
-                          {formatCurrency(data!.buyAdvantage, result.currency)}
+                {/* Milestones */}
+                {(result.milestones.year5 ||
+                  result.milestones.year10 ||
+                  result.milestones.year15) && (
+                  <div className="bg-[var(--color-night)] rounded-xl p-6">
+                    <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                      Milestone Comparison
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {[
+                        { year: 5, data: result.milestones.year5 },
+                        { year: 10, data: result.milestones.year10 },
+                        { year: 15, data: result.milestones.year15 },
+                      ]
+                        .filter(({ data }) => data !== null)
+                        .map(({ year, data }) => (
+                          <div key={year} className="text-center p-4 bg-white/5 rounded-lg">
+                            <div className="text-sm text-[var(--color-muted)] mb-2">
+                              Year {year}
+                            </div>
+                            <div
+                              className={`text-xl font-bold ${
+                                data!.buyAdvantage > 0
+                                  ? 'text-emerald-400'
+                                  : data!.buyAdvantage < 0
+                                    ? 'text-blue-400'
+                                    : 'text-[var(--color-cream)]'
+                              }`}
+                            >
+                              {data!.buyAdvantage > 0 ? '+' : ''}
+                              {formatCurrency(data!.buyAdvantage, result.currency)}
+                            </div>
+                            <div className="text-xs text-[var(--color-muted)] mt-1">
+                              {data!.buyAdvantage > 0
+                                ? 'Buy advantage'
+                                : data!.buyAdvantage < 0
+                                  ? 'Rent advantage'
+                                  : 'Even'}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Total Cost Breakdown */}
+                <div className="bg-[var(--color-night)] rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                    Total Out-of-Pocket Over {plural(inputs.stayDuration, 'Year')}
+                  </h3>
+                  <Grid responsive={{ sm: 2 }} gap="lg">
+                    <div>
+                      <div className="text-emerald-400 font-medium mb-3">Buying</div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Down Payment</span>
+                          <span>
+                            {formatCurrency(result.totalCosts.buying.downPayment, result.currency)}
+                          </span>
                         </div>
-                        <div className="text-xs text-[var(--color-muted)] mt-1">
-                          {data!.buyAdvantage > 0
-                            ? 'Buy advantage'
-                            : data!.buyAdvantage < 0
-                              ? 'Rent advantage'
-                              : 'Even'}
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">
+                            Closing Costs ({Math.round(inputs.closingCostsPercent * 100)}%
+                            {result.stampDuty > 0 && ' plus stamp duty'})
+                          </span>
+                          <span>
+                            {formatCurrency(result.totalCosts.buying.closingCosts, result.currency)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Mortgage Interest</span>
+                          <span>
+                            {formatCurrency(
+                              result.totalCosts.buying.mortgageInterest,
+                              result.currency
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Loan Principal</span>
+                          <span>
+                            {formatCurrency(
+                              result.totalCosts.buying.loanPrincipal,
+                              result.currency
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Property Tax</span>
+                          <span>
+                            {formatCurrency(result.totalCosts.buying.propertyTax, result.currency)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Insurance + HOA</span>
+                          <span>
+                            {formatCurrency(
+                              result.totalCosts.buying.insurance + result.totalCosts.buying.hoa,
+                              result.currency
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Maintenance</span>
+                          <span>
+                            {formatCurrency(result.totalCosts.buying.maintenance, result.currency)}
+                          </span>
+                        </div>
+                        {result.totalCosts.buying.taxSavings > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-[var(--color-muted)]">Tax Saving</span>
+                            <span>
+                              -
+                              {formatCurrency(result.totalCosts.buying.taxSavings, result.currency)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between pt-2 border-t border-white/10 font-medium">
+                          <span>Total</span>
+                          <span className="text-emerald-400">
+                            {formatCurrency(
+                              result.totalCosts.buying.totalOutOfPocket,
+                              result.currency
+                            )}
+                          </span>
                         </div>
                       </div>
-                    ))}
+                    </div>
+                    <div>
+                      <div className="text-blue-400 font-medium mb-3">Renting</div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Total Rent</span>
+                          <span>
+                            {formatCurrency(result.totalCosts.renting.totalRent, result.currency)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)]">Renter's Insurance</span>
+                          <span>
+                            {formatCurrency(
+                              result.totalCosts.renting.renterInsurance,
+                              result.currency
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t border-white/10 font-medium">
+                          <span>Total</span>
+                          <span className="text-blue-400">
+                            {formatCurrency(
+                              result.totalCosts.renting.totalOutOfPocket,
+                              result.currency
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </Grid>
                 </div>
-              </div>
-            )}
 
-            {/* Total Cost Breakdown */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Total Out-of-Pocket Over {inputs.stayDuration} Years
-              </h3>
-              <Grid responsive={{ sm: 2 }} gap="lg">
-                <div>
-                  <div className="text-emerald-400 font-medium mb-3">Buying</div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Down Payment</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.buying.downPayment, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Closing Costs</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.buying.closingCosts, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Mortgage Interest</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.buying.mortgageInterest, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Property Tax</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.buying.propertyTax, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Insurance + HOA</span>
-                      <span>
-                        {formatCurrency(
-                          result.totalCosts.buying.insurance + result.totalCosts.buying.hoa,
-                          result.currency
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Maintenance</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.buying.maintenance, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-white/10 font-medium">
-                      <span>Total</span>
-                      <span className="text-emerald-400">
-                        {formatCurrency(result.totalCosts.buying.totalOutOfPocket, result.currency)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-blue-400 font-medium mb-3">Renting</div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Total Rent</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.renting.totalRent, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Renter's Insurance</span>
-                      <span>
-                        {formatCurrency(result.totalCosts.renting.renterInsurance, result.currency)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-white/10 font-medium">
-                      <span>Total</span>
-                      <span className="text-blue-400">
-                        {formatCurrency(
-                          result.totalCosts.renting.totalOutOfPocket,
-                          result.currency
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Grid>
-            </div>
+                {/* Considerations */}
+                {result.recommendation.considerations.length > 0 && (
+                  <Alert variant="info" title="Things to Consider">
+                    <ul className="list-disc list-inside space-y-1">
+                      {result.recommendation.considerations.map((consideration, i) => (
+                        <li key={i}>{consideration}</li>
+                      ))}
+                    </ul>
+                  </Alert>
+                )}
 
-            {/* Considerations */}
-            {result.recommendation.considerations.length > 0 && (
-              <Alert variant="info" title="Things to Consider">
-                <ul className="list-disc list-inside space-y-1">
-                  {result.recommendation.considerations.map((consideration, i) => (
-                    <li key={i}>{consideration}</li>
-                  ))}
-                </ul>
+                {/* Tips */}
+                <Alert variant="tip" title="Remember:">
+                  This calculator focuses on financial outcomes. Don't forget non-financial factors:
+                  stability, freedom to modify your home, flexibility to move, maintenance
+                  responsibilities, and personal preferences.
+                </Alert>
+
+                {/* Share Results */}
+                <div className="flex justify-center pt-4">
+                  <ShareResults
+                    result={`Buy vs Rent: After ${plural(inputs.stayDuration, 'year')}, ${result.finalComparison.winner === 'tie' ? 'both come out about the same' : `${result.finalComparison.winner === 'buy' ? 'buying' : 'renting'} builds ${formatCurrency(Math.abs(result.finalComparison.difference), result.currency)} more wealth`}. Buy: ${formatCurrency(result.finalComparison.buyingNetWorth, result.currency)} vs Rent: ${formatCurrency(result.finalComparison.rentingNetWorth, result.currency)}`}
+                    calculatorName="Buy vs Rent Calculator"
+                  />
+                </div>
+              </>
+            ) : (
+              <Alert variant="info" title="Enter the home price and term">
+                Type a home price and a mortgage term in years to compare buying with renting.
               </Alert>
             )}
-
-            {/* Tips */}
-            <Alert variant="tip" title="Remember:">
-              This calculator focuses on financial outcomes. Don't forget non-financial factors:
-              stability, freedom to modify your home, flexibility to move, maintenance
-              responsibilities, and personal preferences.
-            </Alert>
-
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`Buy vs Rent: After ${inputs.stayDuration} years, ${result.finalComparison.winner === 'buy' ? 'buying' : 'renting'} builds ${formatCurrency(Math.abs(result.finalComparison.difference), result.currency)} more wealth. Buy: ${formatCurrency(result.finalComparison.buyingNetWorth, result.currency)} vs Rent: ${formatCurrency(result.finalComparison.rentingNetWorth, result.currency)}`}
-                calculatorName="Buy vs Rent Calculator"
-              />
-            </div>
           </div>
         </div>
       </Card>

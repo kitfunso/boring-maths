@@ -13,7 +13,8 @@ export function leadAnswer(faq?: { question: string; answer: string }, budget = 
   const text = NEEDS_QUESTION.test(faq.answer.trim())
     ? `${faq.question} ${faq.answer}`
     : faq.answer;
-  const sentences = text.trim().split(/(?<=[.!?])\s+/);
+  // "the U.S. Navy" is not the end of a sentence
+  const sentences = text.trim().split(/(?<=[.!?])(?<!\b[A-Z]\.)\s+/);
   const kept: string[] = [];
   for (const sentence of sentences) {
     if (kept.length && [...kept, sentence].join(' ').length > budget) break;

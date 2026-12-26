@@ -9,11 +9,12 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { DebtToIncomeCalculator } from '../../components/calculators/DebtToIncomeCalculator';
 
 const title = 'Debt-to-Income (DTI) Calculator | Boring Math';
 const description =
-  'Free debt-to-income calculator. Enter your gross monthly income, housing payment, and other debts to get your front-end and back-end DTI ratios against the 28/36 and 43% lender guidelines.';
+  'Free debt-to-income calculator. Enter your income, housing payment, and other debts to get front-end and back-end DTI ratios against the 28/36 and 43% guidelines.';
 const keywords =
   'debt to income calculator, dti calculator, debt to income ratio, front end dti, back end dti, 28 36 rule, qualified mortgage 43 percent, mortgage dti';
 const canonicalURL = '/calculators/debt-to-income-calculator';
@@ -69,7 +70,7 @@ const faqs = [
   {
     question: 'What is a good debt-to-income ratio?',
     answer:
-      'Most conventional lenders like to see a front-end ratio at or below 28% and a back-end ratio at or below 36%. This is the long-standing 28/36 rule. A back-end ratio up to 43% is still widely accepted because that is the Qualified Mortgage limit. Above 43% is treated as high risk by many conventional lenders, though some loan programs go higher.',
+      'Most conventional lenders like to see a front-end ratio at or below 28% and a back-end ratio at or below 36%. This is the long-standing 28/36 rule. A back-end ratio up to 43% is the next marker: it was the Qualified Mortgage limit until the rule changed. Above 43% you may need stronger credit or more savings. Limits differ by lender and loan program. Fannie Mae, for example, allows up to 50% for loans approved by its automated system.',
   },
   {
     question: 'What counts as debt in the back-end ratio?',
@@ -79,7 +80,7 @@ const faqs = [
   {
     question: 'What is the 43% Qualified Mortgage limit?',
     answer:
-      'The 43% back-end figure comes from the Consumer Financial Protection Bureau Qualified Mortgage rule under the Ability-to-Repay requirement, which took effect in 2014. A Qualified Mortgage gives the lender certain legal protections, and a back-end DTI at or below 43% has historically been one way to meet the standard. It is a lender safe-harbour threshold, not a legal cap on what you personally are allowed to borrow.',
+      'It is a former limit that is still quoted a lot. The Consumer Financial Protection Bureau used to say that a General Qualified Mortgage, a loan that gives the lender certain legal protections, could not have a back-end DTI above 43%. A later rule removed that limit and replaced it with a test on the price of the loan. The lender must still consider your DTI, but 43% is no longer a legal line, and it was never a cap on what you personally are allowed to borrow.',
   },
   {
     question: 'Does the calculator use gross or net income?',
@@ -123,7 +124,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Debt-to-Income (DTI) Calculator"
-    description="Calculate your front-end and back-end DTI ratios and see how they compare to the 28/36 rule and the 43% Qualified Mortgage limit."
+    description="Calculate your front-end and back-end DTI ratios and see how they compare to the 28/36 rule and the 43% marker, the former Qualified Mortgage limit."
     faqs={faqs}
   />
 
@@ -179,8 +180,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The calculator rounds each ratio to one decimal place, the way lenders quote them. If you
-      enter zero income the ratios are reported as zero rather than dividing by zero, and any
-      negative entry is treated as zero so a cleared field never produces a nonsense figure.
+      enter zero income the ratios are reported as zero and no rating is given, and any negative
+      entry is treated as zero so a cleared field never produces a nonsense figure.
     </p>
   </ContentSection>
 
@@ -191,10 +192,10 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       A back-end ratio <strong>at or below 36%</strong> sits in the classic conventional comfort zone
-      and shows as green. Above 36% and up to 43% it shows as amber: still acceptable to many lenders
-      because it is within the Qualified Mortgage limit, but with less breathing room. Above 43% it shows
-      as red, signalling high risk to most conventional lenders. The front-end ratio is judged separately
-      against the 28% housing guideline shown in the metrics.
+      and shows as green. Above 36% and up to 43% it shows as amber: within the former Qualified Mortgage
+      limit and still acceptable to many lenders, but with less breathing room. Above 43% it shows as
+      red, a sign that lenders may ask for stronger credit or more savings. The front-end ratio is judged
+      separately against the 28% housing guideline shown in the metrics.
     </p>
     <p>
       Treat these numbers as a starting point, not a verdict. The 28%, 36%, and 43% figures are
@@ -206,6 +207,25 @@ const schemaBreadcrumbs = [
       tool, not financial advice; confirm the exact requirements with your lender.
     </p>
   </ContentSection>
+
+  <SourcesSection
+    checked="2026-12-24"
+    sources={[
+      {
+        label:
+          'CFPB: General Qualified Mortgage final rule, which removes the 43 percent DTI limit',
+        href: 'https://www.federalregister.gov/d/2020-27567',
+      },
+      {
+        label: 'CFPB: What is a debt-to-income ratio?',
+        href: 'https://www.consumerfinance.gov/ask-cfpb/what-is-a-debt-to-income-ratio-en-1791/',
+      },
+      {
+        label: 'Fannie Mae: Selling Guide B3-6-02, Debt-to-Income Ratios',
+        href: 'https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios',
+      },
+    ]}
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

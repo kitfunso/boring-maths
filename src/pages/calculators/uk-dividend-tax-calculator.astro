@@ -10,13 +10,23 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
-import { UKDividendTaxCalculator } from '../../components/calculators/UKDividendTaxCalculator';
+import {
+  calculateDividendTaxResult,
+  formatCurrency,
+  getDefaultInputs,
+  UKDividendTaxCalculator,
+} from '../../components/calculators/UKDividendTaxCalculator';
+import { UK_TAX_RATES } from '../../components/calculators/UKTaxCalculator';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'Free UK Dividend Tax Calculator 2026/27: Salary vs Dividend | Boring Math';
-const description =
-  '£10,000 in dividends on top of a £50,000 salary costs £3,329 in dividend tax (2026/27). Above the £500 allowance, rates are 10.75% basic, 35.75% higher, 39.35% additional. Calculator for company directors and shareholders.';
-const keywords =
-  'dividend tax calculator uk, dividend tax rates 2026, salary vs dividend, dividend allowance, limited company tax, dividend tax calculator ltd, uk dividend calculator';
+const year = ukTaxYear();
+const taxYear = ukTaxYearLabel(year);
+// £10,000 of dividends on a £50,000 salary
+const exampleTax = formatCurrency(calculateDividendTaxResult(getDefaultInputs()).dividendTax);
+
+const title = `Free UK Dividend Tax Calculator ${taxYear}: Salary vs Dividend`;
+const description = `£10,000 in dividends on top of a £50,000 salary costs ${exampleTax} in dividend tax (${taxYear}). See your own bill at 10.75%, 35.75% and 39.35%.`;
+const keywords = `dividend tax calculator uk, dividend tax rates ${year}, salary vs dividend, dividend allowance, limited company tax, dividend tax calculator ltd, uk dividend calculator`;
 const canonicalURL = '/calculators/uk-dividend-tax-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -58,14 +68,14 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What are the dividend tax rates for 2026/27?',
+    question: `What are the dividend tax rates for ${taxYear}?`,
     answer:
       'The dividend allowance is £500 (reduced from £1,000 in 2023/24). Above this: Basic rate taxpayers pay 10.75%, Higher rate taxpayers pay 35.75%, and Additional rate taxpayers pay 39.35%. The basic and higher dividend rates rose by 2 percentage points from 6 April 2026. These rates are still lower than equivalent salary rates.',
   },
   {
     question: 'How is dividend tax calculated?',
     answer:
-      'Dividends are added to your other income to determine which tax band they fall into. The first £500 is tax-free (dividend allowance). Then you pay 10.75% on dividends in the basic rate band, 35.75% in the higher rate band, and 39.35% in the additional rate band.',
+      'Dividends are added to your other income to determine which tax band they fall into. Any part of your £12,570 Personal Allowance that your salary does not use covers dividends first. The next £500 is tax-free (dividend allowance), but it still uses up part of your tax band. Then you pay 10.75% on dividends in the basic rate band, 35.75% in the higher rate band, and 39.35% in the additional rate band.',
   },
   {
     question: 'Why are dividends taxed less than salary?',
@@ -74,8 +84,7 @@ const faqs = [
   },
   {
     question: 'What is the optimal salary/dividend split for company directors?',
-    answer:
-      'The most tax-efficient strategy is usually: Take salary up to the NI Primary Threshold (£12,570 for 2026/27) to qualify for State Pension, then take dividends up to your needs. This minimizes NI while maximizing the dividend allowance and lower dividend tax rates.',
+    answer: `A common plan is a salary up to the Personal Allowance (£12,570 for ${taxYear}) and dividends for the rest. You pay no employee NI at that salary, and pay of ${formatCurrency(UK_TAX_RATES[year].nic.lowerEarningsLimit)} or more a year counts towards your State Pension. Your company does pay 15% employer NI on salary above £5,000, which is £1,135.50 on £12,570, unless it can claim the Employment Allowance. A company whose only employee is its one director cannot claim it. Ask an accountant which split is best for your company.`,
   },
   {
     question: 'Do I pay National Insurance on dividends?',
@@ -95,7 +104,7 @@ const faqs = [
   {
     question: 'What about dividends and the £100k tax trap?',
     answer:
-      'Dividends count towards the £100,000 threshold where personal allowance begins to taper. Taking large dividends can push you into the 60% effective marginal tax zone. Consider pension contributions to reduce adjusted net income and retain your personal allowance.',
+      'Dividends count towards the £100,000 threshold where personal allowance begins to taper. Dividends on top of a salary above £50,270 then cost about 56% in tax: 35.75% on the dividend, plus 20% because half a pound more of your salary is taxed at 40%. Consider pension contributions to reduce adjusted net income and retain your personal allowance.',
   },
 ];
 
@@ -135,6 +144,10 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
       <li>
+        <strong class="text-[var(--color-cream)]">Choose your tax region</strong> – Scotland has different
+        income tax rates on salary. Dividend rates are the same across the UK.
+      </li>
+      <li>
         <strong class="text-[var(--color-cream)]">Enter your salary income</strong> – Your total employment
         income before dividends (gross salary).
       </li>
@@ -155,32 +168,52 @@ const schemaBreadcrumbs = [
         The <strong class="text-[var(--color-cream)]">dividend tax</strong> shown is the additional tax
         you pay specifically on dividends. Your <strong class="text-amber-400"
           >effective rate</strong
-        > shows what percentage of your total dividends goes to tax.
+        > shows what percentage of your total dividends goes to tax. When the dividends take your total
+        income over £100,000, they also cut your Personal Allowance. Then a line below the tax shows how
+        much more tax you pay on your salary.
       </p>
       <p>
         The <strong class="text-emerald-400">dividend advantage</strong> shows how much you save by taking
-        income as dividends rather than salary. This saving comes from avoiding National Insurance (8%
-        employee + 15% employer on salary).
+        income as dividends rather than salary. It counts only your own Income Tax and National Insurance.
+        It does not include the Corporation Tax that your company pays on the profit (19-25%) or the 15%
+        employer National Insurance that it pays on a salary.
       </p>
       <p>
         The <strong class="text-[var(--color-cream)]">breakdown</strong> shows how your dividends are
-        taxed at each rate. Remember: the £500 allowance is always tax-free, then dividends are taxed
-        based on which band they fall into after your salary.
+        taxed at each rate. Any Personal Allowance that your salary leaves comes first, then the £500
+        allowance. The rest is taxed based on which band it falls into after your salary.
       </p>
     </div>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       { label: 'GOV.UK: Tax on dividends', href: 'https://www.gov.uk/tax-on-dividends' },
       {
         label: 'GOV.UK: Income Tax rates and Personal Allowances',
         href: 'https://www.gov.uk/income-tax-rates',
       },
+      { label: 'GOV.UK: Income Tax in Scotland', href: 'https://www.gov.uk/scottish-income-tax' },
+      {
+        label: 'GOV.UK: Corporation Tax rates',
+        href: 'https://www.gov.uk/corporation-tax-rates',
+      },
+      {
+        label: 'GOV.UK: Employment Allowance, check if you’re eligible',
+        href: 'https://www.gov.uk/claim-employment-allowance/eligibility',
+      },
       {
         label: 'GOV.UK: Rates and thresholds for employers 2026 to 2027',
         href: 'https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027',
+      },
+      {
+        label: 'GOV.UK: Budget 2026, rates and allowances for 2026 to 2027 and 2027 to 2028',
+        href: 'https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances',
+      },
+      {
+        label: 'Scottish Government: Scottish Income Tax, proposed bands for 2027 to 2028',
+        href: 'https://www.gov.scot/publications/scottish-income-tax-rates-and-bands/pages/2027-to-2028/',
       },
     ]}
   />

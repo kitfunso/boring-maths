@@ -4,7 +4,7 @@
  * BMI = weight (kg) / height (m)^2
  */
 
-import type { BMIInputs, BMIResult, BMICategory } from './types';
+import type { BMIInputs, BMIResult, BMICategory, UnitSystem } from './types';
 import { BMI_CATEGORIES } from './types';
 
 function round(value: number, decimals: number = 1): number {
@@ -32,6 +32,30 @@ function lbsToKg(lbs: number): number {
  */
 function kgToLbs(kg: number): number {
   return kg / 0.453592;
+}
+
+/** Fewer decimals can move a person into another BMI group: whole pounds made 25.0 a 24.8, "Normal". */
+const SWITCH_DECIMALS = 3;
+
+export function convertUnits(inputs: BMIInputs, unitSystem: UnitSystem): BMIInputs {
+  if (unitSystem === inputs.unitSystem) return inputs;
+  if (unitSystem === 'metric') {
+    return {
+      ...inputs,
+      unitSystem,
+      heightCm: round(feetInchesToCm(inputs.heightFeet, inputs.heightInches), 2),
+      weightKg: round(lbsToKg(inputs.weightLbs), SWITCH_DECIMALS),
+    };
+  }
+  const totalInches = round(inputs.heightCm / 2.54, SWITCH_DECIMALS);
+  const heightFeet = Math.floor(totalInches / 12);
+  return {
+    ...inputs,
+    unitSystem,
+    heightFeet,
+    heightInches: round(totalInches - heightFeet * 12, SWITCH_DECIMALS),
+    weightLbs: round(kgToLbs(inputs.weightKg), SWITCH_DECIMALS),
+  };
 }
 
 /**
@@ -64,10 +88,25 @@ export function calculateBMI(inputs: BMIInputs): BMIResult {
     weight = lbsToKg(weightLbs);
   }
 
-  // Calculate BMI
-  const bmi = weight / (heightM * heightM);
+  // Outside these limits a number is still being typed, or is in another unit
+  if (!(heightM >= 1 && heightM <= 2.5 && weight >= 20 && weight <= 500)) {
+    const limits =
+      unitSystem === 'metric'
+        ? '100 to 250 cm and 20 to 500 kg'
+        : '3 ft 4 in to 8 ft 2 in and 45 to 1,100 lbs';
+    return {
+      message: `Enter your height and weight to see your BMI. This page takes ${limits}.`,
+      bmi: 0,
+      category: '',
+      categoryColor: 'blue',
+      healthyWeightRange: { min: 0, max: 0 },
+      weightToHealthy: 0,
+      isHealthy: false,
+    };
+  }
 
-  // Get category
+  // Get the category from the BMI on screen, or 25 could show as "Normal"
+  const bmi = round(weight / (heightM * heightM), 1);
   const category = getCategory(bmi);
 
   // Calculate healthy weight range (BMI 18.5-24.9)
@@ -77,36 +116,34 @@ export function calculateBMI(inputs: BMIInputs): BMIResult {
   // Convert back to user's unit system
   let healthyMin: number;
   let healthyMax: number;
-  let weightToHealthy: number;
+  let weightToHealthy = 0;
+  const isNormal = category.name === 'Normal';
 
   if (unitSystem === 'metric') {
     healthyMin = round(healthyMinKg, 1);
     healthyMax = round(healthyMaxKg, 1);
-    if (weight < healthyMinKg) {
+    if (!isNormal && weight < healthyMinKg) {
       weightToHealthy = round(healthyMinKg - weight, 1);
-    } else if (weight > healthyMaxKg) {
+    } else if (!isNormal && weight > healthyMaxKg) {
       weightToHealthy = round(weight - healthyMaxKg, 1);
-    } else {
-      weightToHealthy = 0;
     }
   } else {
     healthyMin = round(kgToLbs(healthyMinKg), 1);
     healthyMax = round(kgToLbs(healthyMaxKg), 1);
-    if (weight < healthyMinKg) {
+    if (!isNormal && weight < healthyMinKg) {
       weightToHealthy = round(kgToLbs(healthyMinKg - weight), 1);
-    } else if (weight > healthyMaxKg) {
+    } else if (!isNormal && weight > healthyMaxKg) {
       weightToHealthy = round(kgToLbs(weight - healthyMaxKg), 1);
-    } else {
-      weightToHealthy = 0;
     }
   }
 
   return {
-    bmi: round(bmi, 1),
+    message: null,
+    bmi,
     category: category.name,
     categoryColor: category.color,
     healthyWeightRange: { min: healthyMin, max: healthyMax },
     weightToHealthy,
-    isHealthy: category.name === 'Normal',
+    isHealthy: isNormal,
   };
 }

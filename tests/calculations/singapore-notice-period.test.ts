@@ -86,6 +86,26 @@ describe('SingaporeNoticePeriod', () => {
       expect(result.appliedNoticeDays).toBeGreaterThan(result.statutoryNoticeDays);
     });
 
+    // MOM: "If you resign without giving notice, you need to pay salary in lieu of notice."
+    it.each([
+      ['employer', 'week', 0, 2307.69],
+      ['employee', 'week', 0, -2307.69],
+      ['employer', 'month', 1, 5000],
+      ['employee', 'month', 2, -10000],
+    ] as const)('%s ends the job, contract in %ss: %d gives %d', (paidBy, unit, amount, total) => {
+      const result = calculateSingaporeNoticePeriod({
+        monthlyGrossSalary: 5000,
+        serviceYears: 3,
+        serviceMonths: 0,
+        workingDaysPerWeek: 5,
+        unusedLeaveDays: 0,
+        contractualNoticeWeeks: amount,
+        contractualNoticeUnit: unit,
+        paidBy,
+      });
+      expect(result.totalFinalPay).toBeCloseTo(total, 2);
+    });
+
     it('encashes 6 unused leave days at the daily rate', () => {
       // daily rate = 230.769231; 6 * 230.769231 = 1384.615385 -> 1384.62
       const result = calculateSingaporeNoticePeriod({
@@ -108,7 +128,12 @@ describe('SingaporeNoticePeriod', () => {
         contractualNoticeWeeks: 0,
       };
       expect(
-        calculateSingaporeNoticePeriod({ ...base, serviceYears: 0 }).leaveEntitlementDays
+        calculateSingaporeNoticePeriod({ ...base, serviceYears: 0, serviceMonths: 2 })
+          .leaveEntitlementDays
+      ).toBe(0); // MOM: from 3 months of service
+      expect(
+        calculateSingaporeNoticePeriod({ ...base, serviceYears: 0, serviceMonths: 3 })
+          .leaveEntitlementDays
       ).toBe(7); // year 1
       expect(
         calculateSingaporeNoticePeriod({ ...base, serviceYears: 4 }).leaveEntitlementDays

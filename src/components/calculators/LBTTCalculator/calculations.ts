@@ -1,6 +1,6 @@
 /**
  * Scotland LBTT Calculations
- * Land and Buildings Transaction Tax rates 2026/27
+ * Land and Buildings Transaction Tax rates 2026/27; the Scottish Budget 2027 to 2028 keeps them
  */
 
 import type { LBTTInputs, LBTTResult, LBTTBand, ScotlandBuyerType } from './types';

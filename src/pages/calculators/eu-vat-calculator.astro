@@ -12,11 +12,11 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { EUVATCalculator } from '../../components/calculators/EUVATCalculator';
 
-const title = 'Free EU VAT Calculator: Calculate VAT for All EU Countries | Boring Math';
+const title = 'Free EU VAT Calculator: Calculate VAT for All EU Countries';
 const description =
   'Free EU VAT calculator for all 27 member states. Add or remove VAT, compare rates across Europe, and see reduced rates for Germany, France, Italy, Spain, and more.';
 const keywords =
-  'eu vat calculator, vat calculator europe, european vat rates, germany vat calculator, france tva calculator, italy iva calculator, spain iva calculator, eu vat rates 2025, add vat, remove vat, reverse vat';
+  'eu vat calculator, vat calculator europe, european vat rates, germany vat calculator, france tva calculator, italy iva calculator, spain iva calculator, eu vat rates 2026, add vat, remove vat, reverse vat';
 const canonicalURL = '/calculators/eu-vat-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -51,7 +51,7 @@ const faqs = [
   {
     question: 'Which EU country has the highest VAT rate?',
     answer:
-      'Hungary has the highest standard VAT rate in the EU at 27%. Other high-VAT countries include Denmark, Sweden, and Croatia at 25%. The lowest standard rate is Luxembourg at 17%, followed by Malta at 18%.',
+      'Hungary has the highest standard VAT rate in the EU at 27%. Finland is next at 25.5%, then Denmark, Sweden, and Croatia at 25%. The lowest standard rate is Luxembourg at 17%, followed by Malta at 18%.',
   },
   {
     question: 'What are reduced VAT rates?',
@@ -124,35 +124,40 @@ const schemaBreadcrumbs = [
       minimum rates (15% standard, 5% reduced), each member state sets its own actual rates within
       these limits.
     </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">EU VAT Rate Ranges (2025)</h3>
+    <h3 class="text-lg font-semibold mt-4 mb-2">EU VAT Rate Ranges (2026)</h3>
     <ul class="list-disc list-inside space-y-1">
       <li><strong>Standard rates:</strong> 17% (Luxembourg) to 27% (Hungary)</li>
       <li><strong>Reduced rates:</strong> 5% to 19% depending on country and product</li>
       <li>
-        <strong>Super-reduced:</strong> Some countries offer rates as low as 2.1% (France) to 4.8% (Ireland)
+        <strong>Super-reduced:</strong> Some countries offer rates below 5%, from 2.1% (France) to 4.9%
+        (Austria)
       </li>
       <li><strong>Zero rate:</strong> Applies to exports and some specific goods</li>
+      <li>
+        <strong>Regional rates:</strong> Some regions have their own rates, such as 17% and 4% on certain
+        Greek islands. The calculator offers mainland rates only
+      </li>
     </ul>
   </ContentSection>
 
   <ContentSection title="Common VAT Calculations">
     <div class="space-y-4">
       <div class="bg-white/5 rounded-lg p-4">
-        <h4 class="font-semibold mb-2">Adding VAT (Net → Gross)</h4>
+        <h3 class="font-semibold mb-2">Adding VAT (Net → Gross)</h3>
         <p class="text-[var(--color-subtle)]">
           Gross = Net × (1 + VAT%)<br />
           Example: €100 + 19% VAT = €100 × 1.19 = €119
         </p>
       </div>
       <div class="bg-white/5 rounded-lg p-4">
-        <h4 class="font-semibold mb-2">Removing VAT (Gross → Net)</h4>
+        <h3 class="font-semibold mb-2">Removing VAT (Gross → Net)</h3>
         <p class="text-[var(--color-subtle)]">
           Net = Gross ÷ (1 + VAT%)<br />
           Example: €119 incl. 19% VAT = €119 ÷ 1.19 = €100
         </p>
       </div>
       <div class="bg-white/5 rounded-lg p-4">
-        <h4 class="font-semibold mb-2">Finding VAT Amount</h4>
+        <h3 class="font-semibold mb-2">Finding VAT Amount</h3>
         <p class="text-[var(--color-subtle)]">
           VAT = Gross - Net, or VAT = Net × VAT%<br />
           Example: €119 gross - €100 net = €19 VAT
@@ -162,7 +167,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-11-03"
+    checked="2026-12-24"
     sources={[
       {
         label: 'European Commission: VAT rates',
@@ -171,6 +176,14 @@ const schemaBreadcrumbs = [
       {
         label: 'European Commission: Taxes in Europe Database (TEDB), VAT rates by Member State',
         href: 'https://ec.europa.eu/taxation_customs/tedb/index.html',
+      },
+      {
+        label: 'Your Europe: VAT rules and rates',
+        href: 'https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm',
+      },
+      {
+        label: 'oesterreich.gv.at: Umsatzsteuergesetz, 4,9 % from 1 July 2026 (Austria)',
+        href: 'https://www.oesterreich.gv.at/de/Gesetzliche-Neuerungen/Bundesgesetzblatt/umsatzsteuergesetz',
       },
       {
         label: 'Revenue.ie: Historical VAT rates (Ireland)',

@@ -4,7 +4,10 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateJobQuote } from '../../src/components/calculators/JobQuoteCalculator/calculations';
-import { getDefaultInputs } from '../../src/components/calculators/JobQuoteCalculator/types';
+import {
+  getDefaultInputs,
+  getTradeRate,
+} from '../../src/components/calculators/JobQuoteCalculator/types';
 
 describe('JobQuoteCalculator', () => {
   describe('calculateJobQuote', () => {
@@ -39,6 +42,26 @@ describe('JobQuoteCalculator', () => {
       // GBP defaults have 20% VAT
       expect(result.vatAmount).toBeGreaterThan(0);
       expect(result.totalQuote).toBeGreaterThan(result.subtotalBeforeVAT);
+    });
+
+    // The preset table is in pounds, so a UK quote takes it as it is: (42 + 160 + 20) x 1.2 x 1.2
+    it('uses the trade rates in pounds without a cut', () => {
+      expect(getTradeRate('plumber', 'GBP')).toBe(50);
+      expect(calculateJobQuote(getDefaultInputs('GBP')).totalQuote).toBe(319.68);
+    });
+
+    // Base 180.03 + 25% = 225.04 (45.01 markup), VAT 45.01, total 270.05
+    it.each([0.01, 0.03, 0.85, 12.49])('adds up line by line with %f of materials', (cost) => {
+      const r = calculateJobQuote({
+        ...getDefaultInputs('GBP'),
+        materials: [{ id: '1', name: 'Test', cost }],
+        markupPercent: 25,
+      });
+      const pence = (value: number) => Math.round(value * 100);
+      expect(pence(r.materialsSubtotal + r.labourSubtotal + 20 + r.markupAmount)).toBe(
+        pence(r.subtotalBeforeVAT)
+      );
+      expect(pence(r.subtotalBeforeVAT + r.vatAmount)).toBe(pence(r.totalQuote));
     });
 
     it('should handle zero materials', () => {

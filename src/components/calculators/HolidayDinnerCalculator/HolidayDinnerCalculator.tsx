@@ -60,6 +60,8 @@ export default function HolidayDinnerCalculator() {
       guestCount: total,
       adultCount: total - children,
       childCount: children,
+      vegetarianCount: Math.min(prev.vegetarianCount, total),
+      glutenFreeCount: Math.min(prev.glutenFreeCount, total),
     }));
   };
 
@@ -70,6 +72,9 @@ export default function HolidayDinnerCalculator() {
       adultCount: prev.guestCount - children,
     }));
   };
+
+  const { birdCount, weightPounds } = result.turkey;
+  const turkeySize = `${birdCount > 1 ? `${birdCount} x ` : ''}${weightPounds} lbs`;
 
   return (
     <ThemeProvider defaultColor="red">
@@ -111,7 +116,7 @@ export default function HolidayDinnerCalculator() {
                   labels={{
                     min: '0',
                     max: `${Math.min(10, inputs.guestCount)}`,
-                    current: (v) => `${v} kids`,
+                    current: (v) => `${v} ${v === 1 ? 'kid' : 'kids'}`,
                   }}
                 />
               </Grid>
@@ -221,31 +226,39 @@ export default function HolidayDinnerCalculator() {
             <div className="space-y-6">
               <ResultCard
                 label="Turkey Size"
-                value={`${result.turkey.weightPounds} lbs`}
-                subtitle={`Serves ${result.turkey.servings} meat eaters`}
+                value={birdCount > 0 ? turkeySize : 'No turkey needed'}
+                subtitle={
+                  birdCount > 1
+                    ? `${birdCount} birds of ${weightPounds} lbs, for ${result.turkey.servings} meat eaters`
+                    : `Serves ${result.turkey.servings} meat eaters`
+                }
               />
 
-              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-                <MetricCard
-                  label="Cook Time"
-                  value={result.turkey.cookTimeFormatted}
-                  sublabel={inputs.cookingMethod}
-                />
-                <MetricCard label="Rest Time" value="30 min" sublabel="before carving" />
-                <MetricCard label="Internal Temp" value={`${result.turkey.internalTemp}°F`} />
-                {inputs.turkeyType === 'frozen' && (
-                  <MetricCard
-                    label="Thaw Time"
-                    value={`${result.turkey.thawDays} days`}
-                    sublabel="in fridge"
-                  />
-                )}
-              </Grid>
+              {birdCount > 0 && (
+                <>
+                  <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                    <MetricCard
+                      label="Cook Time"
+                      value={result.turkey.cookTimeFormatted}
+                      sublabel={birdCount > 1 ? 'for each bird' : inputs.cookingMethod}
+                    />
+                    <MetricCard label="Rest Time" value="30 min" sublabel="before carving" />
+                    <MetricCard label="Internal Temp" value={`${result.turkey.internalTemp}°F`} />
+                    {inputs.turkeyType === 'frozen' && (
+                      <MetricCard
+                        label="Thaw Time"
+                        value={`${result.turkey.thawDays} days`}
+                        sublabel="in fridge"
+                      />
+                    )}
+                  </Grid>
 
-              {/* Turkey Cooking Notes */}
-              <Alert variant="info" title="Cooking Notes">
-                {result.turkey.notes}
-              </Alert>
+                  {/* Turkey Cooking Notes */}
+                  <Alert variant="info" title="Cooking Notes">
+                    {result.turkey.notes}
+                  </Alert>
+                </>
+              )}
 
               {/* Side Dishes */}
               <div className="bg-red-50 rounded-xl p-6">
@@ -278,7 +291,7 @@ export default function HolidayDinnerCalculator() {
                   </h3>
                   {inputs.vegetarianCount > 0 && (
                     <p className="text-amber-800 mb-2">
-                      - {result.vegetarianMains} vegetarian main dish(es) needed
+                      - {result.vegetarianMains} vegetarian main portion(s) needed
                     </p>
                   )}
                   {result.glutenFreeAccommodations.map((item, i) => (
@@ -324,7 +337,7 @@ export default function HolidayDinnerCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Holiday Dinner: ${result.turkey.weightPounds} lb turkey for ${inputs.guestCount} guests. Cook time: ${result.turkey.cookTimeFormatted} (${inputs.cookingMethod}). ${result.sides.length} side dishes.`}
+                  result={`Holiday Dinner: ${birdCount > 0 ? `${turkeySize} turkey` : 'no turkey'} for ${inputs.guestCount} guests. ${birdCount > 0 ? `Cook time: ${result.turkey.cookTimeFormatted} (${inputs.cookingMethod}). ` : ''}${result.sides.length} side dishes.`}
                   calculatorName="Holiday Dinner Calculator"
                 />
               </div>

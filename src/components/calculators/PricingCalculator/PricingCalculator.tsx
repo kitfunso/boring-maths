@@ -51,6 +51,15 @@ export default function PricingCalculator() {
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 2);
   const fmtInt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
+  // An empty competitor price or perceived value gives no price, so its row is left out.
+  const missingPrice =
+    inputs.strategy === 'competitive' && !(inputs.competitorPrice > 0)
+      ? 'competitor price'
+      : inputs.strategy === 'value_based' && !(inputs.perceivedValue > 0)
+        ? 'perceived value'
+        : null;
+  const strategyRows = Object.values(result.strategies).filter((s) => s.price > 0);
+
   return (
     <ThemeProvider defaultColor="yellow">
       <Card variant="elevated">
@@ -113,6 +122,12 @@ export default function PricingCalculator() {
                   value={inputs.monthlyFixedCosts}
                   onChange={(e) => updateInput('monthlyFixedCosts', Number(e.currentTarget.value))}
                 />
+                {!(inputs.monthlyFixedCosts > 0) && (
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    Empty: we use overhead x units (
+                    {fmtInt(inputs.overheadPerUnit * inputs.expectedUnitSales)})
+                  </p>
+                )}
               </div>
 
               <Divider />
@@ -198,143 +213,159 @@ export default function PricingCalculator() {
 
             {/* Right Column - Results */}
             <div className="space-y-6">
-              <ResultCard
-                label="Recommended Price"
-                value={fmt(result.recommendedPrice)}
-                subtitle={`${result.recommendedMarginPercent}% margin (${fmt(result.recommendedMargin)}/unit)`}
-              />
+              {missingPrice ? (
+                <Alert variant="info" title={`Enter a ${missingPrice}`}>
+                  This strategy sets your price from the {missingPrice}.
+                </Alert>
+              ) : (
+                <>
+                  <ResultCard
+                    label="Recommended Price"
+                    value={fmt(result.recommendedPrice)}
+                    subtitle={`${result.recommendedMarginPercent}% margin (${fmt(result.recommendedMargin)}/unit)`}
+                  />
 
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <MetricCard label="Monthly Revenue" value={fmtInt(result.monthlyRevenue)} />
-                <MetricCard
-                  label="Monthly Profit"
-                  value={fmtInt(result.monthlyProfit)}
-                  sublabel={result.monthlyProfit < 0 ? 'Loss' : undefined}
-                />
-                <MetricCard label="Break-Even Units" value={result.breakEvenUnits.toString()} />
-                <MetricCard label="Annual Profit" value={fmtInt(result.annualProfit)} />
-              </Grid>
+                  <Grid responsive={{ sm: 2 }} gap="md">
+                    <MetricCard label="Monthly Revenue" value={fmtInt(result.monthlyRevenue)} />
+                    <MetricCard
+                      label="Monthly Profit"
+                      value={fmtInt(result.monthlyProfit)}
+                      sublabel={result.monthlyProfit < 0 ? 'Loss' : undefined}
+                    />
+                    <MetricCard label="Break-Even Units" value={result.breakEvenUnits.toString()} />
+                    <MetricCard label="Annual Profit" value={fmtInt(result.annualProfit)} />
+                  </Grid>
 
-              {/* Strategy Comparison */}
-              <div className="bg-[var(--color-night)] rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                  Strategy Comparison
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
-                        <th className="text-left py-2 pr-4">Strategy</th>
-                        <th className="text-right py-2 px-2">Price</th>
-                        <th className="text-right py-2 px-2">Margin</th>
-                        <th className="text-right py-2 pl-2">Profit/Mo</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {Object.values(result.strategies).map((strategy) => (
-                        <tr
-                          key={strategy.strategy}
-                          className={
-                            strategy.price === result.recommendedPrice
-                              ? 'bg-amber-900/40 font-medium text-amber-400'
-                              : ''
-                          }
-                        >
-                          <td className="py-2 pr-4">
-                            {strategy.strategy}
-                            {strategy.price === result.recommendedPrice && (
-                              <span className="ml-2 text-xs text-amber-400">(Selected)</span>
-                            )}
-                          </td>
-                          <td className="text-right py-2 px-2 tabular-nums">
-                            {fmt(strategy.price)}
-                          </td>
-                          <td className="text-right py-2 px-2 tabular-nums">
-                            {strategy.marginPercent}%
-                          </td>
-                          <td
-                            className={`text-right py-2 pl-2 tabular-nums ${
-                              strategy.monthlyProfit > 0
-                                ? 'text-green-400'
-                                : strategy.monthlyProfit < 0
-                                  ? 'text-red-400'
+                  {/* Strategy Comparison */}
+                  <div className="bg-[var(--color-night)] rounded-xl p-4 sm:p-6">
+                    <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                      Strategy Comparison
+                    </h3>
+                    <div
+                      className="overflow-x-auto"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Table, scrolls sideways"
+                    >
+                      <table className="w-full text-xs sm:text-sm">
+                        <thead>
+                          <tr className="text-[var(--color-muted)] text-xs uppercase sm:tracking-wider border-b border-white/10">
+                            <th className="text-left py-2 pr-2">Strategy</th>
+                            <th className="text-right py-2 px-1 sm:px-2">Price</th>
+                            <th className="text-right py-2 px-1 sm:px-2">Margin</th>
+                            <th className="text-right py-2 pl-1 sm:pl-2">Profit/Mo</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {strategyRows.map((strategy) => (
+                            <tr
+                              key={strategy.strategy}
+                              className={
+                                strategy.price === result.recommendedPrice
+                                  ? 'bg-amber-900/40 font-medium text-amber-400'
                                   : ''
-                            }`}
-                          >
-                            {fmtInt(strategy.monthlyProfit)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Price Range */}
-              <div className="bg-amber-900/30 rounded-xl p-6">
-                <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
-                  Your Price Range
-                </h3>
-                <div className="flex justify-between items-center mb-4">
-                  <div className="text-center">
-                    <div className="text-xs text-[var(--color-muted)]">Floor</div>
-                    <div className="text-lg font-semibold text-red-400">
-                      {fmt(result.priceRange.floor)}
+                              }
+                            >
+                              <td className="py-2 pr-2">
+                                {strategy.strategy}
+                                {strategy.price === result.recommendedPrice && (
+                                  <span className="block text-xs text-amber-400">(Selected)</span>
+                                )}
+                              </td>
+                              <td className="text-right py-2 px-1 sm:px-2 tabular-nums">
+                                {fmt(strategy.price)}
+                              </td>
+                              <td className="text-right py-2 px-1 sm:px-2 tabular-nums">
+                                {strategy.marginPercent}%
+                              </td>
+                              <td
+                                className={`text-right py-2 pl-1 sm:pl-2 tabular-nums ${
+                                  strategy.monthlyProfit > 0
+                                    ? 'text-green-400'
+                                    : strategy.monthlyProfit < 0
+                                      ? 'text-red-400'
+                                      : ''
+                                }`}
+                              >
+                                {fmtInt(strategy.monthlyProfit)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
-                  <div className="flex-1 h-2 bg-white/10 mx-4 rounded relative">
-                    <div
-                      className="absolute h-full bg-gradient-to-r from-red-500 via-amber-500 to-green-500 rounded"
-                      style={{ width: '100%' }}
-                    />
-                    <div
-                      className="absolute w-3 h-3 bg-amber-400 rounded-full top-1/2 -translate-y-1/2 border-2 border-white"
-                      style={{
-                        left: `${Math.min(100, Math.max(0, ((result.recommendedPrice - result.priceRange.floor) / (result.priceRange.ceiling - result.priceRange.floor)) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-center">
-                    <div className="text-xs text-[var(--color-muted)]">Ceiling</div>
-                    <div className="text-lg font-semibold text-green-400">
-                      {fmt(result.priceRange.ceiling)}
+
+                  {/* Price Range */}
+                  <div
+                    className="bg-amber-900/30 rounded-xl p-6"
+                    hidden={!(result.priceRange.ceiling > result.priceRange.floor)}
+                  >
+                    <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3">
+                      Your Price Range
+                    </h3>
+                    <div className="flex justify-between items-center mb-4">
+                      <div className="text-center">
+                        <div className="text-xs text-[var(--color-muted)]">Floor</div>
+                        <div className="text-lg font-semibold text-red-400">
+                          {fmt(result.priceRange.floor)}
+                        </div>
+                      </div>
+                      <div className="flex-1 h-2 bg-white/10 mx-4 rounded relative">
+                        <div
+                          className="absolute h-full bg-gradient-to-r from-red-500 via-amber-500 to-green-500 rounded"
+                          style={{ width: '100%' }}
+                        />
+                        <div
+                          className="absolute w-3 h-3 bg-amber-400 rounded-full top-1/2 -translate-y-1/2 border-2 border-white"
+                          style={{
+                            left: `${Math.min(100, Math.max(0, ((result.recommendedPrice - result.priceRange.floor) / (result.priceRange.ceiling - result.priceRange.floor)) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-center">
+                        <div className="text-xs text-[var(--color-muted)]">Ceiling</div>
+                        <div className="text-lg font-semibold text-green-400">
+                          {fmt(result.priceRange.ceiling)}
+                        </div>
+                      </div>
                     </div>
+                    <p className="text-xs text-[var(--color-muted)] text-center">
+                      Floor = 10% above cost | Ceiling = 85% of perceived value
+                    </p>
                   </div>
-                </div>
-                <p className="text-xs text-[var(--color-muted)] text-center">
-                  Floor = 10% above cost | Ceiling = 85% of perceived value
-                </p>
-              </div>
 
-              {/* Insights */}
-              {result.insights.length > 0 && (
-                <Alert variant="tip" title="Pricing Insights">
-                  <ul className="space-y-2 mt-2">
-                    {result.insights.map((insight, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className="text-amber-400 mt-0.5">*</span>
-                        <span>{insight}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Alert>
+                  {/* Insights */}
+                  {result.insights.length > 0 && (
+                    <Alert variant="tip" title="Pricing Insights">
+                      <ul className="space-y-2 mt-2">
+                        {result.insights.map((insight, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm">
+                            <span className="text-amber-400 mt-0.5">*</span>
+                            <span>{insight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Alert>
+                  )}
+
+                  {result.monthlyProfit < 0 && (
+                    <Alert variant="error" title="Not Profitable">
+                      At current price and volume, you would lose{' '}
+                      {fmtInt(Math.abs(result.monthlyProfit))}/month. Either increase price, reduce
+                      costs, or increase sales volume.
+                    </Alert>
+                  )}
+
+                  {/* Share Results */}
+                  <div className="flex justify-center pt-4">
+                    <ShareResults
+                      result={`Pricing Analysis: ${fmt(result.recommendedPrice)} recommended (${result.recommendedMarginPercent}% margin) - Monthly profit: ${fmtInt(result.monthlyProfit)}`}
+                      calculatorName="Pricing Calculator"
+                    />
+                  </div>
+                </>
               )}
-
-              {result.monthlyProfit < 0 && (
-                <Alert variant="error" title="Not Profitable">
-                  At current price and volume, you would lose{' '}
-                  {fmtInt(Math.abs(result.monthlyProfit))}/month. Either increase price, reduce
-                  costs, or increase sales volume.
-                </Alert>
-              )}
-
-              {/* Share Results */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Pricing Analysis: ${fmt(result.recommendedPrice)} recommended (${result.recommendedMarginPercent}% margin) - Monthly profit: ${fmtInt(result.monthlyProfit)}`}
-                  calculatorName="Pricing Calculator"
-                />
-              </div>
             </div>
           </Grid>
         </div>

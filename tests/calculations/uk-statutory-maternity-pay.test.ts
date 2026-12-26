@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import {
   calculateStatutoryMaternityPay,
   HIGHER_RATE_WEEKS,
   STANDARD_RATE_WEEKS,
   TOTAL_WEEKS,
   HIGHER_RATE_FRACTION,
-  SMP_STANDARD_WEEKLY_RATE,
-  MIN_AVERAGE_WEEKLY_EARNINGS,
-  STANDARD_RATE_THRESHOLD,
+  SMP_RATES,
+  standardRateThreshold,
 } from '../../src/components/calculators/UKStatutoryMaternityPayCalculator/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 // Statutory figures pinned against GOV.UK "Statutory Maternity Pay" (checked
 // 2026-08-08): the first 6 weeks are paid at 90% of average weekly earnings
@@ -32,17 +34,17 @@ describe('SMP statutory constants (GOV.UK pins)', () => {
   });
 
   it('pins the standard weekly rate at £194.32', () => {
-    expect(SMP_STANDARD_WEEKLY_RATE).toBe(194.32);
+    expect(SMP_RATES[2026].standardWeeklyRate).toBe(194.32);
   });
 
   it('pins the earnings eligibility threshold at £129', () => {
-    expect(MIN_AVERAGE_WEEKLY_EARNINGS).toBe(129);
+    expect(SMP_RATES[2026].minWeeklyEarnings).toBe(129);
   });
 
   // Crossover: 194.32 / 0.9 = 215.9111... - above this AWE, the £194.32 cap
   // binds; below it, 90% of earnings is the lower (standard) figure.
   it('standard-rate crossover is £215.9111 of weekly earnings', () => {
-    expect(STANDARD_RATE_THRESHOLD).toBeCloseTo(215.9111, 4);
+    expect(standardRateThreshold(2026)).toBeCloseTo(215.9111, 4);
   });
 });
 
@@ -148,6 +150,19 @@ describe('calculateStatutoryMaternityPay', () => {
     expect(r.totalSMP).toBe(9652.56);
     expect(r.cappedAtMaxWeeks).toBe(false);
   });
+
+  // SMP (General) Regulations 1986, reg 28: a fraction of a penny "shall be rounded up"
+  it.each([
+    { averageWeeklyEarnings: 600.09, weekly: 540.09 },
+    { averageWeeklyEarnings: 600, weekly: 540 },
+    { averageWeeklyEarnings: 430, weekly: 387 },
+  ])(
+    'rounds a weekly payment up to the next penny: $averageWeeklyEarnings gives $weekly',
+    ({ averageWeeklyEarnings, weekly }) => {
+      const r = calculateStatutoryMaternityPay({ averageWeeklyEarnings, weeksOfLeaveTaken: 6 });
+      expect(r.higherRateWeeklyAmount).toBe(weekly);
+    }
+  );
 
   it('caps at 39 weeks: 45 weeks of leave taken pays only 39', () => {
     const r = calculateStatutoryMaternityPay({

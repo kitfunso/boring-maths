@@ -6,16 +6,10 @@ import {
   getDefaultInputs,
   type SingaporeSellerStampDutyInputs,
 } from './calculations';
+import { NumberField, Alert } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 0,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+const formatCurrency = (value: number): string => formatSgd(value, 0);
 
 function formatHoldingPeriod(years: number, months: number): string {
   const yearPart = years === 1 ? '1 year' : `${years} years`;
@@ -29,6 +23,8 @@ export default function SingaporeSellerStampDuty() {
   const [inputs, setInputs] = useState<SingaporeSellerStampDutyInputs>(getDefaultInputs());
 
   const result = calculateSingaporeSellerStampDuty(inputs);
+
+  const hasDates = Boolean(inputs.purchaseDate && inputs.saleDate);
 
   const updateInput = <K extends keyof SingaporeSellerStampDutyInputs>(
     field: K,
@@ -47,12 +43,11 @@ export default function SingaporeSellerStampDuty() {
               Sale price (or market value if higher)
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 $
               </span>
-              <input
+              <NumberField
                 id="salePrice"
-                type="number"
                 min={0}
                 step={10000}
                 value={inputs.salePrice}
@@ -96,20 +91,35 @@ export default function SingaporeSellerStampDuty() {
               />
             </div>
           </div>
+          <p class="text-xs text-[var(--color-muted)]">
+            For both dates IRAS uses the day the buyer accepted the Option to Purchase, or else the
+            date of the sale and purchase agreement, not the completion date. For a new HDB flat the
+            purchase date is that of the Agreement for Lease.
+          </p>
         </div>
 
+        {!hasDates && (
+          <Alert
+            variant="info"
+            title={inputs.purchaseDate ? 'Enter the date of sale' : 'Enter the purchase date'}
+          >
+            The duty depends on how long you held the property.
+          </Alert>
+        )}
+
         {/* Out-of-scope purchase date */}
-        {result.table === 'out-of-scope' && (
+        {hasDates && result.table === 'out-of-scope' && (
           <div class="rounded-2xl p-6 border-2 border-amber-500/30 bg-amber-950/30 text-center">
             <p class="text-[var(--color-cream)]">
-              This calculator only covers properties purchased on or after 11 March 2017. Check IRAS
-              directly for an earlier purchase date.
+              {inputs.purchaseDate
+                ? 'This calculator only covers properties purchased on or after 11 March 2017. Check IRAS directly for an earlier purchase date.'
+                : 'Enter the purchase date to see the duty.'}
             </p>
           </div>
         )}
 
         {/* Invalid date range */}
-        {result.invalidDateRange && (
+        {hasDates && result.invalidDateRange && (
           <div class="rounded-2xl p-6 border-2 border-amber-500/30 bg-amber-950/30 text-center">
             <p class="text-[var(--color-cream)]">
               The sale date is before the purchase date. Enter a sale date on or after the purchase
@@ -119,10 +129,13 @@ export default function SingaporeSellerStampDuty() {
         )}
 
         {/* Results */}
-        {result.table !== 'out-of-scope' && !result.invalidDateRange && (
+        {hasDates && result.table !== 'out-of-scope' && !result.invalidDateRange && (
           <div class="space-y-6">
             {/* Primary result: SSD payable */}
-            <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+            <div
+              role="status"
+              class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+            >
               <p class="text-sm text-[var(--color-muted)] mb-1">Seller Stamp Duty payable</p>
               <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(result.ssdPayable)}
@@ -155,9 +168,9 @@ export default function SingaporeSellerStampDuty() {
             </div>
 
             <div class="bg-white/5 rounded-xl p-4">
-              <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">
+              <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">
                 Which table applied and why
-              </h3>
+              </h2>
               <p class="text-sm text-[var(--color-subtle)]">
                 {result.table === 'A'
                   ? 'Table A applies because the property was purchased on or after 4 July 2025.'

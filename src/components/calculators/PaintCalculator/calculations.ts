@@ -12,6 +12,7 @@ import {
   DOOR_AREA,
   WINDOW_AREA,
 } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
 export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorResult {
   const {
@@ -27,7 +28,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
     includeCeiling,
     includeTrim,
     needsPrimer,
-  } = inputs;
+  } = nonNegative(inputs);
 
   const items: PaintItem[] = [];
 
@@ -49,15 +50,17 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
   // Get paint coverage for surface type
   const coverage = PAINT_COVERAGE[surfaceType];
 
-  // Calculate wall paint needed (with 10% waste factor)
-  const wallAreaWithCoats = wallArea * coats;
-  const wallPaintGallons = Math.ceil((wallAreaWithCoats / coverage) * 1.1);
+  // 10% waste factor; toFixed drops floating point noise so an exact fit does not add a gallon
+  const gallonsFor = (area: number): number =>
+    Math.ceil(Number(((area / coverage) * 1.1).toFixed(6)));
+
+  // Calculate wall paint needed
+  const wallPaintGallons = gallonsFor(wallArea * coats);
 
   // Calculate ceiling paint needed
   let ceilingPaintGallons = 0;
   if (includeCeiling) {
-    const ceilingAreaWithCoats = ceilingArea * coats;
-    ceilingPaintGallons = Math.ceil((ceilingAreaWithCoats / coverage) * 1.1);
+    ceilingPaintGallons = gallonsFor(ceilingArea * coats);
   }
 
   // Calculate trim paint needed (quarts, 1 quart covers ~100 linear ft)
@@ -70,7 +73,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
   let primerGallons = 0;
   if (needsPrimer) {
     const totalArea = wallArea + (includeCeiling ? ceilingArea : 0);
-    primerGallons = Math.ceil((totalArea / coverage) * 1.1);
+    primerGallons = gallonsFor(totalArea);
   }
 
   // Calculate costs
@@ -92,7 +95,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
       type: 'Wall Paint',
       gallons: wallPaintGallons,
       cost: wallPaintCost,
-      coverage: wallArea + ' sq ft walls',
+      coverage: Math.round(wallArea) + ' sq ft walls',
     });
   }
 
@@ -101,7 +104,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
       type: 'Ceiling Paint',
       gallons: ceilingPaintGallons,
       cost: ceilingPaintCost,
-      coverage: ceilingArea + ' sq ft ceiling',
+      coverage: Math.round(ceilingArea) + ' sq ft ceiling',
     });
   }
 
@@ -119,14 +122,14 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
       type: 'Primer',
       gallons: primerGallons,
       cost: primerCost,
-      coverage: wallArea + (includeCeiling ? ceilingArea : 0) + ' sq ft',
+      coverage: Math.round(wallArea + (includeCeiling ? ceilingArea : 0)) + ' sq ft',
     });
   }
 
   // Time estimates (hours)
   const totalArea = wallArea + (includeCeiling ? ceilingArea : 0);
   const prepTimeHours = Math.ceil(totalArea / 200);
-  const paintTimeHours = Math.ceil((totalArea * coats) / 150);
+  const paintTimeHours = Math.ceil((totalArea * (coats + (needsPrimer ? 1 : 0))) / 150);
   const trimTimeHours = includeTrim ? Math.ceil(trimLength / 50) : 0;
   const totalTimeHours = prepTimeHours + paintTimeHours + trimTimeHours;
 
@@ -134,7 +137,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
   const tips: string[] = [];
 
   if (surfaceType === 'rough') {
-    tips.push('Rough surfaces need more paint - consider an extra gallon for touch-ups');
+    tips.push('Rough surfaces need more paint - the result already allows for this');
   }
 
   if (!needsPrimer && paintQuality !== 'premium') {
@@ -149,7 +152,7 @@ export function calculatePaint(inputs: PaintCalculatorInputs): PaintCalculatorRe
     tips.push('Premium paint often covers better, potentially requiring fewer coats');
   }
 
-  tips.push('Always buy slightly more paint than calculated for touch-ups');
+  tips.push('The result already has 10% extra for touch-ups');
   tips.push('Stir paint thoroughly and maintain a wet edge to avoid lap marks');
 
   return {

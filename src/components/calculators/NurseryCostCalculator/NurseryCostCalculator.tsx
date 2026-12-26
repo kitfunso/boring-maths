@@ -4,8 +4,10 @@
  * Calculate childcare costs in the UK including free hours eligibility,
  * Tax-Free Childcare, and Universal Credit support.
  */
+import { less } from '../../../lib/regions';
 import {
   calculateNurseryCost,
+  minIncomePerParent,
   formatCurrency,
   formatCurrencyPrecise,
   formatPercent,
@@ -27,13 +29,35 @@ import {
 import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid, Select, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { rateYear, ukTaxYear } from '../../../lib/rateYear';
+
+const STORAGE_KEY = 'calc-nursery-cost-inputs';
+
+/** Older visits saved one household income, which the tool split evenly between working parents. */
+function getDefaultsForSavedInputs(): NurseryCostInputs {
+  const defaults = getDefaultInputs();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    if (typeof saved.householdIncome !== 'number') return defaults;
+    if (saved.employmentStatus !== 'both-working') {
+      return { ...defaults, parentIncome: saved.householdIncome };
+    }
+    const each = saved.householdIncome / 2;
+    return { ...defaults, parentIncome: each, partnerIncome: each };
+  } catch {
+    // No storage on the server, or a saved text that is not JSON: useLocalStorage reports the latter
+    return defaults;
+  }
+}
+
 export default function NurseryCostCalculator() {
+  const year = ukTaxYear();
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     NurseryCostInputs,
     ReturnType<typeof calculateNurseryCost>
   >({
-    slug: 'calc-nursery-cost-inputs',
-    defaults: getDefaultInputs,
+    slug: STORAGE_KEY,
+    defaults: getDefaultsForSavedInputs,
     compute: calculateNurseryCost,
   });
 
@@ -99,7 +123,8 @@ export default function NurseryCostCalculator() {
                 }))}
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Nursery costs vary significantly by region
+                England only. Scotland, Wales and Northern Ireland have their own schemes, which
+                this tool does not cover
               </p>
             </div>
 
@@ -199,27 +224,64 @@ export default function NurseryCostCalculator() {
                     label,
                   }))}
                 />
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Sick leave and maternity or other parental leave count as work. A partner who gets
+                  Carer's Allowance or some health benefits may not need to work. This tool does not
+                  count that, so check on GOV.UK.
+                </p>
               </div>
               <div>
-                <Label htmlFor="householdIncome" required>
-                  Household Income
+                <Label htmlFor="parentIncome" required>
+                  {inputs.employmentStatus === 'one-working'
+                    ? "Working Parent's Yearly Income"
+                    : 'Your Yearly Income'}
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     £
                   </span>
                   <Input
-                    id="householdIncome"
+                    id="parentIncome"
                     type="number"
-                    value={inputs.householdIncome}
-                    onChange={(e) => updateInput('householdIncome', Number(e.currentTarget.value))}
+                    value={inputs.parentIncome}
+                    onChange={(e) => updateInput('parentIncome', Number(e.currentTarget.value))}
                     min={0}
                     step={1000}
                     className="pl-8"
                   />
                 </div>
               </div>
+              {inputs.employmentStatus === 'both-working' && (
+                <div>
+                  <Label htmlFor="partnerIncome" required>
+                    Partner's Yearly Income
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                      £
+                    </span>
+                    <Input
+                      id="partnerIncome"
+                      type="number"
+                      value={inputs.partnerIncome}
+                      onChange={(e) => updateInput('partnerIncome', Number(e.currentTarget.value))}
+                      min={0}
+                      step={1000}
+                      className="pl-8"
+                    />
+                  </div>
+                </div>
+              )}
             </Grid>
+            <p className="text-xs text-[var(--color-muted)]">
+              Enter pay before tax and before pension contributions. For 30 free hours and Tax-Free
+              Childcare each parent must earn at least{' '}
+              {formatCurrency(minIncomePerParent(rateYear('04-01')))} a year this way (less if under
+              21 or an apprentice). Neither can be over £100,000. That limit counts income after
+              pension contributions and Gift Aid, so take those off if you are above it. The limit
+              for 2-year-olds on Universal Credit is £15,400 after tax, so we take off Income Tax
+              and National Insurance first.
+            </p>
 
             {/* Benefits & Options */}
             <Grid responsive={{ sm: 1, md: 2 }} gap="md">
@@ -227,7 +289,10 @@ export default function NurseryCostCalculator() {
                 <Label htmlFor="benefitStatus">Benefits Received</Label>
                 <Select
                   id="benefitStatus"
-                  value={inputs.benefitStatus}
+                  // Older visits can hold 'tax-credits', which ended on 5 April 2025
+                  value={
+                    inputs.benefitStatus in BENEFIT_STATUS_LABELS ? inputs.benefitStatus : 'none'
+                  }
                   onChange={(value) => updateInput('benefitStatus', value as BenefitStatus)}
                   options={Object.entries(BENEFIT_STATUS_LABELS).map(([value, label]) => ({
                     value,
@@ -251,7 +316,7 @@ export default function NurseryCostCalculator() {
             </Grid>
 
             {/* Tax-Free Childcare Toggle */}
-            {inputs.benefitStatus === 'none' && (
+            {inputs.benefitStatus !== 'universal-credit' && (
               <label className="flex items-center gap-3 cursor-pointer p-4 bg-white/5 rounded-xl border border-white/10">
                 <input
                   type="checkbox"
@@ -275,7 +340,7 @@ export default function NurseryCostCalculator() {
           <div className="space-y-6">
             {/* Main Result */}
             <div className="rounded-2xl p-6 border-2 bg-violet-950/50 border-violet-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Your Annual Childcare Cost</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-violet-400">
                   {formatCurrency(result.totalNetAnnualCost)}
@@ -304,7 +369,7 @@ export default function NurseryCostCalculator() {
               <div className="bg-green-950/30 rounded-xl p-4 border border-green-500/30">
                 <p className="text-xs text-[var(--color-muted)] mb-1">Free Hours Value</p>
                 <p className="text-xl font-bold text-green-400">
-                  -{formatCurrency(result.totalFreeHoursValue)}
+                  {less(formatCurrency(result.totalFreeHoursValue))}
                 </p>
                 <p className="text-xs text-[var(--color-muted)]">/year saved</p>
               </div>
@@ -323,7 +388,9 @@ export default function NurseryCostCalculator() {
                   <p className="text-xl font-bold text-green-400">
                     -{formatCurrency(result.ucChildcareElement)}
                   </p>
-                  <p className="text-xs text-[var(--color-muted)]">/year (85% of costs)</p>
+                  <p className="text-xs text-[var(--color-muted)]">
+                    /year at most (up to 85% of costs). You get less as your pay rises
+                  </p>
                 </div>
               )}
               <div className="bg-violet-950/30 rounded-xl p-4 border border-violet-500/30">
@@ -359,7 +426,7 @@ export default function NurseryCostCalculator() {
                 <EligibilityBadge
                   label="UC Childcare"
                   eligible={result.eligibleForUCChildcare}
-                  description="85% of costs covered"
+                  description="Up to 85%, all parents in work"
                 />
                 <EligibilityBadge
                   label="2yo 15 Hours"
@@ -369,6 +436,13 @@ export default function NurseryCostCalculator() {
               </div>
             </div>
 
+            {year === 2027 && result.eligibleForUCChildcare && inputs.children.length > 2 && (
+              <p className="text-sm text-amber-400">
+                Universal Credit plans a higher limit for 3 or more children in 2027/28. The amount
+                is not in yet, so this uses the limit for 2.
+              </p>
+            )}
+
             {/* Per Child Breakdown */}
             {result.childBreakdowns.length > 0 && (
               <div>
@@ -376,52 +450,55 @@ export default function NurseryCostCalculator() {
                   Per Child Breakdown
                 </h3>
                 <div className="bg-white/5 rounded-xl overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[500px]">
+                  <div
+                    className="overflow-x-auto"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Table, scrolls sideways"
+                  >
+                    <table className="w-full text-xs sm:text-sm">
                       <thead>
                         <tr className="border-b border-white/10">
-                          <th className="text-left px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                          <th className="text-left px-1.5 sm:px-4 py-3 font-medium text-[var(--color-muted)]">
                             Child
                           </th>
-                          <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                          <th className="text-right px-1.5 sm:px-4 py-3 font-medium text-[var(--color-muted)]">
                             Rate/hr
                           </th>
-                          <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                            Free Hours
+                          <th className="text-right px-1.5 sm:px-4 py-3 font-medium text-[var(--color-muted)]">
+                            Free Hours (term time)
                           </th>
-                          <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                            Weekly Cost
+                          <th className="text-right px-1.5 sm:px-4 py-3 font-medium text-[var(--color-muted)]">
+                            Weekly cost after free hours (average)
                           </th>
-                          <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                            Annual Cost
+                          <th className="text-right px-1.5 sm:px-4 py-3 font-medium text-[var(--color-muted)]">
+                            Annual cost after free hours
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {result.childBreakdowns.map((child, index) => (
                           <tr key={child.childId} className="border-b border-white/5 last:border-0">
-                            <td className="px-4 py-3">
-                              <p className="text-sm text-[var(--color-subtle)]">
-                                Child {index + 1}
-                              </p>
+                            <td className="px-1.5 sm:px-4 py-3">
+                              <p className="text-[var(--color-subtle)]">Child {index + 1}</p>
                               <p className="text-xs text-[var(--color-muted)]">
                                 {CHILD_AGE_LABELS[child.age]} • {formatHours(child.hoursPerWeek)}
                               </p>
                             </td>
-                            <td className="text-right px-4 py-3 text-sm text-[var(--color-cream)] tabular-nums">
+                            <td className="text-right px-1.5 sm:px-4 py-3 text-[var(--color-cream)] tabular-nums">
                               {formatCurrencyPrecise(child.hourlyRate)}
                             </td>
-                            <td className="text-right px-4 py-3 text-sm tabular-nums">
+                            <td className="text-right px-1.5 sm:px-4 py-3 tabular-nums">
                               {child.freeHoursPerWeek > 0 ? (
                                 <span className="text-green-400">{child.freeHoursPerWeek} hrs</span>
                               ) : (
                                 <span className="text-[var(--color-muted)]">-</span>
                               )}
                             </td>
-                            <td className="text-right px-4 py-3 text-sm text-[var(--color-cream)] tabular-nums">
+                            <td className="text-right px-1.5 sm:px-4 py-3 text-[var(--color-cream)] tabular-nums">
                               {formatCurrency(child.netWeeklyCost)}
                             </td>
-                            <td className="text-right px-4 py-3 text-sm font-medium text-violet-400 tabular-nums">
+                            <td className="text-right px-1.5 sm:px-4 py-3 font-medium text-violet-400 tabular-nums">
                               {formatCurrency(child.annualNetCost)}
                             </td>
                           </tr>
@@ -434,10 +511,13 @@ export default function NurseryCostCalculator() {
             )}
 
             {/* Info Alert */}
-            <Alert variant="tip" title="Free Hours in 2025">
-              From September 2025, working parents are entitled to 30 free hours for children aged 9
-              months to school age. Free hours apply for 38 term-time weeks only. You can spread
-              hours over more weeks but will receive fewer hours per week.
+            <Alert variant="tip" title="How the free hours work">
+              Working parents in England can get 30 free hours for children aged 9 months to 4
+              years. They start on 1 January, 1 April or 1 September after your child turns 9
+              months, and you pay the full cost until then. This tool shows a full year with the
+              hours. It uses the free hours in 38 term-time weeks only. Some providers spread them
+              over the whole year. Then care for under 30 hours a week can cost less than shown
+              here.
             </Alert>
 
             {/* Comparison */}

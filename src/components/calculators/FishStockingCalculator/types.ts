@@ -101,10 +101,7 @@ export function getDefaultInputs(): FishStockingInputs {
     tankUnit: 'in',
     filterType: 'moderate',
     plantLevel: 'moderate',
-    fish: [
-      { id: '1', species: 'Neon Tetra', quantity: 6, size: 1.5 },
-      { id: '2', species: 'Cory Catfish (small)', quantity: 4, size: 2 },
-    ],
+    fish: [{ id: '1', species: 'Neon Tetra', quantity: 6, size: 1.5 }],
   };
 }
 

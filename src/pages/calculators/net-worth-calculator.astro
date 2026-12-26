@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { NetWorthCalculator } from '../../components/calculators/NetWorthCalculator';
 
-const title = 'Free Net Worth Calculator: Track Assets & Liabilities | Boring Math';
+const title = 'Free Net Worth Calculator: Track Assets & Liabilities';
 const description =
   'Free net worth calculator to track your financial health. Add up all your assets, subtract liabilities, and see your true net worth with breakdown by category.';
 const keywords =
@@ -80,7 +80,7 @@ const faqs = [
   {
     question: "What's a good debt-to-asset ratio?",
     answer:
-      'Under 50% is generally considered healthy, meaning you own more than you owe. Under 30% is excellent. Over 100% means you have negative net worth. This ratio helps assess financial risk and borrowing capacity.',
+      'Under 50% is generally considered healthy, meaning you own more than twice what you owe. Under 30% is excellent. Over 100% means you have negative net worth. This ratio helps assess financial risk and borrowing capacity.',
   },
 ];
 
@@ -137,7 +137,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Building Net Worth">
     <div class="space-y-4">
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Increase Assets</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Increase Assets</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li><strong>Save aggressively:</strong> Aim for 20%+ of income</li>
           <li><strong>Invest consistently:</strong> Take advantage of compound growth</li>
@@ -146,7 +146,7 @@ const schemaBreadcrumbs = [
         </ul>
       </div>
       <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">Reduce Liabilities</h4>
+        <h3 class="font-semibold text-red-400 mb-2">Reduce Liabilities</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li><strong>Pay off high-interest debt:</strong> Credit cards first</li>
           <li><strong>Refinance when possible:</strong> Lower rates = faster payoff</li>

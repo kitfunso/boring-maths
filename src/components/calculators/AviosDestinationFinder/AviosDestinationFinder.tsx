@@ -20,10 +20,11 @@ import {
   type Cabin,
   type DestinationResult,
   type HolidayType,
+  type PeakShare,
   type Region,
   type SortKey,
 } from './types';
-import { DATA_LAST_VERIFIED } from './data/peakCalendar';
+import { CALENDAR_PUBLISHED_THROUGH, DATA_LAST_VERIFIED } from './data/peakCalendar';
 import MultiSelectChips from '../../ui/primitives/MultiSelectChips';
 import DateRangePicker from './DateRangePicker';
 import {
@@ -41,6 +42,7 @@ import {
   MetricCard,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { formatCurrency } from '../../../lib/regions';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 import { useEffect, useState } from 'preact/hooks';
 
@@ -65,6 +67,14 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'name', label: 'A to Z' },
 ];
 
+const PRICE_BASIS: Readonly<Record<PeakShare, string>> = {
+  0: 'at off-peak prices',
+  0.5: 'one flight off-peak, one peak',
+  1: 'at peak prices',
+};
+
+const CALENDAR_YEAR = CALENDAR_PUBLISHED_THROUGH.slice(0, 4);
+
 const nf = new Intl.NumberFormat('en-GB');
 
 function formatAvios(v: number | null): string {
@@ -73,6 +83,18 @@ function formatAvios(v: number | null): string {
 
 function ResultRow({ row }: { row: DestinationResult }) {
   const d = row.destination;
+  const cash = formatCurrency(row.cashTotal, 'GBP', 2);
+  const seatsLink = (
+    <a
+      href={BA_REWARD_FLIGHT_FINDER_URL}
+      target="_blank"
+      rel="noopener nofollow"
+      className="text-[var(--color-accent)] underline"
+    >
+      Check
+    </a>
+  );
+  const budgetShare = row.budgetPercent === null ? '-' : `${row.budgetPercent}%`;
   // Over-budget rows dim via muted text colour, not opacity: opacity-50 halved
   // the contrast of already-muted subtext below WCAG AA and dimmed the
   // "Over budget" cue that is supposed to stand out.
@@ -87,33 +109,31 @@ function ResultRow({ row }: { row: DestinationResult }) {
         <div className="text-xs text-[var(--color-muted)]">
           {d.holidayTypes.map((t) => HOLIDAY_TYPE_LABELS[t]).join(' | ')}
         </div>
+        <div className="lg:hidden text-xs mt-1">
+          <span className="font-medium">+ {cash} cash</span> | {nf.format(row.distanceMiles)} mi |{' '}
+          {row.valuePer1k.toFixed(1)} mi per 1k Avios{' '}
+          {row.budgetPercent !== null && ` | ${budgetShare} of budget`} | Seats: {seatsLink}
+        </div>
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+      <td className="text-right py-2 pl-2 lg:pl-3 tabular-nums whitespace-nowrap">
         {formatAvios(row.aviosOffPeak)}
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+      <td className="text-right py-2 pl-2 lg:pl-3 tabular-nums whitespace-nowrap">
         {formatAvios(row.aviosPeak)}
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">
-        £{row.cashTotal.toFixed(2)}
+      <td className="hidden lg:table-cell text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+        {cash}
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+      <td className="hidden lg:table-cell text-right py-2 pl-3 tabular-nums whitespace-nowrap">
         {nf.format(row.distanceMiles)} <span className="text-[var(--color-muted)] text-xs">mi</span>
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+      <td className="hidden lg:table-cell text-right py-2 pl-3 tabular-nums whitespace-nowrap">
         {row.valuePer1k.toFixed(1)}
       </td>
-      <td className="text-right py-2 pl-3 tabular-nums whitespace-nowrap">{row.budgetPercent}%</td>
-      <td className="text-right py-2 pl-3 whitespace-nowrap">
-        <a
-          href={BA_REWARD_FLIGHT_FINDER_URL}
-          target="_blank"
-          rel="noopener nofollow"
-          className="text-[var(--color-accent)] hover:underline"
-        >
-          Check
-        </a>
+      <td className="hidden lg:table-cell text-right py-2 pl-3 tabular-nums whitespace-nowrap">
+        {budgetShare}
       </td>
+      <td className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap">{seatsLink}</td>
     </tr>
   );
 }
@@ -142,7 +162,8 @@ export default function AviosDestinationFinder() {
   // Shared-link params win over locally stored state, once, on mount.
   useEffect(() => {
     const patch = inputsFromParams(window.location.search);
-    if (patch) setInputs((prev) => ({ ...prev, ...patch }));
+    // The link leaves out default values, so the gaps are defaults and not this visitor's saved search
+    if (patch) setInputs({ ...getDefaultInputs(), ...patch });
   }, [setInputs]);
 
   // Keep the address bar in sync so the current search is always shareable.
@@ -342,24 +363,29 @@ export default function AviosDestinationFinder() {
 
           <div className="space-y-6">
             <Alert variant="info" title="Guide prices, not live availability">
-              Prices are BA's published reward flight figures (lowest-cash option, last verified{' '}
-              {DATA_LAST_VERIFIED}). Reward seats are limited and sell out - always check
-              availability and final taxes on ba.com before planning. This site is not affiliated
-              with British Airways; Avios is a trademark of its owner.
+              Prices are the lowest-cash BA reward flight figures from the Head for Points list
+              (last verified {DATA_LAST_VERIFIED}). Reward seats are limited and sell out - always
+              check availability and final taxes on ba.com before planning. This site is not
+              affiliated with British Airways; Avios is a trademark of its owner.
             </Alert>
 
             {result.seasons.beyondCalendar && (
-              <Alert variant="warning" title="2027 dates are provisional">
-                BA has not yet published the 2027 peak calendar, so both peak and off-peak prices
-                are shown for dates beyond 2026.
+              <Alert variant="warning" title={`Dates after ${CALENDAR_YEAR} are provisional`}>
+                This tool holds BA's peak dates to 31 December {CALENDAR_YEAR}. A later flight
+                counts as peak in the ranking and the budget check. Look up the exact price on
+                ba.com.
               </Alert>
             )}
+
+            <p role="status" className="sr-only">
+              {result.affordable.length} destinations within budget
+            </p>
 
             <Grid responsive={{ sm: 2, md: 3 }} gap="md">
               <MetricCard
                 label="Within budget"
                 value={String(result.affordable.length)}
-                sublabel={`of ${result.totalDestinations - result.notOfferedCount} destinations`}
+                sublabel={`of ${result.totalDestinations - result.notOfferedCount} destinations, ${PRICE_BASIS[result.peakShare]}`}
                 valueColor="success"
               />
               <MetricCard
@@ -383,7 +409,7 @@ export default function AviosDestinationFinder() {
                 <MetricCard
                   label="Cheapest trip"
                   value={cheapestTrip.destination.city}
-                  sublabel={`${nf.format(cheapestTrip.rankAvios)} Avios`}
+                  sublabel={`${nf.format(cheapestTrip.rankAvios)} Avios, ${PRICE_BASIS[result.peakShare]}`}
                 />
                 <MetricCard
                   label="Best bang for your buck"
@@ -422,40 +448,51 @@ export default function AviosDestinationFinder() {
             </div>
 
             <div className="bg-[var(--color-night)] rounded-xl p-6">
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
                 <table
-                  className="w-full text-sm"
+                  className="w-full text-xs sm:text-sm"
                   aria-label="Destinations, sortable using the Sort by dropdown above"
                 >
                   <thead>
-                    <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider">
+                    <tr className="text-[var(--color-muted)] text-xs uppercase sm:tracking-wider">
                       <th scope="col" className="text-left py-2">
                         Destination
                       </th>
                       {/* Two-line headers keep the 8-column table inside the card at
                           desktop widths; "Off-peak Avios" one-liners forced a 49px
                           horizontal scroll that hid the Seats column */}
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th scope="col" className="text-right py-2 pl-2 lg:pl-3 whitespace-nowrap">
                         Off-peak
                         <div className="normal-case tracking-normal text-[10px] text-[var(--color-muted)]">
                           Avios
                         </div>
                       </th>
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th scope="col" className="text-right py-2 pl-2 lg:pl-3 whitespace-nowrap">
                         Peak
                         <div className="normal-case tracking-normal text-[10px] text-[var(--color-muted)]">
                           Avios
                         </div>
                       </th>
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th
+                        scope="col"
+                        className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap"
+                      >
                         + cash from
                       </th>
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th
+                        scope="col"
+                        className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap"
+                      >
                         Distance
                       </th>
                       <th
                         scope="col"
-                        className="text-right py-2 pl-3 whitespace-nowrap"
+                        className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap"
                         title="Miles flown per 1,000 Avios - higher is better"
                       >
                         Value
@@ -463,10 +500,16 @@ export default function AviosDestinationFinder() {
                           mi per 1k Avios
                         </div>
                       </th>
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th
+                        scope="col"
+                        className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap"
+                      >
                         % of budget
                       </th>
-                      <th scope="col" className="text-right py-2 pl-3 whitespace-nowrap">
+                      <th
+                        scope="col"
+                        className="hidden lg:table-cell text-right py-2 pl-3 whitespace-nowrap"
+                      >
                         Seats
                       </th>
                     </tr>

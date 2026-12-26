@@ -11,7 +11,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { PrimingSugarCalculator } from '../../components/calculators/PrimingSugarCalculator';
 
-const title = 'Free Priming Sugar Calculator: Bottle Conditioning Carbonation | Boring Math';
+const title = 'Free Priming Sugar Calculator: Bottle Conditioning Carbonation';
 const description =
   'Free priming sugar calculator for homebrewing. Calculate carbonation sugar amounts for bottle conditioning with corn sugar, table sugar, honey, or DME.';
 const keywords =
@@ -55,9 +55,9 @@ const faqs = [
       'Priming sugar is fermentable sugar added at bottling to create carbonation. Yeast in the beer consumes the sugar, producing CO₂ that dissolves into the beer since the bottle is sealed. This is called bottle conditioning or natural carbonation.',
   },
   {
-    question: 'Why does beer temperature at bottling matter?',
+    question: 'Which beer temperature should I enter?',
     answer:
-      'Colder beer holds more dissolved CO₂ from fermentation (residual CO₂). This calculator accounts for residual CO₂ based on your beer temperature - warmer beer has less residual CO₂, so you need more priming sugar to reach your target carbonation level.',
+      'Enter the warmest temperature the beer reached after fermentation ended, not the temperature on bottling day. Warm beer lets CO₂ escape, and chilling it later does not put the CO₂ back. The warmer the beer got, the less residual CO₂ it holds and the more priming sugar you need. If you cold crashed the beer, entering the cold temperature gives too little sugar.',
   },
   {
     question: "What's the difference between corn sugar and table sugar?",
@@ -72,12 +72,12 @@ const faqs = [
   {
     question: 'What are CO₂ volumes?',
     answer:
-      "CO₂ volumes measure carbonation level - one 'volume' means the CO₂ would occupy the same space as the beer at standard temperature and pressure. British ales are around 1.5-2.0 volumes, American beers 2.0-2.5, Belgian ales 2.5-3.5, and wheat beers up to 4.5 volumes.",
+      "CO₂ volumes measure carbonation level - one 'volume' means the CO₂ would occupy the same space as the beer at standard temperature and pressure. British ales are around 1.5-2.0 volumes, American ales 2.2-2.7, Belgian ales 2.5-3.5, and wheat beers up to 4.5 volumes.",
   },
   {
     question: 'How do I avoid bottle bombs?',
     answer:
-      "Ensure fermentation is complete (stable gravity readings 3 days apart). Don't over-prime - use a calculator like this one. Use bottles rated for carbonation. Avoid high carbonation levels (>3.5 vol) unless using Belgian or champagne bottles. Store at proper temperature.",
+      "Ensure fermentation is complete (stable gravity readings 3 days apart). Don't over-prime - use a calculator like this one. Use bottles rated for carbonation. Ordinary beer bottles are made for up to about 3.0 volumes, so use heavy Belgian or champagne bottles for wheat beers, saisons and anything else above that. Store at proper temperature.",
   },
 ];
 
@@ -121,28 +121,28 @@ const schemaBreadcrumbs = [
     </p>
     <div class="grid md:grid-cols-4 gap-4 mt-4">
       <div class="bg-amber-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-amber-400 mb-2">British Ales</h4>
+        <h3 class="font-semibold text-amber-400 mb-2">British Ales</h3>
         <div class="text-xl font-bold text-amber-300">1.5-2.0 vol</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Lower carbonation. Bitters, milds, porters, stouts.
         </div>
       </div>
       <div class="bg-yellow-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-yellow-400 mb-2">American Ales</h4>
+        <h3 class="font-semibold text-yellow-400 mb-2">American Ales</h3>
         <div class="text-xl font-bold text-yellow-300">2.2-2.7 vol</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Moderate carbonation. IPAs, pale ales, ambers.
         </div>
       </div>
       <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Belgian Ales</h4>
+        <h3 class="font-semibold text-orange-400 mb-2">Belgian Ales</h3>
         <div class="text-xl font-bold text-orange-300">2.5-3.5 vol</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Higher carbonation. Tripels, saisons, witbiers.
         </div>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Wheat Beers</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Wheat Beers</h3>
         <div class="text-xl font-bold text-blue-300">3.0-4.5 vol</div>
         <div class="text-sm text-[var(--color-subtle)] mt-2">
           Very high carbonation. Hefeweizen, Berliner weisse.
@@ -152,12 +152,12 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <ContentSection title="Sugar Type Comparison">
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scrolls sideways">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-white/10">
             <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Sugar Type</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">g per gal/vol</th>
+            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">g per liter/vol</th>
             <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Notes</th>
           </tr>
         </thead>
@@ -169,7 +169,7 @@ const schemaBreadcrumbs = [
           </tr>
           <tr class="border-b border-white/5">
             <td class="py-2 px-3 font-medium text-[var(--color-text)]">Table Sugar (Sucrose)</td>
-            <td class="py-2 px-3 text-right text-amber-400">3.64</td>
+            <td class="py-2 px-3 text-right text-amber-400">3.82</td>
             <td class="py-2 px-3 text-[var(--color-subtle)]">Slightly less needed, equally clean</td
             >
           </tr>
@@ -185,7 +185,7 @@ const schemaBreadcrumbs = [
           </tr>
           <tr>
             <td class="py-2 px-3 font-medium text-[var(--color-text)]">Belgian Candi Sugar</td>
-            <td class="py-2 px-3 text-right text-amber-400">3.64</td>
+            <td class="py-2 px-3 text-right text-amber-400">3.82</td>
             <td class="py-2 px-3 text-[var(--color-subtle)]"
               >Similar to table sugar, authentic for Belgians</td
             >

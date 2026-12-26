@@ -12,6 +12,7 @@ import {
   type ElectricityCostInputs,
   type SelectedAppliance,
   APPLIANCE_PRESETS,
+  CO2_KG_PER_KWH,
 } from './types';
 import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
 import {
@@ -27,8 +28,10 @@ import {
   ResultCard,
   MetricCard,
   Alert,
+  NumberField,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 
 export default function ElectricityCostCalculator() {
   const [inputs, setInputs] = useState<ElectricityCostInputs>(() =>
@@ -86,7 +89,9 @@ export default function ElectricityCostCalculator() {
   // Update hours for a specific appliance
   const updateApplianceHours = (name: string, hours: number) => {
     setSelectedAppliances((prev) =>
-      prev.map((a) => (a.name === name ? { ...a, hoursPerDay: hours } : a))
+      prev.map((a) =>
+        a.name === name ? { ...a, hoursPerDay: Math.min(24, Math.max(0, hours)) } : a
+      )
     );
   };
 
@@ -169,7 +174,7 @@ export default function ElectricityCostCalculator() {
                     min: '1',
                     mid: '15',
                     max: '31',
-                    current: (v) => `${v} days`,
+                    current: (v) => plural(v, 'day'),
                   }}
                 />
               </div>
@@ -234,15 +239,18 @@ export default function ElectricityCostCalculator() {
                         <p className="text-xs text-[var(--color-muted)]">{appliance.watts}W</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <input
-                          type="number"
+                        <NumberField
                           min={0.25}
                           max={24}
                           step={0.25}
-                          value={appliance.hoursPerDay}
-                          onChange={(e) =>
-                            updateApplianceHours(appliance.name, Number(e.currentTarget.value))
-                          }
+                          aria-label={`Hours per day, ${appliance.name}`}
+                          defaultValue={appliance.hoursPerDay}
+                          onChange={(e) => {
+                            const typed = Number(e.currentTarget.value);
+                            const hours = Math.min(24, Math.max(0, typed));
+                            if (hours !== typed) e.currentTarget.value = String(hours);
+                            updateApplianceHours(appliance.name, hours);
+                          }}
                           className="w-16 px-2 py-1 rounded bg-[var(--color-charcoal)] border border-white/10 text-center text-sm text-[var(--color-cream)]"
                         />
                         <span className="text-xs text-[var(--color-muted)]">hrs/day</span>
@@ -324,7 +332,12 @@ export default function ElectricityCostCalculator() {
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Cost Breakdown by Appliance
                 </h3>
-                <div className="overflow-x-auto">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
@@ -398,7 +411,7 @@ export default function ElectricityCostCalculator() {
                   <div className="flex items-center justify-between">
                     <span className="text-[var(--color-subtle)]">Annual CO2 emissions</span>
                     <span className="font-medium">
-                      ~{Math.round(result.totalKwhPerMonth * 12 * 0.4)} kg
+                      ~{Math.round(result.totalKwhPerYear * CO2_KG_PER_KWH)} kg
                     </span>
                   </div>
                 </div>
@@ -414,7 +427,7 @@ export default function ElectricityCostCalculator() {
               {/* Share Results */}
               <div className="flex justify-center pt-4">
                 <ShareResults
-                  result={`Household electricity: ${formatCurrency(result.totalCostPerMonth, inputs.currency)}/month (${formatCurrency(result.totalCostPerYear, inputs.currency, 0)}/year) for ${selectedAppliances.length} appliances - ${result.totalKwhPerMonth} kWh`}
+                  result={`Household electricity: ${formatCurrency(result.totalCostPerMonth, inputs.currency)}/month (${formatCurrency(result.totalCostPerYear, inputs.currency, 0)}/year) for ${plural(selectedAppliances.length, 'appliance')} - ${result.totalKwhPerMonth} kWh`}
                   calculatorName="Electricity Cost Calculator"
                 />
               </div>

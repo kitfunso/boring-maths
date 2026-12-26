@@ -81,12 +81,12 @@ const faqs = [
   {
     question: 'How much CO2 does remote work actually save?',
     answer:
-      'A typical commuter driving 30 miles round-trip saves about 3-4 tons of CO2 per year by working remotely. This is equivalent to planting 50-70 trees or taking a car off the road entirely. The calculation: 30 miles × 240 days = 7,200 miles × 0.9 lbs CO2/mile ≈ 6,480 lbs = 3.2 tons. Remote work is one of the most impactful individual climate actions.',
+      'A typical commuter driving 30 miles round-trip saves about 2.5 tons of CO2 per year by working remotely, about what 105 mature trees take up in a year. The calculation: 30 miles × 240 days = 7,200 miles / 28 MPG = 257 gallons × 19.6 lbs CO2 = 5,040 lbs = 2.5 tons.',
   },
   {
     question: 'Should I factor in home office costs against my savings?',
     answer:
-      "Yes, but they're usually much lower than commute costs. Home office expenses include: electricity ($10-30/month extra), internet upgrade ($10-20/month), home office supplies ($200-500 one-time), and occasional coffee/snacks. Most remote workers spend $500-1,500/year on home office costs, still saving thousands compared to commuting. Plus, some home office expenses may be tax-deductible.",
+      "Yes. This calculator does not take them off, so subtract them from the total yourself. They're usually much lower than commute costs. Home office expenses include: electricity ($10-30/month extra), internet upgrade ($10-20/month), home office supplies ($200-500 one-time), and occasional coffee/snacks. Most remote workers spend $500-1,500/year on home office costs, still saving thousands compared to commuting. US employees cannot claim the federal home office deduction (self-employed people can), and UK employees cannot claim working-from-home tax relief from 6 April 2026.",
   },
   {
     question: 'How much does a hybrid work schedule save compared to full remote?',
@@ -156,18 +156,21 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <p>
       Start by selecting your <strong>commute type</strong> - whether you drive, take public transit,
-      or use a mix of both. Enter how many days per week you currently go to the office and your one-way
-      commute distance and time.
+      or use a mix of both. <strong>Mixed</strong> counts half of your days by car and half by transit;
+      if you pay for both on the same day, choose Drive and add the fare to the tolls. Enter how many
+      days per week you currently go to the office and your one-way commute distance and time.
     </p>
     <p>
       For drivers, enter your <strong>vehicle costs</strong>: current gas prices, your car's fuel
       efficiency (MPG), daily parking costs, any tolls, and maintenance cost per mile. The IRS
-      estimates total vehicle costs at about $0.67/mile, but our defaults are more conservative.
+      estimates total vehicle costs at about $0.76/mile from 1 July 2026, but our defaults are more
+      conservative.
     </p>
     <p>
       Expand the <strong>Lifestyle Costs</strong> section to fine-tune food and clothing expenses. The
       difference between buying lunch at work versus eating at home adds up quickly. Work clothes and
-      dry cleaning costs also decrease significantly when working remotely.
+      dry cleaning costs also fall: the tool counts 80% of your clothes budget and 90% of your dry cleaning
+      as saved, whatever the number of office days.
     </p>
     <p>
       Enter your <strong>hourly rate</strong> to see the value of time saved. This doesn't mean you'll
@@ -194,9 +197,9 @@ const schemaBreadcrumbs = [
   <!-- Understanding Results Section -->
   <ContentSection title="Understanding Your Results">
     <p>
-      The <strong>Annual Savings</strong> total represents hard dollar savings you'll keep in your pocket
-      by not commuting. This is money you would have spent on gas, parking, transit fares, lunches out,
-      and work clothes.
+      The <strong>Annual Savings</strong> total is what you stop spending when you do not commute. It
+      does not take off extra home costs, such as heating and internet. This is money you would have spent
+      on gas, parking, transit fares, lunches out, and work clothes.
     </p>
     <p>
       <strong>Hours Reclaimed</strong> shows how much of your life you get back. A 30-minute each way

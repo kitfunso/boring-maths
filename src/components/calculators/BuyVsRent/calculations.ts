@@ -6,7 +6,15 @@
 
 import type { BuyVsRentInputs, BuyVsRentResult, YearlyBreakdown } from './types';
 import type { Currency } from '../../../lib/regions';
+import { calculateSDLT } from '../SDLTCalculator/calculations';
+import type { BuyerType } from '../SDLTCalculator/types';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+
+/** Stamp duty on a main home in England or Northern Ireland */
+export function mainHomeDuty(propertyPrice: number, buyerType: BuyerType): number {
+  return calculateSDLT({ propertyPrice, location: 'england', buyerType, isNonResident: false })
+    .sdltAmount;
+}
 
 /**
  * Calculate monthly mortgage payment
@@ -60,6 +68,9 @@ function calculateYearAmortization(
   };
 }
 
+/** Interest is deductible on the first $750,000 of the loan (IRS Publication 936, read 2026-12-24). */
+const DEDUCTIBLE_LOAN_LIMIT = 750000;
+
 /**
  * Calculate buy vs rent comparison
  */
@@ -75,6 +86,7 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
     hoaFees,
     maintenancePercent,
     closingCostsPercent,
+    sellingCostsPercent,
     homeAppreciation,
     monthlyRent,
     rentIncrease,
@@ -88,8 +100,14 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
   // Initial calculations
   const downPayment = homePrice * downPaymentPercent;
   const loanAmount = homePrice - downPayment;
-  const closingCosts = homePrice * closingCostsPercent;
-  const monthlyMortgage = calculateMonthlyMortgage(loanAmount, mortgageRate, mortgageTerm);
+  const stampDuty = currency === 'GBP' ? mainHomeDuty(homePrice, 'home-mover') : 0;
+  const closingCosts = homePrice * closingCostsPercent + stampDuty;
+  // The term box is 0 while it is empty
+  const monthlyMortgage = calculateMonthlyMortgage(
+    loanAmount,
+    mortgageRate,
+    Math.max(1, mortgageTerm)
+  );
 
   // Initial monthly costs
   const monthlyPropertyTax = (homePrice * propertyTaxRate) / 12;
@@ -114,9 +132,13 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
 
   // Investment tracking for renter (invest the down payment + closing costs)
   let investmentValue = downPayment + closingCosts;
+  let buyerInvestmentValue = 0;
+  const monthlyGrowth = Math.pow(1 + investmentReturn, 1 / 12);
 
   // Track total costs for summary
   let totalMortgageInterest = 0;
+  let totalLoanPrincipal = 0;
+  let totalTaxSavings = 0;
   let totalPropertyTax = 0;
   let totalInsurance = 0;
   let totalHoa = 0;
@@ -127,22 +149,23 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
   let breakEvenYear: number | null = null;
 
   for (let year = 1; year <= stayDuration; year++) {
-    // Home appreciation
-    currentHomeValue *= 1 + homeAppreciation;
+    const deductibleShare = Math.min(1, DEDUCTIBLE_LOAN_LIMIT / Math.max(1, mortgageBalance));
 
     // Mortgage amortization
     const amort = calculateYearAmortization(mortgageBalance, mortgageRate, monthlyMortgage);
     mortgageBalance = amort.endBalance;
 
-    // Annual buying costs (adjusted for current home value for some costs)
+    // Bills follow the value at the start of the year, as the first month's cost on the screen does
     const yearPropertyTax = currentHomeValue * propertyTaxRate;
     const yearInsurance = homeInsurance * Math.pow(1.02, year - 1); // 2% insurance increase
     const yearHoa = hoaFees * Math.pow(1.03, year - 1); // 3% HOA increase
     const yearMaintenance = currentHomeValue * maintenancePercent;
-    const yearMortgagePayment = monthlyMortgage * 12;
+    const yearMortgagePayment = amort.principalPaid + amort.interestPaid; // stops when the loan is paid
 
     // Tax savings from mortgage interest deduction
-    const taxSavings = includeTaxBenefits ? amort.interestPaid * marginalTaxRate : 0;
+    const taxSavings = includeTaxBenefits
+      ? amort.interestPaid * deductibleShare * marginalTaxRate
+      : 0;
 
     const totalBuyingCost =
       yearMortgagePayment +
@@ -165,34 +188,33 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
     const monthlyBuyCost = totalBuyingCost / 12;
     const monthlyRentCostNow = totalRentingCost / 12;
 
-    // Renter invests the difference if renting is cheaper
+    // Whoever pays less each month invests the difference
     const monthlySavings = monthlyBuyCost - monthlyRentCostNow;
-    if (monthlySavings > 0) {
-      // Renter has extra to invest
-      for (let m = 0; m < 12; m++) {
-        investmentValue *= 1 + investmentReturn / 12;
-        investmentValue += monthlySavings;
-      }
-    } else {
-      // Just grow existing investment
-      investmentValue *= 1 + investmentReturn;
+    for (let m = 0; m < 12; m++) {
+      investmentValue = investmentValue * monthlyGrowth + Math.max(0, monthlySavings);
+      buyerInvestmentValue = buyerInvestmentValue * monthlyGrowth + Math.max(0, -monthlySavings);
     }
+
+    // Home appreciation
+    currentHomeValue *= 1 + homeAppreciation;
 
     // Calculate home equity
     const homeEquity = currentHomeValue - mortgageBalance;
 
     // Net worth comparison
-    const buyingNetWorth = homeEquity - (year < mortgageTerm ? 0 : 0); // Just equity
+    const buyingNetWorth =
+      homeEquity - currentHomeValue * sellingCostsPercent + buyerInvestmentValue;
     const rentingNetWorth = investmentValue;
     const buyAdvantage = buyingNetWorth - rentingNetWorth;
 
-    // Track break-even
-    if (breakEvenYear === null && buyAdvantage >= 0) {
-      breakEvenYear = year;
-    }
+    // Buying can lead for a while and fall behind again; only a lead that lasts counts
+    if (buyAdvantage < 0) breakEvenYear = null;
+    else breakEvenYear ??= year;
 
     // Track totals
     totalMortgageInterest += amort.interestPaid;
+    totalLoanPrincipal += amort.principalPaid;
+    totalTaxSavings += taxSavings;
     totalPropertyTax += yearPropertyTax;
     totalInsurance += yearInsurance;
     totalHoa += yearHoa;
@@ -218,6 +240,7 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
       renterInsurance: Math.round(yearRenterInsurance),
       totalRentingCost: Math.round(totalRentingCost),
       investmentValue: Math.round(investmentValue),
+      buyerInvestmentValue: Math.round(buyerInvestmentValue),
       cumulativeBuyCost: Math.round(cumulativeBuyCost),
       cumulativeRentCost: Math.round(cumulativeRentCost),
       buyingNetWorth: Math.round(buyingNetWorth),
@@ -271,6 +294,8 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
       downPayment: Math.round(downPayment),
       closingCosts: Math.round(closingCosts),
       mortgageInterest: Math.round(totalMortgageInterest),
+      loanPrincipal: Math.round(totalLoanPrincipal),
+      taxSavings: Math.round(totalTaxSavings),
       propertyTax: Math.round(totalPropertyTax),
       insurance: Math.round(totalInsurance),
       hoa: Math.round(totalHoa),
@@ -296,7 +321,7 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
   if (monthlyOwnershipCost > monthlyRentCost * 1.5) {
     considerations.push('Monthly ownership costs are significantly higher than rent.');
   }
-  if (investmentReturn > mortgageRate + 0.02) {
+  if (finalComparison.winner !== 'buy' && investmentReturn > mortgageRate + 0.02) {
     considerations.push('Strong investment returns make renting and investing attractive.');
   }
   if (breakEvenYear && breakEvenYear > stayDuration) {
@@ -324,6 +349,7 @@ export function calculateBuyVsRent(inputs: BuyVsRentInputs): BuyVsRentResult {
     monthlyMortgage: Math.round(monthlyMortgage),
     monthlyOwnershipCost: Math.round(monthlyOwnershipCost),
     closingCosts: Math.round(closingCosts),
+    stampDuty,
     initialRent: Math.round(initialRent),
     monthlyRentCost: Math.round(monthlyRentCost),
     breakEvenYear,

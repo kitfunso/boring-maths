@@ -60,12 +60,14 @@ describe('HouseFlipCalculator', () => {
       expect(result.estimatedProfit).toBeGreaterThan(0);
     });
 
-    it('should calculate break-even ARV correctly', () => {
-      const inputs = getDefaultInputs('USD');
-      const result = calculateHouseFlip(inputs);
+    it.each([320000, 220000])('breaks even at the price it names (ARV %i)', (afterRepairValue) => {
+      const inputs = { ...getDefaultInputs('USD'), afterRepairValue };
+      const { breakEvenARV } = calculateHouseFlip(inputs);
 
-      // Break-even ARV = total investment
-      expect(result.breakEvenARV).toBe(result.totalInvestment);
+      // 271,400 of costs before the sale / (1 - 6%), whatever price was hoped for
+      expect(breakEvenARV).toBe(288723);
+      const sold = calculateHouseFlip({ ...inputs, afterRepairValue: breakEvenARV });
+      expect(Math.abs(sold.estimatedProfit)).toBeLessThanOrEqual(1);
     });
 
     it('should show a loss when ARV is too low', () => {
@@ -147,6 +149,20 @@ describe('HouseFlipCalculator', () => {
 
       expect(result).toBeDefined();
       expect(typeof result.totalInvestment).toBe('number');
+    });
+
+    it('takes a down payment above 100% as a cash purchase', () => {
+      const flip = (downPaymentPercent: number) =>
+        calculateHouseFlip({ ...getDefaultInputs('USD'), downPaymentPercent });
+      expect(flip(150)).toEqual(flip(100));
+    });
+
+    it('counts stamp duty at the higher rates for a UK flip', () => {
+      const r = calculateHouseFlip(getDefaultInputs('GBP'));
+      // gov.uk higher rates: 125,000 x 5% + 35,000 x 7%
+      expect(r.stampDuty).toBeCloseTo(8700, -1);
+      // 200,000 for house and work, 8,700 duty, 1,600 fees, 5,120 interest, 7,200 holding, 5,200 sale
+      expect(r.totalInvestment).toBeCloseTo(227820, -1);
     });
   });
 });

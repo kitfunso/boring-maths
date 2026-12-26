@@ -8,11 +8,13 @@
  * are tax-free, so the projected balance is NOT reduced by any income tax here.
  *
  * The only statutory figure is the annual contribution limit, used to warn when
- * the entered contribution is above the IRS limit. The limit shown is the
- * tax year 2026 figure (IRS Notice 2025-67). See the page FAQ for the year.
+ * the entered contribution is above the IRS limit. The limits are the same for
+ * tax years 2026 (IRS Notice 2025-67) and 2027 (IRS Notice 2026-66).
  */
 
-// IRS annual Roth IRA contribution limit, tax year 2026 (IRS Notice 2025-67).
+import { safe } from '../../../lib/nonNegative';
+
+// IRS annual Roth IRA contribution limit, tax years 2026 and 2027 (IRS Notices 2025-67 and 2026-66).
 // Under age 50.
 export const CONTRIBUTION_LIMIT_UNDER_50 = 7500;
 // Age 50 and over: base limit plus the catch-up amount.
@@ -43,14 +45,14 @@ export interface RothIRAResult {
   totalContributed: number;
   // Investment growth: futureValue minus contributions minus the starting balance.
   totalGrowth: number;
-  // The IRS contribution limit that applies for the current age (tax year 2026).
+  // The IRS contribution limit that applies for the current age.
   contributionLimit: number;
   // True when the entered contribution exceeds the applicable IRS limit.
   isOverLimit: boolean;
 }
 
 /**
- * The IRS contribution limit that applies for a given age in tax year 2026.
+ * The IRS contribution limit that applies for a given age.
  * Age 50 and over get the catch-up amount on top of the base limit.
  */
 export function getContributionLimit(age: number): number {
@@ -69,16 +71,15 @@ export function getContributionLimit(age: number): number {
  *   FV = currentBalance * (1 + r)^years
  *        + annualContribution * ((1 + r)^years - 1) / r
  *
- * Negative inputs are floored at zero so a cleared field stays sensible.
+ * Negative inputs are floored at zero so a cleared field stays sensible. Very
+ * large ages and returns are capped so a typing slip cannot give Infinity.
  */
 export function calculateRothIRA(inputs: RothIRAInputs): RothIRAResult {
-  // Floor inputs at 0 and treat non-finite (cleared/NaN) fields as 0 so results stay finite.
-  const safe = (v: number) => (Number.isFinite(v) ? Math.max(0, v) : 0);
   const currentAge = safe(inputs.currentAge);
-  const retirementAge = safe(inputs.retirementAge);
+  const retirementAge = Math.min(120, safe(inputs.retirementAge));
   const currentBalance = safe(inputs.currentBalance);
   const annualContribution = safe(inputs.annualContribution);
-  const expectedReturn = safe(inputs.expectedReturn);
+  const expectedReturn = Math.min(1000, safe(inputs.expectedReturn));
 
   const years = Math.max(0, retirementAge - currentAge);
   const r = expectedReturn / 100;

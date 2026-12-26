@@ -2,9 +2,9 @@
 /**
  * Germany Net Salary (Brutto-Netto) Calculator Page
  *
- * Estimates employee net pay for tax class I (single) for the 2026 tax year.
+ * Estimates employee net pay for tax class I (single) for the year of the build.
  * Income tax follows section 32a EStG; solidarity surcharge and optional church
- * tax are added; social insurance uses the 2026 employee rates and ceilings.
+ * tax are added; social insurance uses that year's employee rates and ceilings.
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -14,10 +14,33 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { GermanySalaryCalculator } from '../../components/calculators/GermanySalaryCalculator';
+import {
+  ARBEITNEHMER_PAUSCHBETRAG,
+  GRUNDFREIBETRAG,
+  SOCIAL_LIMITS,
+  SOLI_FREIGRENZE_SINGLE,
+  TARIFF_YEAR,
+  ZONE3_LIMIT,
+  ZONE4_LIMIT,
+} from '../../components/calculators/GermanySalaryCalculator/calculations';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Germany Net Salary Calculator 2026: Brutto Netto | Boring Math';
-const description =
-  'Work out your German net salary from gross for 2026. This Brutto-Netto calculator estimates income tax, solidarity surcharge, church tax and social insurance for tax class I.';
+const year = rateYear();
+const eur = (value: number) => `${value.toLocaleString('en-US')} EUR`;
+const limits = SOCIAL_LIMITS[year];
+const pensionCeiling = eur(limits.rvAlvCeiling);
+const healthCeiling = eur(limits.kvPvCeiling);
+const childlessSurcharge = `${Number((limits.pvChildlessSurcharge * 100).toFixed(2))} percent`;
+const allowance = eur(GRUNDFREIBETRAG);
+const topRateFrom = eur(ZONE3_LIMIT + 1);
+const highestRateFrom = eur(ZONE4_LIMIT + 1);
+const tariffNote =
+  year > TARIFF_YEAR
+    ? ` The ${TARIFF_YEAR} scale is still the law for ${year}: a reform was still in parliament when this was checked on 24 December 2026.`
+    : '';
+
+const title = `Germany Net Salary Calculator ${year}: Brutto Netto | Boring Math`;
+const description = `Work out your German net salary for ${year}. This Brutto-Netto calculator estimates income tax, solidarity surcharge, church tax and social insurance in tax class I.`;
 const keywords =
   'germany net salary calculator, brutto netto rechner, german salary calculator, net pay germany, german income tax calculator, tax class 1 germany, gross to net germany';
 const canonicalURL = '/calculators/germany-salary-calculator';
@@ -60,7 +83,7 @@ const relatedCalculators = [
   },
   {
     title: 'France Salary Calculator',
-    description: 'Convert French gross salary to net pay for 2026.',
+    description: `Convert French gross salary to net pay for ${year}.`,
     href: '/calculators/france-salary-calculator/',
     icon: 'calculator' as const,
     color: 'violet' as const,
@@ -74,24 +97,20 @@ const faqs = [
       'Net pay is gross minus income tax (Lohnsteuer), the solidarity surcharge (Solidaritaetszuschlag), optional church tax (Kirchensteuer), and the employee share of four social insurances: pension, health, unemployment and long-term care. The calculator first works out your taxable income, then applies the statutory income tax formula, then layers the surcharges and social contributions on top.',
   },
   {
-    question: 'What is the German basic tax-free allowance for 2026?',
-    answer:
-      'The basic allowance (Grundfreibetrag) for the 2026 tax year is 12,348 EUR. Taxable income up to this amount is taxed at zero percent. The figure is set in section 32a of the Income Tax Act (EStG) for the 2026 assessment year and is uprated most years to track inflation.',
+    question: `What is the German basic tax-free allowance for ${year}?`,
+    answer: `The basic allowance (Grundfreibetrag) is ${allowance}. Taxable income up to this amount is taxed at zero percent. The figure is set in section 32a of the Income Tax Act (EStG) and is uprated most years to track inflation.${tariffNote}`,
   },
   {
-    question: 'What are the German income tax rates for 2026?',
-    answer:
-      'Germany uses a progressive formula in section 32a EStG rather than flat bands. Above the 12,348 EUR allowance the marginal rate climbs smoothly from 14 percent up to 42 percent. The 42 percent top rate begins at 69,879 EUR of taxable income, and a 45 percent rate (the so-called wealth tax rate) applies above 277,826 EUR, all for the 2026 assessment year.',
+    question: `What are the German income tax rates for ${year}?`,
+    answer: `Germany uses a progressive formula in section 32a EStG rather than flat bands. Above the ${allowance} allowance the marginal rate climbs smoothly from 14 percent up to 42 percent. The 42 percent top rate begins at ${topRateFrom} of taxable income, and a 45 percent rate (the so-called wealth tax rate) applies from ${highestRateFrom}.${tariffNote}`,
   },
   {
-    question: 'What social insurance do employees pay in Germany in 2026?',
-    answer:
-      'Employees pay roughly half of four contributions in 2026: pension at 9.3 percent up to an income ceiling of 101,400 EUR, unemployment at 1.3 percent up to the same ceiling, health at about 8.75 percent (the 7.3 percent base plus half of the average 2.9 percent supplement) up to a ceiling of 69,750 EUR, and long-term care at 1.8 percent up to that ceiling. Childless employees aged 23 and over pay an extra 0.6 percent for care.',
+    question: `What social insurance do employees pay in Germany in ${year}?`,
+    answer: `Employees pay roughly half of four contributions in ${year}: pension at 9.3 percent up to an income ceiling of ${pensionCeiling}, unemployment at 1.3 percent up to the same ceiling, health at about 8.75 percent (the 7.3 percent base plus half of the average 2.9 percent supplement) up to a ceiling of ${healthCeiling}, and long-term care at 1.8 percent up to that ceiling. Childless employees aged 23 and over pay an extra ${childlessSurcharge} for care.`,
   },
   {
     question: 'What is the solidarity surcharge and do I pay it?',
-    answer:
-      'The solidarity surcharge (Solidaritaetszuschlag) is 5.5 percent of your income tax. Since 2021 most employees no longer pay it because of a high exemption threshold. For a single person in 2026 there is no surcharge if annual income tax is at or below 20,350 EUR, and a gentle phase-in applies just above that. Only higher earners pay the full 5.5 percent.',
+    answer: `The solidarity surcharge (Solidaritaetszuschlag) is 5.5 percent of your income tax. Since 2021 most employees no longer pay it because of a high exemption threshold. For a single person there is no surcharge if annual income tax is at or below ${eur(SOLI_FREIGRENZE_SINGLE)}, and a gentle phase-in applies just above that. Only higher earners pay the full 5.5 percent.`,
   },
   {
     question: 'How much is church tax in Germany?',
@@ -105,8 +124,7 @@ const faqs = [
   },
   {
     question: 'Why might my actual payslip differ from this estimate?',
-    answer:
-      'This tool is an estimate for tax class I using a simplified Vorsorgepauschale (it deducts your social insurance and a 1,230 EUR employee allowance to reach taxable income). Your real net pay can differ if your health insurer charges a supplement other than the 2.9 percent average, if you have children, if you claim extra allowances, or if your tax class is not I. Treat the figure as a close guide, not a payslip.',
+    answer: `This tool is an estimate for tax class I using a simplified Vorsorgepauschale (it deducts pension, health and care insurance and 1,266 EUR of flat allowances to reach taxable income). Your real net pay can differ if your health insurer charges a supplement other than the 2.9 percent average, if you have children, if you claim extra allowances, or if your tax class is not I. Treat the figure as a close guide, not a payslip.`,
   },
 ];
 
@@ -135,7 +153,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Germany Net Salary Calculator"
-    description="Turn a gross German salary into estimated net pay for 2026. See income tax, solidarity surcharge, church tax and social insurance for tax class I."
+    description={`Turn a gross German salary into estimated net pay for ${year}. See income tax, solidarity surcharge, church tax and social insurance for tax class I.`}
     faqs={faqs}
   />
 
@@ -156,8 +174,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Tick <strong>childless and aged 23 or over</strong> if that describes you. Childless employees in
-      this group pay an extra 0.6 percent towards long-term care insurance, so this slightly lowers your
-      net pay. Parents and younger workers should leave it unticked.
+      this group pay an extra {childlessSurcharge} towards long-term care insurance, so this slightly
+      lowers your net pay. Parents and younger workers should leave it unticked.
     </p>
     <p>
       The results update instantly as you change any input, so there is no button to press. The
@@ -170,33 +188,47 @@ const schemaBreadcrumbs = [
     <p>
       German net pay is gross salary minus income tax, the solidarity surcharge, optional church
       tax, and the employee share of social insurance. The calculator works through these in order
-      for the <strong>2026 tax year</strong> and for <strong>tax class I</strong>.
+      for the <strong>{year} tax year</strong> and for <strong>tax class I</strong>.
     </p>
     <p>
       First it works out your <strong>social insurance</strong>. The employee share is pension at
-      9.3 percent and unemployment at 1.3 percent, each charged up to an income ceiling of 101,400
-      EUR, plus health at about 8.75 percent and long-term care at 1.8 percent, each charged up to a
-      lower ceiling of 69,750 EUR. Childless employees aged 23 and over pay an extra 0.6 percent for
-      care. Income above each ceiling is not charged for that branch.
+      9.3 percent and unemployment at 1.3 percent, each charged up to an income ceiling of {
+        pensionCeiling
+      }, plus health at about 8.75 percent and long-term care at 1.8 percent, each charged up to a
+      lower ceiling of {healthCeiling}. Childless employees aged 23 and over pay an extra {
+        childlessSurcharge
+      } for care. Income above each ceiling is not charged for that branch.
+    </p>
+    <p>
+      Low pay is charged less. In a <strong>mini-job</strong> (up to {limits.miniJobLimit} EUR a month
+      in {year}) you pay only 3.6 percent for pension, unless you opted out. In a <strong
+        >midi-job</strong
+      > (up to 2,000 EUR a month) your contributions start low and rise to the full rates. Trainees do
+      not get this reduction.
     </p>
     <p>
       Next it finds your <strong>taxable income</strong> (zu versteuerndes Einkommen). In words, this
-      is gross salary minus the tax-deductible part of your social insurance, which is pension, health
-      and care, but not unemployment insurance, then minus a 1,230 EUR employee lump-sum allowance (the
-      Arbeitnehmer-Pauschbetrag). This simplified approach mirrors the standard Vorsorgepauschale used
-      in payroll.
+      is gross salary minus the tax-deductible part of your social insurance: pension, health at the reduced
+      rate of 8.45 percent (the part that pays for sick pay does not count) and care, but not unemployment
+      insurance for most salaries. Then a {eur(ARBEITNEHMER_PAUSCHBETRAG)} employee lump-sum allowance
+      (the Arbeitnehmer-Pauschbetrag) and a 36 EUR allowance for special expenses come off. This follows
+      the standard Vorsorgepauschale used in payroll.
     </p>
     <p>
       The <strong>income tax</strong> then follows the formula in section 32a of the Income Tax Act (EStG).
-      Taxable income up to the 12,348 EUR basic allowance is taxed at zero. Above that the marginal rate
-      rises smoothly from 14 percent toward 42 percent, with the 42 percent rate reaching in at 69,879
-      EUR and a 45 percent rate above 277,826 EUR of taxable income.
+      Taxable income up to the {allowance} basic allowance is taxed at zero. Above that the marginal rate
+      rises smoothly from 14 percent toward 42 percent, with the 42 percent rate reaching in at {
+        topRateFrom
+      }
+      and a 45 percent rate from {highestRateFrom} of taxable income.{tariffNote}
     </p>
     <p>
       Finally the <strong>solidarity surcharge</strong> of 5.5 percent of income tax is added, but only
-      above a high exemption threshold (no surcharge for a single person whose annual income tax is 20,350
-      EUR or less, with a gentle phase-in just above). Church tax of 9 percent of income tax is added
-      if you selected it. Subtracting all of these from gross gives your net pay.
+      above a high exemption threshold (no surcharge for a single person whose annual income tax is {
+        eur(SOLI_FREIGRENZE_SINGLE)
+      }
+      or less, with a gentle phase-in just above). Church tax of 9 percent of income tax is added if you
+      selected it. Subtracting all of these from gross gives your net pay.
     </p>
   </ContentSection>
 
@@ -254,8 +286,41 @@ const schemaBreadcrumbs = [
         href: 'https://www.gesetze-im-internet.de/sgb_5/__241.html',
       },
       {
+        label: 'BMF: payroll tax flow chart 2026 (XML)',
+        href: 'https://www.bmf-steuerrechner.de/jakarta.faces.resource/daten/xmls/Lohnsteuer2026.xml.xhtml',
+      },
+      {
+        label: 'Gesetze im Internet: SGB IV section 20, Uebergangsbereich',
+        href: 'https://www.gesetze-im-internet.de/sgb_4/__20.html',
+      },
+      {
+        label: 'BMAS: Geringfuegige Beschaeftigung (603 EUR limit in 2026)',
+        href: 'https://www.bmas.de/DE/Soziales/Sozialversicherung/Geringfuegige-Beschaeftigung/geringfuegige-beschaeftigung.html',
+      },
+      {
+        label: 'Haufe: midi-job contributions (633 EUR limit and factor F from 1 January 2027)',
+        href: 'https://www.haufe.de/personal/entgelt/beitraege-fuer-midijobber-richtig-berechnen_78_432376.html',
+      },
+      {
         label: 'BMAS: Sozialversicherungsrechengroessen 2026',
         href: 'https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/2025/sozialversicherungsrechengroessen-2026.html',
+      },
+      {
+        label: 'Bundesrat: Sozialversicherungsrechengroessen-Verordnung 2027 (Drucksache 576/26)',
+        href: 'https://dserver.bundestag.de/brd/2026/0576-26.pdf',
+      },
+      {
+        label:
+          'Bundesrat: Pflegeneuordnungsgesetz, care rates from 1 January 2027 (Drucksache 727/26)',
+        href: 'https://dserver.bundestag.de/brd/2026/0727-26.pdf',
+      },
+      {
+        label: 'Bundesgesundheitsministerium: average Zusatzbeitrag 2027',
+        href: 'https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt',
+      },
+      {
+        label: 'Bundesregierung: Einkommensteuerreform 2027, still in parliament',
+        href: 'https://www.bundesregierung.de/breg-de/aktuelles/einkommensteuerreform-2027-2451192',
       },
     ]}
   />

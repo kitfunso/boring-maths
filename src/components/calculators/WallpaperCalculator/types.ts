@@ -20,7 +20,7 @@ export interface WallpaperCalculatorInputs {
   rollLength: number;
   /** Width of one roll. Default 0.53 m (standard UK roll). */
   rollWidth: number;
-  /** Pattern repeat length added to each drop. Default 0 (plain). */
+  /** Pattern repeat; each drop is a whole number of repeats. Default 0 (plain). */
   patternRepeat: number;
   /** Measurement unit for all length inputs. */
   unit: WallpaperUnit;
@@ -35,7 +35,7 @@ export interface WallpaperCalculatorResult {
   dropsNeeded: number;
   /** Usable drops obtainable from a single roll. */
   dropsPerRoll: number;
-  /** Effective length of one drop including pattern repeat (metres). */
+  /** Length of one drop with trim, in whole pattern repeats (metres). */
   effectiveDropLength: number;
   /** Total rolls needed (before any spare). */
   rolls: number;
@@ -43,7 +43,7 @@ export interface WallpaperCalculatorResult {
   rollsWithSpare: number;
   /** True when inputs are insufficient to compute a result. */
   isInvalid: boolean;
-  /** True when height + repeat exceed a single roll (no usable drop fits). */
+  /** True when one drop is longer than a single roll (no usable drop fits). */
   rollTooShort: boolean;
 }
 

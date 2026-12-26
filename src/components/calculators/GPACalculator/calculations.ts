@@ -5,12 +5,12 @@
  */
 
 import type { GPACalculatorInputs, GPACalculatorResult } from './types';
-import { gradePoints4_0, gradePoints4_3 } from './types';
+import { getGradePoints } from './types';
 
 export function calculateGPA(inputs: GPACalculatorInputs): GPACalculatorResult {
   const { gradeScale, courses, currentGPA, currentCredits, includeCurrentGPA } = inputs;
 
-  const gradePoints = gradeScale === '4.3' ? gradePoints4_3 : gradePoints4_0;
+  const gradePoints = getGradePoints(gradeScale);
 
   // Calculate semester GPA
   let semesterGradePoints = 0;
@@ -31,17 +31,18 @@ export function calculateGPA(inputs: GPACalculatorInputs): GPACalculatorResult {
   let cumulativeCredits = semesterCredits;
 
   if (includeCurrentGPA && currentCredits > 0) {
-    const previousGradePoints = currentGPA * currentCredits;
+    const previousGradePoints = Math.max(0, currentGPA) * currentCredits;
     const totalGradePoints = previousGradePoints + semesterGradePoints;
     cumulativeCredits = currentCredits + semesterCredits;
     cumulativeGPA = cumulativeCredits > 0 ? totalGradePoints / cumulativeCredits : 0;
   }
 
-  // Determine letter grade equivalent
-  const letterGrade = getLetterGrade(semesterGPA, gradeScale);
+  // Graded from the GPA on the screen, so 3.497 reads as 3.50 and A-
+  const shownGPA = Math.round(semesterGPA * 100) / 100;
+  const letterGrade = getLetterGrade(shownGPA, gradeScale);
 
   return {
-    semesterGPA: Math.round(semesterGPA * 100) / 100,
+    semesterGPA: shownGPA,
     semesterCredits,
     semesterGradePoints: Math.round(semesterGradePoints * 100) / 100,
     cumulativeGPA: Math.round(cumulativeGPA * 100) / 100,
@@ -66,12 +67,9 @@ function getLetterGrade(gpa: number, scale: string): string {
   return 'F';
 }
 
+/** A guide to academic standing. Latin honours are for a whole degree, so none is given here. */
 export function getGPADescription(gpa: number): string {
-  if (gpa >= 3.9) return 'Summa Cum Laude';
-  if (gpa >= 3.7) return 'Magna Cum Laude';
-  if (gpa >= 3.5) return 'Cum Laude';
-  if (gpa >= 3.0) return "Dean's List";
+  if (gpa >= 3.5) return "Often Dean's List";
   if (gpa >= 2.0) return 'Good Standing';
-  if (gpa >= 1.0) return 'Academic Probation';
-  return 'Academic Warning';
+  return 'Possible Academic Probation';
 }

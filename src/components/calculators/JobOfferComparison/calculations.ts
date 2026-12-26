@@ -12,21 +12,13 @@ import type {
 } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { safe } from '../../../lib/nonNegative';
 
 /** Working days per year (52 weeks * 5 days) */
 const WORKING_DAYS_PER_YEAR = 260;
 
-/** Average commute speed in mph for time calculations */
-const AVERAGE_COMMUTE_SPEED = 30;
-
 /** Standard work hours per day */
 const WORK_HOURS_PER_DAY = 8;
-
-/**
- * Floor a numeric input so a non-finite value (NaN/Infinity from a cleared or
- * partial field, e.g. Number('-')) becomes 0 instead of propagating to the UI.
- */
-const safe = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
 
 /**
  * Calculate values for a single job offer
@@ -45,17 +37,14 @@ function calculateOffer(offer: JobOffer, inputs: JobOfferComparisonInputs): Offe
   const equityValue = safe(offer.annualEquity);
 
   // 401k match calculation
-  // Match is the lesser of: (contribution * match %) or (salary * match limit)
+  // "50% up to 6%": half of what you pay in, on no more than 6% of salary
   const match401kLimit = safe(offer.match401kLimit);
   const contributionAmount = baseSalary * contribution401k;
   const maxMatchableAmount = baseSalary * match401kLimit;
   const actualContribution = Math.min(contributionAmount, maxMatchableAmount);
-  const match401kValue =
-    match401kLimit > 0
-      ? actualContribution * (safe(offer.match401kPercentage) / match401kLimit)
-      : 0;
+  const match401kValue = actualContribution * safe(offer.match401kPercentage);
 
-  // Health benefits (employer value - employee cost)
+  // Health benefits (whole plan value - employee cost)
   const annualHealthCost = safe(offer.healthInsuranceCost) * 12;
   const healthBenefitNet = safe(offer.healthBenefitValue) - annualHealthCost;
 
@@ -64,13 +53,15 @@ function calculateOffer(offer: JobOffer, inputs: JobOfferComparisonInputs): Offe
   const ptoValue = dailyRate * safe(offer.ptoDays);
 
   // Commute calculations
-  const commuteDaysPerYear = WORKING_DAYS_PER_YEAR * (safe(offer.officeDaysPerWeek) / 5);
+  const daysWorked = Math.max(0, WORKING_DAYS_PER_YEAR - safe(offer.ptoDays));
+  const commuteDaysPerYear = daysWorked * (Math.min(7, safe(offer.officeDaysPerWeek)) / 5);
   const commuteDistance = safe(offer.commuteDistance);
   const annualCommuteMiles = commuteDistance * 2 * commuteDaysPerYear; // round trip
   const commuteCost = annualCommuteMiles * costPerMile;
 
   // Commute time value (opportunity cost)
-  const dailyCommuteHours = (commuteDistance * 2) / AVERAGE_COMMUTE_SPEED;
+  const commuteSpeed = safe(offer.commuteSpeed);
+  const dailyCommuteHours = commuteSpeed > 0 ? (commuteDistance * 2) / commuteSpeed : 0;
   const annualCommuteHours = dailyCommuteHours * commuteDaysPerYear;
   const commuteTimeValue = includeCommuteTime ? annualCommuteHours * hourlyTimeValue : 0;
 
@@ -88,10 +79,10 @@ function calculateOffer(offer: JobOffer, inputs: JobOfferComparisonInputs): Offe
   // Net after commute costs and time
   const netComp = totalComp - commuteCost - commuteTimeValue;
 
-  // Effective hourly rate
-  const totalWorkHours = WORKING_DAYS_PER_YEAR * WORK_HOURS_PER_DAY;
-  const totalHoursIncludingCommute = totalWorkHours + annualCommuteHours;
-  const effectiveHourlyRate = netComp / totalHoursIncludingCommute;
+  // The hours below already hold the commute, so its cash value must not come off as well
+  const totalHoursIncludingCommute = daysWorked * WORK_HOURS_PER_DAY + annualCommuteHours;
+  const effectiveHourlyRate =
+    totalHoursIncludingCommute > 0 ? (totalComp - commuteCost) / totalHoursIncludingCommute : 0;
 
   return {
     baseSalary,
@@ -123,21 +114,25 @@ function generateRecommendation(
 
   // Compare net compensation
   const netDiff = offer2.netComp - offer1.netComp;
-  const netDiffPercent = (netDiff / offer1.netComp) * 100;
+  const lower = Math.min(offer1.netComp, offer2.netComp);
+  const higherBy =
+    lower > 0
+      ? `offers ${((Math.abs(netDiff) / lower) * 100).toFixed(1)}% higher net compensation.`
+      : 'offers higher net compensation.';
 
   // Determine winner
   let winner: 1 | 2 | 'tie';
   let reason: string;
 
-  if (Math.abs(netDiffPercent) < 3) {
+  if (netDiff === 0 || (lower > 0 && Math.abs(netDiff) / lower < 0.03)) {
     winner = 'tie';
     reason = 'Both offers have very similar total compensation (within 3%).';
   } else if (netDiff > 0) {
     winner = 2;
-    reason = `${inputs.offer2.name} offers ${Math.abs(netDiffPercent).toFixed(1)}% higher net compensation.`;
+    reason = `${inputs.offer2.name} ${higherBy}`;
   } else {
     winner = 1;
-    reason = `${inputs.offer1.name} offers ${Math.abs(netDiffPercent).toFixed(1)}% higher net compensation.`;
+    reason = `${inputs.offer1.name} ${higherBy}`;
   }
 
   // Add considerations
@@ -196,7 +191,7 @@ export function calculateComparison(inputs: JobOfferComparisonInputs): JobOfferC
   const totalCompDiff = offer2Calc.totalComp - offer1Calc.totalComp;
   const netCompDiff = offer2Calc.netComp - offer1Calc.netComp;
   const percentageDiff =
-    offer1Calc.netComp !== 0
+    offer1Calc.netComp > 0
       ? ((offer2Calc.netComp - offer1Calc.netComp) / offer1Calc.netComp) * 100
       : 0;
 

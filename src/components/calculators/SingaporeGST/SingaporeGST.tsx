@@ -11,16 +11,8 @@ import {
   type DomesticGSTInputs,
   type ImportGSTInputs,
 } from './calculations';
-
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 2,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
 export default function SingaporeGST() {
   const [tab, setTab] = useState<'domestic' | 'import'>('domestic');
@@ -76,12 +68,11 @@ export default function SingaporeGST() {
                   Amount
                 </label>
                 <div class="relative">
-                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     S$
                   </span>
-                  <input
+                  <NumberField
                     id="gstAmount"
-                    type="number"
                     min={0}
                     step={1}
                     value={domesticInputs.amount}
@@ -97,10 +88,14 @@ export default function SingaporeGST() {
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-[var(--color-cream)] mb-2">
+                <label
+                  htmlFor="gst-mode"
+                  class="block text-sm font-medium text-[var(--color-cream)] mb-2"
+                >
                   What does this amount mean?
                 </label>
                 <select
+                  id="gst-mode"
                   value={domesticInputs.mode}
                   onInput={(e) =>
                     setDomesticInputs((prev) => ({
@@ -117,10 +112,13 @@ export default function SingaporeGST() {
             </div>
 
             <div class="space-y-6">
-              <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+              <div
+                role="status"
+                class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+              >
                 <p class="text-sm text-[var(--color-muted)] mb-1">GST amount</p>
                 <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
-                  {formatCurrency(domesticResult.gst)}
+                  {formatSgd(domesticResult.gst)}
                 </p>
               </div>
 
@@ -128,13 +126,13 @@ export default function SingaporeGST() {
                 <div class="bg-white/5 rounded-xl p-4">
                   <p class="text-xs text-[var(--color-muted)]">Net (excl. GST)</p>
                   <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                    {formatCurrency(domesticResult.net)}
+                    {formatSgd(domesticResult.net)}
                   </p>
                 </div>
                 <div class="bg-white/5 rounded-xl p-4">
                   <p class="text-xs text-[var(--color-muted)]">Gross (incl. GST)</p>
                   <p class="text-2xl font-semibold text-[var(--color-cream)] tabular-nums">
-                    {formatCurrency(domesticResult.gross)}
+                    {formatSgd(domesticResult.gross)}
                   </p>
                 </div>
               </div>
@@ -160,12 +158,11 @@ export default function SingaporeGST() {
                     Item cost
                   </label>
                   <div class="relative">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       S$
                     </span>
-                    <input
+                    <NumberField
                       id="itemCost"
-                      type="number"
                       min={0}
                       step={1}
                       value={importInputs.itemCost}
@@ -185,12 +182,11 @@ export default function SingaporeGST() {
                     Shipping (freight)
                   </label>
                   <div class="relative">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       S$
                     </span>
-                    <input
+                    <NumberField
                       id="shipping"
-                      type="number"
                       min={0}
                       step={1}
                       value={importInputs.shipping}
@@ -210,12 +206,11 @@ export default function SingaporeGST() {
                     Insurance
                   </label>
                   <div class="relative">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       S$
                     </span>
-                    <input
+                    <NumberField
                       id="insurance"
-                      type="number"
                       min={0}
                       step={1}
                       value={importInputs.insurance}
@@ -235,9 +230,8 @@ export default function SingaporeGST() {
                     Duty rate (most goods: 0%)
                   </label>
                   <div class="relative">
-                    <input
+                    <NumberField
                       id="dutyRate"
-                      type="number"
                       min={0}
                       step={1}
                       value={importInputs.dutyRatePercent}
@@ -258,10 +252,13 @@ export default function SingaporeGST() {
             </div>
 
             <div class="space-y-6">
-              <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+              <div
+                role="status"
+                class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+              >
                 <p class="text-sm text-[var(--color-muted)] mb-1">Total landed cost</p>
                 <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
-                  {formatCurrency(importResult.landedCost)}
+                  {formatSgd(importResult.landedCost)}
                 </p>
               </div>
 
@@ -273,19 +270,19 @@ export default function SingaporeGST() {
                       CIF value (cost + freight + insurance)
                     </span>
                     <span class="text-[var(--color-cream)] tabular-nums">
-                      {formatCurrency(importResult.cifValue)}
+                      {formatSgd(importResult.cifValue)}
                     </span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-[var(--color-subtle)]">Duty</span>
                     <span class="text-[var(--color-cream)] tabular-nums">
-                      {formatCurrency(importResult.duty)}
+                      {formatSgd(importResult.duty)}
                     </span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-[var(--color-subtle)]">GST base (CIF + duty)</span>
                     <span class="text-[var(--color-cream)] tabular-nums">
-                      {formatCurrency(importResult.gstBase)}
+                      {formatSgd(importResult.gstBase)}
                     </span>
                   </div>
                   <div class="flex justify-between border-t border-white/10 pt-2 mt-2">
@@ -293,7 +290,7 @@ export default function SingaporeGST() {
                       GST ({(GST_RATE * 100).toFixed(0)}%)
                     </span>
                     <span class="text-emerald-400 font-medium tabular-nums">
-                      {formatCurrency(importResult.gst)}
+                      {formatSgd(importResult.gst)}
                     </span>
                   </div>
                 </div>
@@ -301,9 +298,10 @@ export default function SingaporeGST() {
 
               <p class="text-xs text-[var(--color-muted)]">
                 Since 2023, low-value goods (imported by air or post, valued at or below S$
-                {LOW_VALUE_GOODS_THRESHOLD}) also carry GST, charged by the overseas seller under
-                the Overseas Vendor Registration regime rather than collected at the border. There
-                is no tax-free allowance on these goods.
+                {LOW_VALUE_GOODS_THRESHOLD}) carry GST when the overseas seller is GST-registered:
+                the seller charges it at checkout, not the border. From a seller who is not
+                registered, air parcels up to S${LOW_VALUE_GOODS_THRESHOLD} in CIF value still enter
+                without GST, except alcohol and tobacco.
               </p>
             </div>
           </>

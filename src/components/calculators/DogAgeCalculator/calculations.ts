@@ -63,15 +63,13 @@ function calculateHumanAge(dogYears: number, dogMonths: number, size: DogSize): 
 }
 
 /**
- * Determine life stage
+ * Determine life stage from the dog's own age and size
  */
-function getLifeStage(humanYears: number): { name: string; description: string } {
-  for (const stage of LIFE_STAGES) {
-    if (humanYears <= stage.maxHumanAge) {
-      return { name: stage.name, description: stage.description };
-    }
-  }
-  return { name: 'Senior', description: 'Elderly, needs extra care' };
+function getLifeStage(dogAge: number, middleLifespan: number): (typeof LIFE_STAGES)[number] {
+  return (
+    LIFE_STAGES.find((stage) => dogAge < stage.endsAt(middleLifespan)) ??
+    LIFE_STAGES[LIFE_STAGES.length - 1]
+  );
 }
 
 /**
@@ -128,13 +126,19 @@ function getHealthTips(lifeStage: string, size: DogSize): string[] {
  * Main calculation function
  */
 export function calculateDogAge(inputs: DogAgeInputs): DogAgeResult {
-  const { dogYears, dogMonths, size } = inputs;
+  const { size } = inputs;
+  const dogYears = Math.max(0, inputs.dogYears);
+  const dogMonths = Math.max(0, inputs.dogMonths);
 
   const humanYears = calculateHumanAge(dogYears, dogMonths, size);
-  const { name: lifeStage, description: stageDescription } = getLifeStage(humanYears);
   const averageLifespan = LIFESPANS[size];
+  const middleLifespan = (averageLifespan.min + averageLifespan.max) / 2;
 
   const totalDogAge = dogYears + dogMonths / 12;
+  const { name: lifeStage, description: stageDescription } = getLifeStage(
+    totalDogAge,
+    middleLifespan
+  );
   const remainingYears = {
     min: Math.max(0, Math.round((averageLifespan.min - totalDogAge) * 10) / 10),
     max: Math.max(0, Math.round((averageLifespan.max - totalDogAge) * 10) / 10),
@@ -147,6 +151,7 @@ export function calculateDogAge(inputs: DogAgeInputs): DogAgeResult {
     lifeStage,
     stageDescription,
     averageLifespan,
+    lifeProgress: Math.min(100, Math.round((totalDogAge / middleLifespan) * 100)),
     remainingYears,
     healthTips,
   };

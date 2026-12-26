@@ -6,7 +6,9 @@ import { ResultCard, Input, Select, ButtonGroup, Label } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { IBUInputs, HopAddition } from './types';
 import { HOP_VARIETIES } from './types';
-import { calculateIBU } from './calculations';
+import { calculateIBU, GRAMS_PER_OUNCE, LITERS_PER_GALLON } from './calculations';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 
 function generateId(): string {
@@ -66,11 +68,26 @@ export function IBUCalculator() {
     }
   };
 
+  // Updater form, so that two changes in one event (hop name and alpha acid) both hold
   const updateHopAddition = (id: string, field: keyof HopAddition, value: string | number) => {
-    setInputs({
-      ...inputs,
-      hopAdditions: inputs.hopAdditions.map((h) => (h.id === id ? { ...h, [field]: value } : h)),
-    });
+    setInputs((prev) => ({
+      ...prev,
+      hopAdditions: prev.hopAdditions.map((h) => (h.id === id ? { ...h, [field]: value } : h)),
+    }));
+  };
+
+  // A unit switch keeps the same beer and changes the number
+  const changeBatchUnit = (batchUnit: IBUInputs['batchUnit']) => {
+    if (batchUnit === inputs.batchUnit) return;
+    const factor = batchUnit === 'liters' ? LITERS_PER_GALLON : 1 / LITERS_PER_GALLON;
+    setInputs({ ...inputs, batchUnit, batchSize: tidyNumber(inputs.batchSize * factor) });
+  };
+
+  const changeWeightUnit = (hop: HopAddition, weightUnit: HopAddition['weightUnit']) => {
+    if (weightUnit === hop.weightUnit) return;
+    const factor = weightUnit === 'g' ? GRAMS_PER_OUNCE : 1 / GRAMS_PER_OUNCE;
+    updateHopAddition(hop.id, 'weightUnit', weightUnit);
+    updateHopAddition(hop.id, 'weight', tidyNumber(hop.weight * factor));
   };
 
   return (
@@ -88,10 +105,13 @@ export function IBUCalculator() {
                 type="number"
                 value={inputs.batchSize}
                 onChange={(e) =>
-                  setInputs({ ...inputs, batchSize: parseFloat(e.currentTarget.value) || 0 })
+                  setInputs({
+                    ...inputs,
+                    batchSize: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                  })
                 }
                 min={1}
-                max={100}
+                max={inputs.batchUnit === 'liters' ? 380 : 100}
                 step={0.5}
               />
             </div>
@@ -106,7 +126,7 @@ export function IBUCalculator() {
                   { value: 'liters', label: 'Liters' },
                 ]}
                 value={inputs.batchUnit}
-                onChange={(v) => setInputs({ ...inputs, batchUnit: v as 'gallons' | 'liters' })}
+                onChange={(v) => changeBatchUnit(v as IBUInputs['batchUnit'])}
               />
             </div>
 
@@ -117,7 +137,10 @@ export function IBUCalculator() {
                 type="number"
                 value={inputs.originalGravity}
                 onChange={(e) =>
-                  setInputs({ ...inputs, originalGravity: parseFloat(e.currentTarget.value) || 1 })
+                  setInputs({
+                    ...inputs,
+                    originalGravity: Math.max(1, parseFloat(e.currentTarget.value) || 1),
+                  })
                 }
                 min={1.0}
                 max={1.2}
@@ -200,7 +223,7 @@ export function IBUCalculator() {
                         updateHopAddition(
                           hop.id,
                           'alphaAcid',
-                          parseFloat(e.currentTarget.value) || 0
+                          Math.max(0, parseFloat(e.currentTarget.value) || 0)
                         )
                       }
                       min={1}
@@ -216,10 +239,14 @@ export function IBUCalculator() {
                       type="number"
                       value={hop.weight}
                       onChange={(e) =>
-                        updateHopAddition(hop.id, 'weight', parseFloat(e.currentTarget.value) || 0)
+                        updateHopAddition(
+                          hop.id,
+                          'weight',
+                          Math.max(0, parseFloat(e.currentTarget.value) || 0)
+                        )
                       }
                       min={0.1}
-                      max={20}
+                      max={hop.weightUnit === 'g' ? 570 : 20}
                       step={0.1}
                     />
                   </div>
@@ -231,7 +258,11 @@ export function IBUCalculator() {
                       type="number"
                       value={hop.boilTime}
                       onChange={(e) =>
-                        updateHopAddition(hop.id, 'boilTime', parseInt(e.currentTarget.value) || 0)
+                        updateHopAddition(
+                          hop.id,
+                          'boilTime',
+                          Math.max(0, parseInt(e.currentTarget.value) || 0)
+                        )
                       }
                       min={0}
                       max={120}
@@ -258,7 +289,7 @@ export function IBUCalculator() {
                       { value: 'g', label: 'grams' },
                     ]}
                     value={hop.weightUnit}
-                    onChange={(v) => updateHopAddition(hop.id, 'weightUnit', v)}
+                    onChange={(v) => changeWeightUnit(hop, v as HopAddition['weightUnit'])}
                   />
                 </div>
               </div>
@@ -328,7 +359,7 @@ export function IBUCalculator() {
 
         <div className="flex justify-center pt-4">
           <ShareResults
-            result={`Total IBU: ${results.totalIBU} (${results.beerStyle}). BU:GU Ratio: ${results.bitteringRatio.toFixed(2)}. ${inputs.hopAdditions.length} hop addition(s) in ${inputs.batchSize} ${inputs.batchUnit} batch at OG ${inputs.originalGravity}.`}
+            result={`Total IBU: ${results.totalIBU} (${results.beerStyle}). BU:GU Ratio: ${results.bitteringRatio.toFixed(2)}. ${plural(inputs.hopAdditions.length, 'hop addition')} in ${inputs.batchSize} ${inputs.batchUnit} batch at OG ${inputs.originalGravity}.`}
             calculatorName="IBU Calculator"
           />
         </div>

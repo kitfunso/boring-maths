@@ -1,5 +1,9 @@
 // Drives the /guides/ hub and guide breadcrumb schema, so no guide ships without an inbound link.
 import { breadcrumbSchema } from './breadcrumbs';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from './rateYear';
+
+const year = rateYear();
+const taxYear = ukTaxYearLabel(ukTaxYear());
 
 export interface Guide {
   readonly slug: string;
@@ -11,7 +15,7 @@ export interface Guide {
 export const GUIDES: readonly Guide[] = [
   {
     slug: 'best-uk-tax-calculators-2026',
-    name: 'Best UK Tax Calculators 2026',
+    name: `Best UK Tax Calculators ${taxYear}`,
     blurb:
       'Take-home pay, student loans, salary sacrifice, pensions and the £100k tax trap, compared with HMRC and other UK tools.',
   },
@@ -29,19 +33,19 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     slug: 'best-uk-pension-calculators-2026',
-    name: 'Best UK Pension Calculators 2026',
+    name: `Best UK Pension Calculators ${taxYear}`,
     blurb:
       'Retirement pot projections, salary sacrifice planning and FIRE numbers, compared with Which? and other UK pension tools.',
   },
   {
     slug: 'best-uk-property-calculators-2026',
-    name: 'Best UK Property Calculators 2026',
+    name: `Best UK Property Calculators ${taxYear}`,
     blurb:
       'Stamp duty (SDLT), mortgage payments, buy vs rent and rental yield, with the Scotland and Wales equivalents.',
   },
   {
     slug: 'best-uk-investment-tax-calculators',
-    name: 'Best UK Investment Tax Calculators 2026',
+    name: `Best UK Investment Tax Calculators ${taxYear}`,
     blurb:
       'Capital gains tax, dividend tax, inheritance tax and the high income child benefit charge.',
   },
@@ -53,13 +57,13 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     slug: 'best-us-tax-calculators-2026',
-    name: 'Best US Tax Calculators 2026',
+    name: `Best US Tax Calculators ${year}`,
     blurb:
       'Federal tax brackets, paycheck withholding, self-employment tax, quarterly estimates and capital gains.',
   },
   {
     slug: 'best-singapore-calculators',
-    name: 'Best Singapore Calculators 2026',
+    name: `Best Singapore Calculators ${year}`,
     blurb:
       'CPF take-home pay, employer CPF and SDL cost, income tax, Buyer and Seller Stamp Duty, GST and utility bills.',
   },
@@ -113,7 +117,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: 'best-homebrewing-calculators',
     name: 'Best Homebrewing Calculators',
-    blurb: 'ABV, IBU, mash water and priming sugar, plus candle wax, soap lye and clay shrinkage.',
+    blurb:
+      'ABV, IBU, mash water and priming sugar, plus candle wax, BBQ quantities and clay shrinkage.',
   },
   {
     slug: 'best-engineering-calculators',

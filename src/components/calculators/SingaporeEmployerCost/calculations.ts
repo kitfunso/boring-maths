@@ -1,10 +1,10 @@
-/** Employer side of Singapore CPF plus the Skills Development Levy (SDL), rates effective 1 Jan 2026. */
+/** Employer side of Singapore CPF plus the Skills Development Levy (SDL). SDL is the same in 2026 and 2027. */
 
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 import {
   CPF_AGE_BANDS,
   calculateEmployerCpfContribution,
   type CpfAgeBandKey,
-  type CpfAgeBandRates,
 } from '../SingaporeTakeHomePay/calculations';
 
 export { CPF_AGE_BANDS };
@@ -41,10 +41,12 @@ export function calculateSDL(wage: number): number {
 }
 
 export function calculateSingaporeEmployerCost(
-  inputs: SingaporeEmployerCostInputs
+  inputs: SingaporeEmployerCostInputs,
+  year: RateYear = rateYear()
 ): SingaporeEmployerCostResult {
   const wage = Math.max(0, inputs.monthlyGrossWage || 0);
-  const band: CpfAgeBandRates = CPF_AGE_BANDS[inputs.ageBand] ?? CPF_AGE_BANDS.upTo55;
+  const bands = CPF_AGE_BANDS[year];
+  const band = bands[inputs.ageBand] ?? bands.upTo55;
 
   const employerCpf = calculateEmployerCpfContribution(wage, band);
   const sdl = calculateSDL(wage);

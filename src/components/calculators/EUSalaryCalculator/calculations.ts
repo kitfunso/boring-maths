@@ -2,82 +2,66 @@
  * EU Salary Calculator - Calculation Logic
  */
 
+import { rateYear, type RateYear } from '../../../lib/rateYear';
 import {
+  countryRateYear,
   EU_TAX_DATA,
   type BandCountryTax,
   type SalaryInputs,
   type SalaryResult,
   type EUCountryTax,
 } from './types';
+import { bandTax } from './models';
 
 export function getCountryByCode(code: string): EUCountryTax | undefined {
   return EU_TAX_DATA.find((c) => c.code === code);
 }
 
-function socialContributions(gross: number, country: BandCountryTax): number {
+function socialContributions(gross: number, country: BandCountryTax, year: RateYear): number {
   const taxableAmount = country.socialSecurityCap
-    ? Math.min(gross, country.socialSecurityCap)
+    ? Math.min(gross, country.socialSecurityCap[year])
     : gross;
-  return taxableAmount * (country.socialSecurityRate / 100);
+  return (
+    (taxableAmount * country.socialSecurityRate +
+      gross * (country.socialSecurityUncappedRate ?? 0)) /
+    100
+  );
 }
 
-export function calculateSocialSecurity(gross: number, country: BandCountryTax): number {
-  const social = socialContributions(gross, country);
+export function calculateSocialSecurity(
+  gross: number,
+  country: BandCountryTax,
+  year: RateYear = rateYear()
+): number {
+  const social = socialContributions(gross, country, year);
   const health = ((gross - social) * (country.healthContributionRate ?? 0)) / 100;
   return social + health;
 }
 
-function bandTax(amount: number, brackets: BandCountryTax['taxBrackets']): number {
-  let remaining = Math.max(0, amount);
-  let tax = 0;
-  let previousThreshold = 0;
-
-  for (const bracket of brackets) {
-    if (remaining <= 0) break;
-
-    const taxableInBracket = Math.min(remaining, bracket.threshold - previousThreshold);
-
-    if (taxableInBracket > 0) {
-      tax += taxableInBracket * (bracket.rate / 100);
-      remaining -= taxableInBracket;
-    }
-
-    previousThreshold = bracket.threshold;
-  }
-
-  return tax;
-}
-
-export function calculateIncomeTax(gross: number, country: BandCountryTax): number {
-  // Taxable income after social security (a health levy is not deductible) and allowances
-  const social = socialContributions(gross, country);
-  const deductible = country.socialSecurityDeductible === false ? 0 : social;
-
-  const afterSocial = gross - deductible;
+export function calculateIncomeTax(
+  gross: number,
+  country: BandCountryTax,
+  year: RateYear = rateYear()
+): number {
+  // Taxable income after social security (a health levy is not deductible) and work expenses
+  const afterSocial = gross - socialContributions(gross, country, year);
   const exp = country.employeeExpenseDeduction;
   const expenses = exp ? Math.min(exp.cap, (Math.max(0, afterSocial) * exp.rate) / 100) : 0;
-  const base = afterSocial - expenses;
-  const surcharge = 1 + (country.localSurchargeRate ?? 0) / 100;
-
-  if (country.taxFreeAllowanceMode === 'credit') {
-    const credit = (country.taxFreeAllowance * (country.taxFreeCreditRate ?? 0)) / 100;
-    return Math.max(0, bandTax(base, country.taxBrackets) - credit) * surcharge;
-  }
-
-  return Math.max(0, bandTax(base - country.taxFreeAllowance, country.taxBrackets)) * surcharge;
+  return Math.max(0, bandTax(afterSocial - expenses, country.taxBrackets));
 }
 
-export function calculateSalary(inputs: SalaryInputs): SalaryResult {
+export function calculateSalary(inputs: SalaryInputs, year: RateYear = rateYear()): SalaryResult {
   const { countryCode } = inputs;
   const grossSalary = Number.isFinite(inputs.grossSalary) ? Math.max(0, inputs.grossSalary) : 0;
   const country = getCountryByCode(countryCode) || EU_TAX_DATA[0];
+  const usedYear = countryRateYear(country, year);
 
   const { socialSecurity, incomeTax } =
     'detailedModel' in country
-      ? country.detailedModel(grossSalary)
+      ? country.detailedModel(grossSalary, usedYear)
       : {
-          socialSecurity: calculateSocialSecurity(grossSalary, country),
-          incomeTax: calculateIncomeTax(grossSalary, country),
+          socialSecurity: calculateSocialSecurity(grossSalary, country, usedYear),
+          incomeTax: calculateIncomeTax(grossSalary, country, usedYear),
         };
   const totalDeductions = socialSecurity + incomeTax;
   const netSalary = grossSalary - totalDeductions;
@@ -85,6 +69,7 @@ export function calculateSalary(inputs: SalaryInputs): SalaryResult {
 
   return {
     country,
+    rateYear: usedYear,
     grossSalary,
     socialSecurity,
     incomeTax,
@@ -95,25 +80,18 @@ export function calculateSalary(inputs: SalaryInputs): SalaryResult {
   };
 }
 
-export function calculateAllCountries(grossSalary: number): SalaryResult[] {
+export function calculateAllCountries(
+  grossSalary: number,
+  year: RateYear = rateYear()
+): SalaryResult[] {
   return EU_TAX_DATA.map((country) => {
-    return calculateSalary({ grossSalary, countryCode: country.code });
+    return calculateSalary({ grossSalary, countryCode: country.code }, year);
   }).sort((a, b) => b.netSalary - a.netSalary);
 }
 
 export function formatCurrency(value: number, currency: string = 'EUR'): string {
-  const locale =
-    currency === 'EUR'
-      ? 'de-DE'
-      : currency === 'PLN'
-        ? 'pl-PL'
-        : currency === 'SEK'
-          ? 'sv-SE'
-          : currency === 'DKK'
-            ? 'da-DK'
-            : 'en-US';
-
-  return new Intl.NumberFormat(locale, {
+  // The page is in English, where 32.373 € reads as thirty-two euros
+  return new Intl.NumberFormat('en-IE', {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,

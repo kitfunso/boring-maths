@@ -5,6 +5,7 @@
 import type { CoffeeSpendInputs, CoffeeSpendResult, FunEquivalent } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /**
  * Calculate future value of annual contributions with compound growth.
@@ -22,8 +23,8 @@ function futureValueOfAnnuity(annualContribution: number, rate: number, years: n
 function buildFunEquivalents(yearlySavings: number, currency: Currency): readonly FunEquivalent[] {
   // Approximate prices by currency
   const prices: Record<Currency, { netflix: number; flight: number; dinner: number }> = {
-    USD: { netflix: 15.49, flight: 500, dinner: 100 },
-    GBP: { netflix: 10.99, flight: 400, dinner: 80 },
+    USD: { netflix: 19.99, flight: 500, dinner: 100 },
+    GBP: { netflix: 13.99, flight: 400, dinner: 80 },
     EUR: { netflix: 13.99, flight: 450, dinner: 90 },
   };
 
@@ -39,6 +40,10 @@ function buildFunEquivalents(yearlySavings: number, currency: Currency): readonl
   return equivalents.filter((e) => e.count > 0);
 }
 
+/** 52 weeks of 7 days miss a day, so every day counts as 365. */
+export const buyingDaysPerYear = (daysPerWeek: number): number =>
+  daysPerWeek === 7 ? 365 : daysPerWeek * 52;
+
 /**
  * Calculate all coffee spending metrics from inputs.
  */
@@ -50,10 +55,9 @@ export function calculateCoffeeSpend(inputs: CoffeeSpendInputs): CoffeeSpendResu
     homeBrewCostPerCup,
     workDaysPerWeek,
     investmentReturnRate,
-  } = inputs;
+  } = nonNegative(inputs);
 
-  const weeksPerYear = 52;
-  const workDaysPerYear = workDaysPerWeek * weeksPerYear;
+  const workDaysPerYear = buyingDaysPerYear(workDaysPerWeek);
 
   const dailySpend = coffeesPerDay * pricePerCoffee;
   const weeklySpend = dailySpend * workDaysPerWeek;

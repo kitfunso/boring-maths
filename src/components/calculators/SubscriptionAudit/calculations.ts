@@ -17,6 +17,9 @@ import type {
 import { CATEGORY_LABELS } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
+
+const WEEKS_PER_MONTH = 52 / 12;
 
 /**
  * Convert any frequency to monthly cost
@@ -24,7 +27,7 @@ import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
 function toMonthlyCost(cost: number, frequency: BillingFrequency): number {
   switch (frequency) {
     case 'weekly':
-      return cost * 4.33; // Average weeks per month
+      return cost * WEEKS_PER_MONTH;
     case 'monthly':
       return cost;
     case 'quarterly':
@@ -44,7 +47,7 @@ function getUsesPerMonth(usage: UsageRating): number {
     case 'daily':
       return 30;
     case 'weekly':
-      return 4;
+      return WEEKS_PER_MONTH;
     case 'monthly':
       return 1;
     case 'rarely':
@@ -62,7 +65,8 @@ function getUsesPerMonth(usage: UsageRating): number {
 function getRecommendation(
   subscription: Subscription,
   monthlyCost: number,
-  costPerUse: number
+  costPerUse: number | null,
+  currency: Currency
 ): { recommendation: AnalyzedSubscription['recommendation']; reason: string } {
   // Never used = cancel
   if (subscription.usage === 'never') {
@@ -95,10 +99,10 @@ function getRecommendation(
   }
 
   // High cost per use = review
-  if (costPerUse > 10) {
+  if (costPerUse !== null && costPerUse > 10) {
     return {
       recommendation: 'review',
-      reason: `High cost per use (${formatCurrencyByRegion(costPerUse, 'USD', 2)}) - look for cheaper alternatives`,
+      reason: `High cost per use (${formatCurrencyByRegion(costPerUse, currency, 2)}) - look for cheaper alternatives`,
     };
   }
 
@@ -120,16 +124,18 @@ function getRecommendation(
  * Analyze subscriptions and generate recommendations
  */
 export function analyzeSubscriptions(inputs: SubscriptionAuditInputs): SubscriptionAuditResult {
-  const { currency, subscriptions, estimatedMonthlySpend } = inputs;
+  const { currency, estimatedMonthlySpend } = nonNegative(inputs);
+  // A row with no cost yet is still being typed
+  const subscriptions = inputs.subscriptions.map(nonNegative).filter((sub) => sub.cost > 0);
 
   // Analyze each subscription
   const analyzedSubscriptions: AnalyzedSubscription[] = subscriptions.map((sub) => {
     const monthlyCost = toMonthlyCost(sub.cost, sub.frequency);
     const yearlyCost = monthlyCost * 12;
     const usesPerMonth = getUsesPerMonth(sub.usage);
-    const costPerUse = usesPerMonth > 0 ? monthlyCost / usesPerMonth : monthlyCost;
+    const costPerUse = usesPerMonth > 0 ? monthlyCost / usesPerMonth : null;
 
-    const { recommendation, reason } = getRecommendation(sub, monthlyCost, costPerUse);
+    const { recommendation, reason } = getRecommendation(sub, monthlyCost, costPerUse, currency);
 
     return {
       ...sub,
@@ -200,7 +206,7 @@ export function analyzeSubscriptions(inputs: SubscriptionAuditInputs): Subscript
     essentialCount,
     nonEssentialCount: subscriptions.length - essentialCount,
     averagePerSubscription: subscriptions.length > 0 ? totalMonthly / subscriptions.length : 0,
-    costPerDay: totalMonthly / 30,
+    costPerDay: totalYearly / 365,
   };
 
   return {
@@ -209,7 +215,8 @@ export function analyzeSubscriptions(inputs: SubscriptionAuditInputs): Subscript
     totalYearly: Math.round(totalYearly * 100) / 100,
     estimateComparison: {
       ...estimateComparison,
-      difference: Math.round(estimateComparison.difference * 100) / 100,
+      // In whole units, as the page shows it: a few cents off is a match, not "-$0"
+      difference: Math.round(estimateComparison.difference) || 0,
       percentageOff: Math.round(estimateComparison.percentageOff),
     },
     analyzedSubscriptions,

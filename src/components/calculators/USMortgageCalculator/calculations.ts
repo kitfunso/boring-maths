@@ -7,7 +7,7 @@
  * private mortgage insurance (PMI) when the down payment is under 20 percent.
  *
  * The interest rate, term, prices and rates all come from the user. There is
- * no single statutory constant here. The default property tax rate (1.1
+ * no single statutory constant here. The default property tax rate (0.9
  * percent of home value per year) and default PMI rate (0.5 percent of the
  * loan per year) are typical US conventions, not legal figures, and the user
  * can override them. The 20 percent down payment threshold for PMI is the
@@ -21,10 +21,8 @@ export const MONTHS_PER_YEAR = 12;
 // conventional loan. Below 20 percent down, lenders typically require PMI.
 export const PMI_DOWN_PAYMENT_THRESHOLD = 0.2;
 
-// Default annual property tax rate as a percentage of the home value. 1.1
-// percent is a common US average; actual rates vary widely by state and
-// county, so this is editable.
-export const DEFAULT_PROPERTY_TAX_RATE = 1.1;
+// US average from the 2024 American Community Survey (tables B25090 / B25082: 0.89% of value)
+export const DEFAULT_PROPERTY_TAX_RATE = 0.9;
 
 // Default annual homeowners insurance premium in dollars. Editable.
 export const DEFAULT_ANNUAL_INSURANCE = 1500;
@@ -113,6 +111,14 @@ export function calculatePrincipalAndInterest(
 }
 
 /**
+ * Loan-to-value in percent, cut to two decimals. Fannie Mae counts 80.001% as 80%
+ * (Selling Guide B2-1.2-01), so a down payment rounded to the dollar brings no PMI.
+ */
+export function loanToValue(loan: number, homePrice: number): number {
+  return homePrice > 0 ? Math.floor((loan / homePrice) * 10000 + 1e-6) / 100 : 0;
+}
+
+/**
  * Main pure calculation. Negative inputs are floored at zero so the result
  * stays sensible if a field is cleared.
  */
@@ -141,14 +147,12 @@ export function calculateUSMortgage(inputs: USMortgageInputs): USMortgageResult 
 
   // PMI applies only on conventional loans where the down payment is under
   // 20 percent of the home price.
-  const downPaymentFraction = homePrice > 0 ? downPayment / homePrice : 1;
-  const pmiRequired = downPaymentFraction < PMI_DOWN_PAYMENT_THRESHOLD;
+  const ltv = loanToValue(loanAmount, homePrice);
+  const pmiRequired = ltv > (1 - PMI_DOWN_PAYMENT_THRESHOLD) * 100;
   const pmiMonthly = pmiRequired ? (loanAmount * pmiRate) / 100 / MONTHS_PER_YEAR : 0;
 
   const totalMonthly =
     principalAndInterest + propertyTaxMonthly + insuranceMonthly + monthlyHOA + pmiMonthly;
-
-  const ltv = homePrice > 0 ? (loanAmount / homePrice) * 100 : 0;
 
   return {
     loanAmount,

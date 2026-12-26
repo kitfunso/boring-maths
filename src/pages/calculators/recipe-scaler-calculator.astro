@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import RecipeScalerCalculator from '../../components/calculators/RecipeScalerCalculator/RecipeScalerCalculator';
 
 // SEO Configuration
-const title = 'Recipe Scaler Calculator | Double or Halve Any Recipe | Boring Math';
+const title = 'Recipe Scaler Calculator | Double or Halve Any Recipe';
 const description =
   'Scale any recipe up or down instantly. Double a recipe, halve it, or convert to any serving size. Smart rounding for baking - no 2.33 eggs. Free, no signup.';
 const keywords =
@@ -32,7 +32,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'Baking Conversion Calculator',
-    description: 'Convert cups to grams, ounces to ml, and more.',
+    description: 'Convert cups to grams, fluid ounces to ml, and more.',
     href: '/calculators/baking-conversion-calculator/',
     icon: 'swap' as const,
     color: 'amber' as const,
@@ -77,12 +77,12 @@ const faqs = [
   {
     question: 'Why do my scaled amounts look different from simple multiplication?',
     answer:
-      "Baking mode rounds amounts to practical kitchen measurements. You can't measure 2.33 eggs or 0.167 cups. The calculator rounds eggs and whole items to the nearest whole number, and cups/tablespoons to the nearest quarter for accuracy you can actually measure.",
+      "Baking mode rounds amounts to practical kitchen measurements. You can't measure 2.33 eggs or 0.167 cups. The calculator rounds eggs and whole items to the nearest whole number and shows the exact number beside it. Cups go to the nearest eighth or third, teaspoons to the nearest eighth, and very small cup amounts change to spoons. Less than half of 1/8 teaspoon is shown as a pinch. When a spoon or cup is more than 10% off, the exact amount is beside it.",
   },
   {
     question: 'Should I adjust cooking time when scaling a recipe?',
     answer:
-      'Yes. Larger batches take longer to cook through, and smaller batches finish sooner. The calculator provides time adjustment guidelines. Always use a thermometer for meat and check baked goods with a toothpick rather than relying on time alone.',
+      'Only if the food is deeper or thinner than before. Two trays of cookies need the same time as one, but a double cake in one deeper pan takes longer. Always use a thermometer for meat and check baked goods with a toothpick rather than relying on time alone.',
   },
   {
     question: 'Do I need a bigger pan when doubling a recipe?',
@@ -92,7 +92,7 @@ const faqs = [
   {
     question: 'What is the difference between baking mode and cooking mode?',
     answer:
-      'Baking mode rounds to kitchen-friendly fractions: whole numbers for eggs, quarter-cup increments for volume measurements. Cooking mode keeps precise decimal values, which works fine for soups, sauces, and dishes where exact proportions are less critical.',
+      'Baking mode rounds to kitchen-friendly fractions: whole numbers for eggs, and cups and spoons you can measure. Cooking mode keeps precise decimal values, also for eggs and cans, which works fine for soups, sauces, and dishes where exact proportions are less critical.',
   },
   {
     question: 'Can I scale baking recipes by any amount?',
@@ -102,7 +102,7 @@ const faqs = [
   {
     question: 'How do I halve a recipe?',
     answer:
-      'Set your original servings and then set desired servings to half. The calculator handles the tricky math, like halving 3 eggs (rounds to 2 in baking mode) or converting 3/4 cup to a measurable fraction.',
+      'Set your original servings and then set desired servings to half. The calculator handles the tricky math, like halving 3 eggs (2 in baking mode, with the exact 1.5 beside it) or halving 3/4 cup (3/8 cup, which is 6 tablespoons).',
   },
 ];
 
@@ -157,11 +157,12 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Toggle <strong>baking mode</strong> for recipes where precision matters. Baking mode rounds cups
-      to the nearest quarter and eggs to whole numbers. Turn it off for soups, sauces, and flexible recipes.
+      to the nearest eighth or third and eggs to whole numbers. Turn it off for soups, sauces, and flexible
+      recipes.
     </p>
     <p>
       Check the <strong>pan size</strong> and <strong>cooking time</strong> suggestions below the results.
-      Larger batches need bigger pans and more time in the oven.
+      Larger batches need bigger pans or more pans; a deeper pan also needs more time in the oven.
     </p>
   </ContentSection>
 

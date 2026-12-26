@@ -4,7 +4,7 @@
  * Interactive calculator showing country-specific tipping customs
  * for various service types. Uses the design system components.
  */
-import { calculateTippingGuide, formatCurrency } from './calculations';
+import { calculateTippingGuide, currencySymbol, formatCurrency } from './calculations';
 import {
   getDefaultInputs,
   TIPPING_DATA,
@@ -15,12 +15,11 @@ import {
   type TippingCountry,
   type ServiceType,
 } from './types';
-import { type Currency, getCurrencySymbol, getInitialCurrency } from '../../../lib/regions';
+import { getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
   Card,
   CalculatorHeader,
-  CurrencySelector,
   Label,
   Input,
   Select,
@@ -53,31 +52,31 @@ const SERVICE_OPTIONS = (Object.keys(SERVICE_LABELS) as ServiceType[]).map((key)
 // ---------------------------------------------------------------------------
 
 export default function TippingGuideCalculator() {
-  const { inputs, result, updateInput, setInputs } = useCalculatorBase<
-    TippingGuideInputs,
-    TippingGuideResult
-  >({
-    slug: 'calc-tipping-guide-inputs',
-    defaults: () => getDefaultInputs(getInitialCurrency()),
-    compute: calculateTippingGuide,
-  });
+  const { inputs, result, updateInput } = useCalculatorBase<TippingGuideInputs, TippingGuideResult>(
+    {
+      slug: 'calc-tipping-guide-inputs',
+      defaults: () => getDefaultInputs(getInitialCurrency()),
+      compute: calculateTippingGuide,
+    }
+  );
 
-  const currencySymbol = getCurrencySymbol(inputs.currency);
-
-  const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
-  };
-
-  const handleCountryChange = (country: TippingCountry) => {
-    const profile = TIPPING_DATA[country];
-    setInputs((prev) => ({
-      ...prev,
-      country,
-      currency: profile.currency,
-    }));
-  };
+  const handleCountryChange = (country: TippingCountry) => updateInput('country', country);
 
   const tipPercentDisplay = Math.round(result.suggestedTipPercent * 100);
+  const tipLabel = result.isFixedTip
+    ? 'Small fixed amounts, see the note above'
+    : result.isRoundUp
+      ? result.tipAmount > 0
+        ? 'Rounded up to a whole amount'
+        : 'Already a whole amount, no more expected'
+      : result.isMinimumTip
+        ? `${formatCurrency(result.tipAmount, result.currency)} minimum tip included`
+        : tipPercentDisplay > 0
+          ? `${tipPercentDisplay}% tip included`
+          : 'No tip expected';
+  // The page can point at the note; the shared and printed text must hold it.
+  const tipText = result.isFixedTip ? result.culturalNote : tipLabel;
+  const noTip = result.suggestedTipPercent === 0 && !result.isFixedTip && !result.isRoundUp;
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -86,7 +85,6 @@ export default function TippingGuideCalculator() {
         <CalculatorHeader
           title="Tipping Guide by Country"
           subtitle="Know the customs before you travel"
-          actions={<CurrencySelector value={inputs.currency} onChange={handleCurrencyChange} />}
         />
 
         <div className="p-6 md:p-8">
@@ -121,12 +119,13 @@ export default function TippingGuideCalculator() {
             {/* Bill Amount */}
             <div>
               <Label htmlFor="billAmount" required>
-                Bill Amount
+                Bill Amount ({result.currency})
               </Label>
               <Input
                 id="billAmount"
                 variant="currency"
-                currencySymbol={currencySymbol}
+                currencySymbol={currencySymbol(result.currency)}
+                className={currencySymbol(result.currency).length > 1 ? 'pl-16' : ''}
                 min={0}
                 step={0.01}
                 value={inputs.billAmount}
@@ -142,7 +141,7 @@ export default function TippingGuideCalculator() {
             {/* Cultural Note (prominent) */}
             {result.culturalNote && (
               <Alert
-                variant={result.suggestedTipPercent === 0 ? 'warning' : 'tip'}
+                variant={noTip ? 'warning' : 'tip'}
                 title={`${TIPPING_DATA[inputs.country].flag} ${COUNTRY_LABELS[inputs.country]} - ${SERVICE_LABELS[inputs.serviceType]}`}
               >
                 {result.culturalNote}
@@ -152,18 +151,17 @@ export default function TippingGuideCalculator() {
             {/* Service Included Warning */}
             {result.isServiceIncluded && (
               <Alert variant="info" title="Service charge included">
-                This country typically includes a service charge in the bill. Any additional tip is
-                optional and a gesture of appreciation for excellent service.
+                This country typically includes a service charge in the bill.
+                {!noTip &&
+                  ' Any additional tip is optional and a gesture of appreciation for excellent service.'}
               </Alert>
             )}
 
             {/* Primary Result */}
             <ResultCard
-              label="Suggested Total"
+              label={result.isFixedTip ? 'Bill Before Tip' : 'Suggested Total'}
               value={formatCurrency(result.totalWithTip, result.currency)}
-              subtitle={
-                tipPercentDisplay > 0 ? `${tipPercentDisplay}% tip included` : 'No tip expected'
-              }
+              subtitle={tipLabel}
               footer={
                 result.roundedTotal !== result.totalWithTip ? (
                   <>
@@ -185,14 +183,26 @@ export default function TippingGuideCalculator() {
               />
               <MetricCard
                 label="Suggested Tip"
-                value={formatCurrency(result.tipAmount, result.currency)}
-                sublabel={tipPercentDisplay > 0 ? `${tipPercentDisplay}%` : 'none'}
+                value={
+                  result.isFixedTip ? 'See note' : formatCurrency(result.tipAmount, result.currency)
+                }
+                sublabel={
+                  result.isFixedTip
+                    ? 'fixed amount'
+                    : result.isRoundUp
+                      ? 'round up'
+                      : result.isMinimumTip
+                        ? 'minimum'
+                        : tipPercentDisplay > 0
+                          ? `${tipPercentDisplay}%`
+                          : 'none'
+                }
                 valueColor={tipPercentDisplay > 0 ? 'success' : 'default'}
               />
               <MetricCard
                 label="Total"
                 value={formatCurrency(result.totalWithTip, result.currency)}
-                sublabel="bill + tip"
+                sublabel={result.isFixedTip ? 'plus the tip in the note' : 'bill + tip'}
               />
               <MetricCard
                 label="Rounded Total"
@@ -206,7 +216,12 @@ export default function TippingGuideCalculator() {
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 {SERVICE_LABELS[inputs.serviceType]} Tips Around the World
               </h3>
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
                 <table className="w-full text-sm" aria-label="Tipping comparison by country">
                   <thead>
                     <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider">
@@ -249,7 +264,11 @@ export default function TippingGuideCalculator() {
                             {profile.flag} {COUNTRY_LABELS[code]}
                           </td>
                           <td className="text-right py-2 tabular-nums">
-                            {Math.round(norm.suggestedPercent * 100)}%
+                            {norm.fixedTip
+                              ? 'Fixed'
+                              : norm.roundUp
+                                ? 'Round up'
+                                : `${Math.round(norm.suggestedPercent * 100)}%`}
                           </td>
                           <td className="text-right py-2">
                             {norm.serviceIncluded ? (
@@ -269,7 +288,7 @@ export default function TippingGuideCalculator() {
             {/* Share & Print */}
             <div className="flex justify-center gap-3 pt-4">
               <ShareResults
-                result={`${COUNTRY_LABELS[inputs.country]} ${SERVICE_LABELS[inputs.serviceType]}: ${tipPercentDisplay}% tip - Total: ${formatCurrency(result.totalWithTip, result.currency)}`}
+                result={`${COUNTRY_LABELS[inputs.country]} ${SERVICE_LABELS[inputs.serviceType]}: ${tipText} - ${result.isFixedTip ? 'Bill before tip' : 'Total'}: ${formatCurrency(result.totalWithTip, result.currency)}`}
                 calculatorName="Tipping Guide Calculator"
               />
               <PrintResults
@@ -281,13 +300,15 @@ export default function TippingGuideCalculator() {
                     label: 'Bill Amount',
                     value: formatCurrency(inputs.billAmount, result.currency),
                   },
-                  { label: 'Suggested Tip %', value: `${tipPercentDisplay}%` },
+                  { label: 'Suggested Tip', value: tipText },
                   {
                     label: 'Tip Amount',
-                    value: formatCurrency(result.tipAmount, result.currency),
+                    value: result.isFixedTip
+                      ? 'See above'
+                      : formatCurrency(result.tipAmount, result.currency),
                   },
                   {
-                    label: 'Total',
+                    label: result.isFixedTip ? 'Bill Before Tip' : 'Total',
                     value: formatCurrency(result.totalWithTip, result.currency),
                   },
                   {

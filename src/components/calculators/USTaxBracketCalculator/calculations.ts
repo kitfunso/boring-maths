@@ -1,7 +1,7 @@
 /**
  * US Tax Bracket Calculator Calculations
  *
- * Calculates federal income tax using 2025 or 2026 tax brackets.
+ * Calculates federal income tax using the 2025, 2026 or 2027 tax brackets.
  */
 
 import type {
@@ -11,20 +11,22 @@ import type {
   FilingStatus,
 } from './types';
 import { TAX_BRACKETS, STANDARD_DEDUCTIONS } from './types';
+import { safe } from '../../../lib/nonNegative';
 
 export function calculateUSTaxBracket(inputs: USTaxBracketInputs): USTaxBracketResult {
-  const { taxYear, filingStatus, grossIncome, deductionType, itemizedDeductions } = inputs;
+  const { taxYear, filingStatus, deductionType } = inputs;
+  const grossIncome = safe(inputs.grossIncome);
 
   const standardDeduction = STANDARD_DEDUCTIONS[taxYear][filingStatus];
   const deductionUsed =
-    deductionType === 'standard' ? standardDeduction : Math.max(itemizedDeductions, 0);
+    deductionType === 'standard' ? standardDeduction : safe(inputs.itemizedDeductions);
 
   const taxableIncome = Math.max(0, grossIncome - deductionUsed);
   const brackets = TAX_BRACKETS[taxYear][filingStatus];
 
   let federalTax = 0;
-  let marginalRate = 10;
-  let marginalBracketLabel = '10%';
+  let marginalRate = 0;
+  let marginalBracketLabel = '0%';
   const bracketBreakdown: TaxBracketBreakdown[] = [];
 
   let remainingIncome = taxableIncome;

@@ -88,6 +88,24 @@ describe('BusinessMileageCalculator', () => {
       expect(result.rateBreakdown[0].rate).toBe(0.2);
     });
 
+    it.each([
+      // 45p paid: 4,800 x (55p - 45p) = 480, at 20% = 96
+      ['part of the rate', 100, 45, 480, 96],
+      // 14,400 miles: 5,500 + 1,100 approved, less 14,400 x 45p = 6,480
+      ['part of both bands', 300, 45, 120, 24],
+      ['more than the rate', 100, 60, 0, 0],
+    ])('takes off UK employer pay: %s', (_name, milesPerWeek, pence, deduction, saving) => {
+      const inputs = { ...getDefaultInputs('GBP'), milesPerWeek, employerPencePerMile: pence };
+      const result = calculateBusinessMileage(inputs);
+      expect(result.taxDeduction).toBe(deduction);
+      expect(result.annualTaxSaving).toBe(saving);
+    });
+
+    it.each(['motorcycle', 'bicycle'] as const)('gives a US %s no IRS car rate', (vehicleType) => {
+      const result = calculateBusinessMileage({ ...getDefaultInputs('USD'), vehicleType });
+      expect(result.taxDeduction).toBe(0);
+    });
+
     it('should calculate tax saving using estimated marginal rate', () => {
       const inputs = getDefaultInputs('GBP');
       const result = calculateBusinessMileage(inputs);

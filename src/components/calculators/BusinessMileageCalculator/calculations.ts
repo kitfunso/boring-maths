@@ -2,11 +2,11 @@
  * Business Mileage Calculator - Calculation Logic
  *
  * UK: HMRC Approved Mileage Allowance Payments (AMAP)
- *   - Car/Van: 55p first 10,000 miles, 25p thereafter (2026/27)
+ *   - Car/Van: 55p first 10,000 miles, 25p thereafter
  *   - Motorcycle: 24p flat
  *   - Bicycle: 20p flat
  *
- * US: IRS Standard Mileage Rate
+ * US: IRS Standard Mileage Rate (cars, vans and pickups only, IRS Publication 463)
  *   - 72.5 cents per mile to 30 June 2026, 76 cents from 1 July
  */
 
@@ -83,10 +83,12 @@ function calculateUKDeduction(
 /**
  * Calculate US IRS standard mileage deduction
  */
-function calculateUSDeduction(annualMiles: number): {
-  deduction: number;
-  breakdown: RateBreakdownLine[];
-} {
+function calculateUSDeduction(
+  annualMiles: number,
+  vehicleType: BusinessMileageInputs['vehicleType']
+): { deduction: number; breakdown: RateBreakdownLine[] } {
+  if (vehicleType !== 'car') return { deduction: 0, breakdown: [] };
+
   const firstHalfMiles = Math.floor(annualMiles / 2);
   const secondHalfMiles = annualMiles - firstHalfMiles;
   const firstHalfAmount = round2(firstHalfMiles * US_IRS_RATE_JAN_JUN);
@@ -121,7 +123,7 @@ function getElectricNote(
   if (region === 'UK') {
     return 'UK HMRC mileage rates are the same for electric and petrol/diesel cars. You can claim 55p/25p regardless of fuel type.';
   }
-  return 'The 2026 IRS standard mileage rate (72.5c to 30 June, 76c from 1 July) applies to all vehicles including EVs. You cannot also deduct electricity charging costs if using the standard rate.';
+  return 'The 2026 IRS standard mileage rate (72.5c to 30 June, 76c from 1 July) applies to all cars including EVs. You cannot also deduct electricity charging costs if using the standard rate.';
 }
 
 /**
@@ -130,12 +132,19 @@ function getElectricNote(
 export function calculateBusinessMileage(inputs: BusinessMileageInputs): BusinessMileageResult {
   const { region, milesPerWeek, weeksPerYear, vehicleType, isElectric } = inputs;
 
-  const annualMiles = Math.round(milesPerWeek * weeksPerYear);
+  const annualMiles = Math.max(0, Math.round(milesPerWeek * weeksPerYear));
 
-  const { deduction, breakdown } =
+  const { deduction: approvedAmount, breakdown } =
     region === 'UK'
       ? calculateUKDeduction(annualMiles, vehicleType)
-      : calculateUSDeduction(annualMiles);
+      : calculateUSDeduction(annualMiles, vehicleType);
+
+  // Mileage Allowance Relief is the approved amount less everything the employer paid
+  const employerPayment =
+    region === 'UK'
+      ? round2((annualMiles * Math.max(0, inputs.employerPencePerMile ?? 0)) / 100)
+      : 0;
+  const deduction = round2(Math.max(0, approvedAmount - employerPayment));
 
   const estimatedTaxRate = ESTIMATED_TAX_RATES[region];
   const annualTaxSaving = round2(deduction * estimatedTaxRate);
@@ -144,6 +153,7 @@ export function calculateBusinessMileage(inputs: BusinessMileageInputs): Busines
   return {
     annualMiles,
     taxDeduction: deduction,
+    employerPayment,
     ukRateFirst10k: UK_CAR_RATE_FIRST_10K,
     ukRateOver10k: UK_CAR_RATE_OVER_10K,
     usIRSRate: US_IRS_RATE,

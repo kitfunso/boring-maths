@@ -11,8 +11,25 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { USPaycheckCalculator } from '../../components/calculators/USPaycheckCalculator';
-import { HSA_LIMITS_2026 } from '../../components/calculators/HSACalculator/types';
-import { SOCIAL_SECURITY_WAGE_BASE_2026 } from '../../lib/us-tax-2026';
+import { STATE_TAX } from '../../components/calculators/USPaycheckCalculator/stateTaxByYear';
+import { employeeLimit } from '../../components/calculators/401kCalculator/calculations';
+import { HSA_LIMITS } from '../../components/calculators/HSACalculator/types';
+import { SOCIAL_SECURITY_WAGE_BASE } from '../../lib/us-tax';
+import { rateYear } from '../../lib/rateYear';
+
+const year = rateYear();
+const limit401k = employeeLimit(49, year);
+const states = STATE_TAX[year];
+const caSdi = states.CA.payroll?.[0].percent;
+const topRate = (code: string) => Math.max(...(states[code].rates ?? [0]));
+const heldStates = Object.values(states)
+  .filter((s) => s.held2026)
+  .map((s) => s.name);
+const heldNote = heldStates.length
+  ? `These states had not published every ${year} amount when we last checked, so some of their figures are for 2026: ${heldStates.join(', ')}.`
+  : 'Idaho had not published every 2026 amount, so some of its figures are for 2025, and the Ohio and Utah ones come from draft 2026 forms.';
+// Health FSA and monthly commuter limits: Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027)
+const benefits = { 2026: { fsa: 3400, commuter: 340 }, 2027: { fsa: 3500, commuter: 350 } }[year];
 
 const usd = (n: number) =>
   new Intl.NumberFormat('en-US', {
@@ -21,9 +38,8 @@ const usd = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-const title = 'Free US Paycheck Calculator: Take-Home Pay After Taxes | Boring Math';
-const description =
-  'Free paycheck calculator with 2026 federal tax brackets and state tax rates. Calculate your take-home pay, see tax breakdown, and estimate deductions for all 50 states.';
+const title = 'Free US Paycheck Calculator: Take-Home Pay After Taxes';
+const description = `Free paycheck calculator with ${year} federal and state tax brackets. Calculate your take-home pay, see tax breakdown, and estimate deductions for all 50 states.`;
 const keywords =
   'paycheck calculator, take home pay calculator, salary after taxes, net pay calculator, federal tax calculator, state tax calculator, payroll calculator, income tax calculator';
 const canonicalURL = '/calculators/us-paycheck-calculator';
@@ -75,8 +91,7 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'How is my take-home pay calculated?',
-    answer:
-      'Take-home pay is your gross pay minus all deductions: federal income tax, state income tax, Social Security (6.2%), Medicare (1.45%), and any pre-tax deductions like 401(k) or HSA contributions. Our calculator uses 2026 tax brackets for accurate estimates.',
+    answer: `Take-home pay is your gross pay minus all deductions: federal income tax, state income tax, state payroll contributions such as California SDI, Social Security (6.2%), Medicare (1.45%), and any pre-tax deductions like 401(k) or HSA contributions. Our calculator uses ${year} tax brackets for accurate estimates.`,
   },
   {
     question: 'What is the difference between gross and net pay?',
@@ -86,21 +101,19 @@ const faqs = [
   {
     question: 'How do pre-tax deductions affect my paycheck?',
     answer:
-      "Pre-tax deductions (401k, HSA, FSA) reduce your taxable income, which lowers your tax bill. For example, a $500 401(k) contribution might only reduce your take-home pay by $350-400 because you save on taxes. This is essentially 'free money' savings.",
+      'Pre-tax deductions (401k, HSA, FSA) reduce your taxable income, which lowers your tax bill. HSA and FSA money taken from your paycheck also escapes Social Security and Medicare tax, while 401(k) money does not. For example, a $500 401(k) contribution might only reduce your take-home pay by $350-400 because less tax comes out now. You pay income tax on traditional 401(k) money when you take it out.',
   },
   {
     question: 'Why does my state tax vary so much?',
-    answer:
-      'States set their own income tax rates. Nine states (TX, FL, WA, NV, WY, SD, TN, NH, AK) have no income tax. California and New York have rates over 9% for high earners. Moving to a no-tax state can significantly increase take-home pay.',
+    answer: `States set their own tax brackets, deductions and credits, and most tax the first part of your pay less. Nine states (TX, FL, WA, NV, WY, SD, TN, NH, AK) have no tax on wages. Some states also take payroll contributions, such as California SDI at ${caSdi}% of all wages in ${year}. California and New York have rates over 9% for high earners. Moving to a no-tax state can significantly increase take-home pay.`,
   },
   {
     question: 'What is FICA and why is it on my paycheck?',
-    answer: `FICA (Federal Insurance Contributions Act) includes Social Security (6.2% up to ${usd(SOCIAL_SECURITY_WAGE_BASE_2026)} in 2026) and Medicare (1.45% on all wages, plus 0.9% additional Medicare tax on wages over $200,000). Your employer pays a matching amount.`,
+    answer: `FICA (Federal Insurance Contributions Act) includes Social Security (6.2% up to ${usd(SOCIAL_SECURITY_WAGE_BASE[year])} in ${year}) and Medicare (1.45% on all wages, plus 0.9% additional Medicare tax on wages over $200,000). Your employer pays a matching amount, except for the extra 0.9%.`,
   },
   {
     question: 'How accurate is this paycheck calculator?',
-    answer:
-      "Our calculator uses 2026 federal tax brackets and simplified state rates for accurate estimates. However, actual pay may vary due to local taxes, specific deductions, or employer withholding differences. It's designed for planning, not exact payroll calculations.",
+    answer: `It uses the ${year} federal brackets and each state's own brackets, standard deduction and personal exemption. ${heldNote} It leaves out local taxes (every county in Maryland and Indiana has one), credits for children and a few small high-income limits, and your employer's withholding tables can differ a little from the tax you owe. It's designed for planning, not exact payroll calculations.`,
   },
   {
     question: 'Should I adjust my W-4 withholding?',
@@ -109,8 +122,7 @@ const faqs = [
   },
   {
     question: 'How much should I contribute to my 401(k)?',
-    answer:
-      'At minimum, contribute enough to get your full employer match (typically 3-6%). The 2026 limit is $24,500 ($32,500 if 50+). Many financial experts recommend saving 15-20% of income for retirement, including employer match.',
+    answer: `At minimum, contribute enough to get your full employer match (typically 3-6%). The ${year} limit is ${usd(limit401k)} (${usd(employeeLimit(50, year))} if 50+, ${usd(employeeLimit(60, year))} at ages 60 to 63). Many financial experts recommend saving 15-20% of income for retirement, including employer match.`,
   },
 ];
 
@@ -139,7 +151,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="US Paycheck Calculator"
-    description="Calculate your take-home pay after federal taxes, state taxes, Social Security, and Medicare. Includes all 50 states with 2026 federal tax brackets."
+    description={`Calculate your take-home pay after federal taxes, state taxes, Social Security, and Medicare. Includes all 50 states with ${year} federal tax brackets.`}
     faqs={faqs}
   />
 
@@ -158,9 +170,13 @@ const schemaBreadcrumbs = [
       <li>
         <strong>Federal Income Tax:</strong> Progressive tax based on your income bracket (10-37%)
       </li>
-      <li><strong>State Income Tax:</strong> Varies by state (0% to 13.3% in California)</li>
       <li>
-        <strong>Social Security:</strong> 6.2% on wages up to {usd(SOCIAL_SECURITY_WAGE_BASE_2026)} (2026)
+        <strong>State Income Tax:</strong> Varies by state (top rates from 0% to 13.3% in California)
+      </li>
+      <li>
+        <strong>Social Security:</strong> 6.2% on wages up to {usd(SOCIAL_SECURITY_WAGE_BASE[year])} ({
+          year
+        })
       </li>
       <li><strong>Medicare:</strong> 1.45% on all wages, plus 0.9% above $200,000</li>
     </ul>
@@ -169,30 +185,51 @@ const schemaBreadcrumbs = [
   <ContentSection title="Maximize Your Take-Home Pay">
     <div class="space-y-4">
       <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Pre-Tax Strategies</h4>
+        <h3 class="font-semibold text-green-400 mb-2">Pre-Tax Strategies</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li><strong>401(k):</strong> Up to $24,500/year reduces taxable income</li>
+          <li>
+            <strong>401(k):</strong> Up to {usd(limit401k)}/year reduces taxable income
+          </li>
           <li>
             <strong>HSA:</strong>
-            {usd(HSA_LIMITS_2026.individual)} individual / {usd(HSA_LIMITS_2026.family)} family (2026)
+            {usd(HSA_LIMITS[year].individual)} individual / {usd(HSA_LIMITS[year].family)} family ({
+              year
+            })
           </li>
-          <li><strong>FSA:</strong> $3,400 for healthcare, $7,500 for dependent care</li>
-          <li><strong>Commuter Benefits:</strong> $340/month for transit or parking</li>
+          <li>
+            <strong>FSA:</strong>
+            {usd(benefits.fsa)} for healthcare, $7,500 for dependent care
+          </li>
+          <li>
+            <strong>Commuter Benefits:</strong>
+            {usd(benefits.commuter)}/month for transit or parking
+          </li>
         </ul>
       </div>
       <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Tax-Efficient States</h4>
+        <h3 class="font-semibold text-blue-400 mb-2">Tax-Efficient States</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li><strong>No Income Tax:</strong> TX, FL, WA, NV, WY, SD, TN, NH, AK</li>
-          <li><strong>Low Tax:</strong> ND (2.5%), AZ (2.5%), PA (3.07%)</li>
-          <li><strong>High Tax:</strong> CA (13.3%), NY (10.9%), NJ (10.75%)</li>
+          <li><strong>No Tax on Wages:</strong> TX, FL, WA, NV, WY, SD, TN, NH, AK</li>
+          <li>
+            <strong>Low Top Rate:</strong> ND (2.5%), AZ (2.5%), OH (2.75% plus local tax), IN ({
+              topRate('IN')
+            }% plus county tax), LA (3%), PA (3.07% plus local tax)
+          </li>
+          <li>
+            <strong>High Top Rate:</strong> CA (13.3%), HI ({topRate('HI')}%), NY (10.9%), NJ
+            (10.75%)
+          </li>
         </ul>
       </div>
     </div>
   </ContentSection>
 
+  <p class="mb-4 text-sm text-[var(--color-subtle)]">
+    The calculator links to the official page for the state you choose, under State Taxes.
+  </p>
+
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: IRS releases tax inflation adjustments for tax year 2026',
@@ -201,6 +238,14 @@ const schemaBreadcrumbs = [
       {
         label: 'IRS: Revenue Procedure 2025-32, 2026 tax rate tables and inflation adjustments',
         href: 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf',
+      },
+      {
+        label: 'California FTB: 2026 tax rate schedules (the default state)',
+        href: 'https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf',
+      },
+      {
+        label: 'California EDD: 2026 SDI withholding rate',
+        href: 'https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/',
       },
       {
         label: 'IRS: Topic no. 751, Social Security and Medicare withholding rates',
@@ -225,6 +270,18 @@ const schemaBreadcrumbs = [
       {
         label: "IRS: Publication 15-B (2026), Employer's Tax Guide to Fringe Benefits",
         href: 'https://www.irs.gov/publications/p15b',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
+      },
+      {
+        label: 'IRS: Notice 2026-66, 2027 retirement plan limits',
+        href: 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-24, 2027 HSA limits',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-24.pdf',
       },
     ]}
   />

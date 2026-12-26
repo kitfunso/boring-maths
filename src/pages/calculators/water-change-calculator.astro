@@ -9,13 +9,74 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { WaterChangeCalculator } from '../../components/calculators/WaterChangeCalculator';
+import { calculateWaterChange } from '../../components/calculators/WaterChangeCalculator/calculations';
 
-const title = 'Free Water Change Calculator: Aquarium Parameter Dilution | Boring Math';
-const description =
-  'Free aquarium water change calculator. Calculate how water changes affect nitrate, ammonia, and other parameters. Plan your maintenance schedule for healthy fish.';
+// Every figure below runs through the calculator, so the page cannot drift from it
+const change = (current: number, percent: number, target = 20, tap = 0) =>
+  calculateWaterChange({
+    tankVolume: 55,
+    volumeUnit: 'gallons',
+    changePercent: percent,
+    currentParameter: current,
+    targetParameter: target,
+    parameterType: 'nitrate',
+    newWaterParameter: tap,
+    changeFrequency: 'weekly',
+  });
+
+/** Smallest whole percent that reaches the target in one change */
+const percentNeeded = (current: number, target: number, tap = 0) => {
+  let percent = 1;
+  while (percent < 100 && change(current, percent, target, tap).parameterAfterChange > target) {
+    percent += 1;
+  }
+  return percent;
+};
+
+const levelAfter = (start: number, percent: number, changes: number, addedBetween = 0) => {
+  let level = start;
+  for (let i = 0; i < changes; i += 1) {
+    level = change(level + addedBetween, percent).parameterAfterChange;
+  }
+  return level;
+};
+const ppm = (n: number) => `${Number(n.toFixed(n < 10 ? 1 : 0))}`;
+
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five'];
+
+const TARGETS = [40, 30, 20, 10];
+const percentRows = [30, 40, 60, 80, 100, 160].map((current) => [
+  `${current} ppm`,
+  ...TARGETS.map((target) => {
+    if (target >= current) return 'None';
+    const percent = percentNeeded(current, target);
+    return percent > 50
+      ? `${percent}%, or ${change(current, 50, target).changesNeeded} x 50%`
+      : `${percent}%`;
+  }),
+]);
+
+const START = 80;
+const WEEKS = [1, 2, 3, 4, 8];
+const WEEKLY_ADDED = 10;
+const weeklyRows = [10, 20, 25, 30, 50].map((percent) => [
+  `${percent}% a week`,
+  ...WEEKS.map((week) => ppm(levelAfter(START, percent, week))),
+  // 300 weeks is long enough for every row to stop moving
+  ppm(levelAfter(START, percent, 300, WEEKLY_ADDED)),
+]);
+
+const example = change(40, 25);
+const exampleHalf = change(40, 50);
+const tapExample = change(40, 25, 20, 10);
+
+const title = 'Aquarium Water Change Calculator: Lower Nitrate by Dilution';
+const description = `Going from 40 to 20 ppm nitrate takes one ${percentNeeded(40, 20)}% water change or ${example.changesNeeded} of 25%. Enter your tank size and test result to see the level after a change.`;
 const keywords =
-  'water change calculator, aquarium calculator, nitrate dilution, fish tank maintenance, water parameters, aquarium care, freshwater, saltwater';
+  'aquarium water change calculator, water change calculator, how much water to change to lower nitrate, nitrate dilution, fish tank water change';
 const canonicalURL = '/calculators/water-change-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -26,8 +87,15 @@ const breadcrumbs = [
 
 const relatedCalculators = [
   {
+    title: 'EI Dosing Calculator',
+    description: 'Calculate Estimative Index fertilizer dosing for planted tanks.',
+    href: '/calculators/ei-dosing-calculator/',
+    icon: 'leaf' as const,
+    color: 'green' as const,
+  },
+  {
     title: 'Fish Stocking Calculator',
-    description: 'Calculate safe fish stocking levels.',
+    description: 'Check how many fish suit your tank.',
     href: '/calculators/fish-stocking-calculator/',
     icon: 'beaker' as const,
     color: 'cyan' as const,
@@ -39,45 +107,39 @@ const relatedCalculators = [
     icon: 'scale' as const,
     color: 'green' as const,
   },
-  {
-    title: 'EI Dosing Calculator',
-    description: 'Calculate Estimative Index fertilizer dosing for planted tanks.',
-    href: '/calculators/ei-dosing-calculator/',
-    icon: 'leaf' as const,
-    color: 'green' as const,
-  },
 ];
 
 const faqs = [
   {
+    question: 'How much water should I change to lower nitrate?',
+    answer: `Percent to change = (level now - target) ÷ (level now - tap water level) x 100. With no nitrate in the tap water, 40 to 20 ppm needs ${percentNeeded(40, 20)}% and 80 to 20 ppm needs ${percentNeeded(80, 20)}%. In place of one ${percentNeeded(80, 20)}% change you can do ${WORDS[change(80, 50).changesNeeded]} changes of 50%.`,
+  },
+  {
     question: 'How often should I change aquarium water?',
-    answer:
-      'Most freshwater tanks benefit from weekly 20-30% water changes. Heavily stocked tanks or those with messy fish may need 50% weekly. Lightly stocked planted tanks might only need 10-20% biweekly. Monitor nitrates - keep them under 20-40ppm for most freshwater fish.',
+    answer: `The RSPCA advises weekly 30% water changes. The right amount depends on how fast your tank makes nitrate. If yours adds ${WEEKLY_ADDED} ppm a week, a 10% weekly change settles at ${ppm(levelAfter(START, 10, 300, WEEKLY_ADDED))} ppm after each change, and a 30% change settles at ${ppm(levelAfter(START, 30, 300, WEEKLY_ADDED))} ppm. Test before each change and adjust the amount.`,
   },
   {
-    question: "Why doesn't a water change completely remove nitrates?",
+    question: 'What nitrate level should I aim for?',
     answer:
-      'Water changes work by dilution. A 50% change removes 50% of the nitrates. To reduce from 40ppm to 10ppm requires multiple changes or one very large change. This calculator shows exactly how many changes are needed to reach your target.',
+      'Guides disagree. This calculator treats up to 20 ppm as safe, calls 20 to 80 ppm elevated and calls 80 ppm or more a danger. Aquarium Co-Op recommends less than 80 to 100 ppm for fish, lower for sensitive species, and about 50 ppm in a planted tank. Look up the needs of the fish you keep.',
   },
   {
-    question: 'Can I do too large a water change?',
+    question: 'Is a 50% water change too much?',
     answer:
-      'Large water changes (50%+) are safe if temperature and pH match closely. The main risks are temperature shock and pH swings. Sensitive fish and invertebrates prefer smaller, more frequent changes. In emergencies (ammonia spike), large changes are necessary and beneficial.',
+      'Aquarium Co-Op suggests 30 to 50% to bring down high nitrate. It advises against huge changes: if nitrate is far above 100 ppm, spread several changes over several days. Bring the new water to tank temperature and treat tap water for chlorine first.',
   },
   {
-    question: 'Should I gravel vacuum during water changes?',
-    answer:
-      'Yes, vacuuming removes fish waste and uneaten food before they decompose and add to nitrates. Vacuum about 1/3 of the substrate each change, rotating areas weekly. For planted tanks with root feeders, vacuum sparingly around plants.',
+    question: 'Are two small water changes as good as one large one?',
+    answer: `Almost. Two changes of 25% take 40 ppm to ${change(change(40, 25).parameterAfterChange, 25).parameterAfterChange} ppm, and one change of 50% takes it to ${exampleHalf.parameterAfterChange} ppm. The second small change removes some of the new water you just added.`,
   },
   {
-    question: 'How do I match water temperature?',
-    answer:
-      'Aim for within 2°F (1°C) of tank temperature. Use a thermometer on your tap water after running it for a minute. Most fish tolerate small temperature differences, but sensitive species and during breeding require closer matching.',
+    question: 'What if my tap water contains nitrate?',
+    answer: `Water changes cannot take the tank below the level in the tap water. With 10 ppm in the tap water, a 25% change takes 40 ppm to ${tapExample.parameterAfterChange} ppm instead of ${example.parameterAfterChange}, and it takes ${tapExample.changesNeeded} changes to reach 20 ppm instead of ${example.changesNeeded}. Test the tap water and enter the result.`,
   },
   {
-    question: 'Do water changes stress fish?',
+    question: 'What should I do if I find ammonia or nitrite?',
     answer:
-      "Properly done water changes don't stress healthy fish. Fish evolved with water changes from rain and flowing water. Stress comes from large parameter swings (temp, pH) or going too long between changes, letting toxins build up. Consistent small changes are less stressful than infrequent large ones.",
+      'Both should read 0 mg/L (the same as 0 ppm). If a test shows any, the RSPCA advises changing half of the water every day and testing until the levels improve.',
   },
 ];
 
@@ -97,7 +159,7 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="Water Change Calculator"
+    name="Aquarium Water Change Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -105,8 +167,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Water Change Calculator"
-    description="Calculate how water changes affect your aquarium parameters. Plan dilution schedules for nitrate, ammonia, and other water quality targets."
+    title="Aquarium Water Change Calculator"
+    description="Enter your tank size and test result to see the level after a water change."
+    quickAnswer={`To take nitrate from 40 to 20 ppm, change ${percentNeeded(40, 20)}% of the water once, or 25% ${WORDS[example.changesNeeded]} times. Going from 80 to 20 ppm takes ${percentNeeded(80, 20)}%, or ${WORDS[change(80, 50).changesNeeded]} changes of 50%, if your tap water has no nitrate.`}
     faqs={faqs}
   />
 
@@ -114,86 +177,88 @@ const schemaBreadcrumbs = [
     <WaterChangeCalculator client:load />
   </section>
 
-  <ContentSection title="How Much Water Should I Change">
+  <ContentSection title="How Much Water to Change to Lower Nitrate">
     <p>
-      Most freshwater tanks need a <strong>10-30% water change weekly</strong>, keeping nitrate
-      under the <strong>20 ppm</strong> safe threshold this calculator uses, with 40 ppm as the upper
-      warning level before a change becomes urgent. A water change is a dilution, not a removal: a 50%
-      change cuts a parameter in half, a 25% change reduces it by a quarter, and a 75% change removes
-      three-quarters, each time you do it.
+      Find your test result on the left and your target at the top. The percent is the same for any
+      tank size.
     </p>
+    <ValueTable
+      caption="Water to change, with no nitrate in the new water"
+      headers={['Nitrate now', ...TARGETS.map((target) => `To ${target} ppm`)]}
+      rows={percentRows}
+    />
     <p>
-      The calculator applies that dilution formula to your tank size and current reading, so you can
-      see the exact level after your next change and how many changes it takes to reach a target,
-      rather than guessing at a percentage.
+      Percentages are rounded up. Where one change would be more than half the tank, the table also
+      shows how many back-to-back 50% changes reach the target.
     </p>
   </ContentSection>
 
-  <ContentSection title="Water Parameter Guidelines">
+  <ContentSection title="Nitrate Left After Weekly Water Changes">
     <p>
-      Regular water changes are essential for maintaining healthy water parameters. Different fish
-      have different tolerances, but these are general guidelines for most freshwater aquariums.
+      The first columns start at {START} ppm and count dilution only. A stocked tank makes more nitrate
+      between changes. The last column shows where the level settles if your tank adds {
+        WEEKLY_ADDED
+      } ppm each week.
     </p>
-    <div class="grid md:grid-cols-4 gap-4 mt-4">
-      <div class="bg-red-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-red-400 mb-2">Ammonia (NH₃)</h4>
-        <div class="text-xl font-bold text-red-300">0 ppm</div>
-        <div class="text-sm text-[var(--color-subtle)] mt-2">
-          Any detectable ammonia is dangerous. Emergency water changes if detected.
-        </div>
-      </div>
-      <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Nitrite (NO₂)</h4>
-        <div class="text-xl font-bold text-orange-300">0 ppm</div>
-        <div class="text-sm text-[var(--color-subtle)] mt-2">
-          Toxic to fish. Should always be zero in cycled tanks.
-        </div>
-      </div>
-      <div class="bg-yellow-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-yellow-400 mb-2">Nitrate (NO₃)</h4>
-        <div class="text-xl font-bold text-yellow-300">&lt;20 ppm</div>
-        <div class="text-sm text-[var(--color-subtle)] mt-2">
-          Ideally under 20ppm. Some fish tolerate up to 40ppm.
-        </div>
-      </div>
-      <div class="bg-cyan-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-cyan-400 mb-2">pH</h4>
-        <div class="text-xl font-bold text-cyan-300">6.5-7.5</div>
-        <div class="text-sm text-[var(--color-subtle)] mt-2">
-          Stability matters more than exact value. Avoid swings.
-        </div>
-      </div>
-    </div>
+    <ValueTable
+      caption={`Nitrate in ppm after each number of weekly changes, starting at ${START} ppm`}
+      headers={[
+        'Change',
+        ...WEEKS.map((week) => `${week} ${week === 1 ? 'week' : 'weeks'}`),
+        `Settles at, with ${WEEKLY_ADDED} ppm added a week`,
+      ]}
+      rows={weeklyRows}
+    />
+    <p>
+      The settled level is the reading just after a change. Just before the next change it is {
+        WEEKLY_ADDED
+      } ppm higher. The calculator above does not include the nitrate your tank makes.
+    </p>
   </ContentSection>
 
-  <ContentSection title="The Dilution Formula">
-    <div class="bg-[var(--color-surface)] rounded-lg p-6 ring-1 ring-white/10">
-      <div class="text-center mb-4">
-        <span class="text-lg font-mono text-amber-400">
-          New Level = Current × (1 - Change%) + New Water × Change%
-        </span>
-      </div>
-      <p class="text-sm text-[var(--color-subtle)]">
-        This formula shows how your parameter level changes after a water change. When your new
-        water has 0 ppm of the parameter (like nitrate-free tap water), the worked examples below
-        trace how repeated changes at a fixed percentage bring a 40 ppm reading down step by step.
-      </p>
-      <div class="grid md:grid-cols-3 gap-4 mt-4 text-sm">
-        <div class="bg-[var(--color-background)] rounded p-3">
-          <div class="font-semibold text-[var(--color-text)]">25% Change</div>
-          <div class="text-xs text-amber-400 mt-1">40ppm → 30 → 22.5 → 17</div>
-        </div>
-        <div class="bg-[var(--color-background)] rounded p-3">
-          <div class="font-semibold text-[var(--color-text)]">50% Change</div>
-          <div class="text-xs text-amber-400 mt-1">40ppm → 20 → 10 → 5</div>
-        </div>
-        <div class="bg-[var(--color-background)] rounded p-3">
-          <div class="font-semibold text-[var(--color-text)]">75% Change</div>
-          <div class="text-xs text-amber-400 mt-1">40ppm → 10 → 2.5 → 0.6</div>
-        </div>
-      </div>
-    </div>
+  <ContentSection title="Worked Example: 55 Gallon Tank at 40 ppm">
+    <p>
+      <strong>New level = level now x (1 - percent) + tap water level x percent</strong>
+    </p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        A 25% change of a 55 gallon tank is 55 x 0.25 = {example.waterToRemove} gallons.
+      </li>
+      <li>
+        With no nitrate in the tap water, the new level is 40 x 0.75 = <strong
+          >{example.parameterAfterChange} ppm</strong
+        >.
+      </li>
+      <li>
+        More 25% changes give {levelAfter(40, 25, 2)} ppm, then {ppm(levelAfter(40, 25, 3))} ppm. It takes
+        {example.changesNeeded} changes to get below 20 ppm.
+      </li>
+      <li>
+        One 50% change uses {exampleHalf.waterToRemove} gallons and gets to {
+          exampleHalf.parameterAfterChange
+        } ppm at once.
+      </li>
+    </ol>
   </ContentSection>
+
+  <SourcesSection
+    checked="2026-12-24"
+    what="Dilution method, change sizes and nitrate levels checked against these published guides"
+    sources={[
+      {
+        label: 'Reefkeeping: Water Changes in Reef Aquaria, by Randy Holmes-Farley',
+        href: 'https://reefkeeping.com/issues/2005-10/rhf/index.php',
+      },
+      {
+        label: 'RSPCA: choosing an aquarium for pet fish (weekly changes, ammonia and nitrite)',
+        href: 'https://www.rspca.org.uk/adviceandwelfare/pets/fish/environment',
+      },
+      {
+        label: 'Aquarium Co-Op: is nitrate good or bad for your aquarium?',
+        href: 'https://www.aquariumcoop.com/blogs/aquarium/nitrate',
+      },
+    ]}
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

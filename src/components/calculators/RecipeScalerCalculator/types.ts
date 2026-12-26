@@ -21,6 +21,10 @@ export interface ScaledIngredient {
   readonly scaledAmount: number;
   readonly displayAmount: string;
   readonly unit: string;
+  /** Baking mode turns a few percent of a cup into spoons */
+  readonly scaledUnit: string;
+  /** Unrounded amount, when a count was rounded or a spoon is more than 10% off */
+  readonly exactAmount?: string;
 }
 
 export interface RecipeScalerResult {

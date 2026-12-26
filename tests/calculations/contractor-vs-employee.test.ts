@@ -1,10 +1,22 @@
 /** Contractor vs employee. Goldens are hand-computed from the 2026 US, 2026/27 UK and EU country rules. */
 
-import { describe, it, expect } from 'vitest';
-import { calculateComparison_main } from '../../src/components/calculators/ContractorVsEmployeeCalculator/calculations';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import {
+  calculateComparison_main,
+  formatHourlyRate,
+} from '../../src/components/calculators/ContractorVsEmployeeCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/ContractorVsEmployeeCalculator/types';
 import type { ContractorVsEmployeeInputs } from '../../src/components/calculators/ContractorVsEmployeeCalculator/types';
+import { contractorTax } from '../../src/components/calculators/ContractorVsEmployeeCalculator/taxModels';
 import { calculateSalary } from '../../src/components/calculators/EUSalaryCalculator/calculations';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('ContractorVsEmployeeCalculator', () => {
   describe('USD', () => {
@@ -25,9 +37,34 @@ describe('ContractorVsEmployeeCalculator', () => {
       expect(employee.incomeTax).toBeCloseTo(20870, 6);
       expect(employee.socialTax).toBeCloseTo(8415, 6);
       expect(employee.netIncome).toBeCloseTo(80715, 6);
-      // Benefits 22,575.38, so employee value 103,290.38 beats contractor 76,060.52
-      expect(comparison.winner).toBe('employee');
-      expect(comparison.annualDifference).toBeCloseTo(27229.863609, 3);
+      // Contractor 76,060.52 + 21,600 own retirement; employee 80,715 + 12,960 benefits (no PTO on top)
+      expect(employee.totalValue).toBeCloseTo(93675, 6);
+      expect(comparison.winner).toBe('contractor');
+      expect(comparison.annualDifference).toBeCloseTo(3985.521007, 4);
+    });
+
+    it('gives no extra value for paid days off, which the salary already pays', () => {
+      const inputs = getDefaultInputs('USD');
+      const none = { ...inputs, paidTimeOffDays: 0, paidHolidaysDays: 0 };
+      expect(calculateComparison_main(none).employee.totalValue).toBeCloseTo(
+        calculateComparison_main(inputs).employee.totalValue,
+        6
+      );
+    });
+
+    it('values the employer match as a percentage of salary', () => {
+      const inputs = { ...getDefaultInputs('USD'), employer401kMatch: 3 };
+      expect(inputs).not.toHaveProperty('employer401kMatchLimit');
+      expect(calculateComparison_main(inputs).employee.retirementMatchValue).toBeCloseTo(3000, 6);
+    });
+
+    it('never makes the contractor worse off for saving into their own retirement', () => {
+      const value = (contractorRetirementContribPercent: number) =>
+        calculateComparison_main({
+          ...getDefaultInputs('USD'),
+          contractorRetirementContribPercent,
+        }).contractor.totalValue;
+      expect(value(15)).toBeGreaterThan(value(0));
     });
 
     it('adds the 0.9% Additional Medicare above the filing threshold', () => {
@@ -57,19 +94,18 @@ describe('ContractorVsEmployeeCalculator', () => {
       const result = calculateComparison_main(getDefaultInputs('USD'));
       const atBreakEven = calculateComparison_main({
         ...getDefaultInputs('USD'),
-        contractorHourlyRate: result.comparison.breakEvenContractRate,
+        contractorHourlyRate: result.comparison.breakEvenContractRate ?? 0,
       });
-      expect(atBreakEven.contractor.netIncome).toBeCloseTo(103290.3846, 2);
+      expect(atBreakEven.contractor.totalValue).toBeCloseTo(93675, 2);
       expect(result.comparison.recommendedContractRate).toBe(
-        Math.ceil((result.comparison.breakEvenContractRate * 1.1) / 5) * 5
+        Math.ceil(((result.comparison.breakEvenContractRate ?? 0) * 1.1) / 5) * 5
       );
 
       const salaryEven = calculateComparison_main({
         ...getDefaultInputs('USD'),
-        employeeSalary: result.comparison.breakEvenSalary,
+        employeeSalary: result.comparison.breakEvenSalary ?? 0,
       });
-      const value = salaryEven.employee.totalCompensation - salaryEven.employee.totalCosts;
-      expect(value).toBeCloseTo(result.contractor.netIncome, 2);
+      expect(salaryEven.employee.totalValue).toBeCloseTo(result.contractor.totalValue, 2);
     });
   });
 
@@ -88,6 +124,16 @@ describe('ContractorVsEmployeeCalculator', () => {
       const { employee } = calculateComparison_main(getDefaultInputs('GBP'));
       expect(employee.incomeTax).toBeCloseTo(18232, 6);
       expect(employee.socialTax).toBeCloseTo(3550.6, 6);
+    });
+
+    it('taxes pay above 100,000 on the fixed 37,700 basic band', () => {
+      // Pay 110,000, allowance 7,570: 37,700 x 20% + 64,730 x 40% = 33,432
+      const { employee } = calculateComparison_main({
+        ...getDefaultInputs('GBP'),
+        employeeSalary: 110000,
+        employeeBonusPercent: 0,
+      });
+      expect(employee.incomeTax).toBeCloseTo(33432, 6);
     });
   });
 
@@ -108,6 +154,146 @@ describe('ContractorVsEmployeeCalculator', () => {
       const germany = calculateSalary({ countryCode: 'DE', grossSalary: 110600 - 17280 });
       expect(contractor.incomeTax).toBeCloseTo(germany.incomeTax, 6);
     });
+
+    // Taxed on 93,320 less employee contributions, straight through the 2026 bands. As a salary the
+    // same amount is taxed 17,791 in Austria (13th and 14th salary) and 13,877 in France (10% off)
+    it.each([
+      ['AT', 22581.39],
+      ['FR', 15387.94],
+    ])('gives a contractor in %s no tax relief that only employees get', (euCountry, tax) => {
+      const inputs = { ...getDefaultInputs('EUR'), euCountry };
+      expect(calculateComparison_main(inputs).contractor.incomeTax).toBeCloseTo(tax, 2);
+    });
+
+    // 93,320 less contributions of 16,729.61: 1,729 + 4,438.20 + 13,870 + 48% of 4,630.39.
+    // France, less 19,050.18 (ceiling 48,900): 18,375 x 11% + 30% of 44,039.82
+    it.each([
+      ['AT', 22259.79],
+      ['FR', 15233.2],
+    ])('taxes a contractor in %s on the 2027 scale from 1 January', (euCountry, tax) => {
+      const inputs = { ...getDefaultInputs('EUR'), euCountry };
+      expect(calculateComparison_main(inputs, 2027).contractor.incomeTax).toBeCloseTo(tax, 2);
+    });
+
+    it('pays no employee wage bonus to a contractor with a small profit', () => {
+      // Profit 15,000. A Belgian employee on 15,000 gets money back through the work bonus
+      const { contractor } = calculateComparison_main({
+        ...getDefaultInputs('EUR'),
+        euCountry: 'BE',
+        contractorHourlyRate: (15000 + 4600) / 1920,
+        contractorRetirementContribPercent: 0,
+      });
+      expect(contractor.incomeTax).toBe(0);
+    });
+
+    it('charges a French contractor the extra 3% and 4% on a high income', () => {
+      // Section F31130: 3% from 250,000 to 500,000 and 4% above, on top of the 45% band
+      const at = (income: number) =>
+        contractorTax(income, 0, 0, {
+          year: 2026,
+          currency: 'EUR',
+          filingStatus: 'single',
+          stateTaxRate: 0,
+          euCountry: 'FR',
+          selfEmployedSocialRate: 0,
+        }).incomeTax;
+      const social = (income: number) =>
+        calculateSalary({ countryCode: 'FR', grossSalary: income }).socialSecurity;
+      const step = 1000 - (social(1001000) - social(1000000));
+      expect(at(1001000) - at(1000000)).toBeCloseTo(step * 0.49, 6);
+    });
+
+    it('charges a Dutch contractor the national insurance in box 1', () => {
+      // 38,883 x 27.65% = 10,751.15, less 27.65/35.75 of the labour credit of 2,577.94 (1,993.85)
+      const { contractor } = calculateComparison_main({
+        ...getDefaultInputs('EUR'),
+        euCountry: 'NL',
+        selfEmployedSocialRate: 0,
+      });
+      expect(contractor.socialTax).toBeCloseTo(8757.3, 0);
+    });
+
+    it('keeps the French relief on small tax bills, which everyone gets', () => {
+      // Profit 25,000, contributions 5,210.06, tax 900.89 less 489.35 of relief
+      const { contractor } = calculateComparison_main({
+        ...getDefaultInputs('EUR'),
+        euCountry: 'FR',
+        contractorHourlyRate: (25000 + 4600) / 1920,
+        contractorRetirementContribPercent: 0,
+      });
+      expect(contractor.incomeTax).toBeCloseTo(411.55, 2);
+    });
+  });
+
+  it.each([
+    ['GBP', 'inside-IR35'],
+    ['EUR', 'rough guide'],
+  ] as const)('says next to the %s tax row what the contractor model leaves out', (cur, words) => {
+    const { lineItems } = calculateComparison_main(getDefaultInputs(cur));
+    expect(lineItems.some((item) => item.note?.includes(words))).toBe(true);
+  });
+
+  it('stops the US retirement contribution at the 2026 plan limit', () => {
+    // Notice 2025-67: "increased in 2026 from $70,000 to $72,000". 300 x 2,000 hours x 15% = 90,000
+    const inputs = {
+      ...getDefaultInputs('USD'),
+      contractorHourlyRate: 300,
+      contractorWeeksPerYear: 50,
+    };
+    expect(calculateComparison_main(inputs).contractor.retirementContribution).toBe(72000);
+  });
+
+  it.each([
+    [40, 200000, 1.3],
+    [40, 60000, 1.7],
+    [35, 200000, 1.5],
+    [35, 60000, 2.0],
+  ])(
+    'at %i billed hours and $%i breaks even at the multiple the page names',
+    (hours, salary, x) => {
+      const inputs = {
+        ...getDefaultInputs('USD'),
+        contractorBillableHoursPerWeek: hours,
+        employeeSalary: salary,
+      };
+      const rate = calculateComparison_main(inputs).comparison.breakEvenContractRate ?? 0;
+      expect(rate / (salary / 2080)).toBeCloseTo(x, 1);
+    }
+  );
+
+  it('gives no break-even rate when there are no billable hours', () => {
+    const inputs = { ...getDefaultInputs('USD'), contractorBillableHoursPerWeek: 0 };
+    const { comparison } = calculateComparison_main(inputs);
+    expect(comparison.breakEvenContractRate).toBeNull();
+    expect(comparison.recommendedContractRate).toBeNull();
+  });
+
+  it.each(['USD', 'GBP', 'EUR'] as const)('reads a negative %s amount as 0', (currency) => {
+    const base = getDefaultInputs(currency);
+    expect(calculateComparison_main({ ...base, employeeSalary: -50000 })).toEqual(
+      calculateComparison_main({ ...base, employeeSalary: 0 })
+    );
+    expect(calculateComparison_main({ ...base, contractorBusinessExpensesMonthly: -500 })).toEqual(
+      calculateComparison_main({ ...base, contractorBusinessExpensesMonthly: 0 })
+    );
+  });
+
+  it.each(['USD', 'GBP', 'EUR'] as const)('stays finite in %s from zero to very large', (cur) => {
+    for (const amount of [0, 0.5, 1, 1e4, 1e9]) {
+      const { contractor, employee, comparison } = calculateComparison_main({
+        ...getDefaultInputs(cur),
+        contractorHourlyRate: amount,
+        employeeSalary: amount,
+      });
+      for (const n of [contractor, employee, comparison].flatMap((o) => Object.values(o))) {
+        if (n !== comparison.winner) expect(Number.isFinite(n)).toBe(true);
+      }
+    }
+  });
+
+  it('puts the minus sign before the currency symbol', () => {
+    expect(formatHourlyRate(-6.3, 'USD')).toBe('-$6.30/hr');
+    expect(formatHourlyRate(50, 'GBP')).toBe('£50.00/hr');
   });
 
   it('should produce consistent results', () => {

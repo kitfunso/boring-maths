@@ -3,11 +3,13 @@
  *
  * Calculate daily macronutrient needs based on body metrics and fitness goals.
  */
-import { calculateMacros, formatNumber } from './calculations';
+import { calculateMacros, findMissing, formatNumber } from './calculations';
 import {
   getDefaultInputs,
   activityLabels,
   goalLabels,
+  BODY_LIMITS,
+  MIN_AGE,
   type MacroCalculatorInputs,
   type ActivityLevel,
   type Goal,
@@ -26,6 +28,7 @@ import {
   ShareResults,
   PrintResults,
 } from '../../ui';
+import { signedGap } from '../../../lib/calorieFloor';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function MacroCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
@@ -36,6 +39,9 @@ export default function MacroCalculator() {
     defaults: getDefaultInputs,
     compute: calculateMacros,
   });
+
+  const limits = BODY_LIMITS[inputs.unitSystem];
+  const missing = findMissing(inputs);
 
   const handleUnitChange = (newUnit: UnitSystem) => {
     if (newUnit === inputs.unitSystem) return;
@@ -128,7 +134,7 @@ export default function MacroCalculator() {
                 <Input
                   id="age"
                   type="number"
-                  min={15}
+                  min={MIN_AGE}
                   max={100}
                   value={inputs.age}
                   onChange={(e) => updateInput('age', Number(e.currentTarget.value))}
@@ -145,8 +151,7 @@ export default function MacroCalculator() {
                 <Input
                   id="weight"
                   type="number"
-                  min={50}
-                  max={500}
+                  {...limits.weight}
                   value={inputs.weight}
                   onChange={(e) => updateInput('weight', Number(e.currentTarget.value))}
                 />
@@ -158,9 +163,9 @@ export default function MacroCalculator() {
                     <div className="flex-1">
                       <Input
                         id="heightFeet"
+                        aria-label="Height, feet"
                         type="number"
-                        min={3}
-                        max={8}
+                        {...limits.height}
                         value={inputs.heightFeet}
                         onChange={(e) => updateInput('heightFeet', Number(e.currentTarget.value))}
                       />
@@ -169,6 +174,7 @@ export default function MacroCalculator() {
                     <div className="flex-1">
                       <Input
                         id="heightInches"
+                        aria-label="Height, inches"
                         type="number"
                         min={0}
                         max={11}
@@ -187,8 +193,7 @@ export default function MacroCalculator() {
                   <Input
                     id="heightCm"
                     type="number"
-                    min={100}
-                    max={250}
+                    {...limits.height}
                     value={inputs.heightFeet}
                     onChange={(e) => updateInput('heightFeet', Number(e.currentTarget.value))}
                   />
@@ -245,8 +250,7 @@ export default function MacroCalculator() {
               <Input
                 id="proteinRatio"
                 type="number"
-                min={0.5}
-                max={2}
+                {...limits.protein}
                 step={0.1}
                 value={inputs.proteinRatio}
                 onChange={(e) => updateInput('proteinRatio', Number(e.currentTarget.value))}
@@ -262,108 +266,129 @@ export default function MacroCalculator() {
           <Divider />
 
           {/* Results */}
-          <div className="space-y-6">
-            {/* Primary Result - Daily Calories */}
-            <div className="rounded-2xl p-8 text-center border-2 bg-orange-950/50 border-orange-500/30">
-              <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
-                Daily Calorie Target
-              </p>
-              <p className="text-5xl md:text-6xl font-bold tabular-nums text-orange-400 mb-2">
-                {formatNumber(result.targetCalories)}
-              </p>
-              <p className="text-lg text-[var(--color-cream)]">calories per day</p>
-            </div>
-
-            {/* Macro Breakdown */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Daily Macronutrient Targets
-              </h3>
-              <Grid responsive={{ sm: 1, md: 3 }} gap="md">
-                <div className="text-center p-4 rounded-lg bg-blue-950/30 border border-blue-500/20">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Protein</p>
-                  <p className="font-bold text-blue-400 tabular-nums text-3xl">{result.protein}g</p>
-                  <p className="text-sm text-[var(--color-subtle)]">
-                    {result.proteinCalories} cal ({result.proteinPercent}%)
-                  </p>
-                </div>
-                <div className="text-center p-4 rounded-lg bg-green-950/30 border border-green-500/20">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Carbs</p>
-                  <p className="font-bold text-green-400 tabular-nums text-3xl">{result.carbs}g</p>
-                  <p className="text-sm text-[var(--color-subtle)]">
-                    {result.carbsCalories} cal ({result.carbsPercent}%)
-                  </p>
-                </div>
-                <div className="text-center p-4 rounded-lg bg-yellow-950/30 border border-yellow-500/20">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Fat</p>
-                  <p className="font-bold text-yellow-400 tabular-nums text-3xl">{result.fat}g</p>
-                  <p className="text-sm text-[var(--color-subtle)]">
-                    {result.fatCalories} cal ({result.fatPercent}%)
-                  </p>
-                </div>
-              </Grid>
-            </div>
-
-            {/* Calorie Breakdown */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Calorie Calculation
-              </h3>
-              <Grid responsive={{ sm: 2, md: 3 }} gap="md">
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">BMR</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
-                    {formatNumber(result.bmr)} cal
-                  </p>
-                  <p className="text-xs text-[var(--color-subtle)]">Base Metabolic Rate</p>
-                </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">TDEE</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
-                    {formatNumber(result.tdee)} cal
-                  </p>
-                  <p className="text-xs text-[var(--color-subtle)]">Maintenance Calories</p>
-                </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Target</p>
-                  <p className="font-bold text-orange-400 tabular-nums text-lg">
-                    {formatNumber(result.targetCalories)} cal
-                  </p>
-                  <p className="text-xs text-[var(--color-subtle)]">
-                    {inputs.goal === 'lose'
-                      ? '-500 deficit'
-                      : inputs.goal === 'gain'
-                        ? '+300 surplus'
-                        : 'Maintenance'}
-                  </p>
-                </div>
-              </Grid>
-            </div>
-
-            <Alert variant="tip" title="Track for accuracy:">
-              These are estimates based on formulas. Track your weight for 2-3 weeks and adjust
-              calories by 100-200 if you're not seeing expected results.
+          {missing ? (
+            <Alert variant="info" title={`Enter your ${missing}`}>
+              {missing === 'age'
+                ? `This calculator is for people aged ${MIN_AGE} or older.`
+                : `Your daily calories and macros show here when your ${missing} is filled in.`}
             </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Primary Result - Daily Calories */}
+              <div
+                role="status"
+                className="rounded-2xl p-8 text-center border-2 bg-orange-950/50 border-orange-500/30"
+              >
+                <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
+                  Daily Calorie Target
+                </p>
+                <p className="text-5xl md:text-6xl font-bold tabular-nums text-orange-400 mb-2">
+                  {formatNumber(result.targetCalories)}
+                </p>
+                <p className="text-lg text-[var(--color-cream)]">calories per day</p>
+              </div>
 
-            {/* Share & Print Results */}
-            <div className="flex justify-center gap-3 pt-4">
-              <ShareResults
-                result={`Daily targets: ${formatNumber(result.targetCalories)} cal | ${result.protein}g protein | ${result.carbs}g carbs | ${result.fat}g fat`}
-                calculatorName="Macro Calculator"
-              />
-              <PrintResults
-                title="Macro Calculator Results"
-                results={[
-                  { label: 'Daily Calories', value: `${formatNumber(result.targetCalories)} cal` },
-                  { label: 'Protein', value: `${result.protein}g (${result.proteinPercent}%)` },
-                  { label: 'Carbs', value: `${result.carbs}g (${result.carbsPercent}%)` },
-                  { label: 'Fat', value: `${result.fat}g (${result.fatPercent}%)` },
-                  { label: 'BMR', value: `${formatNumber(result.bmr)} cal` },
-                  { label: 'TDEE', value: `${formatNumber(result.tdee)} cal` },
-                ]}
-              />
+              {result.note && <Alert variant="warning">{result.note}</Alert>}
+
+              {/* Macro Breakdown */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Daily Macronutrient Targets
+                </h3>
+                <Grid responsive={{ sm: 1, md: 3 }} gap="md">
+                  <div className="text-center p-4 rounded-lg bg-blue-950/30 border border-blue-500/20">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Protein</p>
+                    <p className="font-bold text-blue-400 tabular-nums text-3xl">
+                      {result.protein}g
+                    </p>
+                    <p className="text-sm text-[var(--color-subtle)]">
+                      {result.proteinCalories} cal ({result.proteinPercent}%)
+                    </p>
+                  </div>
+                  <div className="text-center p-4 rounded-lg bg-green-950/30 border border-green-500/20">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Carbs</p>
+                    <p className="font-bold text-green-400 tabular-nums text-3xl">
+                      {result.carbs}g
+                    </p>
+                    <p className="text-sm text-[var(--color-subtle)]">
+                      {result.carbsCalories} cal ({result.carbsPercent}%)
+                    </p>
+                  </div>
+                  <div className="text-center p-4 rounded-lg bg-yellow-950/30 border border-yellow-500/20">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Fat</p>
+                    <p className="font-bold text-yellow-400 tabular-nums text-3xl">{result.fat}g</p>
+                    <p className="text-sm text-[var(--color-subtle)]">
+                      {result.fatCalories} cal ({result.fatPercent}%)
+                    </p>
+                  </div>
+                </Grid>
+              </div>
+
+              {/* Calorie Breakdown */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Calorie Calculation
+                </h3>
+                <Grid responsive={{ sm: 2, md: 3 }} gap="md">
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">BMR</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
+                      {formatNumber(result.bmr)} cal
+                    </p>
+                    <p className="text-xs text-[var(--color-subtle)]">Base Metabolic Rate</p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">TDEE</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums text-lg">
+                      {formatNumber(result.tdee)} cal
+                    </p>
+                    <p className="text-xs text-[var(--color-subtle)]">Maintenance Calories</p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Target</p>
+                    <p className="font-bold text-orange-400 tabular-nums text-lg">
+                      {formatNumber(result.targetCalories)} cal
+                    </p>
+                    <p className="text-xs text-[var(--color-subtle)]">
+                      {inputs.goal === 'lose'
+                        ? `${signedGap(result.targetCalories, result.tdee)} deficit`
+                        : inputs.goal === 'gain'
+                          ? `${signedGap(result.targetCalories, result.tdee)} surplus`
+                          : 'Maintenance'}
+                    </p>
+                  </div>
+                </Grid>
+              </div>
+
+              <Alert variant="tip" title="Track for accuracy:">
+                These are estimates based on formulas. Track your weight for 2-3 weeks and adjust
+                calories by 100-200 if you're not seeing expected results. The targets are for
+                adults who are not pregnant or breastfeeding.
+              </Alert>
+
+              {/* Share & Print Results */}
+              <div className="flex justify-center gap-3 pt-4">
+                <ShareResults
+                  result={`Daily targets: ${formatNumber(result.targetCalories)} cal | ${result.protein}g protein | ${result.carbs}g carbs | ${result.fat}g fat`}
+                  calculatorName="Macro Calculator"
+                />
+                <PrintResults
+                  title="Macro Calculator Results"
+                  results={[
+                    {
+                      label: 'Daily Calories',
+                      value: `${formatNumber(result.targetCalories)} cal`,
+                    },
+                    { label: 'Protein', value: `${result.protein}g (${result.proteinPercent}%)` },
+                    { label: 'Carbs', value: `${result.carbs}g (${result.carbsPercent}%)` },
+                    { label: 'Fat', value: `${result.fat}g (${result.fatPercent}%)` },
+                    { label: 'BMR', value: `${formatNumber(result.bmr)} cal` },
+                    { label: 'TDEE', value: `${formatNumber(result.tdee)} cal` },
+                  ]}
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

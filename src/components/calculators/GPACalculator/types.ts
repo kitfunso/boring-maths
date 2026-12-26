@@ -30,8 +30,9 @@ export interface GPACalculatorResult {
   letterGrade: string;
 }
 
-// Standard 4.0 scale
+// Standard 4.0 scale, where A+ is worth the same as A
 export const gradePoints4_0: Record<string, number> = {
+  'A+': 4.0,
   A: 4.0,
   'A-': 3.7,
   'B+': 3.3,
@@ -63,10 +64,8 @@ export const gradePoints4_3: Record<string, number> = {
   F: 0.0,
 };
 
-export function getGradeOptions(scale: GradeScale): string[] {
-  return scale === '4.3'
-    ? ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F']
-    : ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
+export function getGradePoints(scale: GradeScale): Record<string, number> {
+  return scale === '4.3' ? gradePoints4_3 : gradePoints4_0;
 }
 
 export function getDefaultInputs(): GPACalculatorInputs {

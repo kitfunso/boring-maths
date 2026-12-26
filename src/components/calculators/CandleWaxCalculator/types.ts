@@ -89,15 +89,15 @@ export const WAX_TYPES = [
   },
 ];
 
-// Common container sizes
+// Common container sizes: inside sizes that give the volume to the rim of real jars and tins
 export const CONTAINER_PRESETS = [
   { label: '4oz Tin', diameter: 2.6, height: 1.5, shape: 'cylinder' as const },
   { label: '8oz Tin', diameter: 3.0, height: 2.25, shape: 'cylinder' as const },
-  { label: '8oz Straight Side', diameter: 2.75, height: 3.5, shape: 'cylinder' as const },
-  { label: '9oz Tumbler', diameter: 3.0, height: 3.5, shape: 'cylinder' as const },
-  { label: '12oz Status', diameter: 3.5, height: 3.5, shape: 'cylinder' as const },
-  { label: '16oz Mason', diameter: 3.0, height: 5.0, shape: 'cylinder' as const },
-  { label: '3-Wick 14oz', diameter: 4.5, height: 3.0, shape: 'cylinder' as const },
+  { label: '8oz Straight Side', diameter: 2.5, height: 3.4, shape: 'cylinder' as const },
+  { label: '9oz Tumbler', diameter: 3.0, height: 3.05, shape: 'cylinder' as const },
+  { label: '12oz Status', diameter: 3.4, height: 2.5, shape: 'cylinder' as const },
+  { label: '16oz Mason', diameter: 3.0, height: 4.2, shape: 'cylinder' as const },
+  { label: '3-Wick 14oz', diameter: 3.8, height: 2.25, shape: 'cylinder' as const },
 ];
 
 // Wick sizing guide (approximate)

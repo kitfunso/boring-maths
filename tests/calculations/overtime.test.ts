@@ -2,12 +2,20 @@
  * OvertimeCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import {
   calculateOvertime,
   overtimeDeduction,
 } from '../../src/components/calculators/OvertimeCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/OvertimeCalculator/types';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('OvertimeCalculator', () => {
   describe('calculateOvertime', () => {
@@ -49,11 +57,28 @@ describe('OvertimeCalculator', () => {
       expect(hoh.pushesIntoBracket).toBe(false);
     });
 
+    it('compares overtime with a regular hour after the same taxes', () => {
+      // 62,400 + 30/hr: 40% tax and 2% NI on both, so 45 x 0.58 = 26.10 against 30 x 0.58 = 17.40
+      const result = calculateOvertime({
+        ...getDefaultInputs('GBP'),
+        hourlyRate: 30,
+        currentAnnualIncome: 62400,
+        overtimeHours: 5,
+      });
+      expect(result.effectiveHourlyRate).toBeCloseTo(26.1, 2);
+      expect(result.regularHourNet).toBeCloseTo(17.4, 2);
+    });
+
     it('UK overtime pays income tax and National Insurance through the UK calculator', () => {
       // 37500 to 51540: tax 4986 to 8048, NI 1994.40 to 3041.40; 3062 + 1047 = 4109
       const result = calculateOvertime(getDefaultInputs('GBP'));
       expect(result.annualGrossOT).toBe(14040);
       expect(result.totalOTTax).toBe(4109);
+    });
+
+    it('UK overtime from 100,000 to 114,040 loses 62%: 40% tax, 20% lost allowance, 2% NI', () => {
+      const result = calculateOvertime({ ...getDefaultInputs('GBP'), currentAnnualIncome: 100000 });
+      expect(result.totalOTTax).toBeCloseTo(8704.8, 0);
     });
   });
 

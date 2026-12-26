@@ -4,7 +4,7 @@
  * Calculate tonnes of gravel, volume, bulk bags, and optional cost
  * for driveways, paths, and beds. Uses the shared design-system UI kit.
  */
-import { calculateGravelCalculator } from './calculations';
+import { calculateGravelCalculator, FT_TO_M } from './calculations';
 import {
   getDefaultInputs,
   GRAVEL_TYPES,
@@ -36,6 +36,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 const UNIT_OPTIONS = [
   { value: 'm', label: 'Metres' },
@@ -52,7 +53,8 @@ export default function GravelCalculator() {
     GravelCalculatorInputs,
     GravelCalculatorResult
   >({
-    slug: 'calc-gravel-calculator-inputs',
+    // -v2: the first key holds pound amounts saved with a dollar sign.
+    slug: 'calc-gravel-calculator-inputs-v2',
     defaults: () => getDefaultInputs(getInitialCurrency('GBP')),
     compute: calculateGravelCalculator,
   });
@@ -62,7 +64,22 @@ export default function GravelCalculator() {
   const dimUnitLabel = inputs.unit === 'ft' ? 'feet' : 'metres';
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    updateInput('currency', newCurrency);
+    const { pricePerTonne } = getDefaultInputs(newCurrency);
+    setInputs((prev) => ({ ...prev, currency: newCurrency, pricePerTonne }));
+  };
+
+  const handleUnitChange = (unit: GravelUnit) => {
+    setInputs((prev) => {
+      if (unit === prev.unit) return prev;
+      const convert = (side: number) => tidyNumber(unit === 'ft' ? side / FT_TO_M : side * FT_TO_M);
+      return {
+        ...prev,
+        unit,
+        length: convert(prev.length),
+        width: convert(prev.width),
+        depth: convert(prev.depth),
+      };
+    });
   };
 
   // Selecting a named gravel type sets its typical density. 'custom' keeps
@@ -98,7 +115,7 @@ export default function GravelCalculator() {
                 <ButtonGroup
                   options={UNIT_OPTIONS}
                   value={inputs.unit}
-                  onChange={(value) => updateInput('unit', value as GravelUnit)}
+                  onChange={(value) => handleUnitChange(value as GravelUnit)}
                   columns={2}
                 />
               </div>
@@ -146,7 +163,9 @@ export default function GravelCalculator() {
                   }
                 />
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  A 50mm (0.05m) layer suits paths; 75mm to 100mm suits driveways.
+                  {inputs.unit === 'ft'
+                    ? 'A 0.16 ft (2 in) layer suits paths; 0.25 to 0.33 ft (3 to 4 in) suits driveways.'
+                    : 'A 50mm (0.05m) layer suits paths; 75mm to 100mm suits driveways.'}
                 </p>
               </div>
 
@@ -160,6 +179,7 @@ export default function GravelCalculator() {
               <div>
                 <Label htmlFor="gravelType">Gravel Type</Label>
                 <Select
+                  id="gravelType"
                   options={GRAVEL_TYPE_OPTIONS}
                   value={inputs.gravelType}
                   onChange={(value) => handleGravelTypeChange(value as GravelType)}
@@ -230,14 +250,14 @@ export default function GravelCalculator() {
             <div className="space-y-6">
               {result.isInvalid ? (
                 <Alert variant="warning" title="Enter your dimensions:">
-                  Enter length, width, and depth above to see how much gravel you need.
+                  Enter length, width, depth, and density above to see how much gravel you need.
                 </Alert>
               ) : (
                 <>
                   <ResultCard
                     label="Gravel Needed"
                     value={`${result.tonnes} tonnes`}
-                    subtitle={`${result.volumeM3} cubic metres at ${inputs.wastePct}% extra allowance`}
+                    subtitle={`${result.volumeM3} cubic metres at ${Math.max(0, inputs.wastePct)}% extra allowance`}
                     footer={
                       inputs.pricePerTonne > 0 ? (
                         <>

@@ -10,9 +10,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import AgeCalculator from '../../components/calculators/AgeCalculator/AgeCalculator';
 
-const title = 'Free Age Calculator: How Old Am I in Years, Months & Days? | Boring Math';
+const title = 'Free Age Calculator: How Old Am I in Years, Months & Days?';
 const description =
-  'Free age calculator: find your exact age in years, months, days, hours & minutes. Calculate age between two dates, see days until next birthday, and discover your zodiac sign.';
+  'Free age calculator: find your exact age in years, months, days and hours. Count the years between two dates, the days to your next birthday, and your zodiac sign.';
 const keywords =
   'age calculator, how old am I, calculate age from birthday, age in days calculator, age difference calculator, birthday countdown, chronological age calculator, age between two dates';
 const canonicalURL = '/calculators/age-calculator';
@@ -53,7 +53,7 @@ const faqs = [
   {
     question: 'How many days have I been alive?',
     answer:
-      'This calculator shows your total days lived. It multiplies years by 365, adds days for leap years, and accounts for the exact number of days in each month since your birth.',
+      'This calculator shows your total days lived. It counts every calendar day from your birth date to the date you choose, leap days included.',
   },
   {
     question: 'How can I calculate my age at a specific date?',
@@ -63,7 +63,7 @@ const faqs = [
   {
     question: 'Are zodiac signs accurate?',
     answer:
-      'The calculator shows both Western zodiac (based on birth month/day) and Chinese zodiac (based on birth year). These are traditional astrological systems and are provided for fun and cultural interest.',
+      'The calculator shows both Western zodiac (based on birth month/day) and Chinese zodiac (based on the Chinese year of birth, which starts at the new year in January or February). These are traditional astrological systems and are provided for fun and cultural interest.',
   },
   {
     question: 'How do I calculate age between two dates?',
@@ -141,7 +141,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Zodiac signs</strong> show both your Western astrological sign (based on birth date) and
-      Chinese zodiac animal (based on birth year).
+      Chinese zodiac animal (based on the Chinese year of your birth).
     </p>
   </ContentSection>
 

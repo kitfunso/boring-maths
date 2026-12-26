@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SolarCalculator from '../../components/calculators/SolarCalculator/SolarCalculator';
 
 // SEO Configuration
-const title = 'Free Solar Panel Calculator: Payback Period & Savings | Boring Math';
+const title = 'Free Solar Panel Calculator: Payback Period & Savings';
 const description =
   'Calculate solar panel system costs, payback period, and 25-year savings. Factor in tax credits, rebates, and electricity rate increases to see your true ROI.';
 const keywords =
@@ -39,7 +39,7 @@ const relatedCalculators = [
   },
   {
     title: 'EV vs Gas Calculator',
-    description: 'Compare electric vs gas car costs over 10 years.',
+    description: 'Compare electric vs gas car costs over 1 to 15 years.',
     href: '/calculators/ev-vs-gas-calculator/',
     icon: 'calculator' as const,
     color: 'blue' as const,
@@ -59,27 +59,27 @@ const faqs = [
   {
     question: 'How long does it take for solar panels to pay for themselves?',
     answer:
-      'The average solar payback period in the US is 6-9 years, depending on your electricity rates, sun exposure, system cost, and available incentives. After payback, you enjoy free electricity for the remaining 15-20 years of the system warranty.',
+      'With the US defaults here (a 7 kW system for $19,250, power at $0.18/kWh, no federal credit), payback takes about 9 years. At $0.12/kWh and a $120 monthly bill it takes about 12.7 years. Sun exposure, system cost, and local incentives move it too. After payback, the power that you use yourself costs nothing for the rest of the system life.',
   },
   {
     question: 'How much can I save with solar panels over 25 years?',
     answer:
-      'A typical 7kW residential system can save $25,000-$50,000+ over 25 years, depending on your electricity rates and rate increases. With 3% annual electricity rate increases (the historical average), savings compound significantly over time.',
+      'With the US defaults here, a 7 kW system saves about $66,600 over 25 years before its cost. That assumes electricity prices rise 3% a year and panels lose 0.5% of their output a year. With no price rise the saving is about $46,000.',
   },
   {
     question: 'What is the federal solar tax credit?',
     answer:
-      'The US federal solar Investment Tax Credit (ITC) allows you to deduct 30% of your solar installation cost from your federal taxes through 2032. This applies to both purchased and financed systems. The credit steps down to 26% in 2033 and 22% in 2034.',
+      'The US federal Residential Clean Energy Credit paid back 30% of the cost of a home solar system. The IRS says the credit is not available for any property placed in service after December 31, 2025, so a system installed now gets no federal credit. State credits, utility rebates and local schemes may still apply.',
   },
   {
     question: 'How much does a home solar system cost?',
     answer:
-      'Average residential solar costs $2.50-$3.50 per watt before incentives. A typical 7kW system costs $17,500-$24,500 before the 30% federal tax credit. After incentives, net costs are typically $12,000-$17,000.',
+      'Average residential solar costs $2.50-$3.50 per watt before incentives. A typical 7kW system costs $17,500-$24,500. State credits and local rebates can lower that, but the federal home solar credit ended for systems placed in service after December 31, 2025.',
   },
   {
     question: 'How many solar panels do I need?',
     answer:
-      'Most homes need a 5-10 kW system. Divide your annual kWh usage by your area peak sun hours (typically 4-6) and by 365 to estimate kW needed. A 7kW system with 400W panels needs about 18 panels, covering roughly 350 sq ft of roof space.',
+      'Most homes need a 5-10 kW system. Divide your annual kWh usage by your area peak sun hours (typically 4-6), by 365, and by 0.85 for system losses to estimate the kW needed. For 12,000 kWh a year and 5 sun hours that is about 7.7 kW. A 7kW system with 400W panels needs about 18 panels, covering roughly 350 sq ft of roof space.',
   },
   {
     question: 'Should I finance or pay cash for solar?',
@@ -94,7 +94,7 @@ const faqs = [
   {
     question: 'What affects solar panel payback period?',
     answer:
-      'Key factors: electricity rates (higher = faster payback), sun exposure, system cost, available incentives, and financing terms. Areas with high electricity rates ($0.20+/kWh) and good sun often see 5-7 year payback periods.',
+      'Key factors: electricity rates (higher = faster payback), sun exposure, system cost, available incentives, and financing terms. At $0.25/kWh and a $250 monthly bill, the default US system pays back in about 6.6 years.',
   },
 ];
 
@@ -139,40 +139,55 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <p>
       Select a <strong>system size</strong> preset or enter custom values. System cost is estimated automatically
-      based on average installation costs, but you can enter actual quotes you have received.
+      based on average installation costs, but you can enter actual quotes you have received. The UK estimate
+      has VAT at 0% to 31 March 2027 and at 5% from 1 April 2027.
     </p>
     <p>
       Enter your <strong>monthly electricity bill</strong> and <strong>rate per kWh</strong> from your
       utility bill. These determine your potential savings. Include the expected annual rate increase
-      (historically about 3% per year).
+      (the 3% default is an assumption).
+    </p>
+    <p>
+      Enter the <strong>export rate</strong> you are paid for surplus power. In Great Britain that is
+      your Smart Export Guarantee tariff, and the default is 12p per kWh. Export pay stays flat over the
+      25 years.
     </p>
     <p>
       Adjust <strong>peak sun hours</strong> for your location (3-6 hours typical in most areas) and
       <strong>system efficiency</strong> (80-85% accounts for inverter losses and shading).
     </p>
     <p>
-      Enter available <strong>incentives</strong>: federal tax credit (30% through 2032 in the US),
-      state credits, and local rebates. Enable financing to see monthly payment estimates.
+      Enter available <strong>incentives</strong>: state credits and local rebates. The US federal
+      credit ended for systems placed in service after December 31, 2025, so that field starts at 0.
+      Enable financing to see the monthly payment. The loan interest then counts in the payback and
+      the ROI.
     </p>
   </ContentSection>
 
   <!-- Understanding Results Section -->
   <ContentSection title="Understanding Your Results">
     <p>
-      <strong>Payback period</strong> is when cumulative savings equal your net system cost. Shorter is
-      better - most residential solar systems pay back in 6-9 years.
+      <strong>Payback period</strong> is when cumulative savings equal your net system cost, plus the
+      loan interest if you finance. Shorter is better. The US defaults give about 9 years.
     </p>
     <p>
       <strong>25-year savings</strong> represents total electricity cost avoided over the typical warranty
-      period. This accounts for annual electricity rate increases.
+      period, plus export pay for power above your yearly use. This accounts for annual electricity rate
+      increases and for panel wear of 0.5% a year. It treats every kWh up to your yearly use as one you
+      do not buy. Without net metering or a battery you export part of that power too, so your real savings
+      are lower.
     </p>
     <p>
-      <strong>ROI percentage</strong> compares your 25-year savings to net system cost. A 200% ROI means
+      <strong>ROI percentage</strong> compares your 25-year savings to that same total. A 200% ROI means
       you earn back 3x what you invested (your money + 2x profit).
     </p>
     <p>
       <strong>Bill coverage</strong> shows what percentage of your electricity usage the system produces.
       100% coverage means the system fully offsets your usage on an annual basis.
+    </p>
+    <p>
+      The <strong>CO2 figure</strong> uses the US grid average of 0.8 lb per kWh for every currency, so
+      outside the US it is only a rough guide.
     </p>
   </ContentSection>
 

@@ -2,9 +2,20 @@
  * UsCapitalGainsTaxCalculator Calculator - Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { calculateCapitalGainsTax } from '../../src/components/calculators/USCapitalGainsTaxCalculator/calculations';
-import { getDefaultInputs } from '../../src/components/calculators/USCapitalGainsTaxCalculator/types';
+import {
+  getDefaultInputs,
+  lossDeductionLimit,
+} from '../../src/components/calculators/USCapitalGainsTaxCalculator/types';
+
+// The figures below are the 2026 ones; rates-2027-*.test.ts covers the switch
+beforeAll(() => {
+  vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('UsCapitalGainsTaxCalculator', () => {
   describe('calculateCapitalGainsTax', () => {
@@ -21,6 +32,38 @@ describe('UsCapitalGainsTaxCalculator', () => {
       expect(result.niitApplies).toBe(false);
       expect(result.niitAmount).toBe(0);
       expect(result.totalTax).toBe(1100);
+    });
+
+    it.each([
+      // 200,000 gain on 75,000 income: 30,000 at 15% plus 3.8% of 75,000 without the exclusion
+      ['a second home', 'single', false, 60, 500000, 32850],
+      ['a main home', 'single', true, 60, 500000, 0],
+      // 700,000 gain less 250,000: 450,000 stacked on 58,900 taxable at 15%, NIIT on 325,000
+      ['a main home above the exclusion', 'single', true, 60, 1000000, 79850],
+      ['a joint main home at the exclusion', 'married_jointly', true, 60, 800000, 0],
+      // under 24 months the 2-year test cannot be met
+      ['a home held 23 months', 'single', true, 23, 500000, 32850],
+    ] as const)('taxes %s', (_name, filingStatus, isMainHome, months, salePrice, tax) => {
+      const result = calculateCapitalGainsTax({
+        ...getDefaultInputs(),
+        filingStatus,
+        isMainHome,
+        assetType: 'real_estate',
+        purchasePrice: 300000,
+        salePrice,
+        holdingPeriodMonths: months,
+      });
+      expect(result.totalTax).toBe(tax);
+    });
+
+    it('charges no investment income tax on a loss, whatever the other income', () => {
+      const inputs = { ...getDefaultInputs(), salePrice: 5000, otherIncome: 250000 };
+      expect(calculateCapitalGainsTax(inputs).niitApplies).toBe(false);
+    });
+
+    it('halves the yearly loss deduction for married filing separately', () => {
+      expect(lossDeductionLimit('married_separately')).toBe(1500);
+      expect(lossDeductionLimit('single')).toBe(3000);
     });
 
     it('should apply the 2026 married filing separately 0% and 15% tops', () => {

@@ -2,6 +2,12 @@
  * Age Calculator - Calculation Logic
  */
 
+import {
+  daysBetween,
+  diffYearsMonthsDays,
+  formatDate,
+  parseIsoDate,
+} from '../../../lib/calendarDate';
 import type { AgeCalculatorInputs, AgeResult } from './types';
 
 const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -57,6 +63,17 @@ function getZodiacSign(month: number, day: number): string {
   return 'Unknown';
 }
 
+/** The Chinese year, which starts at the new year in January or February and not on 1 January. */
+function lunarYear(date: Date): number {
+  const format = new Intl.DateTimeFormat('en-US-u-ca-chinese', {
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const parts: { type: string; value: string }[] = format.formatToParts(date);
+  const year = Number(parts.find((part) => part.type === 'relatedYear')?.value);
+  return Number.isFinite(year) ? year : date.getUTCFullYear();
+}
+
 /**
  * Get Chinese zodiac from year
  */
@@ -66,63 +83,70 @@ function getChineseZodiac(year: number): string {
   return CHINESE_ZODIAC[index >= 0 ? index : index + 12];
 }
 
-/**
- * Calculate difference between two dates in years, months, days
- */
-function calculateDateDiff(from: Date, to: Date): { years: number; months: number; days: number } {
-  let years = to.getFullYear() - from.getFullYear();
-  let months = to.getMonth() - from.getMonth();
-  let days = to.getDate() - from.getDate();
-
-  if (days < 0) {
-    months--;
-    // Get days in previous month
-    const prevMonth = new Date(to.getFullYear(), to.getMonth(), 0);
-    days += prevMonth.getDate();
-  }
-
-  if (months < 0) {
-    years--;
-    months += 12;
-  }
-
-  return { years, months, days };
+/** Blank figures with the text that asks for a date. */
+function blankResult(message: string): AgeResult {
+  return {
+    message,
+    years: 0,
+    months: 0,
+    days: 0,
+    totalDays: 0,
+    totalWeeks: 0,
+    totalMonths: 0,
+    totalHours: 0,
+    daysUntilBirthday: 0,
+    nextBirthday: '',
+    dayOfWeekBorn: '',
+    zodiacSign: '',
+    chineseZodiac: '',
+  };
 }
 
 /**
  * Calculate age and related metrics
  */
 export function calculateAge(inputs: AgeCalculatorInputs): AgeResult {
-  const { birthDate, targetDate } = inputs;
+  const birth = parseIsoDate(inputs.birthDate);
+  const target = parseIsoDate(inputs.targetDate);
+  if (!birth || !target) return blankResult('Enter a date of birth and a date to count to.');
+  if (birth > target) return blankResult('The date of birth is after the date to count to.');
 
-  const birth = new Date(birthDate);
-  const target = new Date(targetDate);
+  // Someone born on February 29 has the birthday on February 28 in a year without that day
+  const birthdayIn = (year: number): Date => {
+    const monthLength = new Date(Date.UTC(year, birth.getUTCMonth() + 1, 0)).getUTCDate();
+    const day = Math.min(birth.getUTCDate(), monthLength);
+    return new Date(Date.UTC(year, birth.getUTCMonth(), day));
+  };
+  const targetYear = target.getUTCFullYear();
 
   // Basic age calculation
-  const { years, months, days } = calculateDateDiff(birth, target);
+  const { years, months, days } =
+    daysBetween(birthdayIn(targetYear), target) === 0
+      ? { years: targetYear - birth.getUTCFullYear(), months: 0, days: 0 }
+      : diffYearsMonthsDays(birth, target);
 
   // Total metrics
-  const msPerDay = 24 * 60 * 60 * 1000;
-  const totalDays = Math.floor((target.getTime() - birth.getTime()) / msPerDay);
+  const totalDays = daysBetween(birth, target);
   const totalWeeks = Math.floor(totalDays / 7);
   const totalMonths = years * 12 + months;
   const totalHours = totalDays * 24;
 
   // Next birthday
-  let nextBirthday = new Date(target.getFullYear(), birth.getMonth(), birth.getDate());
+  let nextBirthday = birthdayIn(targetYear);
   if (nextBirthday <= target) {
-    nextBirthday = new Date(target.getFullYear() + 1, birth.getMonth(), birth.getDate());
+    nextBirthday = birthdayIn(targetYear + 1);
   }
-  const daysUntilBirthday = Math.ceil((nextBirthday.getTime() - target.getTime()) / msPerDay);
+  const daysUntilBirthday = daysBetween(target, nextBirthday);
 
   // Day of week born
-  const dayOfWeekBorn = DAYS_OF_WEEK[birth.getDay()];
+  const dayOfWeekBorn = DAYS_OF_WEEK[birth.getUTCDay()];
 
   // Zodiac signs
-  const zodiacSign = getZodiacSign(birth.getMonth() + 1, birth.getDate());
-  const chineseZodiac = getChineseZodiac(birth.getFullYear());
+  const zodiacSign = getZodiacSign(birth.getUTCMonth() + 1, birth.getUTCDate());
+  const chineseZodiac = getChineseZodiac(lunarYear(birth));
 
   return {
+    message: null,
     years,
     months,
     days,
@@ -131,7 +155,7 @@ export function calculateAge(inputs: AgeCalculatorInputs): AgeResult {
     totalMonths,
     totalHours,
     daysUntilBirthday,
-    nextBirthday: nextBirthday.toLocaleDateString('en-US', {
+    nextBirthday: formatDate(nextBirthday, {
       weekday: 'long',
       year: 'numeric',
       month: 'long',

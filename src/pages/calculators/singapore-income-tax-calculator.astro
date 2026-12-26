@@ -1,5 +1,5 @@
 ---
-/** Singapore Resident Income Tax Calculator page, YA2026 progressive rates. */
+/** Singapore Resident Income Tax Calculator page. The rates are the same for every Year of Assessment from 2024. */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
 import SEOHead from '../../components/common/SEOHead.astro';
@@ -8,12 +8,14 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeIncomeTax } from '../../components/calculators/SingaporeIncomeTax';
+import { rateYear } from '../../lib/rateYear';
 
-const title = 'Singapore Income Tax Calculator YA2026 | Boring Math';
-const description =
-  'Estimate your Singapore resident income tax for Year of Assessment 2026. See total tax, effective rate, marginal rate and the full bracket breakdown using the published progressive rates.';
-const keywords =
-  'singapore income tax calculator, singapore tax calculator 2026, ya2026 tax calculator, iras tax calculator, singapore resident tax rates, singapore chargeable income calculator';
+// Tax filed in a year is for income of the year before: YA2027 is income earned in 2026.
+const year = rateYear();
+
+const title = `Singapore Income Tax Calculator YA${year} | Boring Math`;
+const description = `Estimate your Singapore resident income tax for Year of Assessment ${year}. See total tax, effective rate, marginal rate and the full bracket breakdown.`;
+const keywords = `singapore income tax calculator, singapore tax calculator ${year}, ya${year} tax calculator, iras tax calculator, singapore resident tax rates, singapore chargeable income calculator`;
 const canonicalURL = '/calculators/singapore-income-tax-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -25,7 +27,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'Singapore CPF Retirement Sum Calculator',
-    description: 'See where your CPF balance sits against the 2026 retirement sums.',
+    description: `See where your CPF balance sits against the ${year} retirement sums.`,
     href: '/calculators/singapore-cpf-retirement-sum-calculator/',
     icon: 'shield' as const,
     color: 'ocean' as const,
@@ -55,14 +57,13 @@ const relatedCalculators = [
 
 const faqs = [
   {
-    question: 'What income tax rates apply for YA2026 in Singapore?',
-    answer:
-      'Singapore uses progressive resident rates from 0% on the first 20,000 dollars of chargeable income up to 24% on the amount above 1,000,000 dollars, in twelve bands. These rates are unchanged from YA2024 and YA2025. This calculator uses the same published bracket table, confirmed against PwC Tax Summaries and Statrys because IRAS serves its rate page as a JavaScript app that cannot be read directly.',
+    question: `What income tax rates apply for YA${year} in Singapore?`,
+    answer: `Singapore uses progressive resident rates from 0% on the first 20,000 dollars of chargeable income up to 24% on the amount above 1,000,000 dollars, in thirteen bands. These rates have applied since YA2024. YA${year} taxes the income you earned in ${year - 1}; income earned in ${year} is taxed in YA${year + 1}, for which the IRAS table so far shows the same rates. This calculator uses the bracket table that IRAS publishes for tax residents.`,
   },
   {
     question: 'What is chargeable income and how is it different from my salary?',
     answer:
-      'Chargeable income is your assessable income (broadly your total income for the year) minus any personal reliefs you qualify for, such as CPF relief, earned income relief or course fees relief. Tax is calculated on chargeable income, not on your gross salary. This calculator lets you enter a total reliefs figure so you can see the effect, or leave it at zero to tax the full assessable income.',
+      'Chargeable income is your assessable income (broadly your total income for the year) minus any personal reliefs you qualify for, such as CPF relief, earned income relief or parent relief. Tax is calculated on chargeable income, not on your gross salary. This calculator lets you enter a total reliefs figure so you can see the effect, or leave it at zero to tax the full assessable income. IRAS allows at most 80,000 dollars of personal reliefs in total for each Year of Assessment, so the calculator ignores anything above that.',
   },
   {
     question: 'How does the progressive bracket system actually work?',
@@ -87,7 +88,7 @@ const faqs = [
   {
     question: 'Why does the tax jump so much between some of the bands?',
     answer:
-      'The rate steps are uneven by design: they rise slowly through the lower bands (2%, 3.5%, 7%) to keep tax low for modest incomes, then rise in half-point and full-point steps through the middle bands, before larger jumps to 22%, 23% and 24% at the top. Each step only applies to the income inside that band, so a jump in the rate table does not mean a jump in your total tax bill at that exact income level.',
+      'The rate steps are uneven by design: they start low (2%, 3.5%, 7%) to keep tax low for modest incomes, climb quickly from 11.5% to 18% between 80,000 and 200,000 dollars, then rise in small steps of half a point to two points up to 24% at the top. Each step only applies to the income inside that band, so a jump in the rate table does not mean a jump in your total tax bill at that exact income level.',
   },
   {
     question: 'Are these the same rates for non-residents?',
@@ -121,7 +122,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Singapore Income Tax Calculator"
-    description="Estimate your YA2026 resident income tax, effective rate, marginal rate and full bracket breakdown."
+    description={`Estimate your YA${year} resident income tax, effective rate, marginal rate and full bracket breakdown.`}
     faqs={faqs}
   />
 
@@ -131,10 +132,11 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="How to use this calculator">
     <p>
-      Enter your annual assessable income, your total income for the year before reliefs. If you
-      want to see the effect of reliefs such as CPF relief or earned income relief, enter their
-      combined total in the second field; the calculator subtracts it to give your chargeable
-      income. Leave it at zero to tax the full assessable income instead.
+      Enter your annual assessable income, your total income for the year before reliefs. For Year
+      of Assessment {year} that is what you earned in {year - 1}. If you want to see the effect of
+      reliefs such as CPF relief or earned income relief, enter their combined total in the second
+      field; the calculator subtracts it, up to the IRAS limit of 80,000 dollars, to give your
+      chargeable income. Leave it at zero to tax the full assessable income instead.
     </p>
     <p>
       Results update instantly with no submit button. The headline figure is your total tax payable,
@@ -150,9 +152,9 @@ const schemaBreadcrumbs = [
   <ContentSection title="How it is calculated">
     <p>
       Singapore resident individuals pay income tax on a progressive bracket system for Year of
-      Assessment 2026: 0% on the first 20,000 dollars of chargeable income, then rising through 2%,
-      3.5%, 7%, 11.5%, 15%, 18%, 19%, 19.5%, 20%, 22% and 23% across the middle bands, up to 24% on
-      chargeable income above 1,000,000 dollars.
+      Assessment {year}: 0% on the first 20,000 dollars of chargeable income, then rising through
+      2%, 3.5%, 7%, 11.5%, 15%, 18%, 19%, 19.5%, 20%, 22% and 23% across the middle bands, up to 24%
+      on chargeable income above 1,000,000 dollars.
     </p>
     <p>
       The calculator walks through each band in order. Only the slice of your chargeable income that
@@ -162,7 +164,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Effective rate is total tax divided by chargeable income. Marginal rate is the rate of the
-      highest band your income reaches, the rate that would apply to your next dollar earned.
+      highest band your income reaches, the rate on your last dollar. At the exact top of a band,
+      such as 80,000 dollars, the next dollar is taxed at the next band's rate.
     </p>
   </ContentSection>
 
@@ -179,18 +182,23 @@ const schemaBreadcrumbs = [
       rate, which is normal for middle incomes under this system.
     </p>
     <p>
-      Treat the result as a planning estimate for the YA2026 tax year. It does not include specific
-      reliefs beyond the total you enter, tax rebates, or non-resident tax rules. Confirm figures
-      that matter against the official IRAS calculator or your Notice of Assessment.
+      Treat the result as a planning estimate for Year of Assessment {year}, which taxes income
+      earned in {year - 1}. It does not include specific reliefs beyond the total you enter, tax
+      rebates, or non-resident tax rules. Confirm figures that matter against the official IRAS
+      calculator or your Notice of Assessment.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRAS: Individual Income Tax rates',
         href: 'https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates',
+      },
+      {
+        label: 'IRAS: Tax reliefs and the personal income tax relief cap',
+        href: 'https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-reliefs-rebates-and-deductions/tax-reliefs',
       },
     ]}
   />

@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import MaterialsMarkupCalculator from '../../components/calculators/MaterialsMarkupCalculator/MaterialsMarkupCalculator';
 
 // SEO Configuration
-const title = 'Materials Markup Calculator | Markup vs Margin Explained | Boring Math';
+const title = 'Materials Markup Calculator | Markup vs Margin Explained';
 const description =
-  'Calculate selling prices from cost and markup percentage. Understand the difference between markup and margin with visual explanations. Includes typical markups by trade. Free, no signup.';
+  'Calculate selling prices from cost and markup percentage. Understand the difference between markup and margin with visual explanations.';
 const keywords =
   'materials markup calculator, markup vs margin, markup calculator, margin calculator, cost plus markup, trade markup, profit margin calculator, selling price calculator, contractor markup, plumbing markup';
 const canonicalURL = '/calculators/materials-markup-calculator';
@@ -117,7 +117,7 @@ const faqs = [
   {
     question: 'What happens if I set margin to 100%?',
     answer:
-      'A 100% margin would mean the entire selling price is profit and the cost is zero, which is impossible for physical materials. The calculator caps margin below 100%. In practice, margins above 60-70% are rare for materials in most trades.',
+      'A 100% margin would mean the entire selling price is profit and the cost is zero, which is impossible for physical materials. The calculator shows an error at 100% or more. In practice, margins above 60-70% are rare for materials in most trades.',
   },
 ];
 
@@ -167,7 +167,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter the <strong>cost price</strong> per unit. This is what you pay your supplier for the materials
-      before any markup.
+      before any markup. If you are VAT registered, enter it without the VAT you reclaim, and add VAT
+      to the selling price on your invoice.
     </p>
     <p>
       Enter the <strong>markup or margin percentage</strong>, or the selling price depending on your

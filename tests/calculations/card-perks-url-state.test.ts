@@ -45,6 +45,7 @@ describe('Card Perks Calculator URL state', () => {
         avios: 1.8,
         membershipRewards: 1.8,
         virginPoints: 1.8,
+        revpoints: 1.8,
       },
       loungeVisitValue: 30,
       insuranceValue: 45,

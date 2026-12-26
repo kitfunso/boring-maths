@@ -1,11 +1,12 @@
 /**
  * Home Affordability Calculator - Unit Tests
  *
- * Expected values are hand-computed from the 28/36 rule plus the fixed-point
- * tax/insurance loop. The mortgage math is the standard amortization formula
+ * Expected values are hand-computed from the 28/36 rule, with tax, insurance and
+ * PMI solved as one equation in the price. The mortgage math is the standard amortization formula
  * inverted to solve for the loan a payment can support.
  */
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   calculateHomeAffordability,
@@ -19,20 +20,31 @@ describe('HomeAffordabilityCalculator', () => {
       // gross monthly = 120000/12 = 10000
       // front = 0.28*10000 = 2800; back = 0.36*10000 - 500 = 3100
       // min = 2800 -> front rule binds; total housing budget = 2800
-      // fixed point converges to price ~415369, loan ~355369
+      // per loan dollar: P&I 0.00632068 + PMI 0.5%/12 0.00041667 = 0.00673735; per price dollar: 1.4%/12 = 0.00116667
+      // price = (2800 + 60000 * 0.00673735) / (0.00673735 + 0.00116667) = 405394; PMI = 345394 * 0.5% / 12 = 143.91
       const result = calculateHomeAffordability(getDefaultInputs());
 
       expect(result.maxHousingPayment).toBe(2800);
       expect(result.bindingRule).toBe('front');
-      expect(result.maxHomePrice).toBe(415369);
-      expect(result.maxLoan).toBe(355369);
+      expect(result.maxHomePrice).toBe(405394);
+      expect(result.maxLoan).toBe(345394);
+      expect(result.monthlyPmi).toBe(143.91);
       // total monthly always equals the housing budget when affordable
       expect(result.totalMonthlyPayment).toBeCloseTo(2800, 1);
     });
 
+    it('gives the price that the worked example on the page names', () => {
+      const page = readFileSync(
+        'src/pages/calculators/home-affordability-calculator.astro',
+        'utf8'
+      );
+      const price = calculateHomeAffordability(getDefaultInputs()).maxHomePrice;
+      expect(page).toContain(`which is about ${price.toLocaleString('en-US')}.`);
+    });
+
     it('switches to the back-end rule when debts are high', () => {
       // monthlyDebts = 2000 -> back = 3600 - 2000 = 1600 < 2800 front
-      // budget = 1600 -> back rule binds; price converges to ~258589
+      // budget = 1600 -> back rule binds; price = 258589
       const result = calculateHomeAffordability({
         annualIncome: 120000,
         monthlyDebts: 2000,
@@ -41,6 +53,7 @@ describe('HomeAffordabilityCalculator', () => {
         termYears: 30,
         propertyTaxRate: 1.1,
         insuranceRate: 0.5,
+        pmiRate: 0,
       });
 
       expect(result.maxHousingPayment).toBe(1600);
@@ -51,7 +64,7 @@ describe('HomeAffordabilityCalculator', () => {
 
     it('handles a zero interest rate via the linear loan path', () => {
       // gross monthly = 60000/12 = 5000; front = 1400; back = 1800 -> front binds (1400)
-      // r = 0 so loan = payment * months. converges to loan ~334054
+      // r = 0 so loan = payment * months. loan = 334054
       const result = calculateHomeAffordability({
         annualIncome: 60000,
         monthlyDebts: 0,
@@ -60,6 +73,7 @@ describe('HomeAffordabilityCalculator', () => {
         termYears: 30,
         propertyTaxRate: 1.1,
         insuranceRate: 0.5,
+        pmiRate: 0,
       });
 
       expect(result.maxHousingPayment).toBe(1400);
@@ -78,6 +92,7 @@ describe('HomeAffordabilityCalculator', () => {
         termYears: 30,
         propertyTaxRate: 1.1,
         insuranceRate: 0.5,
+        pmiRate: 0,
       });
 
       expect(result.maxHousingPayment).toBe(0);
@@ -85,6 +100,34 @@ describe('HomeAffordabilityCalculator', () => {
       expect(result.maxLoan).toBe(0);
       expect(result.totalMonthlyPayment).toBe(0);
       expect(result.bindingRule).toBe('back');
+    });
+
+    it.each([
+      // 84000 / 420000 = 20% down exactly, so no PMI: 336000 loan, 2123.75 + 560 = 2683.75 a month
+      [
+        'stops at 20 percent down when PMI would reach less',
+        { downPayment: 84000, propertyTaxRate: 1.1 },
+        420000,
+        2683.75,
+      ],
+      // cash buyer: tax and insurance alone fill the 700 budget, 700 * 12 / 1.6% = 525000
+      [
+        'never spends more than the budget on tax and insurance',
+        { annualIncome: 30000, monthlyDebts: 0, downPayment: 600000, propertyTaxRate: 1.1 },
+        525000,
+        700,
+      ],
+      // A = 186.28 per dollar: (60000 + 186.28 * 2800) / (1 + 186.28 * 7% / 12) = 278720
+      [
+        'solves high tax and insurance rates',
+        { interestRate: 5, propertyTaxRate: 3, insuranceRate: 4 },
+        278720,
+        2800,
+      ],
+    ])('%s', (_name, change, price, payment) => {
+      const result = calculateHomeAffordability({ ...getDefaultInputs(), ...change });
+      expect(result.maxHomePrice).toBe(price);
+      expect(result.totalMonthlyPayment).toBeCloseTo(payment, 1);
     });
 
     it('treats NaN and Infinity inputs as zero, yielding finite zero outputs', () => {
@@ -97,6 +140,7 @@ describe('HomeAffordabilityCalculator', () => {
         termYears: NaN,
         propertyTaxRate: NaN,
         insuranceRate: NaN,
+        pmiRate: NaN,
       });
 
       expect(Number.isFinite(result.maxHomePrice)).toBe(true);
@@ -116,6 +160,7 @@ describe('HomeAffordabilityCalculator', () => {
         termYears: 30,
         propertyTaxRate: 1.1,
         insuranceRate: 0.5,
+        pmiRate: 0,
       });
 
       expect(result.maxHousingPayment).toBe(0);

@@ -6,6 +6,7 @@ import {
   type EntitlementMethod,
 } from './calculations';
 import ShareResults from '../../ui/ShareResults';
+import { NumberField } from '../../ui';
 
 const numberFormat = new Intl.NumberFormat('en-GB', {
   maximumFractionDigits: 1,
@@ -63,7 +64,7 @@ export default function UKHolidayEntitlementCalculator() {
                 : 'bg-white/10 text-[var(--color-cream)] hover:bg-white/20'
             }`}
           >
-            Irregular hours
+            Irregular hours or part-year
           </button>
         </div>
       </div>
@@ -112,20 +113,24 @@ export default function UKHolidayEntitlementCalculator() {
               >
                 Months worked in the leave year
               </label>
-              <input
+              <NumberField
                 id="monthsWorked"
-                type="number"
                 min={0}
                 max={12}
                 step={1}
                 value={inputs.monthsWorked}
                 onInput={(e) =>
-                  updateInput('monthsWorked', Number((e.target as HTMLInputElement).value))
+                  updateInput(
+                    'monthsWorked',
+                    Math.max(0, Number((e.target as HTMLInputElement).value))
+                  )
                 }
                 class="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)]"
               />
               <p class="text-xs text-[var(--color-muted)] mt-1">
-                Use 12 for a full year. Use fewer months to pro-rate a starter or leaver.
+                Use 12 for a full year. Use fewer months to pro-rate a starter or leaver. If you
+                have weeks with no work and no pay each year, such as term-time only, choose
+                Irregular hours or part-year instead.
               </p>
             </div>
           </>
@@ -137,20 +142,22 @@ export default function UKHolidayEntitlementCalculator() {
             >
               Hours worked in the period
             </label>
-            <input
+            <NumberField
               id="hoursWorked"
-              type="number"
               min={0}
               step={10}
               value={inputs.hoursWorked}
               onInput={(e) =>
-                updateInput('hoursWorked', Number((e.target as HTMLInputElement).value))
+                updateInput(
+                  'hoursWorked',
+                  Math.max(0, Number((e.target as HTMLInputElement).value))
+                )
               }
               class="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-[var(--color-cream)] focus:outline-none focus:border-[var(--color-accent)]"
             />
             <p class="text-xs text-[var(--color-muted)] mt-1">
-              For casual or irregular hours, holiday accrues at 12.07% of the hours you actually
-              work.
+              For casual, irregular or part-year (such as term-time only) work, holiday accrues at
+              12.07% of the hours you actually work.
             </p>
           </div>
         )}
@@ -165,7 +172,7 @@ export default function UKHolidayEntitlementCalculator() {
             borderColor: 'rgba(16, 185, 129, 0.3)',
           }}
         >
-          <div class="text-center">
+          <div role="status" class="text-center">
             <p class="text-sm text-[var(--color-muted)] mb-1">
               {isDays ? 'Entitlement for months worked' : 'Holiday accrued'}
             </p>
@@ -191,7 +198,7 @@ export default function UKHolidayEntitlementCalculator() {
               </p>
             </div>
             <div class="bg-white/5 rounded-xl p-4">
-              <p class="text-xs text-[var(--color-muted)]">In weeks</p>
+              <p class="text-xs text-[var(--color-muted)]">Months worked, in weeks</p>
               <p class="text-2xl font-semibold text-[var(--color-cream)]">
                 {formatNumber(result.proRatedWeeks)} weeks
               </p>
@@ -225,9 +232,9 @@ export default function UKHolidayEntitlementCalculator() {
         )}
 
         <div class="bg-white/5 rounded-xl p-4">
-          <h4 class="text-sm font-medium text-[var(--color-muted)] mb-3">
+          <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">
             Statutory holiday rules
-          </h4>
+          </h2>
           <div class="space-y-2 text-sm text-[var(--color-subtle)]">
             <div class="flex justify-between">
               <span>Minimum paid leave</span>

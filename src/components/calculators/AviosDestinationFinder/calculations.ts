@@ -14,6 +14,7 @@ import type {
   DestinationResult,
   PartyPricing,
   PartyTotalsInputs,
+  PeakShare,
   SeasonWindow,
   VoucherType,
 } from './types';
@@ -22,53 +23,47 @@ import { CALENDAR_PUBLISHED_THROUGH, isPeakIsoDate } from './data/peakCalendar';
 import { DESTINATIONS } from './data/destinations';
 import { DISTANCE_MILES_FROM_LONDON } from './data/distances';
 
-const MS_PER_DAY = 86_400_000;
-/** Safety cap so a pathological range cannot spin the day loop. */
-const MAX_RANGE_DAYS = 730;
-
 function toUtc(iso: string): number {
   return Date.parse(`${iso}T00:00:00Z`);
 }
 
-/** Inverse of toUtc for whole-day UTC timestamps produced by the day loop below. */
-function toIsoDate(t: number): string {
-  return new Date(t).toISOString().slice(0, 10);
-}
-
 const BOTH_SEASONS: SeasonWindow = { hasOffPeak: true, hasPeak: true, beyondCalendar: false };
 
+function isValidRange(dateFrom: string, dateTo: string): boolean {
+  return toUtc(dateFrom) <= toUtc(dateTo); // false when either is unset or not a date
+}
+
 /**
- * Resolve a date range to the seasons it can contain.
+ * Resolve the outbound and the return date to the seasons they fall in.
  * Unset or invalid ranges resolve to "both" so the finder still works
- * without dates. Days past the published calendar count as both seasons
- * and set beyondCalendar so the UI can show a "provisional" note. Ranges
- * longer than MAX_RANGE_DAYS return the widest honest answer (both seasons)
- * rather than silently truncating the day scan and reporting it as complete.
+ * without dates. Dates past the published calendar count as both seasons
+ * and set beyondCalendar so the UI can show a "provisional" note.
  * Invariant: never returns hasOffPeak and hasPeak both false.
  */
 export function resolveSeasonsForRange(dateFrom: string, dateTo: string): SeasonWindow {
-  if (!dateFrom || !dateTo) return BOTH_SEASONS;
-  const from = toUtc(dateFrom);
-  const to = toUtc(dateTo);
-  if (Number.isNaN(from) || Number.isNaN(to) || from > to) return BOTH_SEASONS;
-
-  const publishedEnd = toUtc(CALENDAR_PUBLISHED_THROUGH);
-  const beyondCalendar = to > publishedEnd;
-  if (beyondCalendar) return { hasOffPeak: true, hasPeak: true, beyondCalendar: true };
-
-  if (to - from > MAX_RANGE_DAYS * MS_PER_DAY) {
-    return { hasOffPeak: true, hasPeak: true, beyondCalendar };
+  if (!isValidRange(dateFrom, dateTo)) return BOTH_SEASONS;
+  if (dateTo > CALENDAR_PUBLISHED_THROUGH) {
+    return { hasOffPeak: true, hasPeak: true, beyondCalendar: true };
   }
+  const outPeak = isPeakIsoDate(dateFrom);
+  const backPeak = isPeakIsoDate(dateTo);
+  return {
+    hasOffPeak: !outPeak || !backPeak,
+    hasPeak: outPeak || backPeak,
+    beyondCalendar: false,
+  };
+}
 
-  const cappedTo = Math.min(to, publishedEnd);
-  let hasOffPeak = false;
-  let hasPeak = false;
-  for (let t = from; t <= cappedTo; t += MS_PER_DAY) {
-    if (isPeakIsoDate(toIsoDate(t))) hasPeak = true;
-    else hasOffPeak = true;
-    if (hasPeak && hasOffPeak) break;
-  }
-  return { hasOffPeak, hasPeak, beyondCalendar: false };
+/**
+ * Share of the flights to price at peak: 0, 0.5 or 1. No dates means off-peak. A date past
+ * the calendar counts as peak, so the budget check does not promise a trip that costs more.
+ */
+function peakFlightShare(dateFrom: string, dateTo: string): PeakShare {
+  if (!isValidRange(dateFrom, dateTo)) return 0;
+  const costsPeak = (iso: string): boolean =>
+    iso > CALENDAR_PUBLISHED_THROUGH || isPeakIsoDate(iso);
+  if (costsPeak(dateFrom) !== costsPeak(dateTo)) return 0.5;
+  return costsPeak(dateFrom) ? 1 : 0;
 }
 
 /**
@@ -116,31 +111,36 @@ function comparePeakSaving(a: DestinationResult, b: DestinationResult): number {
   return b.peakSavingPct - a.peakSavingPct || a.rankAvios - b.rankAvios;
 }
 
-/** Re-prices a single destination at the given season resolution with the companion voucher off, to measure its saving. */
+/** Re-prices a single destination for the same flights with the companion voucher off, to measure its saving. */
 function noVoucherRankAvios(
   d: Destination,
   inputs: AviosFinderInputs,
-  seasons: SeasonWindow
+  peakShare: PeakShare
 ): number {
   const pricing = cabinPricing(d, inputs.cabin);
   if (pricing === NOT_OFFERED) return 0;
-  const partyBase = {
+  return calculatePartyTotals({
+    oneWayAvios: averageOneWayAvios(pricing, peakShare),
     oneWayCash: pricing.cash,
     travellers: inputs.travellers,
     companionVoucher: false,
     tripType: inputs.tripType,
-  };
-  const off = seasons.hasOffPeak
-    ? calculatePartyTotals({ ...partyBase, oneWayAvios: pricing.offPeak })
-    : null;
-  const peak = seasons.hasPeak
-    ? calculatePartyTotals({ ...partyBase, oneWayAvios: pricing.peak })
-    : null;
-  return off ? off.avios : peak!.avios;
+  }).avios;
+}
+
+function averageOneWayAvios(
+  pricing: { readonly offPeak: number; readonly peak: number },
+  peakShare: PeakShare
+): number {
+  return pricing.offPeak + (pricing.peak - pricing.offPeak) * peakShare;
 }
 
 export function computeResults(inputs: AviosFinderInputs): AviosFinderResult {
-  const seasons = resolveSeasonsForRange(inputs.dateFrom, inputs.dateTo);
+  // A return trip with no return date yet takes the season of the outbound flight
+  const lastFlightDate =
+    inputs.tripType === 'oneWay' ? inputs.dateFrom : inputs.dateTo || inputs.dateFrom;
+  const seasons = resolveSeasonsForRange(inputs.dateFrom, lastFlightDate);
+  const peakShare = peakFlightShare(inputs.dateFrom, lastFlightDate);
 
   const filtered = DESTINATIONS.filter(
     (d) =>
@@ -179,7 +179,10 @@ export function computeResults(inputs: AviosFinderInputs): AviosFinderResult {
       ? calculatePartyTotals({ ...partyBase, oneWayAvios: pricing.peak })
       : null;
 
-    const rankAvios = off ? off.avios : peak!.avios;
+    const rankAvios = calculatePartyTotals({
+      ...partyBase,
+      oneWayAvios: averageOneWayAvios(pricing, peakShare),
+    }).avios;
     const cashTotal = (off ?? peak)!.cash;
     const partyMiles = distanceMiles * legs * inputs.travellers;
 
@@ -191,7 +194,7 @@ export function computeResults(inputs: AviosFinderInputs): AviosFinderResult {
       rankAvios,
       withinBudget: rankAvios <= inputs.aviosBudget,
       budgetPercent:
-        inputs.aviosBudget > 0 ? Math.round((rankAvios / inputs.aviosBudget) * 100) : 0,
+        inputs.aviosBudget > 0 ? Math.round((rankAvios / inputs.aviosBudget) * 100) : null,
       distanceMiles,
       valuePer1k: rankAvios > 0 ? round1dp((partyMiles / rankAvios) * 1000) : 0,
       peakSavingPct: off && peak ? Math.round(((peak.avios - off.avios) / peak.avios) * 100) : null,
@@ -218,7 +221,7 @@ export function computeResults(inputs: AviosFinderInputs): AviosFinderResult {
       : null;
   const voucherSavingAvios =
     voucherApplied && cheapestAffordable
-      ? noVoucherRankAvios(cheapestAffordable.destination, inputs, seasons) -
+      ? noVoucherRankAvios(cheapestAffordable.destination, inputs, peakShare) -
         cheapestAffordable.rankAvios
       : 0;
 
@@ -228,6 +231,7 @@ export function computeResults(inputs: AviosFinderInputs): AviosFinderResult {
     overBudget: rows.filter((r) => !r.withinBudget),
     notOfferedCount,
     seasons,
+    peakShare,
     totalDestinations: filtered.length,
     voucherApplied,
     voucherSavingAvios,

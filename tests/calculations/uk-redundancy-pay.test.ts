@@ -1,9 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import {
   calculateRedundancyPay,
-  MAX_STATUTORY_TOTAL,
-  STATUTORY_WEEKLY_PAY_CAP,
+  maxStatutoryTotal,
+  REDUNDANCY_LIMITS,
 } from '../../src/components/calculators/UKRedundancyPayCalculator/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('calculateRedundancyPay', () => {
   it('applies the weekly cap and mixes the 1.0 and 1.5 age bands', () => {
@@ -15,7 +18,7 @@ describe('calculateRedundancyPay', () => {
 
     expect(result.isEligible).toBe(true);
     expect(result.totalWeeks).toBe(12);
-    expect(result.cappedWeeklyPay).toBe(STATUTORY_WEEKLY_PAY_CAP);
+    expect(result.cappedWeeklyPay).toBe(REDUNDANCY_LIMITS[2026].weeklyPayCap);
     expect(result.isCapApplied).toBe(true);
     expect(result.statutoryPay).toBe(9012);
     expect(result.uncappedPay).toBe(9600); // 12 * 800
@@ -38,7 +41,7 @@ describe('calculateRedundancyPay', () => {
     expect(result.countedYears).toBe(20);
     expect(result.totalWeeks).toBe(30);
     expect(result.statutoryPay).toBe(22530);
-    expect(result.statutoryPay).toBe(MAX_STATUTORY_TOTAL);
+    expect(result.statutoryPay).toBe(maxStatutoryTotal(REDUNDANCY_LIMITS[2026].weeklyPayCap));
   });
 
   it('uses the half-week band for service years under age 22', () => {

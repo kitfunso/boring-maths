@@ -4,7 +4,7 @@
  * Interactive calculator for running/walking pace, time, and distance.
  * Three modes: Calculate Pace, Calculate Time, Calculate Distance.
  */
-import { calculatePace } from './calculations';
+import { calculatePace, convertUnits } from './calculations';
 import {
   getDefaultInputs,
   MODE_OPTIONS,
@@ -30,7 +30,7 @@ import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 
 export default function PaceCalculator() {
-  const { inputs, result, updateInput } = useCalculatorBase<
+  const { inputs, result, updateInput, setInputs } = useCalculatorBase<
     PaceCalculatorInputs,
     ReturnType<typeof calculatePace>
   >({
@@ -73,7 +73,7 @@ export default function PaceCalculator() {
                   { value: 'miles', label: 'Miles' },
                 ]}
                 value={inputs.distanceUnit}
-                onChange={(value) => updateInput('distanceUnit', value as DistanceUnit)}
+                onChange={(value) => setInputs(convertUnits(inputs, value as DistanceUnit))}
                 columns={2}
                 size="sm"
                 aria-label="Distance unit"
@@ -129,13 +129,12 @@ export default function PaceCalculator() {
                       id="minutes"
                       type="number"
                       min={0}
-                      max={59}
                       step={1}
                       value={inputs.minutes}
                       onChange={(e) =>
                         updateInput(
                           'minutes',
-                          Math.max(0, Math.min(59, Math.floor(Number(e.currentTarget.value))))
+                          Math.max(0, Math.floor(Number(e.currentTarget.value)))
                         )
                       }
                     />
@@ -261,7 +260,12 @@ export default function PaceCalculator() {
                 <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                   Split Times
                 </h3>
-                <div className="overflow-x-auto">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
                   <table
                     className="w-full text-sm"
                     aria-label="Split times for common race distances"
@@ -300,7 +304,7 @@ export default function PaceCalculator() {
               {/* Share & Print */}
               <div className="flex justify-center gap-3 pt-4">
                 <ShareResults
-                  result={`Pace: ${result.pacePerKm}/km (${result.pacePerMile}/mile) - Speed: ${result.speedKmh} km/h`}
+                  result={`${result.totalDistance} ${result.totalDistanceUnit} in ${result.totalTime} - Pace: ${result.pacePerKm}/km (${result.pacePerMile}/mile) - Speed: ${result.speedKmh} km/h`}
                   calculatorName="Pace Calculator"
                 />
                 <PrintResults

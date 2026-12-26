@@ -7,9 +7,66 @@ import type {
   MarketplaceFeesInputs,
   MarketplaceFeesResult,
   PlatformFeeBreakdown,
+  PlatformFees,
   Platform,
 } from './types';
 import { PLATFORM_FEES } from './types';
+
+/** Etsy takes 12% instead from shops that made $10,000 or more in a year. */
+export const OFFSITE_ADS_RATE = 0.15;
+
+/** Every fee one order pays, from the item + shipping total. */
+export function chargeFees(
+  fees: PlatformFees,
+  revenue: number,
+  options: { rate?: number; itemCount?: number; listingCount?: number; offsiteAds?: boolean } = {}
+) {
+  const { rate = fees.transactionFeeRate, itemCount = 1, offsiteAds = false } = options;
+  const listingCount = options.listingCount ?? itemCount;
+  const tier = fees.upperTier;
+  const aboveTier = tier ? Math.max(0, revenue - tier.above * itemCount) : 0;
+
+  return {
+    listing: fees.listingFee * listingCount,
+    transaction: (revenue - aboveTier) * rate + aboveTier * (tier?.rate ?? 0),
+    processing: revenue * fees.paymentProcessingRate + fees.paymentProcessingFixed,
+    perOrder: revenue <= 10 ? (fees.smallOrderFee ?? fees.perOrderFee) : fees.perOrderFee,
+    regulatory: revenue * (fees.regulatoryRate ?? 0),
+    offsiteAds: offsiteAds ? Math.min(revenue * OFFSITE_ADS_RATE, fees.offsiteAdsCap ?? 0) : 0,
+  };
+}
+
+/** Fee rows for one platform, zero rows left out. */
+function listFees(platformId: Platform, revenue: number, inputs: MarketplaceFeesInputs) {
+  if (platformId === 'ebay' && inputs.currency === 'GBP' && inputs.ebayPrivateSeller) return [];
+
+  const { fees } = PLATFORM_FEES[inputs.currency][platformId];
+  const isAmazon = platformId === 'amazon';
+  const charged = chargeFees(fees, revenue, {
+    offsiteAds: platformId === 'etsy' && inputs.etsyOffsiteAds,
+  });
+  const transactionName = {
+    etsy: 'Transaction Fee',
+    ebay: 'Final Value Fee',
+    amazon: 'Referral Fee',
+  };
+
+  return [
+    { name: 'Listing Fee', amount: charged.listing },
+    { name: transactionName[platformId], amount: charged.transaction },
+    { name: 'Payment Processing', amount: charged.processing },
+    { name: 'Per-Order Fee', amount: charged.perOrder },
+    { name: 'Offsite Ads', amount: charged.offsiteAds },
+    { name: 'Regulatory Fee', amount: charged.regulatory },
+    {
+      name: 'Individual Plan Fee',
+      amount: isAmazon && inputs.amazonIndividual ? (fees.individualItemFee ?? 0) : 0,
+    },
+    { name: 'FBA Fee', amount: isAmazon && inputs.amazonFBA ? inputs.fbaFee : 0 },
+  ].filter((fee) => fee.amount > 0);
+}
+
+const sumFees = (items: { amount: number }[]) => items.reduce((sum, item) => sum + item.amount, 0);
 
 export function calculateMarketplaceFees(inputs: MarketplaceFeesInputs): MarketplaceFeesResult {
   const {
@@ -20,122 +77,33 @@ export function calculateMarketplaceFees(inputs: MarketplaceFeesInputs): Marketp
     productCost,
     etsyOffsiteAds,
     amazonFBA,
-    fbaFee,
     targetMargin,
   } = inputs;
 
   const grossRevenue = itemPrice + shippingCharged;
-  const totalCostOfGoods = productCost + shippingCost;
 
   const platforms: PlatformFeeBreakdown[] = [];
 
   // Calculate for each platform
   (['etsy', 'ebay', 'amazon'] as Platform[]).forEach((platformId) => {
     const config = PLATFORM_FEES[currency][platformId];
-    const feeItems: { name: string; amount: number }[] = [];
-
-    // Listing fee
-    if (config.fees.listingFee > 0) {
-      feeItems.push({
-        name: 'Listing Fee',
-        amount: config.fees.listingFee,
-      });
-    }
-
-    // Transaction fee (on item + shipping for Etsy, varies by platform)
-    const transactionBase = platformId === 'etsy' ? grossRevenue : itemPrice + shippingCharged;
-    const transactionFee = transactionBase * config.fees.transactionFeeRate;
-    if (transactionFee > 0) {
-      feeItems.push({
-        name:
-          platformId === 'ebay'
-            ? 'Final Value Fee'
-            : platformId === 'amazon'
-              ? 'Referral Fee'
-              : 'Transaction Fee',
-        amount: transactionFee,
-      });
-    }
-
-    // Payment processing
-    if (config.fees.paymentProcessingRate > 0 || config.fees.paymentProcessingFixed > 0) {
-      const processingFee =
-        grossRevenue * config.fees.paymentProcessingRate + config.fees.paymentProcessingFixed;
-      feeItems.push({
-        name: 'Payment Processing',
-        amount: processingFee,
-      });
-    }
-
-    // Per-order fee
-    if (config.fees.perOrderFee > 0) {
-      feeItems.push({
-        name: 'Per-Order Fee',
-        amount: config.fees.perOrderFee,
-      });
-    }
-
-    // Etsy-specific: Offsite Ads
-    if (platformId === 'etsy' && etsyOffsiteAds) {
-      const adsRate =
-        config.fees.additionalFees?.find((f) => f.name === 'Offsite Ads')?.rate || 0.15;
-      const adsFee = grossRevenue * adsRate;
-      feeItems.push({
-        name: 'Offsite Ads (12-15%)',
-        amount: adsFee,
-      });
-    }
-
-    // Etsy regulatory fee
-    if (platformId === 'etsy') {
-      const regRate =
-        config.fees.additionalFees?.find((f) => f.name === 'Regulatory Fee')?.rate || 0.0035;
-      const regFee = grossRevenue * regRate;
-      feeItems.push({
-        name: 'Regulatory Fee',
-        amount: regFee,
-      });
-    }
-
-    // Amazon FBA fee
-    if (platformId === 'amazon' && amazonFBA) {
-      feeItems.push({
-        name: 'FBA Fee',
-        amount: fbaFee,
-      });
-    }
-
-    // Calculate totals
-    const totalFees = feeItems.reduce((sum, item) => sum + item.amount, 0);
+    const feeItems = listFees(platformId, grossRevenue, inputs);
+    const totalFees = sumFees(feeItems);
+    // The FBA fee pays for picking, packing and delivery, so the seller's own shipping is left out.
+    const costs = productCost + (platformId === 'amazon' && amazonFBA ? 0 : shippingCost);
     const effectiveFeeRate = grossRevenue > 0 ? (totalFees / grossRevenue) * 100 : 0;
     const netAfterFees = grossRevenue - totalFees;
-    const netProfit = netAfterFees - totalCostOfGoods;
+    const netProfit = netAfterFees - costs;
     const profitMargin = grossRevenue > 0 ? (netProfit / grossRevenue) * 100 : 0;
 
-    // Calculate price needed for target margin
-    // targetMargin = (price - fees - costs) / price
-    // targetMargin * price = price - fees - costs
-    // fees = price * feeRate + fixedFees
-    // So: targetMargin * price = price - price*feeRate - fixedFees - costs
-    // targetMargin * price = price * (1 - feeRate) - fixedFees - costs
-    // price * (targetMargin - 1 + feeRate) = -fixedFees - costs
-    // price = (fixedFees + costs) / (1 - targetMargin/100 - feeRate)
-
-    const variableFeeRate =
-      config.fees.transactionFeeRate +
-      config.fees.paymentProcessingRate +
-      (platformId === 'etsy' ? 0.0035 : 0) + // Regulatory
-      (platformId === 'etsy' && etsyOffsiteAds ? 0.15 : 0);
-
-    const fixedFees =
-      config.fees.listingFee +
-      config.fees.paymentProcessingFixed +
-      config.fees.perOrderFee +
-      (platformId === 'amazon' && amazonFBA ? fbaFee : 0);
-
-    const denominator = 1 - targetMargin / 100 - variableFeeRate;
-    const priceForTargetMargin =
-      denominator > 0 ? (totalCostOfGoods + fixedFees) / denominator : 999999;
+    // Total needed for the target margin: total = (costs + fees on that total) / (1 - margin).
+    // Repeated from 0 because caps, tiers and small-order fees depend on the total itself.
+    let targetTotal = 0;
+    for (let i = 0; i < 100; i++) {
+      const fees = sumFees(listFees(platformId, targetTotal, inputs));
+      targetTotal = (costs + fees) / (1 - targetMargin / 100);
+    }
+    const priceForTargetMargin = Math.max(0, targetTotal - shippingCharged);
 
     platforms.push({
       platform: platformId,
@@ -148,6 +116,7 @@ export function calculateMarketplaceFees(inputs: MarketplaceFeesInputs): Marketp
       totalFees: Math.round(totalFees * 100) / 100,
       effectiveFeeRate: Math.round(effectiveFeeRate * 10) / 10,
       netAfterFees: Math.round(netAfterFees * 100) / 100,
+      costs: Math.round(costs * 100) / 100,
       netProfit: Math.round(netProfit * 100) / 100,
       profitMargin: Math.round(profitMargin * 10) / 10,
       priceForTargetMargin: Math.round(priceForTargetMargin * 100) / 100,
@@ -167,11 +136,13 @@ export function calculateMarketplaceFees(inputs: MarketplaceFeesInputs): Marketp
   // Generate insights
   const insights: string[] = [];
 
-  if (lowestFeePlatform !== highestProfitPlatform) {
+  // The best of three losses is not a good option, and the warning below names them all
+  const bestMakesMoney = sortedByProfit[0].netProfit >= 0;
+  if (bestMakesMoney && lowestFeePlatform !== highestProfitPlatform) {
     insights.push(
       `${PLATFORM_FEES[currency][lowestFeePlatform].label} has lowest fees, but ${PLATFORM_FEES[currency][highestProfitPlatform].label} gives highest profit due to fee structure differences`
     );
-  } else {
+  } else if (bestMakesMoney) {
     insights.push(
       `${PLATFORM_FEES[currency][lowestFeePlatform].label} is the best option with both lowest fees and highest profit`
     );
@@ -191,17 +162,22 @@ export function calculateMarketplaceFees(inputs: MarketplaceFeesInputs): Marketp
   }
 
   if (etsyOffsiteAds && etsyBreakdown) {
-    const adsFeePortion = grossRevenue * 0.15;
+    const adsFeePortion = etsyBreakdown.feeItems.find((f) => f.name === 'Offsite Ads')?.amount ?? 0;
     insights.push(
-      `Etsy Offsite Ads adds ${formatSimple(adsFeePortion, currency)} to your fees - ${Math.round((adsFeePortion / etsyBreakdown.totalFees) * 100)}% of total Etsy fees`
+      `Etsy Offsite Ads adds ${formatSimple(adsFeePortion, currency)} to your fees - ${Math.round((adsFeePortion / (etsyBreakdown.totalFees || 1)) * 100)}% of total Etsy fees`
     );
   }
 
-  const lowestProfit = sortedByProfit[2];
-  if (lowestProfit.netProfit < 0) {
-    insights.push(
-      `Warning: You lose money on ${lowestProfit.platformLabel} at this price (${formatSimple(lowestProfit.netProfit, currency)} loss)`
+  const losers = sortedByProfit.filter((p) => p.netProfit < 0);
+  if (losers.length > 0) {
+    const names =
+      losers.length === platforms.length
+        ? 'all three'
+        : losers.map((p) => p.platformLabel).join(' and ');
+    const losses = losers.map(
+      (p) => `${p.platformLabel} ${formatSimple(p.netProfit, currency)} loss`
     );
+    insights.push(`Warning: You lose money on ${names} at this price (${losses.join(', ')})`);
   }
 
   return {

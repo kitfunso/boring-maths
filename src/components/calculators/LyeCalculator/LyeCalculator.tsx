@@ -6,6 +6,7 @@ import {
   formatWeight,
   getLyeConcentrationWarning,
   getRecipeWarnings,
+  GRAMS_PER_OZ,
 } from './calculations';
 import {
   getDefaultInputs,
@@ -33,6 +34,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
 export default function LyeCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     LyeCalculatorInputs,
@@ -54,6 +57,17 @@ export default function LyeCalculator() {
     setInputs((prev) => ({ ...prev, oils: [...prev.oils, newOil] }));
   };
 
+  // The weights change with their unit, so the batch stays the same size
+  const changeUnit = (unit: LyeCalculatorInputs['unit']) => {
+    if (unit === inputs.unit) return;
+    const factor = unit === 'g' ? GRAMS_PER_OZ : 1 / GRAMS_PER_OZ;
+    setInputs((prev) => ({
+      ...prev,
+      unit,
+      oils: prev.oils.map((o) => ({ ...o, weight: tidyNumber(o.weight * factor) })),
+    }));
+  };
+
   const updateOil = (id: string, weight: number) => {
     setInputs((prev) => ({
       ...prev,
@@ -69,7 +83,7 @@ export default function LyeCalculator() {
   };
 
   const lyeWarning = getLyeConcentrationWarning(result.lyeConcentration);
-  const recipeWarnings = getRecipeWarnings(result.oilBreakdown);
+  const recipeWarnings = getRecipeWarnings(result.oilBreakdown, inputs.superfatPercent);
 
   // Group oils by category
   const oilsByCategory = OILS.reduce(
@@ -114,8 +128,9 @@ export default function LyeCalculator() {
                 />
               </div>
               <div>
-                <Label>Water:Lye Ratio</Label>
+                <Label htmlFor="waterRatio">Water:Lye Ratio</Label>
                 <select
+                  id="waterRatio"
                   value={inputs.waterRatio}
                   onChange={(e) =>
                     updateInput('waterRatio', Number((e.target as HTMLSelectElement).value))
@@ -137,7 +152,7 @@ export default function LyeCalculator() {
                     { value: 'g', label: 'Grams' },
                   ]}
                   value={inputs.unit}
-                  onChange={(value) => updateInput('unit', value as 'oz' | 'g')}
+                  onChange={(value) => changeUnit(value as 'oz' | 'g')}
                   size="sm"
                 />
               </div>
@@ -153,30 +168,36 @@ export default function LyeCalculator() {
             </div>
 
             <div className="space-y-2 mb-4">
-              {inputs.oils.map((oilEntry) => {
+              {inputs.oils.map((oilEntry, index) => {
                 const oilData = OILS.find((o) => o.value === oilEntry.oil);
-                const breakdown = result.oilBreakdown.find((o) => o.name === oilData?.label);
+                const breakdown = result.oilBreakdown[index];
                 return (
                   <div
                     key={oilEntry.id}
-                    className="flex gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
+                    className="flex flex-wrap sm:flex-nowrap gap-3 items-center bg-[var(--color-night)] rounded-lg p-3"
                   >
-                    <span className="flex-1 text-[var(--color-cream)]">{oilData?.label}</span>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        value={oilEntry.weight}
-                        onChange={(e) => updateOil(oilEntry.id, Number(e.currentTarget.value))}
-                        min={0}
-                        step={inputs.unit === 'oz' ? 0.5 : 10}
-                        className="w-24"
-                      />
+                    <span className="basis-full sm:basis-0 grow text-[var(--color-cream)]">
+                      {oilData?.label}
+                    </span>
+                    <div className="flex items-center gap-2 grow sm:grow-0">
+                      <div className="w-28 shrink-0">
+                        <Input
+                          aria-label={`Weight of ${oilData?.label} in ${inputs.unit === 'oz' ? 'ounces' : 'grams'}`}
+                          type="number"
+                          value={oilEntry.weight}
+                          onChange={(e) => updateOil(oilEntry.id, Number(e.currentTarget.value))}
+                          min={0}
+                          step={inputs.unit === 'oz' ? 0.5 : 10}
+                          showControls={false}
+                        />
+                      </div>
                       <span className="text-sm text-[var(--color-muted)] w-8">{inputs.unit}</span>
                     </div>
                     <span className="text-sm text-[var(--color-accent)] w-12">
                       {breakdown?.percent.toFixed(0)}%
                     </span>
                     <button
+                      aria-label={`Remove ${oilData?.label}`}
                       onClick={() => removeOil(oilEntry.id)}
                       className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg transition-colors"
                     >
@@ -199,10 +220,17 @@ export default function LyeCalculator() {
               })}
             </div>
 
+            {inputs.oils.some((o) => !(o.weight > 0)) && (
+              <Alert variant="warning" title="Check your oils:">
+                Enter a weight above zero.
+              </Alert>
+            )}
+
             {/* Add Oil */}
             <div className="bg-[var(--color-night)] rounded-lg p-4">
-              <Label>Add Oil</Label>
+              <Label htmlFor="addOil">Add Oil</Label>
               <select
+                id="addOil"
                 onChange={(e) => {
                   const value = (e.target as HTMLSelectElement).value;
                   if (value) {
@@ -239,7 +267,11 @@ export default function LyeCalculator() {
                     : 'Potassium Hydroxide (KOH)'
                 }
                 value={formatWeight(result.lyeAmount, inputs.unit)}
-                subtitle="lye needed"
+                subtitle={
+                  inputs.lyeType === 'naoh'
+                    ? 'lye needed'
+                    : 'pure KOH; if yours is 90% pure, divide by 0.9'
+                }
               />
               <ResultCard
                 label="Distilled Water"
@@ -290,8 +322,8 @@ export default function LyeCalculator() {
                 Oil Breakdown
               </h3>
               <div className="space-y-3">
-                {result.oilBreakdown.map((oil) => (
-                  <div key={oil.name}>
+                {result.oilBreakdown.map((oil, index) => (
+                  <div key={index}>
                     <div className="flex justify-between text-sm mb-1">
                       <span>{oil.name}</span>
                       <span>
@@ -312,8 +344,9 @@ export default function LyeCalculator() {
             {/* Safety */}
             <Alert variant="warning" title="Safety First!">
               Always add lye to water, NEVER water to lye. Work in a well-ventilated area. Wear
-              safety goggles and gloves. Keep vinegar nearby (for skin contact only - not for
-              neutralizing lye solution).
+              safety goggles and gloves. If lye touches your skin, take off wet clothes, brush off
+              dry lye and rinse at once with plenty of water for at least 30 minutes. Then get
+              medical help. Do not put vinegar on a burn.
             </Alert>
 
             {/* Tips */}

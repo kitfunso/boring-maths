@@ -1,21 +1,16 @@
 /** Singapore Income Tax Calculator - Preact component, live updating, no submit button. */
 
 import { useState } from 'preact/hooks';
+import { rateYear } from '../../../lib/rateYear';
 import {
   calculateSingaporeIncomeTax,
   getDefaultInputs,
   type SingaporeIncomeTaxInputs,
 } from './calculations';
+import { NumberField } from '../../ui';
+import { formatSgd } from '../../../lib/formatSgd';
 
-const currencyFormatter = new Intl.NumberFormat('en-SG', {
-  style: 'currency',
-  currency: 'SGD',
-  maximumFractionDigits: 0,
-});
-
-function formatCurrency(value: number): string {
-  return currencyFormatter.format(value);
-}
+const formatCurrency = (value: number): string => formatSgd(value, 0);
 
 function formatBandLabel(from: number, to: number): string {
   if (to === Infinity) return `Above ${formatCurrency(from)}`;
@@ -25,6 +20,7 @@ function formatBandLabel(from: number, to: number): string {
 export default function SingaporeIncomeTax() {
   const [inputs, setInputs] = useState<SingaporeIncomeTaxInputs>(getDefaultInputs());
 
+  const year = rateYear();
   const result = calculateSingaporeIncomeTax(inputs);
 
   const updateInput = <K extends keyof SingaporeIncomeTaxInputs>(field: K, value: number) => {
@@ -44,12 +40,11 @@ export default function SingaporeIncomeTax() {
               Annual assessable income
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 S$
               </span>
-              <input
+              <NumberField
                 id="assessableIncome"
-                type="number"
                 min={0}
                 step={1000}
                 value={inputs.assessableIncome}
@@ -68,12 +63,11 @@ export default function SingaporeIncomeTax() {
               Total reliefs (optional)
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 S$
               </span>
-              <input
+              <NumberField
                 id="totalReliefs"
-                type="number"
                 min={0}
                 step={500}
                 value={inputs.totalReliefs}
@@ -85,14 +79,18 @@ export default function SingaporeIncomeTax() {
             </div>
             <p class="text-xs text-[var(--color-muted)] mt-2">
               CPF relief, earned income relief and other reliefs you qualify for, subtracted from
-              assessable income to give chargeable income.
+              assessable income to give chargeable income. IRAS caps total reliefs at S$80,000 a
+              year, so anything above that is ignored.
             </p>
           </div>
         </div>
 
         {/* Results */}
         <div class="space-y-6">
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">Total tax payable</p>
             <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
               {formatCurrency(result.totalTax)}
@@ -118,7 +116,7 @@ export default function SingaporeIncomeTax() {
           </div>
 
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Bracket breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Bracket breakdown</h2>
             <div class="space-y-2 text-sm">
               {result.brackets.map((band) => (
                 <div class="flex justify-between" key={band.from}>
@@ -137,9 +135,9 @@ export default function SingaporeIncomeTax() {
           </div>
 
           <p class="text-xs text-[var(--color-muted)]">
-            Estimate for Year of Assessment 2026 (income earned in 2025) using resident progressive
-            rates. This calculator computes tax only; it does not recommend any financial product,
-            relief claim or course of action.
+            Estimate for Year of Assessment {year} (income earned in {year - 1}) using resident
+            progressive rates. This calculator computes tax only; it does not recommend any
+            financial product, relief claim or course of action.
           </p>
         </div>
       </div>

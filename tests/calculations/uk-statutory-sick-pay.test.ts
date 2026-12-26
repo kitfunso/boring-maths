@@ -1,18 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import {
   calculateStatutorySickPay,
   SSP_WEEKLY_RATE,
   EARNINGS_FRACTION,
   MAX_WEEKS,
-  EIGHTY_PERCENT_THRESHOLD,
+  eightyPercentThreshold,
 } from '../../src/components/calculators/UKStatutorySickPayCalculator/calculations';
+
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 // Statutory figures pinned against GOV.UK "Statutory Sick Pay" (checked
 // 2026-07-28): weekly SSP is the lower of £123.25 and 80% of normal weekly
 // earnings, paid for the working days off sick, for up to 28 weeks.
 describe('SSP statutory constants (GOV.UK pins)', () => {
   it('pins the flat weekly rate at £123.25', () => {
-    expect(SSP_WEEKLY_RATE).toBe(123.25);
+    expect(SSP_WEEKLY_RATE[2026]).toBe(123.25);
   });
 
   it('pins the low-earner fraction at 80%', () => {
@@ -24,7 +27,7 @@ describe('SSP statutory constants (GOV.UK pins)', () => {
   });
 
   it('80% threshold crossover is £154.0625 of weekly earnings', () => {
-    expect(EIGHTY_PERCENT_THRESHOLD).toBeCloseTo(154.0625, 4);
+    expect(eightyPercentThreshold(2026)).toBeCloseTo(154.0625, 4);
   });
 });
 
@@ -71,6 +74,16 @@ describe('calculateStatutorySickPay', () => {
       sickDays: 1,
     });
     expect(r.totalSSP).toBe(24.65);
+  });
+
+  it('keeps a half day in the working week: a nine-day fortnight off is two full weeks', () => {
+    const r = calculateStatutorySickPay({
+      averageWeeklyEarnings: 600,
+      workingDaysPerWeek: 4.5,
+      sickDays: 9,
+    });
+    expect(r.totalSSP).toBe(246.5);
+    expect(r.maxDays).toBe(126);
   });
 
   it('caps at 28 weeks: 200 sick days on a 5-day week pays only 140 days', () => {

@@ -23,6 +23,8 @@ export interface PipeFlowInputs {
 }
 
 export interface PipeFlowResult {
+  /** False when one of the two given values is 0 or less. */
+  isValid: boolean;
   diameter: number;
   velocity: number;
   flowRate: number;

@@ -10,9 +10,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import HolidayDinnerCalculator from '../../components/calculators/HolidayDinnerCalculator/HolidayDinnerCalculator';
 
-const title = 'Free Holiday Dinner Calculator: Turkey Size & Side Dish Planner | Boring Math';
+const title = 'Free Holiday Dinner Calculator: Turkey Size & Side Dish Planner';
 const description =
-  'Calculate the perfect turkey size and side dish quantities for Thanksgiving or Christmas dinner. Get cooking times, thawing schedules, and a complete preparation timeline.';
+  'Work out turkey size and side dish quantities for Thanksgiving or Christmas dinner, with cooking times, thawing schedules, and a preparation timeline.';
 const keywords =
   'holiday dinner calculator, turkey size calculator, thanksgiving calculator, how big turkey do I need, christmas dinner planner, turkey cooking time, holiday meal planner';
 const canonicalURL = '/calculators/holiday-dinner-calculator';
@@ -76,7 +76,7 @@ const faqs = [
   {
     question: 'How long to cook a turkey?',
     answer:
-      'At 325°F, unstuffed: 13-15 minutes per pound. Stuffed: 15-17 minutes per pound. A 15-pound unstuffed turkey takes about 3.5-4 hours. Always use a meat thermometer - internal temp should reach 165°F in the thickest part of the thigh.',
+      'The USDA roasting timetable at 325°F, unstuffed: 8-12 pounds take 2¾-3 hours, 12-14 pounds 3-3¾ hours, 14-18 pounds 3¾-4¼ hours, 18-20 pounds 4¼-4½ hours, and 20-24 pounds 4½-5 hours. The calculator plans with the longer time. A stuffed turkey can take 15-30 minutes more. Always use a meat thermometer - internal temp should reach 165°F in the thickest part of the thigh.',
   },
   {
     question: 'Should I stuff my turkey?',
@@ -86,7 +86,7 @@ const faqs = [
   {
     question: 'How do I make turkey gravy?',
     answer:
-      'Use pan drippings: skim off excess fat, add flour (2 tbsp per cup of liquid), whisk constantly, add turkey or chicken stock until desired consistency. Simmer 5-10 minutes. Season to taste. Make 1/4 cup gravy per person.',
+      'Use pan drippings: skim off excess fat, add flour (2 tbsp per cup of liquid), whisk constantly, add turkey or chicken stock until desired consistency. Simmer 5-10 minutes. Season to taste. Make about 1/3 cup gravy per person. The calculator plans 3 ounces each, plus leftovers.',
   },
   {
     question: 'What side dishes go with turkey?',
@@ -96,7 +96,7 @@ const faqs = [
   {
     question: 'How do I plan my cooking timeline?',
     answer:
-      'Work backwards from dinner time. Turkey needs to rest 30-45 minutes after cooking. Calculate cook time, then add 1 hour for prep and resting. Casseroles can share oven space. Make pies and cranberry sauce a day ahead.',
+      'Work backwards from dinner time. Turkey needs to rest 30-45 minutes after cooking. Put the turkey in at the cook time plus 30 minutes before dinner, and take it out of the fridge an hour before that. Casseroles can share oven space. Make pies and cranberry sauce a day ahead.',
   },
   {
     question: 'How do I keep turkey moist?',
@@ -144,8 +144,9 @@ const schemaBreadcrumbs = [
       eat different amounts.
     </p>
     <p>
-      Select your <strong>leftover preference</strong>. "Some leftovers" adds about 25% more food,
-      while "lots of leftovers" adds 50% - perfect for turkey sandwiches the next day.
+      Select your <strong>leftover preference</strong>. "Some leftovers" adds about 25% more turkey
+      and sides, while "lots of leftovers" adds 50% - perfect for turkey sandwiches the next day.
+      Pies stay at one for every 6 guests.
     </p>
     <p>
       Choose a <strong>fresh or frozen turkey</strong> and your preferred
@@ -159,8 +160,9 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="Understanding Your Results">
     <p>
-      The <strong>turkey size</strong> is rounded to common weights available at grocery stores. If your
-      calculated size falls between standard sizes, go larger.
+      The <strong>turkey size</strong> is rounded up to common weights available at grocery stores. Above
+      24 pounds (12 pounds for deep frying or smoking) the calculator splits it into several birds and
+      gives the weight of each.
     </p>
     <p>
       <strong>Cook time</strong> is for an unstuffed turkey. Add 15-30 minutes if stuffing the turkey.

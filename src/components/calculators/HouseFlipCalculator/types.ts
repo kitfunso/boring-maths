@@ -18,6 +18,8 @@ export interface HouseFlipInputs {
 }
 
 export interface HouseFlipResult {
+  /** GBP only: SDLT at the higher rates, already inside the costs */
+  stampDuty: number;
   totalInvestment: number;
   totalCosts: number;
   estimatedProfit: number;
@@ -50,7 +52,8 @@ export function getDefaultInputs(currency: Currency = 'USD'): HouseFlipInputs {
     financingRate: 8,
     downPaymentPercent: 20,
     afterRepairValue: p.arv,
-    sellingCostsPercent: 6,
-    closingCostsPercent: 3,
+    // UK agents charged about 1.3% with VAT in 2025 (Rightmove, read 2026-12-24); legal fees on top
+    sellingCostsPercent: currency === 'GBP' ? 2 : 6,
+    closingCostsPercent: currency === 'GBP' ? 1 : 3, // GBP adds stamp duty on top
   };
 }

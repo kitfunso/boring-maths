@@ -20,25 +20,13 @@ import { DRINKS_PER_HOUR, SERVINGS_PER_BOTTLE } from './types';
  * @returns Calculated alcohol quantities
  */
 export function calculateWeddingAlcohol(inputs: WeddingAlcoholInputs): WeddingAlcoholResult {
-  const {
-    guestCount,
-    eventHours,
-    drinkersPercent,
-    drinkingLevel,
-    winePercent,
-    beerPercent,
-    liquorPercent,
-  } = inputs;
+  const { drinkersPercent, drinkingLevel, winePercent, beerPercent, liquorPercent } = inputs;
+  const guestCount = Math.max(0, inputs.guestCount);
+  const eventHours = Math.max(0, inputs.eventHours);
 
-  // Validate percentages add up (allow some tolerance)
+  // Scale the three shares so that they always cover all drinks, without touching the inputs
   const totalPercent = winePercent + beerPercent + liquorPercent;
-  if (totalPercent < 99 || totalPercent > 101) {
-    // Normalize percentages if they don't add up to 100
-    const normalizer = 100 / totalPercent;
-    inputs.winePercent *= normalizer;
-    inputs.beerPercent *= normalizer;
-    inputs.liquorPercent *= normalizer;
-  }
+  const share = (percent: number): number => (totalPercent > 0 ? percent / totalPercent : 0);
 
   // Calculate drinking guests
   const drinkingGuests = Math.round(guestCount * (drinkersPercent / 100));
@@ -51,9 +39,9 @@ export function calculateWeddingAlcohol(inputs: WeddingAlcoholInputs): WeddingAl
   const totalDrinks = Math.round(drinkingGuests * drinksPerGuest);
 
   // Calculate drinks by type
-  const wineServings = Math.round(totalDrinks * (winePercent / 100));
-  const beerServings = Math.round(totalDrinks * (beerPercent / 100));
-  const liquorServings = Math.round(totalDrinks * (liquorPercent / 100));
+  const wineServings = Math.round(totalDrinks * share(winePercent));
+  const beerServings = Math.round(totalDrinks * share(beerPercent));
+  const liquorServings = Math.round(totalDrinks * share(liquorPercent));
 
   // Calculate bottles needed (round up to ensure enough)
   const wineBottles = Math.ceil(wineServings / SERVINGS_PER_BOTTLE.wine);

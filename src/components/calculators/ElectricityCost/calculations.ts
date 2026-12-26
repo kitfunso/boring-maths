@@ -20,7 +20,7 @@ export function calculateElectricityCost(inputs: ElectricityCostInputs): Electri
   // Calculate kWh usage
   const kwhPerDay = kilowatts * hoursPerDay;
   const kwhPerMonth = kwhPerDay * daysPerMonth;
-  const kwhPerYear = kwhPerMonth * 12;
+  const kwhPerYear = kwhPerDay * daysPerYear(daysPerMonth);
 
   // Calculate costs
   const costPerHour = kilowatts * ratePerKwh;
@@ -38,6 +38,11 @@ export function calculateElectricityCost(inputs: ElectricityCostInputs): Electri
     costPerMonth: round(costPerMonth, 2),
     costPerYear: round(costPerYear, 0),
   };
+}
+
+/** 30 or 31 days a month means every day, so 365 and not 360 or 372. */
+function daysPerYear(daysPerMonth: number): number {
+  return daysPerMonth >= 30 ? 365 : daysPerMonth * 12;
 }
 
 /**
@@ -76,15 +81,17 @@ export function calculateApplianceCost(
   costPerYear: number;
 } {
   const kilowatts = appliance.watts / 1000;
-  const kwhPerDay = kilowatts * appliance.hoursPerDay;
+  // The hours box takes a typed -5 or 48, whatever its min and max say
+  const hoursPerDay = Math.min(24, Math.max(0, appliance.hoursPerDay || 0));
+  const kwhPerDay = kilowatts * hoursPerDay;
   const kwhPerMonth = kwhPerDay * daysPerMonth;
   const costPerMonth = kwhPerMonth * ratePerKwh;
-  const costPerYear = costPerMonth * 12;
+  const costPerYear = kwhPerDay * daysPerYear(daysPerMonth) * ratePerKwh;
 
   return {
     name: appliance.name,
     watts: appliance.watts,
-    hoursPerDay: appliance.hoursPerDay,
+    hoursPerDay,
     kwhPerMonth: round(kwhPerMonth, 1),
     costPerMonth: round(costPerMonth, 2),
     costPerYear: round(costPerYear, 0),
@@ -103,6 +110,7 @@ export function calculateHouseholdCost(
   appliances: ReturnType<typeof calculateApplianceCost>[];
   totalWatts: number;
   totalKwhPerMonth: number;
+  totalKwhPerYear: number;
   totalCostPerMonth: number;
   totalCostPerYear: number;
 } {
@@ -112,6 +120,9 @@ export function calculateHouseholdCost(
 
   const totalWatts = appliances.reduce((sum, a) => sum + a.watts, 0);
   const totalKwhPerMonth = calculatedAppliances.reduce((sum, a) => sum + a.kwhPerMonth, 0);
+  const totalKwhPerYear =
+    calculatedAppliances.reduce((sum, a) => sum + (a.watts / 1000) * a.hoursPerDay, 0) *
+    daysPerYear(daysPerMonth);
   const totalCostPerMonth = calculatedAppliances.reduce((sum, a) => sum + a.costPerMonth, 0);
   const totalCostPerYear = calculatedAppliances.reduce((sum, a) => sum + a.costPerYear, 0);
 
@@ -119,6 +130,7 @@ export function calculateHouseholdCost(
     appliances: calculatedAppliances,
     totalWatts,
     totalKwhPerMonth: round(totalKwhPerMonth, 1),
+    totalKwhPerYear: round(totalKwhPerYear, 0),
     totalCostPerMonth: round(totalCostPerMonth, 2),
     totalCostPerYear: round(totalCostPerYear, 0),
   };

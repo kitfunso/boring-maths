@@ -16,7 +16,7 @@ describe('calculateDebtToIncome', () => {
     expect(result.isWithinQualifiedMortgage).toBe(true);
   });
 
-  it('flags a back-end ratio above the 43% QM limit as high', () => {
+  it('flags a back-end ratio above 43% as high', () => {
     // front 1500/5000 = 30.0 ; back 2500/5000 = 50.0
     const result = calculateDebtToIncome({
       grossMonthlyIncome: 5000,
@@ -44,7 +44,7 @@ describe('calculateDebtToIncome', () => {
   });
 
   it('rates a ratio between 36% and 43% as acceptable', () => {
-    // back 3200/8000 = 40.0 -> above 36 but within the 43 QM limit
+    // back 3200/8000 = 40.0 -> above 36 but within the 43 marker
     const result = calculateDebtToIncome({
       grossMonthlyIncome: 8000,
       housingPayment: 2000,
@@ -65,7 +65,9 @@ describe('calculateDebtToIncome', () => {
     expect(result.frontDTI).toBe(0);
     expect(result.backDTI).toBe(0);
     expect(result.totalMonthlyDebt).toBe(2000);
-    expect(result.rating).toBe('ideal');
+    // debts with no income must not read as "Healthy"
+    expect(result.rating).toBe('unknown');
+    expect(result.isWithinConventional).toBe(false);
   });
 
   it('floors negative inputs at zero', () => {

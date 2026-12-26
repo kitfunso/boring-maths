@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { convert } from '../../src/components/calculators/UnitConverter/calculations';
+import {
+  convert,
+  getAllConversions,
+} from '../../src/components/calculators/UnitConverter/calculations';
 import type { UnitConverterInputs } from '../../src/components/calculators/UnitConverter/types';
 
 describe('UnitConverterCalculator', () => {
@@ -44,5 +47,29 @@ describe('UnitConverterCalculator', () => {
 
       expect(result1.value).toBe(result2.value);
     });
+  });
+
+  it.each([
+    ['length', 1, 'mi', 'ft', '5,280'],
+    ['length', 1, 'mi', 'in', '63,360'],
+    ['area', 1, 'acre', 'sqft', '43,560'],
+    ['area', 1, 'acre', 'sqyd', '4,840'],
+    ['volume', 1, 'gal', 'floz', '128'],
+    ['volume', 1, 'gal', 'l', '3.7854'],
+    ['weight', 1, 'st', 'lb', '14'],
+    ['speed', 1, 'knots', 'kph', '1.852'],
+    ['weight', 1, 'mg', 'st', '1.5747e-7'],
+    ['weight', 1, 'mg', 'lb', '2.2046e-6'],
+    ['area', 1, 'sqft', 'sqkm', '9.2903e-8'],
+    ['temperature', -459.67, 'f', 'k', '0'],
+    ['length', 0, 'mi', 'ft', '0'],
+    ['length', -1, 'mi', 'ft', '-5,280'],
+  ] as const)('%s: %s %s in %s is %s', (category, value, fromUnit, toUnit, expected) => {
+    expect(convert({ category, value, fromUnit, toUnit }).formatted).toBe(expected);
+  });
+
+  it('says that the small volumes are US sizes', () => {
+    const labels = getAllConversions(1, 'l', 'volume').map((c) => c.label);
+    expect(labels.filter((label) => label.endsWith('(US)'))).toHaveLength(5);
   });
 });

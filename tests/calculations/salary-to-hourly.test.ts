@@ -41,6 +41,46 @@ describe('SalaryToHourlyCalculator', () => {
       expect(result).toBeDefined();
     });
 
+    it('4 unpaid weeks lower the pay as well as the hours', () => {
+      const result = calculateSalaryToHourly({ ...getDefaultInputs(), unpaidTimeOff: 4 });
+
+      // 65,000 x 48 / 52 = 60,000 over 43 weeks x 45 hours = 1,935 hours
+      expect(result.unpaidLeaveCost).toBe(5000);
+      expect(result.actualHourlyRate).toBeCloseTo(31.01, 2);
+      expect(result.totalCompensation).toBe(72000);
+      expect(result.comparison.hourlyAt40).toBeCloseTo(34.88, 2);
+    });
+
+    it('50 hours at 65,000 is 27.66 with the default leave and 25 without', () => {
+      const at50 = { ...getDefaultInputs(), hoursPerWeek: 50 };
+      expect(calculateSalaryToHourly(at50).actualHourlyRate).toBeCloseTo(27.66, 2);
+      expect(
+        calculateSalaryToHourly({ ...at50, ptoDays: 0, paidHolidays: 0 }).actualHourlyRate
+      ).toBe(25);
+    });
+
+    it.each([
+      ['no salary', { annualSalary: 0 }],
+      ['52 unpaid weeks', { unpaidTimeOff: 52 }],
+      ['60 unpaid weeks', { unpaidTimeOff: 60 }],
+      ['300 days of leave', { ptoDays: 300 }],
+      ['no hours', { hoursPerWeek: 0 }],
+      ['negative salary', { annualSalary: -5000 }],
+      ['negative leave', { ptoDays: -10, paidHolidays: -10, unpaidTimeOff: -4 }],
+      ['empty fields', { annualSalary: NaN, ptoDays: NaN, benefitsValue: NaN }],
+    ])('gives a real figure of zero or more: %s', (_, change) => {
+      const { currency, comparison, ...rest } = calculateSalaryToHourly({
+        ...getDefaultInputs(),
+        ...change,
+      });
+      expect(currency).toBe('USD');
+      for (const value of [...Object.values(rest), ...Object.values(comparison)]) {
+        expect(Number.isFinite(value)).toBe(true);
+        expect(value).toBeGreaterThanOrEqual(0);
+      }
+      expect(rest.effectiveWeeksWorked).toBeLessThanOrEqual(52);
+    });
+
     it('should produce consistent results', () => {
       const inputs = getDefaultInputs();
 

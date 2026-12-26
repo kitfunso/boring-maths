@@ -8,16 +8,39 @@ import { getDefaultInputs } from '../../src/components/calculators/ADSCalculator
 
 describe('AdsCalculator', () => {
   describe('calculateADS', () => {
-    it('should calculate with default inputs', () => {
-      const inputs = getDefaultInputs();
+    it('opens on a second home, the case the tool is for', () => {
+      const result = calculateADS(getDefaultInputs());
 
-      const result = calculateADS(inputs);
+      // The page's own worked example: a buy-to-let at £250,000
+      expect(result.adsAmount).toBe(20000);
+      expect(result.lbttAmount).toBe(2100);
+      expect(result.totalTax).toBe(22100);
+      expect(result.effectiveRate).toBeCloseTo(8.84, 2);
+      expect(result.firstTimeBuyerSaving).toBe(0);
+    });
 
-      expect(result.adsAmount).toBe(0);
-      expect(result.lbttAmount).toBe(1500);
-      expect(result.totalTax).toBe(1500);
+    it('charges a first-time buyer with no other home £1,500 at £250,000', () => {
+      const result = calculateADS({
+        ...getDefaultInputs(),
+        buyerType: 'first-time',
+        isAdditionalProperty: false,
+      });
+
+      expect([result.adsAmount, result.lbttAmount, result.totalTax]).toEqual([0, 1500, 1500]);
       expect(result.effectiveRate).toBeCloseTo(0.6, 1);
       expect(result.firstTimeBuyerSaving).toBe(600);
+    });
+
+    it('gives no first-time buyer relief when ADS applies', () => {
+      // LBTT(S)A 2013 sch 4A para 1(e): the relief needs a transaction schedule 2A does not apply to
+      const result = calculateADS({
+        ...getDefaultInputs(),
+        buyerType: 'first-time',
+        isAdditionalProperty: true,
+      });
+
+      expect(result.totalTax).toBe(22100);
+      expect(result.firstTimeBuyerSaving).toBe(0);
     });
 
     it('should apply the 8% ADS rate for an additional property', () => {

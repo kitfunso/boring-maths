@@ -27,7 +27,7 @@ export interface SDLTCalculatorResult {
   baseTax: number;
 }
 
-/** SDLT standard bands (England/NI 2026/27, from 1 April 2025). */
+/** SDLT standard bands (England/NI, from 1 April 2025; 2027/28 is the same, Budget 2026 annex A). */
 export const SDLT_STANDARD_BANDS: Array<{ from: number; to: number; rate: number }> = [
   { from: 0, to: 125000, rate: 0 },
   { from: 125001, to: 250000, rate: 0.02 },

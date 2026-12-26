@@ -6,6 +6,8 @@
 import { calculateConcreteCalculator } from './calculations';
 import {
   getDefaultInputs,
+  DEFAULT_SIZES_M,
+  FEET_TO_METRES,
   type ConcreteCalculatorInputs,
   type ConcreteCalculatorResult,
   type ConcreteShape,
@@ -34,6 +36,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 const SHAPE_OPTIONS = [
   { value: 'slab', label: 'Slab' },
@@ -51,7 +55,8 @@ export default function ConcreteCalculator() {
     ConcreteCalculatorInputs,
     ConcreteCalculatorResult
   >({
-    slug: 'calc-concrete-calculator-inputs',
+    // -v2: the first key holds pound amounts saved with a dollar sign.
+    slug: 'calc-concrete-calculator-inputs-v2',
     defaults: () => getDefaultInputs(getInitialCurrency('GBP')),
     compute: calculateConcreteCalculator,
   });
@@ -60,7 +65,36 @@ export default function ConcreteCalculator() {
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 2);
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs((prev) => ({ ...prev, currency: newCurrency }));
+    const { bagPrice } = getDefaultInputs(newCurrency);
+    setInputs((prev) => ({ ...prev, currency: newCurrency, bagPrice }));
+  };
+
+  const handleUnitChange = (unit: ConcreteUnit) => {
+    if (unit === inputs.unit) return;
+    const factor = unit === 'ft' ? 1 / FEET_TO_METRES : FEET_TO_METRES;
+    setInputs((prev) => ({
+      ...prev,
+      unit,
+      length: tidyNumber(prev.length * factor),
+      width: tidyNumber(prev.width * factor),
+      depth: tidyNumber(prev.depth * factor),
+    }));
+  };
+
+  const handleShapeChange = (shape: ConcreteShape) => {
+    if ((shape === 'column') === (inputs.shape === 'column')) {
+      updateInput('shape', shape);
+      return;
+    }
+    const size = DEFAULT_SIZES_M[shape === 'column' ? 'column' : 'slab'];
+    const factor = inputs.unit === 'ft' ? 1 / FEET_TO_METRES : 1;
+    setInputs((prev) => ({
+      ...prev,
+      shape,
+      length: tidyNumber(size.length * factor),
+      width: tidyNumber(size.width * factor),
+      depth: tidyNumber(size.depth * factor),
+    }));
   };
 
   const isColumn = inputs.shape === 'column';
@@ -89,11 +123,12 @@ export default function ConcreteCalculator() {
 
               {/* Shape */}
               <div>
-                <Label>Shape</Label>
+                <Label htmlFor="shape">Shape</Label>
                 <Select
+                  id="shape"
                   options={SHAPE_OPTIONS}
                   value={inputs.shape}
-                  onChange={(value) => updateInput('shape', value as ConcreteShape)}
+                  onChange={(value) => handleShapeChange(value as ConcreteShape)}
                 />
               </div>
 
@@ -103,7 +138,7 @@ export default function ConcreteCalculator() {
                 <ButtonGroup
                   options={UNIT_OPTIONS}
                   value={inputs.unit}
-                  onChange={(value) => updateInput('unit', value as ConcreteUnit)}
+                  onChange={(value) => handleUnitChange(value as ConcreteUnit)}
                   columns={2}
                 />
               </div>
@@ -113,7 +148,7 @@ export default function ConcreteCalculator() {
                 <div className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-3">
                   Dimensions ({unitLabel})
                 </div>
-                <Grid cols={isColumn ? 2 : 3} gap="md">
+                <Grid responsive={{ sm: 1, md: isColumn ? 2 : 3, lg: isColumn ? 2 : 1 }} gap="md">
                   {!isColumn && (
                     <div>
                       <Label htmlFor="length">Length</Label>
@@ -222,8 +257,8 @@ export default function ConcreteCalculator() {
                 <>
                   <ResultCard
                     label="Concrete Bags Needed"
-                    value={`${result.bags} bags`}
-                    subtitle={`For ${result.volumeWithWasteM3} cubic metres including ${inputs.wastePct}% waste`}
+                    value={plural(result.bags, 'bag')}
+                    subtitle={`For ${result.volumeWithWasteM3} cubic metres including ${Math.max(0, inputs.wastePct)}% waste`}
                     footer={
                       inputs.bagPrice > 0 ? (
                         <>
@@ -255,7 +290,7 @@ export default function ConcreteCalculator() {
 
                   <div className="flex justify-center pt-4">
                     <ShareResults
-                      result={`Concrete needed: ${result.bags} bags (${result.volumeWithWasteM3} m3 including ${inputs.wastePct}% waste)`}
+                      result={`Concrete needed: ${plural(result.bags, 'bag')} (${result.volumeWithWasteM3} m3 including ${Math.max(0, inputs.wastePct)}% waste)`}
                       calculatorName="Concrete Calculator"
                     />
                   </div>

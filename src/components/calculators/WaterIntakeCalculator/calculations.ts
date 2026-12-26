@@ -8,6 +8,8 @@ const ML_PER_OZ = 29.5735;
 const ML_PER_CUP = 236.588;
 const EIGHT_GLASSES_ML = 8 * ML_PER_CUP; // ~1893ml
 const WAKING_HOURS = 16;
+/** Most a day needs, even in extreme heat and work: https://pmc.ncbi.nlm.nih.gov/articles/PMC2908954 */
+const MAX_DAILY_ML = 6000;
 
 const ACTIVITY_MULTIPLIERS: Record<string, number> = {
   sedentary: 1.0,
@@ -55,7 +57,9 @@ export function calculateWaterIntake(inputs: WaterIntakeInputs): WaterIntakeResu
   if (isBreastfeeding) pregnancyAdditionMl += 700;
 
   // Total daily intake
-  const dailyIntakeMl = Math.round(afterActivityMl + climateAdditionMl + pregnancyAdditionMl);
+  const estimatedMl = Math.round(afterActivityMl + climateAdditionMl + pregnancyAdditionMl);
+  const isCapped = estimatedMl > MAX_DAILY_ML;
+  const dailyIntakeMl = Math.min(estimatedMl, MAX_DAILY_ML);
 
   // Conversions
   const dailyIntakeOz = Math.round((dailyIntakeMl / ML_PER_OZ) * 10) / 10;
@@ -75,6 +79,7 @@ export function calculateWaterIntake(inputs: WaterIntakeInputs): WaterIntakeResu
 
   return {
     dailyIntakeMl,
+    isCapped,
     dailyIntakeOz,
     dailyIntakeCups,
     hourlyIntakeMl,
@@ -107,7 +112,7 @@ function generateTips(inputs: WaterIntakeInputs, dailyMl: number): string[] {
 
   tips.push('Foods like watermelon, cucumber, and oranges contribute to your daily water intake.');
 
-  if (inputs.isPregnant || inputs.isBreastfeeding) {
+  if (inputs.isBreastfeeding) {
     tips.push('Keep a water bottle nearby during feeding times to maintain hydration.');
   }
 

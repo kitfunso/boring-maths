@@ -46,7 +46,11 @@ function welcomeFor(
   const windowSpend = totalSpend * (windowDays / 365);
   if (windowSpend <= 0 || windowSpend < minSpend) return { welcome: 0, bonusMissed: true };
   // GBP spend x percent = pence, so a rate-capped intro offer only fits cashback (1 unit = 1p).
-  const bonusUnits = introRatePct === null ? units : Math.min(units, windowSpend * introRatePct);
+  // It replaces the ordinary rate, which the rewards line already holds, so only the rest is extra.
+  const bonusUnits =
+    introRatePct === null
+      ? units
+      : Math.min(units, windowSpend * introRatePct) * (1 - card.earn.other / introRatePct);
   return {
     welcome: (bonusUnits * inputs.pointValuePence[card.currency]) / 100,
     bonusMissed: false,
@@ -61,12 +65,17 @@ function loungeFor(card: CardProduct, inputs: CardPerksInputs): number {
 
 function voucherFor(
   card: CardProduct,
-  totalSpend: number,
-  voucherValue: number
+  inputs: CardPerksInputs,
+  totalSpend: number
 ): { voucher: number; voucherMissed: boolean } {
   if (card.companionVoucher === null) return { voucher: 0, voucherMissed: false };
   if (totalSpend < card.companionVoucher.spendThreshold) return { voucher: 0, voucherMissed: true };
-  return { voucher: voucherValue, voucherMissed: false };
+  const { worth } = card.companionVoucher;
+  const voucher =
+    worth === 'companion'
+      ? inputs.voucherValue
+      : (worth * inputs.pointValuePence[card.currency]) / 100;
+  return { voucher, voucherMissed: false };
 }
 
 /** Per-card value breakdown for the given inputs; pure, no rounding side effects outside the returned object. */
@@ -79,9 +88,9 @@ export function valueFor(
   const { welcome, bonusMissed } = welcomeFor(card, inputs, totalSpend);
   const lounge = loungeFor(card, inputs);
   const insurance = card.travelInsurance === 'comprehensive' ? inputs.insuranceValue : 0;
-  const { voucher, voucherMissed } = voucherFor(card, totalSpend, inputs.voucherValue);
+  const { voucher, voucherMissed } = voucherFor(card, inputs, totalSpend);
   const fee = inputs.horizon === 'year1' ? card.fee.year1 : card.fee.ongoing;
-  const fx = (inputs.spendAbroad * card.fxFeePct) / 100;
+  const fx = (Math.max(0, inputs.spendAbroad - (card.fxFreeAllowance ?? 0)) * card.fxFeePct) / 100;
   const interest =
     inputs.clearsBalance || card.purchaseApr === null
       ? 0
@@ -126,6 +135,11 @@ export function rewardsValue(breakdown: ValueBreakdown): number {
   return breakdown.rewards + breakdown.welcome;
 }
 
+/** Costs as the column shows them, so the sort matches. */
+export function costsTotal(breakdown: ValueBreakdown): number {
+  return breakdown.fee + breakdown.fx + breakdown.interest;
+}
+
 export function perksValue(breakdown: ValueBreakdown): number {
   return breakdown.lounge + breakdown.insurance + breakdown.voucher;
 }
@@ -139,7 +153,7 @@ const COMPARATORS: Record<SortKey, (a: CardResult, b: CardResult) => number> = {
   net: (a, b) => b.breakdown.net - a.breakdown.net || tieBreak(a, b),
   rewards: (a, b) => rewardsValue(b.breakdown) - rewardsValue(a.breakdown) || tieBreak(a, b),
   perks: (a, b) => perksValue(b.breakdown) - perksValue(a.breakdown) || tieBreak(a, b),
-  fees: (a, b) => a.breakdown.fee - b.breakdown.fee || tieBreak(a, b),
+  fees: (a, b) => costsTotal(a.breakdown) - costsTotal(b.breakdown) || tieBreak(a, b),
   fx: (a, b) => a.breakdown.fx - b.breakdown.fx || tieBreak(a, b),
 };
 
@@ -152,11 +166,8 @@ export function sortResults(results: readonly CardResult[], sortKey: SortKey): C
 function passesFilters(card: CardProduct, inputs: CardPerksInputs): boolean {
   if (inputs.types.length > 0 && !inputs.types.includes(card.type)) return false;
   if (inputs.loungeOnly && card.lounge === null) return false;
-  if (inputs.noFeeOnly) {
-    const fee = inputs.horizon === 'year1' ? card.fee.year1 : card.fee.ongoing;
-    if (fee !== 0) return false;
-  }
-  return true;
+  // The ongoing fee, because a card that is free for one year still has an annual fee.
+  return !inputs.noFeeOnly || card.fee.ongoing === 0;
 }
 
 export function computeResults(

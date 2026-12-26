@@ -13,7 +13,10 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import ContractorVsEmployeeCalculator from '../../components/calculators/ContractorVsEmployeeCalculator/ContractorVsEmployeeCalculator';
-import { SOCIAL_SECURITY_WAGE_BASE_2026 } from '../../lib/us-tax-2026';
+import { SOCIAL_SECURITY_WAGE_BASE } from '../../lib/us-tax';
+import { rateYear, ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
+
+const year = rateYear();
 import { calculateComparison_main } from '../../components/calculators/ContractorVsEmployeeCalculator/calculations';
 import { getDefaultInputs } from '../../components/calculators/ContractorVsEmployeeCalculator/types';
 
@@ -31,7 +34,6 @@ const example = calculateComparison_main({
   employeeSalary: 120000,
   employeeBonusPercent: 0,
   employer401kMatch: 4,
-  employer401kMatchLimit: 4,
   employerHealthInsuranceMonthly: 700,
   employerDentalVisionMonthly: 0,
   employerLifeDisabilityMonthly: 0,
@@ -45,12 +47,11 @@ const exC = example.contractor;
 const exE = example.employee;
 const usd0 = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const thousands = (n: number) => `$${Math.round(n / 1000)}k`;
-const exEmployeeTotal = exE.netIncome + exE.totalBenefitsValue;
 
 // SEO Configuration
-const title = '1099 vs W2 Calculator: Which Actually Pays You More? (2026)';
+const title = `1099 vs W2 Calculator: Which Actually Pays You More? (${year})`;
 const description =
-  'A $100k salary is not the same as $100k contracting. Compare total compensation including taxes, benefits, and hidden costs. Find your exact break-even contractor rate.';
+  'A $100k salary is not the same as $100k contracting. Compare total pay after taxes, benefits, and hidden costs, and find your break-even contractor rate.';
 const keywords =
   'contractor vs employee calculator, 1099 vs W2 calculator, freelance rate calculator, contract rate to salary, self-employment tax calculator, contractor hourly rate, freelance vs full-time, independent contractor calculator';
 const canonicalURL = '/calculators/contractor-vs-employee-calculator';
@@ -112,31 +113,31 @@ const faqs = [
   {
     question: 'How much higher should my contractor rate be than an equivalent salary?',
     answer:
-      "As a general rule, your contractor hourly rate should be 1.3x to 1.5x the equivalent W2 hourly rate to break even. For example, if a job pays $50/hour as an employee ($104K salary), you'd need $65-75/hour as a contractor. This covers the extra 7.65% self-employment tax, health insurance costs, lack of paid time off, retirement match, and business expenses. Our calculator provides exact numbers for your situation.",
+      "As a general rule, your contractor hourly rate should be 1.3x to 1.7x the equivalent W2 hourly rate to break even with a full benefits package if you bill 40 hours a week for 48 weeks: nearer 1.3x at a $200,000 salary and nearer 1.7x at $60,000. If you bill 35 hours a week, it is about 1.5x to 2x. For example, if a job pays $50/hour as an employee ($104K salary), you'd need about $65-85/hour as a contractor. This covers the employer half of self-employment tax, health insurance costs, lack of paid time off, retirement match, and business expenses. Our calculator provides exact numbers for your situation.",
   },
   {
     question: "What costs do contractors have that employees don't?",
     answer:
-      'Contractors face several hidden costs: 1) Self-employment tax - the extra 7.65% employer portion of FICA (Social Security + Medicare). 2) Health insurance - often $500-800/month for a family without employer subsidy. 3) Retirement contributions without matching - employees often get 3-6% free match. 4) No paid time off - vacation time is unpaid. 5) Business expenses - software, equipment, liability insurance, accounting fees. 6) Unpaid non-billable hours - admin, marketing, invoicing.',
+      'Contractors face several hidden costs: 1) Self-employment tax - both halves of Social Security and Medicare, about 6.5% of profit more than an employee pays. 2) Health insurance - the average employer plan cost $817 a month for one person and $2,359 for a family in 2026 (KFF, full premium). 3) Retirement contributions without matching - employees often get 3-6% free match. 4) No paid time off - vacation time is unpaid. 5) Business expenses - software, equipment, liability insurance, accounting fees. 6) Unpaid non-billable hours - admin, marketing, invoicing.',
   },
   {
     question: "What benefits do employees get that contractors don't?",
     answer:
-      'Employee benefits can add 20-40% to base salary in value: 1) Employer-paid health insurance ($6,000-15,000/year value). 2) 401(k) match (3-6% of salary). 3) Paid time off (2-4 weeks + holidays = $4,000-12,000 value). 4) Life and disability insurance. 5) Dental and vision coverage. 6) Education reimbursement. 7) Stock options or RSUs. 8) Gym memberships, commuter benefits, etc. The calculator accounts for all these factors.',
+      'Employee benefits can add 20-40% to base salary in value: 1) Employer-paid health insurance (on average $8,132 a year single, $20,832 family in 2026, KFF). 2) 401(k) match (3-6% of salary). 3) Paid time off (2-4 weeks plus holidays, already paid for in the salary). 4) Life and disability insurance. 5) Dental and vision coverage. 6) Education reimbursement. 7) Stock options or RSUs. 8) Gym memberships, commuter benefits, etc. The calculator accounts for all these factors.',
   },
   {
     question: 'How do I calculate the value of my employee benefits?',
     answer:
-      "Check your benefits statement or HR portal for exact numbers. For health insurance, find the 'employer contribution' (often $500-1500/month). For 401k match, multiply your salary by the match percentage (e.g., $100K × 4% = $4,000). For PTO value, divide salary by 260 working days and multiply by PTO days. Add dental/vision (usually $50-100/month), life insurance, and any other perks. Most employees underestimate their total compensation by 20-30%.",
+      "Check your benefits statement or HR portal for exact numbers. For health insurance, find the 'employer contribution' (on average $678 a month single and $1,736 family in 2026). For 401k match, multiply your salary by the match percentage (e.g., $100K × 4% = $4,000). Paid days off are already in the salary, so do not add them again. Add dental/vision (usually $50-100/month), life insurance, and any other perks. Most employees underestimate their total compensation by 20-30%.",
   },
   {
     question: 'What is the self-employment tax and how does it work?',
-    answer: `Self-employment tax is 15.3% on net self-employment income - it covers Social Security (12.4%) and Medicare (2.9%). As an employee, you pay half (7.65%) and your employer pays half. As a contractor, you pay both halves. You can deduct half of SE tax from your taxable income, and it's calculated on 92.35% of net earnings. For high earners, the 12.4% Social Security portion caps at $${SOCIAL_SECURITY_WAGE_BASE_2026.toLocaleString('en-US')} (2026), but the 2.9% Medicare continues on all income.`,
+    answer: `Self-employment tax is 15.3% on net self-employment income - it covers Social Security (12.4%) and Medicare (2.9%). As an employee, you pay half (7.65%) and your employer pays half. As a contractor, you pay both halves. You can deduct half of SE tax from your taxable income, and it's calculated on 92.35% of net earnings. For high earners, the 12.4% Social Security portion caps at $${SOCIAL_SECURITY_WAGE_BASE[year].toLocaleString('en-US')} (${year}), but the 2.9% Medicare continues on all income.`,
   },
   {
     question: 'Should I form an LLC or S-Corp as a contractor?',
     answer:
-      "An LLC provides liability protection but doesn't change tax treatment - you still pay full self-employment tax. An S-Corp can reduce SE tax if you earn over $80-100K: you pay yourself a 'reasonable salary' (which has SE tax) and take remaining profit as distributions (no SE tax). The savings can be $5,000-15,000/year, but you'll have added complexity, payroll costs, and must pay yourself consistently. Consult a tax professional for your specific situation.",
+      "An LLC provides liability protection but doesn't change tax treatment - you still pay full self-employment tax. An S-Corp can reduce SE tax if you earn over $80-100K: you pay yourself a 'reasonable salary' (which has Social Security and Medicare payroll tax) and take remaining profit as distributions (no payroll tax or SE tax). The savings can be $5,000-15,000/year, but you'll have added complexity, payroll costs, and must pay yourself consistently. Consult a tax professional for your specific situation.",
   },
   {
     question: 'How many billable hours should I plan for?',
@@ -151,7 +152,7 @@ const faqs = [
   {
     question: 'When does contracting make financial sense?',
     answer:
-      "Contracting often makes sense when: 1) Your rate is 1.4x+ equivalent salary. 2) You have access to spouse's health insurance. 3) You value flexibility over stability. 4) You're in a high-demand field with steady work. 5) You're building toward your own business. It may not make sense when: 1) Rate difference is small. 2) Benefits are excellent (good insurance, high 401k match). 3) You value job security. 4) Work is inconsistent. 5) You dislike admin/business tasks.",
+      "Contracting often makes sense when: 1) Your rate is above the break-even rate this calculator shows. 2) You have access to spouse's health insurance. 3) You value flexibility over stability. 4) You're in a high-demand field with steady work. 5) You're building toward your own business. It may not make sense when: 1) Rate difference is small. 2) Benefits are excellent (good insurance, high 401k match). 3) You value job security. 4) Work is inconsistent. 5) You dislike admin/business tasks.",
   },
 ];
 
@@ -178,25 +179,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter contractor rate',
-        text: 'Input your hourly or annual contractor rate including expected billable hours per year.',
-      },
-      {
-        name: 'Enter employee salary',
-        text: 'Input the equivalent W2 employee salary you are comparing against.',
-      },
-      {
-        name: 'Add benefits and costs',
-        text: 'Include health insurance costs, retirement match, paid time off, and other benefits to compare.',
-      },
-      {
-        name: 'Review comparison',
-        text: 'See the side-by-side breakdown of total compensation, taxes, and net income for both options.',
-      },
-    ]}
-    estimatedTime="PT3M"
   />
 
   <!-- Hero Section -->
@@ -226,28 +208,37 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Enter the <strong>employee offer</strong> on the right: base salary and annual bonus percentage.
-      Add the benefits: 401(k) match percentage and limit, what the employer pays for health insurance
-      (check your benefits statement), and other insurance coverage.
+      Add the benefits: the employer's 401(k) match as a percentage of salary (a 50% match on the first
+      6% of pay is 3), what the employer pays for health insurance (check your benefits statement), and
+      other insurance coverage.
     </p>
     <p>
-      Don't forget <strong>paid time off</strong> - this has real value! Enter both PTO days and paid
-      holidays. Also add any other annual benefits like stock grants, education reimbursement, or gym
-      memberships.
+      Enter <strong>paid time off</strong>: both PTO days and paid holidays. The salary already pays
+      for these days, so they change the employee's hourly figure and are not added on top. Also add
+      any other annual benefits like stock grants, education reimbursement, or gym memberships.
     </p>
     <p>
       Open <strong>Tax Settings</strong> to pick your filing status and state tax rate (US) or your country
-      (euro). US tax uses the 2026 brackets, the standard deduction, self-employment tax on profit and
-      the 20% QBI deduction. UK tax uses 2026/27 income tax with Class 4 NI for the contractor and Class
-      1 for the employee. In euro countries the employee side uses that country's model; for the contractor
-      you enter your self-employed social contribution rate.
+      (euro). US tax uses the {year} brackets, the standard deduction, self-employment tax on profit and
+      the 20% QBI deduction. UK tax uses {ukTaxYearLabel(ukTaxYear())} income tax with Class 4 NI for
+      the contractor, who is treated as a sole trader, and Class 1 for the employee. In euro countries
+      the employee side uses the same rates as the <a href="/calculators/eu-salary-calculator/"
+        >EU Salary Calculator</a
+      >; for the contractor you enter your self-employed social contribution rate, and income tax
+      still follows the country's employee rules, without Austria's low rate on the 13th and 14th
+      salary or France's 10% off for work costs, which only employees get. For the Netherlands the
+      tool adds the national insurance in box 1 for the contractor, so enter only the health
+      contribution (Zvw).
     </p>
   </ContentSection>
 
   <!-- Understanding Results Section -->
   <ContentSection title="Understanding Your Results">
     <p>
-      The <strong>winner comparison</strong> shows which option gives you more net annual income after
-      all taxes and costs. The annual and monthly difference helps you see the real impact on your finances.
+      The <strong>winner comparison</strong> shows which option is worth more a year: net income after
+      all taxes and costs, plus benefits for the employee and plus the contractor's own retirement contributions.
+      Tax due later on retirement withdrawals is not included. The annual and monthly difference helps
+      you see the real impact on your finances.
     </p>
     <p>
       <strong>Effective hourly rates</strong> tell the real story. For contractors, it's net income divided
@@ -256,8 +247,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The <strong>break-even analysis</strong> is useful for negotiations. It shows the minimum contractor
-      rate to match the employee total compensation, and the salary an employee would need to match the
-      contractor net income.
+      rate to match the employee's total value, and the salary an employee would need to match the contractor's
+      total value.
     </p>
     <p>
       The <strong>detailed comparison table</strong> breaks down every component: where your money comes
@@ -304,7 +295,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="A Real Example: $75/hr Contractor vs $120k Employee">
     <p>
       Say you have two offers: a contract role at <strong>$75/hr</strong> and a permanent role at
-      <strong>$120,000 salary</strong>. The contractor rate looks lower - but is it?
+      <strong>$120,000 salary</strong>. The contractor rate looks higher - but is it?
     </p>
     <h3 class="text-lg font-semibold mt-6 mb-3">Contractor at $75/hr</h3>
     <p>
@@ -317,7 +308,7 @@ const schemaBreadcrumbs = [
         <strong>Self-employment tax (15.3% on 92.35% of profit):</strong> -{usd0(exC.socialTax)}
       </li>
       <li>
-        <strong>Health insurance (family):</strong> -{usd0(exC.healthInsuranceCost)}/yr ($800/month)
+        <strong>Health insurance (single):</strong> -{usd0(exC.healthInsuranceCost)}/yr ($800/month)
       </li>
       <li>
         <strong>Business expenses (software, accounting, liability):</strong> -{
@@ -340,7 +331,8 @@ const schemaBreadcrumbs = [
       </li>
       <li><strong>401(k) match (4%):</strong> +{usd0(exE.retirementMatchValue)}</li>
       <li>
-        <strong>20 days PTO + 10 holidays:</strong> +{usd0(exE.ptoValue)} in paid rest value
+        <strong>20 days PTO + 10 holidays:</strong> worth {usd0(exE.ptoValue)}, already in the
+        salary
       </li>
       <li>
         <strong>Federal + 5% state income tax + FICA:</strong> -{usd0(exE.totalCosts)}
@@ -348,8 +340,8 @@ const schemaBreadcrumbs = [
       <li>
         <strong
           >Net take-home cash: {usd0(exE.netIncome)} + {usd0(exE.totalBenefitsValue)} in benefits = {
-            usd0(exEmployeeTotal)
-          } total compensation</strong
+            usd0(exE.totalValue)
+          } total value</strong
         >
       </li>
     </ul>
@@ -357,8 +349,8 @@ const schemaBreadcrumbs = [
       On a straight cash basis the contractor nets about {thousands(exC.netIncome)} vs the employee's
       {thousands(exE.netIncome)}. Factor in benefits and the gap widens to {
         thousands(exC.netIncome)
-      } vs {thousands(exEmployeeTotal)}. To break even, the contractor would need about <strong
-        >{usd0(example.comparison.breakEvenContractRate)}/hr</strong
+      } vs {thousands(exE.totalValue)}. To break even, the contractor would need about <strong
+        >{usd0(example.comparison.breakEvenContractRate ?? 0)}/hr</strong
       > billing the same hours, or more billable weeks.
     </p>
   </ContentSection>
@@ -384,8 +376,9 @@ const schemaBreadcrumbs = [
     <h3 class="text-lg font-semibold mt-4 mb-2">The employer-paid FICA half</h3>
     <p>
       Employees pay 7.65% FICA; their employer matches it invisibly. Contractors pay both halves:
-      15.3%. On $100,000 of net earnings that's an extra $7,650 the contractor pays that an employee
-      never sees on their payslip.
+      15.3% on 92.35% of profit. On $100,000 of profit that is $14,130 against $7,650 for an
+      employee on the same pay, so about $6,480 more, before the income tax deduction for half of
+      it.
     </p>
     <h3 class="text-lg font-semibold mt-4 mb-2">Admin overhead</h3>
     <p>
@@ -401,7 +394,7 @@ const schemaBreadcrumbs = [
 
   <!-- FAQ Section -->
   <SourcesSection
-    checked="2026-10-25"
+    checked="2026-12-24"
     sources={[
       {
         label: 'IRS: Topic no. 554, Self-employment tax',
@@ -420,6 +413,14 @@ const schemaBreadcrumbs = [
         href: 'https://www.irs.gov/newsroom/qualified-business-income-deduction',
       },
       {
+        label: 'IRS: Notice 2025-67, 2026 retirement plan limits',
+        href: 'https://www.irs.gov/pub/irs-drop/n-25-67.pdf',
+      },
+      {
+        label: 'KFF: 2026 Employer Health Benefits Survey',
+        href: 'https://www.kff.org/health-costs/2026-employer-health-benefits-survey/',
+      },
+      {
         label: 'GOV.UK: Income Tax rates and Personal Allowances',
         href: 'https://www.gov.uk/income-tax-rates',
       },
@@ -430,6 +431,14 @@ const schemaBreadcrumbs = [
       {
         label: 'GOV.UK: National Insurance rates and categories',
         href: 'https://www.gov.uk/national-insurance/how-much-you-pay',
+      },
+      {
+        label: 'IRS: Revenue Procedure 2026-35, 2027 tax rate tables and inflation adjustments',
+        href: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf',
+      },
+      {
+        label: 'IRS: Notice 2026-66, 2027 retirement plan limits',
+        href: 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf',
       },
     ]}
   />

@@ -7,10 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title = 'Best Homebrewing and Craft Calculators: ABV, IBU, Candle Wax, BBQ and More';
+const title = 'Best Homebrewing and Craft Calculators: ABV, IBU, Candle Wax';
 const description =
-  'The best free homebrewing and craft calculators - ABV, IBU, mash water, priming sugar, candle wax, lye for soap, clay shrinkage, and BBQ quantities. No signup required.';
+  'The best free homebrewing and craft calculators - ABV, IBU, mash water, priming sugar, candle wax, clay shrinkage, and BBQ quantities. No signup required.';
 const canonicalURL = '/guides/best-homebrewing-calculators';
 
 const calculators = [
@@ -51,7 +52,7 @@ const calculators = [
     name: 'Candle Wax Calculator',
     href: '/calculators/candle-wax-calculator/',
     description:
-      'Calculates how much wax you need to fill a given container or number of candles, accounting for wax density and pour shrinkage.',
+      'Calculates how much wax you need to fill a given container or number of candles, accounting for wax density, with 10% extra for the pour pot.',
     bestFor: 'Candle makers scaling up a batch or buying supplies.',
   },
   {
@@ -59,7 +60,7 @@ const calculators = [
     name: 'BBQ Calculator',
     href: '/calculators/bbq-calculator/',
     description:
-      'Calculates how much BBQ meat and food to buy per person for a cookout, accounting for raw-to-cooked weight loss and side dishes.',
+      'Calculates how much BBQ meat and food to buy per person for a cookout, in raw weight, with side dishes.',
     bestFor: 'Anyone hosting a BBQ and needing to buy the right quantities.',
   },
   {
@@ -76,32 +77,32 @@ const faqs = [
   {
     question: 'How do I calculate ABV for homebrew beer?',
     answer:
-      'Measure the original gravity (OG) before fermentation and the final gravity (FG) after fermentation using a hydrometer or refractometer. The standard formula is ABV = (OG - FG) x 131.25. For example, an OG of 1.050 and FG of 1.010 gives an ABV of 5.25%. More accurate formulas exist for high-gravity beers above 8% ABV.',
+      'Measure the original gravity (OG) before fermentation and the final gravity (FG) after fermentation using a hydrometer (a refractometer reads wrong once alcohol is present). The standard formula is ABV = (OG - FG) x 131.25. For example, an OG of 1.050 and FG of 1.010 gives an ABV of 5.25%. More accurate formulas exist for high-gravity beers above 8% ABV.',
   },
   {
     question: 'What is a good IBU level for different beer styles?',
     answer:
-      'IBU ranges vary widely by style. Light lagers and wheat beers sit around 10-20 IBU. Pale ales and amber ales typically fall between 30-50 IBU. IPAs range from 40-70 IBU, while double IPAs can reach 60-100 IBU. Stouts vary from 25-80 IBU depending on the substyle. The perceived bitterness also depends on malt sweetness, so a 40-IBU stout tastes less bitter than a 40-IBU pale ale.',
+      'IBU ranges vary widely by style. Light lagers and wheat beers sit around 8-15 IBU. Pale ales and amber ales typically fall between 30-50 IBU. IPAs range from 40-70 IBU, while double IPAs can reach 60-120 IBU. Stouts sit around 25-45 IBU, and imperial stouts 50-90 IBU. The perceived bitterness also depends on malt sweetness, so a 40-IBU stout tastes less bitter than a 40-IBU pale ale.',
   },
   {
     question: 'How much wax do I need to make soy candles?',
     answer:
-      'Measure the volume of your container in fluid ounces, then multiply by 0.86 to get the weight of soy wax needed in ounces (soy wax is less dense than water). Add 10-15% extra to account for pour shrinkage and topping off. For a standard 8 oz mason jar, you need roughly 6-7 oz of soy wax. Fragrance oil is typically added at 6-10% of the wax weight.',
+      'Measure the volume of your container in fluid ounces, then multiply by the fill level (typically 85%) and by 0.86 to get the weight of soy wax in ounces (soy wax is less dense than water). A jar that holds 8 fl oz needs about 5.8 oz of soy wax. Add 10% extra for wax left in the pour pot and for topping off, which makes 6.4 oz. Fragrance oil is typically added at 6-10% of the wax weight.',
   },
   {
     question: 'How much meat do I need per person for a BBQ?',
     answer:
-      'Plan for about 1/3 to 1/2 pound (150-225g) of cooked meat per adult. Since meat loses 25-40% of its weight during cooking, buy roughly 1/2 to 3/4 pound (225-340g) of raw meat per person. For bone-in cuts like ribs, increase to 1 pound (450g) raw per person since bone accounts for significant weight. Reduce quantities if you are serving multiple sides, bread, and dessert.',
+      'Buy about 1/3 pound (150g) of raw meat per adult for a light appetite, 1/2 pound (225g) for a moderate one, and 3/4 pound (340g) for a hungry crowd. The BBQ Calculator uses these amounts and adds 10% extra. For bone-in cuts like ribs, buy about 1 pound (450g) raw per person since bone accounts for significant weight. Reduce quantities if you are serving multiple sides, bread, and dessert.',
   },
   {
     question: 'How much does clay shrink when fired?',
     answer:
-      'Most clay bodies shrink 10-15% total from wet to fired, with shrinkage happening in two stages. Drying shrinkage (wet to bone-dry) is typically 5-7%, and firing shrinkage (bone-dry to fired) adds another 5-8% depending on the clay and cone temperature. Porcelain shrinks the most (12-16% total), stoneware is moderate (10-14%), and earthenware the least (8-12%). Always test your specific clay body with a measured tile.',
+      'Most clay bodies shrink 10-15% total from wet to fired, with shrinkage happening in two stages. Drying shrinkage (wet to bone-dry) is typically 5-7%, and firing shrinkage (bone-dry to fired) adds another 5-8% depending on the clay and cone temperature. Porcelain shrinks the most (13-15% total), stoneware is moderate (11-13%), and earthenware the least of the three (9-11%). Always test your specific clay body with a measured tile.',
   },
   {
     question: 'How much priming sugar do I need for bottle conditioning?',
     answer:
-      'The amount depends on the target carbonation level and beer temperature. For a typical 5-gallon (19L) batch of ale at 2.4 volumes of CO2, use about 4-5 oz (113-142g) of corn sugar (dextrose) or 3.5-4.5 oz (100-128g) of table sugar. Lagers and wheat beers need more carbonation (2.6-3.0 volumes), while British ales need less (1.8-2.2 volumes). Always dissolve the sugar in boiled water before adding it to your bottling bucket.',
+      'The amount depends on the target carbonation level and beer temperature. For a typical 5-gallon (19L) batch of ale at 2.4 volumes of CO2, use about 4-5 oz (113-142g) of corn sugar (dextrose) or 3.5-4.5 oz (100-128g) of table sugar. Lagers need slightly more carbonation (2.4-2.8 volumes) and wheat beers much more (3.0-4.5 volumes, which needs heavy bottles), while British ales need less (1.5-2.0 volumes). Always dissolve the sugar in boiled water before adding it to your bottling bucket.',
   },
 ];
 
@@ -139,7 +140,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -188,7 +189,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -232,12 +233,12 @@ const schemaData = {
           <li>
             If you're making candles and need to know how much wax to buy, the <a
               href="/calculators/candle-wax-calculator/">Candle Wax Calculator</a
-            > accounts for density and pour shrinkage.
+            > accounts for density and adds 10% for the pour pot.
           </li>
           <li>
             If you're hosting a BBQ and need to buy the right amount of meat, the <a
               href="/calculators/bbq-calculator/">BBQ Calculator</a
-            > factors in raw-to-cooked weight loss.
+            > gives the raw weight to buy.
           </li>
         </ul>
       </section>
@@ -257,12 +258,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering homebrewing, crafts, cooking, UK tax,
-          pensions, and everyday maths. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering homebrewing, crafts, cooking, UK
+          tax, pensions, and everyday maths. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -287,7 +288,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -445,7 +446,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -491,7 +492,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import EVvsGasCalculator from '../../components/calculators/EVvsGasCalculator/EVvsGasCalculator';
 
 // SEO Configuration
-const title = 'Free EV vs Gas Calculator: 10-Year Cost Comparison | Boring Math';
+const title = 'Free EV vs Gas Calculator: Total Cost Comparison | Boring Math';
 const description =
-  'Compare electric vs gas car costs over 10 years including fuel, maintenance, insurance, and tax credits. See total savings instantly. No signup required.';
+  'Compare electric vs gas car costs over 1 to 15 years including price, fuel, maintenance, insurance, and incentives. See the total difference instantly.';
 const keywords =
   'ev vs gas calculator, electric car cost comparison, ev cost calculator, electric vehicle savings, ev vs gas cost, electric car vs gas car, ev total cost of ownership, electric vehicle calculator';
 const canonicalURL = '/calculators/ev-vs-gas-calculator';
@@ -43,13 +43,6 @@ const relatedCalculators = [
     href: '/calculators/car-buy-vs-lease-calculator/',
     icon: 'chart' as const,
     color: 'purple' as const,
-  },
-  {
-    title: 'CO2 Calculator',
-    description: 'Calculate your carbon footprint.',
-    href: '/calculators/co2-calculator/',
-    icon: 'leaf' as const,
-    color: 'green' as const,
   },
   {
     title: 'US Auto Loan Calculator',
@@ -87,7 +80,7 @@ const faqs = [
   {
     question: 'How much cheaper is it to charge an EV vs filling up with gas?',
     answer:
-      'On average, charging an EV costs 50-70% less per mile than fueling a gas vehicle. For example, driving 12,000 miles annually might cost $500-600 in electricity versus $1,500-2,000 in gas. However, costs vary significantly based on local electricity rates, gas prices, and vehicle efficiency.',
+      'With the US defaults here, 12,000 miles a year costs about $730 in electricity (80% charged at home) versus $1,400 in gas, so about 48% less. With home charging only it is about $620, or 56% less. However, costs vary significantly based on local electricity rates, gas prices, and vehicle efficiency.',
   },
   {
     question: 'Are EVs really cheaper to maintain than gas cars?',
@@ -97,12 +90,12 @@ const faqs = [
   {
     question: 'What federal and state incentives are available for EVs?',
     answer:
-      'The US federal tax credit offers up to $7,500 for qualifying new EVs. Many states offer additional incentives including tax credits, rebates ($500-$5,000), HOV lane access, and reduced registration fees. The Inflation Reduction Act of 2022 also added used EV credits up to $4,000. Check your state incentives as they vary significantly.',
+      'The US federal credits for new EVs (up to $7,500) and used EVs (up to $4,000) are not available for vehicles acquired after September 30, 2025, so the calculator starts with no incentive. Some states and utilities still offer their own rebates or credits: enter those yourself. In the UK, the seller takes the government grant off the price, so enter the price after the discount.',
   },
   {
     question: 'How long does it take for an EV to pay for itself vs a gas car?',
     answer:
-      'The break-even point typically ranges from 3-8 years depending on the price difference between vehicles, driving habits, and local energy costs. Higher gas prices and more miles driven shorten the payback period. With federal tax credits, many EVs now reach break-even in 4-5 years.',
+      'The break-even point depends on the price difference between vehicles, driving habits, and local energy costs. Higher gas prices and more miles driven shorten the payback period. With the US defaults here, an EV that costs $10,000 more breaks even after about 9.4 years. At 20,000 miles a year that drops to about 6.6 years.',
   },
   {
     question: 'Should I charge at home or use public chargers?',
@@ -206,8 +199,14 @@ const schemaBreadcrumbs = [
       you plan to keep the vehicle beyond this point, the EV becomes more economical.
     </p>
     <p>
-      <strong>CO2 savings</strong> represent environmental impact. EVs produce fewer emissions even when
-      accounting for electricity generation from the grid.
+      The totals leave out <strong>road tax and resale value</strong>. In the UK, electric cars pay
+      3p a mile from 1 April 2028 on top of standard road tax. For 12,000 km a year that is about
+      £220, so raise the EV Annual Maintenance figure to count it.
+    </p>
+    <p>
+      <strong>CO2 savings</strong> represent environmental impact. EVs usually produce fewer emissions,
+      even when accounting for electricity generation from the grid. The estimate uses the US grid average
+      of 0.8 lb of CO2 per kWh for every currency.
     </p>
   </ContentSection>
 
@@ -215,18 +214,17 @@ const schemaBreadcrumbs = [
   <ContentSection title="Key Factors in EV vs Gas Decisions">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="bg-emerald-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-emerald-400 mb-2">EV Advantages</h4>
+        <h3 class="font-semibold text-emerald-400 mb-2">EV Advantages</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Lower fuel costs (electricity vs gas)</li>
           <li>Reduced maintenance (no oil changes, fewer brake replacements)</li>
-          <li>Federal and state tax incentives</li>
-          <li>HOV lane access in many states</li>
+          <li>State or utility incentives in some areas</li>
           <li>Quieter, smoother driving experience</li>
           <li>Home charging convenience</li>
         </ul>
       </div>
       <div class="bg-orange-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-orange-400 mb-2">Gas Vehicle Advantages</h4>
+        <h3 class="font-semibold text-orange-400 mb-2">Gas Vehicle Advantages</h3>
         <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
           <li>Lower upfront purchase price</li>
           <li>Extensive fueling infrastructure</li>

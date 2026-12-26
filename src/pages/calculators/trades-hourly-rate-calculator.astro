@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import TradesHourlyRateCalculator from '../../components/calculators/TradesHourlyRateCalculator/TradesHourlyRateCalculator';
 
 // SEO Configuration
-const title = 'Tradesperson Hourly Rate Calculator | What to Charge | Boring Math';
+const title = 'Tradesperson Hourly Rate Calculator | What to Charge';
 const description =
-  'Work out exactly what to charge per hour as a plumber, electrician, carpenter, or any tradesperson. Factors in overheads, tax, van costs, tools, insurance, and your desired take-home pay.';
+  'Work out what to charge per hour as a plumber, electrician, carpenter, or any tradesperson, from overheads, tax, van, tools, insurance, and take-home pay.';
 const keywords =
   'tradesperson hourly rate calculator, what to charge per hour, plumber rate calculator, electrician hourly rate, carpenter day rate, trade business calculator, self-employed hourly rate';
 const canonicalURL = '/calculators/trades-hourly-rate-calculator';
@@ -58,7 +58,7 @@ const faqs = [
   {
     question: 'How do I work out what to charge per hour as a tradesperson?',
     answer:
-      'Start with how much you want to earn after tax each year. Add your annual business costs (van, insurance, tools, phone, accountant). Divide by the number of hours you can actually bill clients. Then gross it up for tax. This calculator does all of that for you.',
+      'Start with how much you want to earn after tax each year and gross it up for tax. Add your annual business costs (van, insurance, tools, phone, accountant), which are paid before tax. Then divide by the number of hours you can actually bill clients. This calculator does all of that for you.',
   },
   {
     question: 'What is a good hourly rate for a tradesperson?',
@@ -83,7 +83,7 @@ const faqs = [
   {
     question: 'How do I account for tax in my hourly rate?',
     answer:
-      'Your hourly rate must cover income tax and self-employment contributions on top of your desired take-home pay. In the UK this is typically 20-40% depending on earnings (Income Tax + Class 2 and 4 National Insurance). In the US, budget 25-35% (federal + state + 15.3% self-employment tax). This calculator grosses up your rate automatically.',
+      'Your hourly rate must cover income tax and self-employment contributions on top of your desired take-home pay. In the UK in 2026/27, Income Tax plus Class 4 National Insurance comes to about 17% of your profit if you take home £30,000, 19% at £40,000, 25% at £50,000 and 29% at £60,000 (Scottish rates differ). In the US, budget 25-35% (federal + state + 15.3% self-employment tax). This calculator grosses up your rate automatically.',
   },
   {
     question: 'What about weeks I cannot find work?',
@@ -147,8 +147,9 @@ const schemaBreadcrumbs = [
       accountant. These get factored into the rate so every billable hour covers its share.
     </p>
     <p>
-      Finally, set your <strong>estimated tax rate</strong>. If you are unsure, 28-30% is a
-      reasonable starting point for most self-employed tradespeople in the UK and US.
+      Finally, set your <strong>estimated tax rate</strong>. In the UK, income tax and Class 4
+      National Insurance take about 20% of a £50,000 profit and about 28% of an £80,000 profit. In
+      the US, 30% is a common starting point if you are unsure.
     </p>
   </ContentSection>
 
@@ -157,7 +158,7 @@ const schemaBreadcrumbs = [
     <p>
       The <strong>Required Hourly Rate</strong> is the minimum you need to charge per billable hour to
       cover your overheads, pay your tax, and hit your income target. Charge less than this and you are
-      subsidising your clients from your own pocket.
+      subsidising your clients from your own pocket. If you are VAT registered, add VAT on top of it.
     </p>
     <p>
       The <strong>Day Rate</strong> is calculated as 8 billable hours at your hourly rate. Many tradespeople

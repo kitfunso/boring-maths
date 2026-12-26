@@ -25,6 +25,7 @@ import {
   MetricCard,
   Alert,
 } from '../../ui';
+import { plural } from '../../../lib/plural';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function CarBuyLease() {
@@ -41,6 +42,8 @@ export default function CarBuyLease() {
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
+
+  const isComplete = inputs.vehiclePrice > 0 && inputs.leaseMonthlyPayment > 0;
 
   const fmt = (value: number) => formatCurrency(value, inputs.currency, 0);
 
@@ -88,7 +91,7 @@ export default function CarBuyLease() {
                 showValue
                 labels={{
                   min: '5K',
-                  mid: '15K',
+                  mid: '17.5K',
                   max: '30K',
                   current: (v) => `${v.toLocaleString()} mi/yr`,
                 }}
@@ -128,6 +131,11 @@ export default function CarBuyLease() {
                     updateInput('downPayment', Number((e.target as HTMLInputElement).value))
                   }
                 />
+                {inputs.vehiclePrice > 0 && inputs.downPayment > inputs.vehiclePrice && (
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    Counted as {fmt(inputs.vehiclePrice)}, the price of the car.
+                  </p>
+                )}
               </div>
 
               <Slider
@@ -246,118 +254,147 @@ export default function CarBuyLease() {
 
             {/* Right Column - Results */}
             <div className="space-y-6">
-              <ResultCard
-                label="Recommendation"
-                value={
-                  result.winner === 'tie'
-                    ? 'Either Option'
-                    : result.winner.charAt(0).toUpperCase() + result.winner.slice(1)
-                }
-                subtitle={
-                  result.totalSavings > 0
-                    ? `Buying saves ${fmt(result.totalSavings)} over ${inputs.yearsToOwn} years`
-                    : result.totalSavings < 0
-                      ? `Leasing saves ${fmt(-result.totalSavings)} over ${inputs.yearsToOwn} years`
-                      : 'Similar total costs'
-                }
-              />
+              {isComplete ? (
+                <>
+                  <ResultCard
+                    label="Recommendation"
+                    value={
+                      result.winner === 'tie'
+                        ? 'Either Option'
+                        : result.winner.charAt(0).toUpperCase() + result.winner.slice(1)
+                    }
+                    subtitle={
+                      result.totalSavings > 0
+                        ? `Buying saves ${fmt(result.totalSavings)} over ${inputs.yearsToOwn} years`
+                        : result.totalSavings < 0
+                          ? `Leasing saves ${fmt(-result.totalSavings)} over ${inputs.yearsToOwn} years`
+                          : 'Similar total costs'
+                    }
+                  />
 
-              {/* Side by side comparison */}
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <div className="bg-blue-900/20 rounded-xl p-4 border border-blue-500/30">
-                  <h3 className="text-sm font-medium text-blue-400 mb-3">🚗 BUY</h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Monthly Payment</span>
-                      <span className="text-[var(--color-cream)] font-medium">
-                        {fmt(result.buyMonthlyPayment)}
-                      </span>
+                  {/* Side by side comparison */}
+                  <Grid responsive={{ sm: 2 }} gap="md">
+                    <div className="bg-blue-900/20 rounded-xl p-4 border border-blue-500/30">
+                      <h3 className="text-sm font-medium text-blue-400 mb-3">🚗 BUY</h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Monthly Payment</span>
+                          <span className="text-[var(--color-cream)] font-medium">
+                            {fmt(result.buyMonthlyPayment)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Total Paid</span>
+                          <span className="text-[var(--color-cream)]">
+                            {fmt(result.buyTotalCost)}
+                          </span>
+                        </div>
+                        {result.buyLoanBalance > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-[var(--color-muted)] text-sm">
+                              Loan Still Owed
+                            </span>
+                            <span className="text-[var(--color-cream)]">
+                              {fmt(result.buyLoanBalance)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Resale Value</span>
+                          <span className="text-green-400">+{fmt(result.buyResidualValue)}</span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t border-white/10">
+                          <span className="text-[var(--color-cream)] font-medium">Net Cost</span>
+                          <span className="text-blue-400 font-bold">{fmt(result.buyNetCost)}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Total Paid</span>
-                      <span className="text-[var(--color-cream)]">{fmt(result.buyTotalCost)}</span>
+
+                    <div className="bg-purple-900/20 rounded-xl p-4 border border-purple-500/30">
+                      <h3 className="text-sm font-medium text-purple-400 mb-3">📋 LEASE</h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Monthly Payment</span>
+                          <span className="text-[var(--color-cream)] font-medium">
+                            {fmt(result.leaseMonthlyPayment)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Total Paid</span>
+                          <span className="text-[var(--color-cream)]">
+                            {fmt(result.leaseTotalCost)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[var(--color-muted)] text-sm">Equity at End</span>
+                          <span className="text-[var(--color-muted)]">{fmt(0)}</span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t border-white/10">
+                          <span className="text-[var(--color-cream)] font-medium">Net Cost</span>
+                          <span className="text-purple-400 font-bold">
+                            {fmt(result.leaseTotalCost)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Resale Value</span>
-                      <span className="text-green-400">+{fmt(result.buyResidualValue)}</span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-white/10">
-                      <span className="text-[var(--color-cream)] font-medium">Net Cost</span>
-                      <span className="text-blue-400 font-bold">{fmt(result.buyNetCost)}</span>
-                    </div>
+                  </Grid>
+
+                  {result.leaseMonthsLeft > 0 && (
+                    <Alert variant="info">
+                      Your last lease has {plural(result.leaseMonthsLeft, 'month')} (
+                      {fmt(result.leaseMonthsLeft * inputs.leaseMonthlyPayment)}) left at that
+                      point. This is not in the total.
+                    </Alert>
+                  )}
+
+                  {/* Cost per mile */}
+                  <Grid responsive={{ sm: 2 }} gap="md">
+                    <MetricCard
+                      label="Cost per Mile (Buy)"
+                      value={formatCurrency(result.costPerMileBuy, inputs.currency, 2)}
+                    />
+                    <MetricCard
+                      label="Cost per Mile (Lease)"
+                      value={formatCurrency(result.costPerMileLease, inputs.currency, 2)}
+                    />
+                  </Grid>
+
+                  {/* Mileage warning */}
+                  {inputs.expectedAnnualMiles > inputs.mileageAllowance && (
+                    <Alert variant="warning">
+                      Your expected mileage ({inputs.expectedAnnualMiles.toLocaleString()}/yr)
+                      exceeds the lease allowance ({inputs.mileageAllowance.toLocaleString()}/yr).
+                      Excess mileage fees at{' '}
+                      {formatCurrency(inputs.excessMileageCost, inputs.currency, 2)} a mile add{' '}
+                      <strong>{fmt(result.leaseExcessMileageFees)}</strong> to lease costs.
+                    </Alert>
+                  )}
+
+                  {/* Analysis */}
+                  <Alert variant="tip" title="Key Factors">
+                    <ul className="space-y-2 mt-2">
+                      {result.factors.map((factor, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <span className="text-blue-400">•</span>
+                          <span>{factor}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+
+                  {/* Share Results */}
+                  <div className="flex justify-center pt-4">
+                    <ShareResults
+                      result={`Car Analysis: ${result.winner === 'tie' ? 'About equal.' : result.winner === 'buy' ? 'Buying wins!' : 'Leasing wins!'} Buy net cost: ${fmt(result.buyNetCost)}, Lease total: ${fmt(result.leaseTotalCost)}`}
+                      calculatorName="Car Buy vs Lease Calculator"
+                    />
                   </div>
-                </div>
-
-                <div className="bg-purple-900/20 rounded-xl p-4 border border-purple-500/30">
-                  <h3 className="text-sm font-medium text-purple-400 mb-3">📋 LEASE</h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Monthly Payment</span>
-                      <span className="text-[var(--color-cream)] font-medium">
-                        {fmt(result.leaseMonthlyPayment)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Total Paid</span>
-                      <span className="text-[var(--color-cream)]">
-                        {fmt(result.leaseTotalCost)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)] text-sm">Equity at End</span>
-                      <span className="text-[var(--color-muted)]">{fmt(0)}</span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-white/10">
-                      <span className="text-[var(--color-cream)] font-medium">Net Cost</span>
-                      <span className="text-purple-400 font-bold">
-                        {fmt(result.leaseTotalCost)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Grid>
-
-              {/* Cost per mile */}
-              <Grid responsive={{ sm: 2 }} gap="md">
-                <MetricCard
-                  label="Cost per Mile (Buy)"
-                  value={`${currencySymbol}${result.costPerMileBuy.toFixed(2)}`}
-                />
-                <MetricCard
-                  label="Cost per Mile (Lease)"
-                  value={`${currencySymbol}${result.costPerMileLease.toFixed(2)}`}
-                />
-              </Grid>
-
-              {/* Mileage warning */}
-              {inputs.expectedAnnualMiles > inputs.mileageAllowance && (
-                <Alert variant="warning">
-                  Your expected mileage ({inputs.expectedAnnualMiles.toLocaleString()}/yr) exceeds
-                  the lease allowance ({inputs.mileageAllowance.toLocaleString()}/yr). Excess
-                  mileage fees would add <strong>{fmt(result.leaseExcessMileageFees)}</strong> to
-                  lease costs.
+                </>
+              ) : (
+                <Alert variant="info" title="Enter the vehicle price and lease payment">
+                  Type both to compare buying with leasing.
                 </Alert>
               )}
-
-              {/* Analysis */}
-              <Alert variant="tip" title="Key Factors">
-                <ul className="space-y-2 mt-2">
-                  {result.factors.map((factor, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm">
-                      <span className="text-blue-400">•</span>
-                      <span>{factor}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-
-              {/* Share Results */}
-              <div className="flex justify-center pt-4">
-                <ShareResults
-                  result={`Car Analysis: ${result.winner === 'buy' ? 'Buying' : 'Leasing'} wins! Buy net cost: ${fmt(result.buyNetCost)}, Lease total: ${fmt(result.leaseTotalCost)}`}
-                  calculatorName="Car Buy vs Lease Calculator"
-                />
-              </div>
             </div>
           </Grid>
         </div>

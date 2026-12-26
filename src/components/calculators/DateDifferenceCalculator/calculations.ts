@@ -5,55 +5,19 @@
  * Uses native JS Date only - no external libraries.
  */
 
+import { addDays, daysBetween, diffYearsMonthsDays, parseIsoDate } from '../../../lib/calendarDate';
 import type { DateDifferenceInputs, DateDifferenceResult, DateBreakdown } from './types';
-
-/**
- * Parse a YYYY-MM-DD string into a Date at midnight UTC
- */
-function parseDate(dateStr: string): Date {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-/**
- * Calculate the year/month/day breakdown between two dates.
- * Always returns positive values; caller handles sign.
- */
-function calcBreakdown(start: Date, end: Date): DateBreakdown {
-  let years = end.getFullYear() - start.getFullYear();
-  let months = end.getMonth() - start.getMonth();
-  let days = end.getDate() - start.getDate();
-
-  if (days < 0) {
-    months -= 1;
-    // Days in the previous month of end date
-    const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
-    days += prevMonth.getDate();
-  }
-
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-
-  return { years, months, days };
-}
 
 /**
  * Count business days (Mon-Fri) between start (inclusive) and end (exclusive).
  */
-function countBusinessDays(start: Date, end: Date): number {
-  let count = 0;
-  const current = new Date(start);
-
-  while (current < end) {
-    const day = current.getDay();
-    if (day !== 0 && day !== 6) {
-      count++;
-    }
-    current.setDate(current.getDate() + 1);
+function countBusinessDays(start: Date, totalDays: number): number {
+  // Each whole week has five, so only the days after the last whole week need a look
+  let count = Math.floor(totalDays / 7) * 5;
+  for (let i = 0; i < totalDays % 7; i++) {
+    const day = (start.getUTCDay() + i) % 7;
+    if (day !== 0 && day !== 6) count++;
   }
-
   return count;
 }
 
@@ -68,20 +32,18 @@ function countWeekendDays(totalDays: number, businessDays: number): number {
  * Main calculation: compute all date difference metrics.
  */
 export function calculateDateDifference(inputs: DateDifferenceInputs): DateDifferenceResult {
-  const startRaw = parseDate(inputs.startDate);
-  const endRaw = parseDate(inputs.endDate);
+  const startRaw = parseIsoDate(inputs.startDate);
+  const endRaw = parseIsoDate(inputs.endDate);
+  const valid = startRaw !== null && endRaw !== null;
+  const first = valid ? startRaw : new Date(0);
+  const last = valid ? endRaw : first;
 
-  const isNegative = startRaw > endRaw;
-  const start = isNegative ? endRaw : startRaw;
-  const end = isNegative ? startRaw : endRaw;
+  const isNegative = first > last;
+  const start = isNegative ? last : first;
+  // Counting the end date is the same as counting to the day after it
+  const end = addDays(isNegative ? first : last, valid && inputs.includeEndDate ? 1 : 0);
 
-  // Total milliseconds between the dates
-  const msPerDay = 1000 * 60 * 60 * 24;
-  let totalDays = Math.round((end.getTime() - start.getTime()) / msPerDay);
-
-  if (inputs.includeEndDate && totalDays >= 0) {
-    totalDays += 1;
-  }
+  const totalDays = daysBetween(start, end);
 
   const totalWeeks = Math.floor(totalDays / 7);
   const remainingDaysAfterWeeks = totalDays % 7;
@@ -90,28 +52,12 @@ export function calculateDateDifference(inputs: DateDifferenceInputs): DateDiffe
   const totalMonths = totalDays / 30.4375;
   const totalYears = totalDays / 365.25;
 
-  // Breakdown
-  let breakdown: DateBreakdown;
-  if (inputs.includeEndDate) {
-    // Add 1 day to end for breakdown calc
-    const adjustedEnd = new Date(end);
-    adjustedEnd.setDate(adjustedEnd.getDate() + 1);
-    breakdown = calcBreakdown(start, adjustedEnd);
-  } else {
-    breakdown = calcBreakdown(start, end);
-  }
-
-  // Business and weekend days
-  let endForBusiness = end;
-  if (inputs.includeEndDate) {
-    endForBusiness = new Date(end);
-    endForBusiness.setDate(endForBusiness.getDate() + 1);
-  }
-
-  const businessDays = countBusinessDays(start, endForBusiness);
+  const breakdown = diffYearsMonthsDays(start, end);
+  const businessDays = countBusinessDays(start, totalDays);
   const weekendDays = countWeekendDays(totalDays, businessDays);
 
   return {
+    valid,
     totalDays,
     totalWeeks,
     remainingDaysAfterWeeks,

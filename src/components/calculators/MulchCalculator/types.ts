@@ -1,6 +1,7 @@
 /** Mulch Calculator - Type Definitions: how much mulch a garden bed needs. */
 
 import type { Currency } from '../../../lib/regions';
+import { MULCH_TYPE_CONFIGS } from './calculations';
 
 export type MulchType = 'wood-chips' | 'bark' | 'rubber' | 'stone' | 'straw';
 
@@ -41,6 +42,9 @@ export interface MulchCalculatorResult {
 
   volumeCuYards: number;
 
+  /** Bulk order, rounded up to the next half yard. */
+  bulkCuYards: number;
+
   bags2CuFt: number;
 
   bags3CuFt: number;
@@ -54,7 +58,9 @@ export interface MulchCalculatorResult {
 
   bags3CuFtCost: number;
 
-  bestValue: 'bulk' | '2cuft' | '3cuft';
+  /** Missing when no option has a price */
+  bestValue?: 'bulk' | '2cuft' | '3cuft';
+  bestCost: number;
 
   refreshMonths: number;
 
@@ -72,7 +78,7 @@ export interface MulchTypeConfig {
 }
 
 export function getDefaultInputs(currency: Currency = 'USD'): MulchCalculatorInputs {
-  const priceMultiplier = currency === 'USD' ? 1 : currency === 'GBP' ? 0.8 : 0.9;
+  const woodChips = MULCH_TYPE_CONFIGS['wood-chips'];
 
   return {
     currency,
@@ -80,11 +86,11 @@ export function getDefaultInputs(currency: Currency = 'USD'): MulchCalculatorInp
     width: 4,
     depth: 3,
     mulchType: 'wood-chips',
-    pricePerCubicYard: Math.round(35 * priceMultiplier),
-    pricePer2CuFtBag: Math.round(4 * priceMultiplier * 100) / 100,
-    pricePer3CuFtBag: Math.round(5 * priceMultiplier * 100) / 100,
+    pricePerCubicYard: woodChips.defaultPricePerCuYard[currency],
+    pricePer2CuFtBag: woodChips.defaultPricePer2CuFtBag[currency],
+    pricePer3CuFtBag: woodChips.defaultPricePer3CuFtBag[currency],
     includeDelivery: false,
-    deliveryFee: Math.round(50 * priceMultiplier),
+    deliveryFee: currency === 'USD' ? 50 : currency === 'GBP' ? 40 : 45,
   };
 }
 

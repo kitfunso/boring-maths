@@ -11,7 +11,7 @@
  * D = Pipe diameter
  */
 
-import type { PipeFlowInputs, PipeFlowResult, FluidCategory } from './types';
+import type { PipeFlowInputs, PipeFlowResult, FluidCategory, SolveFor } from './types';
 import { VELOCITY_RECOMMENDATIONS, STANDARD_PIPE_SIZES_MM, STANDARD_PIPE_SIZES_IN } from './types';
 
 /**
@@ -33,6 +33,10 @@ function toSI(inputs: PipeFlowInputs): { D: number; V: number; Q: number } {
   }
 }
 
+/** Two figures below 1, so that a small flow does not become 0. */
+const roundFlow = (flow: number, factor: number): number =>
+  flow < 1 ? Number(flow.toPrecision(2)) : Math.round(flow * factor) / factor;
+
 /**
  * Convert result back to user's unit system
  */
@@ -47,7 +51,7 @@ function fromSI(
     return {
       diameter: Math.round(diameterMM * 10) / 10,
       velocity: Math.round(V * 100) / 100,
-      flowRate: Math.round(Q * 3600 * 100) / 100,
+      flowRate: roundFlow(Q * 3600, 100),
       area: Math.round(((Math.PI * Math.pow(diameterMM, 2)) / 4) * 10) / 10,
     };
   } else {
@@ -55,80 +59,50 @@ function fromSI(
     return {
       diameter: Math.round(diameterIn * 100) / 100,
       velocity: Math.round((V / 0.3048) * 100) / 100,
-      flowRate: Math.round((Q / 0.0000631) * 10) / 10,
+      flowRate: roundFlow(Q / 0.0000631, 10),
       area: Math.round(((Math.PI * Math.pow(diameterIn, 2)) / 4) * 1000) / 1000,
     };
   }
 }
 
 /**
- * Find nearest standard pipe size
+ * Find the smallest standard pipe that is not below the calculated diameter
  */
-function findNearestStandardSize(diameter: number, unitSystem: 'metric' | 'imperial'): string {
+function findStandardSize(diameter: number, unitSystem: 'metric' | 'imperial'): string {
   const sizes = unitSystem === 'metric' ? STANDARD_PIPE_SIZES_MM : STANDARD_PIPE_SIZES_IN;
   const unit = unitSystem === 'metric' ? 'mm' : '"';
 
-  let nearest = sizes[0];
-  let minDiff = Math.abs(diameter - sizes[0]);
-
-  for (const size of sizes) {
-    const diff = Math.abs(diameter - size);
-    if (diff < minDiff) {
-      minDiff = diff;
-      nearest = size;
-    }
-  }
-
-  // For next size up (common practice)
-  const nextSizeUp = sizes.find((s) => s >= diameter) || sizes[sizes.length - 1];
-
-  return `${nearest}${unit} (or ${nextSizeUp}${unit} next size up)`;
+  const size = sizes.find((s) => s >= diameter);
+  if (size === undefined) return `larger than ${sizes[sizes.length - 1]}${unit}`;
+  return size === diameter ? `${size}${unit}` : `${size}${unit} (next size up)`;
 }
 
 /**
- * Get recommended velocity range based on fluid type
+ * Get recommended velocity range (m/s) based on fluid type
  */
-function getRecommendedVelocity(
-  category: FluidCategory,
-  unitSystem: 'metric' | 'imperial'
-): { min: number; max: number } {
-  let rec: { min: number; max: number };
-
+function getRecommendedVelocity(category: FluidCategory): { min: number; max: number } {
   switch (category) {
     case 'liquid':
-      rec = VELOCITY_RECOMMENDATIONS.liquid.water;
-      break;
+      return VELOCITY_RECOMMENDATIONS.liquid.water;
     case 'gas':
-      rec = VELOCITY_RECOMMENDATIONS.gas.lowPressure;
-      break;
+      return VELOCITY_RECOMMENDATIONS.gas.lowPressure;
     case 'steam':
-      rec = VELOCITY_RECOMMENDATIONS.steam.saturated;
-      break;
+      return VELOCITY_RECOMMENDATIONS.steam.saturated;
     default:
-      rec = { min: 1, max: 3 };
+      return { min: 1, max: 3 };
   }
-
-  if (unitSystem === 'imperial') {
-    return {
-      min: Math.round((rec.min / 0.3048) * 10) / 10,
-      max: Math.round((rec.max / 0.3048) * 10) / 10,
-    };
-  }
-  return rec;
 }
 
 /**
  * Evaluate velocity against recommendations
  */
 function evaluateVelocity(
-  velocity: number,
-  category: FluidCategory,
-  unitSystem: 'metric' | 'imperial'
+  velocityMS: number,
+  category: FluidCategory
 ): { status: 'low' | 'optimal' | 'high'; warning: string } {
-  const rec = getRecommendedVelocity(category, unitSystem);
-  const velocityMS = unitSystem === 'metric' ? velocity : velocity * 0.3048;
+  const rec = getRecommendedVelocity(category);
 
-  if (velocityMS < rec.min * (unitSystem === 'metric' ? 1 : 0.3048)) {
+  if (velocityMS < rec.min) {
     return {
       status: 'low',
       warning:
@@ -136,13 +110,15 @@ function evaluateVelocity(
           ? 'Low velocity may cause settling of solids or poor heat transfer'
           : 'Low velocity may result in poor mixing or heat transfer',
     };
-  } else if (velocityMS > rec.max * (unitSystem === 'metric' ? 1 : 0.3048)) {
+  } else if (velocityMS > rec.max) {
     return {
       status: 'high',
       warning:
         category === 'liquid'
           ? 'High velocity may cause erosion, noise, and increased pressure drop'
-          : 'High velocity may cause excessive pressure drop and noise',
+          : category === 'gas'
+            ? 'High velocity for low pressure gas: excessive pressure drop and noise. High pressure gas may run faster'
+            : 'High velocity for saturated steam: excessive pressure drop and noise. Superheated steam may run faster',
     };
   } else {
     return {
@@ -159,9 +135,15 @@ export function calculatePipeFlow(inputs: PipeFlowInputs): PipeFlowResult {
   const { solveFor, unitSystem, fluidCategory } = inputs;
   let { D, V, Q } = toSI(inputs);
 
+  const known = { diameter: D, velocity: V, flowRate: Q };
+  const isValid = (Object.keys(known) as SolveFor[]).every(
+    (name) => name === solveFor || known[name] > 0
+  );
+  if (!isValid) [D, V, Q] = [0, 0, 0];
+
   // Calculate based on what we're solving for
   // Q = A × V = (π × D² / 4) × V
-  switch (solveFor) {
+  switch (isValid && solveFor) {
     case 'diameter':
       // D = sqrt(4Q / (πV))
       D = Math.sqrt((4 * Q) / (Math.PI * V));
@@ -177,19 +159,23 @@ export function calculatePipeFlow(inputs: PipeFlowInputs): PipeFlowResult {
   }
 
   const result = fromSI(D, V, Q, unitSystem);
-  const velocityEval = evaluateVelocity(result.velocity, fluidCategory, unitSystem);
-  const recommended = getRecommendedVelocity(fluidCategory, unitSystem);
+  // Compared in m/s, so that the verdict is the same in both unit systems
+  const velocityEval = evaluateVelocity(Math.round(V * 100) / 100, fluidCategory);
+  const range = getRecommendedVelocity(fluidCategory);
+  const toUserUnit = (ms: number) =>
+    unitSystem === 'metric' ? ms : Math.round((ms / 0.3048) * 100) / 100;
 
   return {
+    isValid,
     diameter: result.diameter,
     velocity: result.velocity,
     flowRate: result.flowRate,
     crossSectionalArea: result.area,
     hydraulicDiameter: result.diameter, // For circular pipes, Dh = D
-    recommendedVelocity: recommended,
+    recommendedVelocity: { min: toUserUnit(range.min), max: toUserUnit(range.max) },
     velocityStatus: velocityEval.status,
     velocityWarning: velocityEval.warning,
-    standardPipeSize: findNearestStandardSize(result.diameter, unitSystem),
+    standardPipeSize: findStandardSize(result.diameter, unitSystem),
   };
 }
 

@@ -9,9 +9,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { SingaporeNoticePeriod } from '../../components/calculators/SingaporeNoticePeriod';
 
-const title = 'Singapore Notice Period Calculator: Final Pay & Notice | Boring Math';
+const title = 'Singapore Notice Period Calculator: Final Pay & Notice';
 const description =
-  'Work out your Singapore statutory notice period by length of service, salary in lieu of notice, leave encashment and total final pay, using MOM figures.';
+  'Work out your Singapore statutory notice period by length of service, who pays salary in lieu of notice, and what unused leave is worth, using MOM figures.';
 const keywords =
   'singapore notice period calculator, notice period singapore, salary in lieu of notice singapore, final pay calculator singapore, mom notice period, singapore resignation calculator';
 const canonicalURL = '/calculators/singapore-notice-period-calculator';
@@ -74,22 +74,22 @@ const faqs = [
   {
     question: 'How is salary in lieu of notice worked out?',
     answer:
-      'It is your gross rate of pay per day multiplied by the number of days in your notice period. MOM defines the gross daily rate as (12 x monthly gross salary) divided by (52 x your working days per week), which is why this calculator asks for your working days per week rather than assuming a fixed 26-day month.',
+      'It is your gross rate of pay per day multiplied by the number of working days in your notice period; one month of notice is one month of pay. The side that ends the job without notice pays it: if you resign and do not work your notice, you pay your employer. MOM defines the gross daily rate as (12 x monthly gross salary) divided by (52 x your working days per week), which is why this calculator asks for your working days per week rather than assuming a fixed 26-day month.',
   },
   {
     question: 'What if my contract specifies a different notice period?',
     answer:
-      'A written notice period in your employment contract overrides the statutory table entirely. Enter it in the contractual override field to see it applied instead of the default. If your contract is silent, or you have none, the statutory table applies.',
+      'A written notice period in your employment contract overrides the statutory table entirely. Enter it in the contractual override field, in weeks or months, to see it applied instead of the default. If your contract is silent, or you have none, the statutory table applies.',
   },
   {
     question: 'How much annual leave do I build up in Singapore?',
     answer:
-      'Under the Employment Act, entitlement starts at 7 days in your first year of service and rises by 1 day for each additional completed year, capping at 14 days from your 8th year onward. Many employers offer more than this statutory minimum, so check your contract for your actual entitlement.',
+      'Under the Employment Act, entitlement starts at 7 days in your first year of service (once you have worked 3 months) and rises by 1 day for each additional completed year, capping at 14 days from your 8th year onward. Many employers offer more than this statutory minimum, so check your contract for your actual entitlement. In a part year you get the yearly days x completed months / 12, with half a day or more rounded up: 6 months of a 10-day year give 5 days.',
   },
   {
     question: 'How is unused leave encashed on final pay?',
     answer:
-      'Unused leave is paid out at the same gross daily rate used for salary in lieu of notice, multiplied by the number of unused days. Only basic salary counts toward this calculation; bonuses, allowances and overtime pay are excluded from the daily rate used for encashment.',
+      'Unused leave is paid out at the same gross daily rate used for salary in lieu of notice, multiplied by the number of unused days. The gross rate includes fixed allowances in your contract, but not overtime, bonus, AWS, or travel, food and housing allowances. CPF is payable on this part.',
   },
   {
     question: 'Is this employment-law advice?',
@@ -99,7 +99,7 @@ const faqs = [
   {
     question: 'Does this calculator cover termination for misconduct?',
     answer:
-      'No. This calculator assumes a standard resignation or termination with notice. Dismissal without notice for misconduct, and other special circumstances such as retrenchment benefits, are governed by different rules and are not modelled here. Check mom.gov.sg for those situations.',
+      'No. On dismissal for misconduct, unused leave is forfeited. This calculator assumes a standard resignation or termination with notice. Dismissal without notice for misconduct, and other special circumstances such as retrenchment benefits, are governed by different rules and are not modelled here. Check mom.gov.sg for those situations.',
   },
 ];
 
@@ -128,7 +128,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Singapore Notice Period Calculator"
-    description="Your statutory notice period by length of service, salary in lieu of notice, leave encashment and total final pay."
+    description="Your statutory notice period by length of service, salary in lieu of notice and who pays it, and leave encashment."
     faqs={faqs}
   />
 
@@ -144,9 +144,10 @@ const schemaBreadcrumbs = [
       if your employment contract states a different notice period.
     </p>
     <p>
-      Add any unused annual leave days you want encashed, and the calculator will add that to the
-      salary in lieu of notice to give you a total final pay figure. If your contract is silent on
-      notice, leave the override field at 0 and the statutory table applies automatically.
+      Say who ends the job without working the notice. If your employer does, salary in lieu of
+      notice is paid to you. If you resign and leave at once, you pay it to your employer. Then add
+      any unused annual leave days, which are paid to you in both cases. If your contract is silent
+      on notice, leave the override field at 0 and the statutory table applies automatically.
     </p>
     <p>
       Remember that salary in lieu of notice and normal working notice are different scenarios: if
@@ -170,17 +171,24 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Leave encashment:</strong> your annual leave entitlement builds from 7 days in year 1, rising
-      1 day per completed year, capped at 14 days from year 8 onward. Unused days are encashed at the
-      same gross daily rate, using basic salary only, excluding bonuses, allowances and overtime.
+      1 day per completed year, capped at 14 days from year 8 onward. The tool shows the figure for a
+      full year. If you leave part way through a leave year, work out the yearly days x completed months
+      / 12, round half a day or more up, take off the days already used, and enter what is left. Unused
+      days are encashed at the same gross daily rate, which includes fixed allowances but not overtime,
+      bonus, AWS, or travel, food and housing allowances.
     </p>
-    <p>Total final pay is simply salary in lieu of notice plus leave encashment.</p>
+    <p>
+      Notice and leave pay is leave encashment plus salary in lieu of notice when the employer ends
+      the job, or minus it when the employee does.
+    </p>
   </ContentSection>
 
   <ContentSection title="Understanding your results">
     <p>
-      The headline figure is your total final pay: salary in lieu of notice plus any leave
-      encashment. The breakdown below shows your daily rate of pay, the notice period in working
-      days, your leave entitlement to date, and how many unused days were encashed and for how much.
+      The headline figure is notice and leave pay together. When you are the one who leaves without
+      notice it can turn into a sum that you owe your employer. The breakdown below shows your daily
+      rate of pay, the notice period in working days, your legal minimum leave for a year, and how
+      many unused days were encashed and for how much.
     </p>
     <p>
       Pay close attention to which notice period is applying. If you have entered a contractual
@@ -190,17 +198,22 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Treat these figures as a planning estimate. Real final pay can involve other items this
-      calculator does not model, such as retrenchment benefits, outstanding claims, or deductions.
-      For a figure you will rely on, confirm it against mom.gov.sg or your HR or payroll department.
+      calculator does not model, such as salary for days already worked, retrenchment benefits,
+      outstanding claims, or deductions. For a figure you will rely on, confirm it against
+      mom.gov.sg or your HR or payroll department.
     </p>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
     sources={[
       {
         label: 'MOM: Termination with notice',
         href: 'https://www.mom.gov.sg/employment-practices/termination-of-employment/termination-with-notice',
+      },
+      {
+        label: 'MOM: Termination without notice',
+        href: 'https://www.mom.gov.sg/employment-practices/termination-of-employment/termination-without-notice',
       },
       {
         label: 'MOM: Annual leave eligibility and entitlement',

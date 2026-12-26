@@ -2,18 +2,32 @@
  * Catering Calculator - Calculation Logic
  */
 
+import { plural } from '../../../lib/plural';
 import type { CateringInputs, CateringResult, FoodItem } from './types';
 import {
   PROTEIN_PER_PERSON,
   TOTAL_FOOD_PER_PERSON,
   APPETIZERS_PER_HOUR,
+  MAX_APPETIZERS_PER_PERSON,
+  MEAT_COOKING_YIELD,
   SERVICE_WASTE,
 } from './types';
+
+const ORDER_NOTES: Record<string, string> = {
+  Starch: 'Cooked weight. Account for cooking expansion',
+  Vegetables: 'Fresh weight is ~25% more',
+  Appetizers: 'Mix of 3-4 varieties',
+  Bread: 'Include butter portions',
+  Dessert: 'Mini portions allow variety',
+};
+
+/** "1 lb", "2 lbs", "42 servings". The unit is given in the plural. */
+export const amount = (quantity: number, unit: string): string =>
+  plural(quantity, unit.replace(/s$/, ''));
 
 export function calculateCatering(inputs: CateringInputs): CateringResult {
   const {
     currency,
-    guestCount,
     eventDuration,
     mealType,
     serviceStyle,
@@ -26,6 +40,8 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
     includeBreads,
   } = inputs;
 
+  const guestCount = Math.max(0, inputs.guestCount || 0);
+  const isMeal = mealType !== 'appetizers_only';
   const wasteMultiplier = SERVICE_WASTE[serviceStyle];
   const foodItems: FoodItem[] = [];
 
@@ -33,7 +49,8 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
   const vegetarianCount = Math.ceil((guestCount * vegetarianPercent) / 100);
   const veganCount = Math.ceil((guestCount * veganPercent) / 100);
   const glutenFreeCount = Math.ceil((guestCount * glutenFreePercent) / 100);
-  const regularCount = guestCount - vegetarianCount - veganCount;
+  const meatFreeCount = Math.min(guestCount, vegetarianCount + veganCount);
+  const regularCount = guestCount - meatFreeCount;
 
   // Base protein and total food per person (in oz)
   const proteinOzPerPerson = PROTEIN_PER_PERSON[mealType];
@@ -41,7 +58,7 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
   const sidesOzPerPerson = totalFoodOzPerPerson - proteinOzPerPerson;
 
   // Calculate total protein needed (accounting for waste)
-  const totalProteinOz = regularCount * proteinOzPerPerson * wasteMultiplier;
+  const totalProteinOz = (isMeal ? regularCount : 0) * proteinOzPerPerson * wasteMultiplier;
   const proteinPounds = totalProteinOz / 16;
 
   // Sides breakdown (starch, vegetables, salad)
@@ -49,32 +66,35 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
   const vegetablePercent = 0.4;
   const saladPercent = 0.25;
 
-  const totalSidesOz = guestCount * sidesOzPerPerson * wasteMultiplier;
+  const totalSidesOz = (isMeal ? guestCount : 0) * sidesOzPerPerson * wasteMultiplier;
   const starchPounds = (totalSidesOz * starchPercent) / 16;
   const vegetablePounds = (totalSidesOz * vegetablePercent) / 16;
   const saladPounds = (totalSidesOz * saladPercent) / 16;
 
   // Add main protein items
-  if (mealType !== 'appetizers_only') {
+  if (isMeal) {
     foodItems.push({
       category: 'Protein',
-      item: eventTime === 'breakfast' ? 'Bacon/Sausage' : 'Main Protein (chicken, beef, fish)',
+      item:
+        eventTime === 'breakfast'
+          ? 'Breakfast Protein (eggs, sausage, bacon)'
+          : 'Main Protein (chicken, beef, fish)',
       quantity: Math.ceil(proteinPounds),
       unit: 'lbs',
       servings: regularCount,
       notes: `${proteinOzPerPerson} oz per person cooked weight`,
     });
 
-    // Vegetarian protein
-    if (vegetarianCount > 0) {
-      const vegProteinPounds = (vegetarianCount * proteinOzPerPerson * wasteMultiplier) / 16;
+    // Meat-free protein, for vegetarian and vegan guests
+    if (meatFreeCount > 0) {
+      const vegProteinPounds = (meatFreeCount * proteinOzPerPerson * wasteMultiplier) / 16;
       foodItems.push({
         category: 'Protein',
-        item: 'Vegetarian Protein (tofu, seitan)',
+        item: 'Meat-Free Protein (tofu, seitan)',
         quantity: Math.ceil(vegProteinPounds),
         unit: 'lbs',
-        servings: vegetarianCount,
-        notes: 'For vegetarian guests',
+        servings: meatFreeCount,
+        notes: 'For vegetarian and vegan guests',
       });
     }
 
@@ -97,10 +117,7 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
       servings: guestCount,
       notes: 'Mix of seasonal vegetables',
     });
-  }
 
-  // Salad (always included for full meals)
-  if (mealType === 'full_meal' || mealType === 'heavy_meal') {
     foodItems.push({
       category: 'Salad',
       item: 'Mixed Green Salad',
@@ -113,9 +130,10 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
 
   // Appetizers
   let appetizerServings = 0;
-  if (includeAppetizers || mealType === 'appetizers_only') {
-    const appHours = mealType === 'appetizers_only' ? eventDuration : Math.min(eventDuration, 1);
-    appetizerServings = Math.ceil(guestCount * APPETIZERS_PER_HOUR * appHours * wasteMultiplier);
+  if (includeAppetizers || !isMeal) {
+    const appHours = isMeal ? Math.min(eventDuration, 1) : eventDuration;
+    const piecesPerPerson = Math.min(APPETIZERS_PER_HOUR * appHours, MAX_APPETIZERS_PER_PERSON);
+    appetizerServings = Math.ceil(guestCount * piecesPerPerson * wasteMultiplier);
 
     foodItems.push({
       category: 'Appetizers',
@@ -123,13 +141,13 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
       quantity: appetizerServings,
       unit: 'pieces',
       servings: guestCount,
-      notes: `${APPETIZERS_PER_HOUR} pieces per person per hour`,
+      notes: `${piecesPerPerson} pieces per person`,
     });
   }
 
   // Breads
   let breadUnits = 0;
-  if (includeBreads && mealType !== 'appetizers_only') {
+  if (includeBreads && isMeal) {
     breadUnits = Math.ceil(guestCount * 1.5 * wasteMultiplier);
     foodItems.push({
       category: 'Bread',
@@ -155,50 +173,20 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
     });
   }
 
-  // Build order guide
-  const orderGuide: { item: string; quantity: string; note: string }[] = [];
-
-  if (mealType !== 'appetizers_only') {
-    orderGuide.push({
-      item: 'Main Protein',
-      quantity: `${Math.ceil(proteinPounds)} lbs`,
-      note: 'Order 10-15% extra for presentation',
-    });
-    orderGuide.push({
-      item: 'Starch',
-      quantity: `${Math.ceil(starchPounds)} lbs cooked`,
-      note: 'Account for cooking expansion',
-    });
-    orderGuide.push({
-      item: 'Vegetables',
-      quantity: `${Math.ceil(vegetablePounds)} lbs`,
-      note: 'Fresh weight is ~25% more',
-    });
-  }
-
-  if (includeAppetizers || mealType === 'appetizers_only') {
-    orderGuide.push({
-      item: 'Appetizers',
-      quantity: `${appetizerServings} pieces`,
-      note: 'Mix of 3-4 varieties',
-    });
-  }
-
-  if (includeBreads) {
-    orderGuide.push({
-      item: 'Bread/Rolls',
-      quantity: `${breadUnits} pieces`,
-      note: 'Include butter portions',
-    });
-  }
-
-  if (includeDessert) {
-    orderGuide.push({
-      item: 'Desserts',
-      quantity: `${dessertServings} servings`,
-      note: 'Mini portions allow variety',
-    });
-  }
+  // The order guide lists each food item, with the main protein as raw weight to buy
+  const orderGuide = foodItems.map((food, index) =>
+    isMeal && index === 0
+      ? {
+          item: food.item,
+          quantity: `${amount(Math.ceil(proteinPounds / MEAT_COOKING_YIELD), 'lbs')} raw`,
+          note: `Gives about ${amount(food.quantity, 'lbs')} cooked. Meat loses about a quarter of its weight`,
+        }
+      : {
+          item: food.item,
+          quantity: amount(food.quantity, food.unit),
+          note: ORDER_NOTES[food.category] ?? food.notes,
+        }
+  );
 
   // Tips
   const tips: string[] = [];
@@ -221,7 +209,9 @@ export function calculateCatering(inputs: CateringInputs): CateringResult {
   }
 
   tips.push('Always confirm final guest count 48-72 hours before the event');
-  tips.push('Order 10% extra for unexpected guests or seconds');
+  tips.push(
+    `These amounts already include ${Math.round((wasteMultiplier - 1) * 100)}% extra for the service style`
+  );
 
   return {
     currency,

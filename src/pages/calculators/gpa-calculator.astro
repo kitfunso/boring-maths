@@ -10,7 +10,7 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import { GPACalculator } from '../../components/calculators/GPACalculator';
 
-const title = 'Free GPA Calculator: Calculate Your Grade Point Average | Boring Math';
+const title = 'Free GPA Calculator: Calculate Your Grade Point Average';
 const description =
   'Free GPA calculator for college and high school students. Calculate your semester GPA and cumulative GPA with support for 4.0 and 4.3 grade scales.';
 const keywords =
@@ -46,7 +46,7 @@ const faqs = [
   {
     question: 'What is the difference between 4.0 and 4.3 scale?',
     answer:
-      'The standard 4.0 scale caps at A = 4.0. The 4.3 scale gives A+ a value of 4.3, allowing students to exceed a 4.0 GPA. Many colleges use the 4.0 scale, but some high schools and universities use 4.3 to reward exceptional performance.',
+      'The standard 4.0 scale caps at 4.0, so A+ and A count the same. The 4.3 scale gives A+ a value of 4.3, allowing students to exceed a 4.0 GPA. Many colleges use the 4.0 scale, but some high schools and universities use 4.3 to reward exceptional performance.',
   },
   {
     question: 'What is a good GPA?',
@@ -143,7 +143,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The <strong>Letter Grade equivalent</strong> shows what your GPA would translate to as a single
-      letter grade, plus any academic standing (Dean's List, etc.).
+      letter grade, plus a guide to academic standing. The label Often Dean's List starts at 3.5; your
+      school sets its own rules.
     </p>
   </ContentSection>
 

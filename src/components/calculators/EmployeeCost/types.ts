@@ -66,6 +66,7 @@ export interface EmployeeCostResult {
 
   /** The multiplier over base salary (typically 1.25-1.4x) */
   burdenMultiplier: number;
+  hourlyMultiplier: number; // True hourly cost / nominal hourly rate
 
   /** Cost breakdown by category */
   breakdown: CostBreakdown[];
@@ -93,9 +94,12 @@ export interface EmployeeCostResult {
 /** Typical payroll tax rates by region */
 export const PAYROLL_TAX_RATES: Record<Currency, number> = {
   USD: 7.65, // FICA (Social Security + Medicare)
-  GBP: 13.8, // Employer's NI
+  GBP: 15, // HMRC employer (secondary) rate, 2026/27 and 2027/28
   EUR: 20, // Varies by country, avg estimate
 };
+
+/** The Social Security part of FICA stops at the wage base */
+export const SOCIAL_SECURITY_PERCENT = 6.2;
 
 /** Typical employer health insurance costs */
 export const HEALTH_INSURANCE_COSTS: Record<Currency, number> = {
@@ -103,6 +107,9 @@ export const HEALTH_INSURANCE_COSTS: Record<Currency, number> = {
   GBP: 0, // NHS
   EUR: 3000, // Varies significantly
 };
+
+/** Public holidays that the sum adds to the paid leave days */
+export const PUBLIC_HOLIDAYS: Record<Currency, number> = { USD: 10, GBP: 8, EUR: 10 };
 
 export function getDefaultInputs(currency: Currency = 'USD'): EmployeeCostInputs {
   const salaryMultiplier = currency === 'GBP' ? 0.75 : currency === 'EUR' ? 0.85 : 1;
@@ -112,7 +119,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): EmployeeCostInputs
     annualSalary: Math.round(60000 * salaryMultiplier),
     healthInsurance: HEALTH_INSURANCE_COSTS[currency],
     retirementMatchPercent: currency === 'GBP' ? 3 : 4, // 401k match or pension
-    ptoDays: currency === 'USD' ? 15 : currency === 'GBP' ? 28 : 25,
+    ptoDays: currency === 'USD' ? 15 : currency === 'GBP' ? 20 : 25, // Public holidays are added on top
     payrollTaxPercent: PAYROLL_TAX_RATES[currency],
     trainingBudget: Math.round(1500 * salaryMultiplier),
     equipmentCost: Math.round(2000 * salaryMultiplier),

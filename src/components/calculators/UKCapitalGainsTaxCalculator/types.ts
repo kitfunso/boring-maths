@@ -17,6 +17,7 @@ export interface UKCGTInputs {
 
 export interface UKCGTResult {
   gain: number;
+  loss: number;
   annualExemption: number;
   taxableGain: number;
   basicRateAmount: number;
@@ -24,6 +25,7 @@ export interface UKCGTResult {
   basicRateTax: number;
   higherRateTax: number;
   totalTax: number;
+  exemptionSaving: number;
   effectiveRate: number;
   basicRate: number;
   higherRate: number;

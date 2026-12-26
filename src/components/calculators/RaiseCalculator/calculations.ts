@@ -7,6 +7,7 @@
 import type { RaiseCalculatorInputs, RaiseCalculatorResult } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
+import { nonNegative } from '../../../lib/nonNegative';
 
 /** Standard working hours per year */
 const HOURS_PER_YEAR = 2080;
@@ -22,7 +23,7 @@ export function calculateRaise(inputs: RaiseCalculatorInputs): RaiseCalculatorRe
     yearsToRetirement,
     investmentReturn,
     annualGrowthRate,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Basic raise calculations
   const raiseAmount = currentSalary * raisePercentage;
@@ -44,11 +45,8 @@ export function calculateRaise(inputs: RaiseCalculatorInputs): RaiseCalculatorRe
 
     cumulativeIncome += additionalIncome;
 
-    // Investment calculation: each year's additional income grows at investment return
-    // for remaining years
-    const yearsToGrow = yearsToRetirement - year;
-    const thisYearInvested = additionalIncome * Math.pow(1 + investmentReturn, yearsToGrow);
-    investedValue += thisYearInvested;
+    // Last year's pot grows, then this year's extra income goes in
+    investedValue = investedValue * (1 + investmentReturn) + additionalIncome;
 
     yearlyBreakdown.push({
       year,

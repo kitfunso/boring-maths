@@ -13,11 +13,11 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import MarketplaceFees from '../../components/calculators/MarketplaceFees/MarketplaceFees';
 
 // SEO Configuration
-const title = 'Marketplace Fee Calculator: eBay, Etsy, Amazon & Facebook | Boring Math';
+const title = 'Marketplace Fee Calculator: eBay, Etsy & Amazon | Boring Math';
 const description =
-  'Compare selling fees across eBay, Etsy, Amazon, and Facebook Marketplace. Calculate your net profit on each platform and find which marketplace gives you the best margins.';
+  'Compare selling fees across eBay, Etsy, and Amazon. Calculate your net profit on each platform and find which marketplace gives you the best margins.';
 const keywords =
-  'marketplace fee calculator, facebook marketplace fee calculator, etsy fees, ebay fees, amazon fees, selling fees comparison, etsy fee calculator, ebay final value fee, amazon referral fee';
+  'marketplace fee calculator, etsy fees, ebay fees, amazon fees, selling fees comparison, etsy fee calculator, ebay final value fee, amazon referral fee';
 const canonicalURL = '/calculators/marketplace-fees-calculator';
 
 const siteUrl = 'https://boring-math.com';
@@ -51,12 +51,12 @@ const faqs = [
   {
     question: 'What fees does Etsy charge?',
     answer:
-      'Etsy charges a $0.20 listing fee, 6.5% transaction fee on sale price plus shipping, 3% + $0.25 payment processing, and a small regulatory fee. Offsite ads add 12-15% on sales from external advertising.',
+      'Etsy charges a $0.20 listing fee, 6.5% transaction fee on sale price plus shipping, and 3% + $0.25 payment processing in the US (4% + £0.20 in the UK, 4% + €0.30 in euro countries). Some countries add a regulatory fee, such as 0.48% in the UK; the US has none. Offsite ads add 12-15% on sales from external advertising, up to $100 per order.',
   },
   {
     question: 'What fees does eBay charge?',
     answer:
-      'eBay charges a final value fee (typically 13.25% for most categories) on item price plus shipping, plus a $0.30 per-order fee. Payment processing is included in the final value fee.',
+      'eBay charges a final value fee (13.6% for most US categories) on item price, shipping, and sales tax, plus a per-order fee of $0.40 ($0.30 for orders of $10 or less). UK business sellers pay about 10.9% plus £0.40 and a 0.35% regulatory fee, and £0.30 per listing without a Shop. eBay shows UK business fees before 20% VAT. UK private sellers pay no selling fees. Payment processing is included. The calculator leaves out sales tax.',
   },
   {
     question: 'What fees does Amazon charge?',
@@ -66,12 +66,12 @@ const faqs = [
   {
     question: 'Which marketplace has the lowest fees?',
     answer:
-      'It depends on your price point and product category. Generally, eBay is competitive for lower-priced items, Etsy for handmade/vintage, and Amazon for high-volume sellers who can offset fees with volume and FBA benefits.',
+      'It depends on your price point and product category. At US rates Etsy costs less than eBay for a sale above about $4 when no offsite ad was involved, and Amazon usually costs the most. Etsy only takes handmade, vintage, and craft items, and private sellers in the UK pay eBay nothing.',
   },
   {
     question: 'What are Etsy Offsite Ads?',
     answer:
-      'Etsy advertises your listings on Google, Facebook, and other platforms. If a sale comes from these ads, you pay 12% (if you make over $10,000/year) or 15% (under $10,000). Sellers making over $10,000 cannot opt out.',
+      'Etsy advertises your listings on Google, Facebook, and other platforms. If a sale comes from these ads, you pay 12% (if you make over $10,000/year) or 15% (under $10,000). Sellers making over $10,000 cannot opt out. The calculator uses 15%.',
   },
   {
     question: 'Should I sell on multiple platforms?',
@@ -128,8 +128,8 @@ const schemaBreadcrumbs = [
       true profit after all fees.
     </p>
     <p>
-      Toggle <strong>Etsy Offsite Ads</strong> and <strong>Amazon FBA</strong> to see how these optional
-      programs affect your fees.
+      Toggle <strong>Etsy Offsite Ads</strong>, the <strong>Amazon Individual plan</strong>, and
+      <strong>Amazon FBA</strong> to see how these options affect your fees.
     </p>
   </ContentSection>
 
@@ -144,8 +144,8 @@ const schemaBreadcrumbs = [
       easy regardless of price point.
     </p>
     <p>
-      <strong>Price for target margin</strong> tells you what to charge on each platform to achieve your
-      desired profit margin.
+      <strong>Item price for target margin</strong> tells you the item price to set on each platform,
+      with your shipping charge added on top, to achieve your desired profit margin.
     </p>
   </ContentSection>
 

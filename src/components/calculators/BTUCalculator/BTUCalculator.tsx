@@ -15,12 +15,11 @@ import {
   type InsulationQuality,
   type BTUUnit,
 } from './types';
-import { type Currency, getInitialCurrency } from '../../../lib/regions';
+import { getInitialCurrency } from '../../../lib/regions';
 import {
   ThemeProvider,
   Card,
   CalculatorHeader,
-  CurrencySelector,
   Label,
   Input,
   Select,
@@ -71,10 +70,6 @@ export default function BTUCalculator() {
     compute: calculateBTUCalculator,
   });
 
-  const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs((prev) => ({ ...prev, currency: newCurrency }));
-  };
-
   // Switching the unit converts every length field so the displayed numbers
   // describe the same physical sizes (a 4.57 m room becomes ~15 ft, not a
   // shrunken 4.57 ft room). Without this, metric dimensions would be silently
@@ -102,7 +97,6 @@ export default function BTUCalculator() {
         <CalculatorHeader
           title="BTU Calculator"
           subtitle="Size the cooling or heating capacity your room needs"
-          actions={<CurrencySelector value={inputs.currency} onChange={handleCurrencyChange} />}
         />
 
         <div className="p-6 md:p-8">
@@ -217,31 +211,33 @@ export default function BTUCalculator() {
                 </div>
               )}
 
-              <Grid cols={2} gap="md">
-                <div>
-                  <Label htmlFor="roomUse">Room Type</Label>
-                  <Select
-                    id="roomUse"
-                    options={ROOM_USE_OPTIONS}
-                    value={inputs.roomUse}
-                    onChange={(value) => updateInput('roomUse', value as RoomUse)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="occupants">Regular Occupants</Label>
-                  <Input
-                    id="occupants"
-                    type="number"
-                    min={0}
-                    max={20}
-                    step={1}
-                    value={inputs.occupants}
-                    onChange={(e) =>
-                      updateInput('occupants', Number((e.target as HTMLInputElement).value))
-                    }
-                  />
-                </div>
-              </Grid>
+              {isCooling && (
+                <Grid cols={2} gap="md">
+                  <div>
+                    <Label htmlFor="roomUse">Room Type</Label>
+                    <Select
+                      id="roomUse"
+                      options={ROOM_USE_OPTIONS}
+                      value={inputs.roomUse}
+                      onChange={(value) => updateInput('roomUse', value as RoomUse)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="occupants">Regular Occupants</Label>
+                    <Input
+                      id="occupants"
+                      type="number"
+                      min={0}
+                      max={20}
+                      step={1}
+                      value={inputs.occupants}
+                      onChange={(e) =>
+                        updateInput('occupants', Number((e.target as HTMLInputElement).value))
+                      }
+                    />
+                  </div>
+                </Grid>
+              )}
             </div>
 
             {/* Right Column - Results */}
@@ -277,6 +273,8 @@ export default function BTUCalculator() {
                   <Alert variant="info" title="Sizing note:">
                     Bigger is not better. An oversized unit short-cycles, cools or heats unevenly,
                     and wastes energy. Aim for a unit rated close to this figure.
+                    {isCooling &&
+                      ' ENERGY STAR lists more for small rooms: 5,000 BTU for 100 to 150 sq ft, 6,000 for 150 to 250 and 7,000 for 250 to 300.'}
                   </Alert>
 
                   <div className="flex justify-center pt-2">

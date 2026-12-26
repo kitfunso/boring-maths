@@ -15,7 +15,7 @@ import CostPerWearCalculator from '../../components/calculators/CostPerWearCalcu
 // SEO Configuration
 const title = 'Cost Per Wear Calculator | Is It Worth Buying? | Boring Math';
 const description =
-  'Calculate the true cost per wear of any clothing or accessory purchase. Compare investment pieces vs cheap alternatives to make smarter buying decisions. No signup required.';
+  'Calculate the true cost per wear of any clothing or accessory purchase. Compare investment pieces vs cheap alternatives to make smarter buying decisions.';
 const keywords =
   'cost per wear calculator, is this worth buying, cost per use calculator, clothing investment calculator, price per wear, sustainable fashion calculator, wardrobe cost analysis, investment piece calculator';
 const canonicalURL = '/calculators/cost-per-wear-calculator';
@@ -75,7 +75,7 @@ const faqs = [
   {
     question: 'How does cost per wear help with sustainable fashion?',
     answer:
-      'Cost per wear encourages buying fewer, higher-quality items that last longer instead of cheap fast fashion that falls apart quickly. A well-made $150 coat worn for 5 years is both cheaper per wear and generates less waste than buying a $30 coat every year.',
+      'Cost per wear encourages buying fewer, higher-quality items that last longer instead of cheap fast fashion that falls apart quickly. A well-made $150 coat worn for 5 years is both cheaper per wear and generates less waste than buying a $40 coat every year.',
   },
   {
     question: 'Should I include dry cleaning in the cost per wear calculation?',
@@ -95,7 +95,7 @@ const faqs = [
   {
     question: 'How does this calculator compare two items?',
     answer:
-      'The calculator compares the cost per wear of your item against a cheaper alternative, then calculates how many times you would need to replace the alternative over the same time period. This total replacement cost is compared to the single purchase to show which option saves money long-term.',
+      'The calculator compares the cost per wear of your item against a cheaper alternative, then calculates how many of the alternative you would buy to get the same number of wears. That total is compared to the full cost of your item, care included, to show which option saves money long-term. The alternative carries no care cost, so add one to its price if you would clean it the same way.',
   },
 ];
 
@@ -149,11 +149,11 @@ const schemaBreadcrumbs = [
     <p>
       Fill in the <strong>alternative section</strong> with a cheaper version of the same item to see
       a side-by-side comparison. The calculator accounts for replacement cycles: if the cheap version
-      only lasts 12 months, you'll need 3 of them to match a 36-month item.
+      only lasts 12 months, you'll buy 3 of them to match a 36-month item worn just as often.
     </p>
     <p>
       The <strong>verdict</strong> tells you whether the investment piece or the budget option is the
-      smarter buy based on total cost over the same time period.
+      smarter buy based on total cost for the same number of wears.
     </p>
   </ContentSection>
 
@@ -172,8 +172,8 @@ const schemaBreadcrumbs = [
       per wear. Green means that option wins on cost per wear.
     </p>
     <p>
-      <strong>Savings vs Alternative</strong> shows the dollar difference over the full time period. A
-      positive number means the investment piece saves you money long-term.
+      <strong>Savings vs Alternative</strong> shows the difference in cost for the same number of wears.
+      A positive number means the investment piece saves you money long-term.
     </p>
   </ContentSection>
 

@@ -6,7 +6,16 @@
  */
 
 import { useState } from 'preact/hooks';
-import { calculateIrelandSalary, getDefaultInputs, type IrelandSalaryInputs } from './calculations';
+import {
+  blendedPrsiRate,
+  calculateIrelandSalary,
+  getDefaultInputs,
+  IRELAND_RATES,
+  percentText,
+  type IrelandSalaryInputs,
+} from './calculations';
+import { rateYear } from '../../../lib/rateYear';
+import { NumberField } from '../../ui';
 
 const currencyFormatter = new Intl.NumberFormat('en-IE', {
   style: 'currency',
@@ -21,7 +30,9 @@ function formatCurrency(value: number): string {
 export default function IrelandSalaryCalculator() {
   const [inputs, setInputs] = useState<IrelandSalaryInputs>(getDefaultInputs());
 
-  const result = calculateIrelandSalary(inputs);
+  const year = rateYear();
+  const rates = IRELAND_RATES[year];
+  const result = calculateIrelandSalary(inputs, year);
 
   const updateInput = <K extends keyof IrelandSalaryInputs>(field: K, value: number) => {
     setInputs((prev) => ({ ...prev, [field]: value }));
@@ -40,12 +51,11 @@ export default function IrelandSalaryCalculator() {
               Gross annual salary
             </label>
             <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                 &euro;
               </span>
-              <input
+              <NumberField
                 id="grossAnnualSalary"
-                type="number"
                 min={0}
                 step={1000}
                 value={inputs.grossAnnualSalary}
@@ -64,7 +74,10 @@ export default function IrelandSalaryCalculator() {
         {/* Results */}
         <div class="space-y-6">
           {/* Primary result: net annual pay */}
-          <div class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center">
+          <div
+            role="status"
+            class="rounded-2xl p-6 border-2 border-emerald-500/30 bg-emerald-950/30 text-center"
+          >
             <p class="text-sm text-[var(--color-muted)] mb-1">Net annual take-home pay</p>
             <p class="text-4xl md:text-5xl font-display font-bold text-emerald-400 tabular-nums">
               {formatCurrency(result.netAnnual)}
@@ -98,7 +111,7 @@ export default function IrelandSalaryCalculator() {
 
           {/* Deduction breakdown */}
           <div class="bg-white/5 rounded-xl p-4">
-            <h3 class="text-sm font-medium text-[var(--color-muted)] mb-3">Annual breakdown</h3>
+            <h2 class="text-sm font-medium text-[var(--color-muted)] mb-3">Annual breakdown</h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-[var(--color-subtle)]">Gross salary</span>
@@ -128,10 +141,12 @@ export default function IrelandSalaryCalculator() {
           </div>
 
           <p class="text-xs text-[var(--color-muted)]">
-            Estimate for the 2026 tax year for a single Class A employee on standard tax credits
-            with no pension contributions. PRSI uses a blended full-year rate of 4.2375% because the
-            Class A rate rises from 4.2% to 4.35% on 1 October 2026. Your actual take-home pay
-            depends on your personal credits, pension, and other reliefs.
+            Estimate for the {year} tax year for a single Class A employee on standard tax credits
+            with no pension contributions. PRSI uses a blended full-year rate of{' '}
+            {percentText(blendedPrsiRate(year))} because the Class A rate rises from{' '}
+            {percentText(rates.prsiFromJanuary)} to {percentText(rates.prsiFromOctober)} on 1
+            October {year}. Your actual take-home pay depends on your personal credits, pension, and
+            other reliefs.
           </p>
         </div>
       </div>

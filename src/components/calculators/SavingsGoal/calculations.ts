@@ -57,8 +57,9 @@ export function calculateSavingsGoal(inputs: SavingsGoalInputs): SavingsGoalResu
   const totalPeriods = timelineYears * periodsPerYear;
   const periodRate = annualReturn / periodsPerYear;
 
-  // Calculate real return rate (after inflation)
-  const realReturnRate = (1 + annualReturn) / (1 + inflationRate) - 1;
+  // Growth compounds with each deposit, so a year adds more than the plain rate
+  const yearlyGrowth = Math.pow(1 + periodRate, periodsPerYear);
+  const realReturnRate = yearlyGrowth / (1 + inflationRate) - 1;
 
   // Calculate inflation-adjusted goal (what the goal is worth in today's dollars)
   const inflationAdjustedGoal = goalAmount / Math.pow(1 + inflationRate, timelineYears);

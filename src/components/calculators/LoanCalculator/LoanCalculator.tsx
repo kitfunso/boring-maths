@@ -85,7 +85,7 @@ export default function LoanCalculator() {
             {/* Interest Rate */}
             <div>
               <Label htmlFor="interestRate" required>
-                Annual Interest Rate (APR)
+                {inputs.currency === 'USD' ? 'Annual Interest Rate' : 'APR'}
               </Label>
               <Input
                 id="interestRate"
@@ -101,6 +101,11 @@ export default function LoanCalculator() {
                 Typical for {LOAN_TYPES.find((t) => t.value === inputs.loanType)?.label}:{' '}
                 {LOAN_TYPES.find((t) => t.value === inputs.loanType)?.typicalRate}
               </p>
+              <p className="text-sm text-[var(--color-muted)] mt-1">
+                {inputs.currency === 'USD'
+                  ? 'Use the interest rate with the full loan amount. If you only know the APR, enter the amount you receive after fees.'
+                  : 'Use the APR with the amount you receive after fees. A UK or EU APR counts interest on interest, so one month costs a little less than a twelfth of it.'}
+              </p>
             </div>
 
             {/* Loan Term */}
@@ -108,14 +113,16 @@ export default function LoanCalculator() {
               <Label>Loan Term: {formatTermDisplay(inputs.loanTerm)}</Label>
               <Slider
                 min={12}
-                max={84}
+                max={120}
                 step={12}
                 value={inputs.loanTerm}
                 onChange={(value) => updateInput('loanTerm', value)}
+                aria-label="Loan term"
                 labels={{
                   min: '1 year',
-                  mid: '3.5 years',
-                  max: '7 years',
+                  mid: '5.5 years',
+                  max: '10 years',
+                  current: formatTermDisplay,
                 }}
               />
             </div>
@@ -131,7 +138,7 @@ export default function LoanCalculator() {
                 <ResultCard
                   label="Monthly Payment"
                   value={formatCurrency(result.monthlyPayment, inputs.currency)}
-                  subtitle={`For ${formatTermDisplay(inputs.loanTerm)} at ${inputs.interestRate}% APR`}
+                  subtitle={`For ${formatTermDisplay(inputs.loanTerm)} at ${inputs.interestRate}% a year`}
                   footer={
                     <>
                       Payoff date:{' '}
@@ -209,15 +216,21 @@ export default function LoanCalculator() {
                 {/* Amortization Table */}
                 {showAmortization && (
                   <div className="bg-[var(--color-night)] rounded-xl border border-white/10 overflow-hidden">
-                    <div className="max-h-96 overflow-y-auto overflow-x-auto">
-                      <table className="w-full text-sm min-w-[500px]">
+                    <div
+                      className="max-h-96 overflow-y-auto overflow-x-auto"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Table, scrolls sideways"
+                    >
+                      {/* The payment is the same in each row, so a phone leaves that column out */}
+                      <table className="w-full text-xs sm:text-sm">
                         <thead className="sticky top-0 bg-[var(--color-void)]">
-                          <tr className="text-[var(--color-muted)] uppercase text-xs">
-                            <th className="p-3 text-left">Month</th>
-                            <th className="p-3 text-right">Payment</th>
-                            <th className="p-3 text-right">Principal</th>
-                            <th className="p-3 text-right">Interest</th>
-                            <th className="p-3 text-right">Balance</th>
+                          <tr className="text-[var(--color-muted)] sm:uppercase text-xs">
+                            <th className="px-2 py-3 sm:p-3 text-left">Month</th>
+                            <th className="hidden sm:table-cell p-3 text-right">Payment</th>
+                            <th className="px-2 py-3 sm:p-3 text-right">Principal</th>
+                            <th className="px-2 py-3 sm:p-3 text-right">Interest</th>
+                            <th className="px-2 py-3 sm:p-3 text-right">Balance</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -226,17 +239,17 @@ export default function LoanCalculator() {
                               key={row.month}
                               className="border-t border-white/5 text-[var(--color-cream)]"
                             >
-                              <td className="p-3">{row.month}</td>
-                              <td className="p-3 text-right tabular-nums">
+                              <td className="px-2 py-3 sm:p-3">{row.month}</td>
+                              <td className="hidden sm:table-cell p-3 text-right tabular-nums">
                                 {formatCurrency(row.payment, inputs.currency)}
                               </td>
-                              <td className="p-3 text-right tabular-nums text-green-400">
+                              <td className="px-2 py-3 sm:p-3 text-right tabular-nums text-green-400">
                                 {formatCurrency(row.principal, inputs.currency)}
                               </td>
-                              <td className="p-3 text-right tabular-nums text-red-400">
+                              <td className="px-2 py-3 sm:p-3 text-right tabular-nums text-red-400">
                                 {formatCurrency(row.interest, inputs.currency)}
                               </td>
-                              <td className="p-3 text-right tabular-nums">
+                              <td className="px-2 py-3 sm:p-3 text-right tabular-nums">
                                 {formatCurrency(row.balance, inputs.currency)}
                               </td>
                             </tr>

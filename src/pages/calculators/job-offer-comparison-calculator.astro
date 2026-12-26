@@ -13,9 +13,9 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import JobOfferComparison from '../../components/calculators/JobOfferComparison/JobOfferComparison';
 
 // SEO Configuration
-const title = 'Free Job Offer Comparison Calculator: Compare Total Compensation | Boring Math';
+const title = 'Free Job Offer Comparison Calculator: Compare Total Compensation';
 const description =
-  'Compare two job offers by total compensation. Factor in salary, bonus, equity, 401k match, health benefits, PTO value, and commute costs to make the right career decision.';
+  'Compare two job offers by total compensation. Factor in salary, bonus, equity, 401k match, health benefits, PTO, and commute costs to make the right career decision.';
 const keywords =
   'job offer comparison calculator, compare job offers, total compensation calculator, salary comparison, job offer negotiation, benefits comparison calculator';
 const canonicalURL = '/calculators/job-offer-comparison-calculator';
@@ -86,12 +86,12 @@ const faqs = [
   {
     question: 'How do I compare job offers with different benefits?',
     answer:
-      'Convert all benefits to annual monetary value. Include: base salary, bonus (expected value), equity (annual vesting value), 401k match (your contribution * match rate), health insurance (employer premium - your cost), PTO (daily rate * days), and other perks. Our calculator does this automatically.',
+      'Convert all benefits to annual monetary value. Include: base salary, bonus (expected value), equity (annual vesting value), 401k match (your contribution up to the limit * match rate), health insurance (total plan value - your cost), and other perks. Our calculator does this automatically. It shows the PTO value (daily rate * days) beside the total and does not add it, because your salary already covers those days. PTO raises the effective hourly rate and lowers the commute cost.',
   },
   {
     question: 'Should I include commute costs when comparing offers?',
     answer:
-      "Absolutely. Commute costs include gas, wear on your car (~$0.67/mile IRS rate), parking, and tolls. But also consider the time cost - an extra 30 minutes each way is 250+ hours per year. At your hourly rate, that's significant. Our calculator factors in both.",
+      "Absolutely. Commute costs include gas, wear on your car ($0.76/mile at the IRS business rate for July to December 2026), parking, and tolls. But also consider the time cost - an extra 30 minutes each way is 250+ hours per year. At your hourly rate, that's significant. Our calculator factors in both.",
   },
   {
     question: 'How much is a day of PTO actually worth?',
@@ -171,8 +171,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Add the <strong>401k match details</strong> - both the match percentage and the limit they'll match
-      up to. For example, "4% match up to 6%" means they'll match dollar-for-dollar on the first 4% of
-      your contribution, up to 6% of your salary.
+      up to. For example, "50% match up to 6%" means they add half of what you pay in, on contributions
+      up to 6% of your salary. On $75,000 that is $2,250 a year.
     </p>
     <p>
       Include <strong>health insurance costs</strong>. Enter your monthly premium contribution and
@@ -193,15 +193,18 @@ const schemaBreadcrumbs = [
   <ContentSection title="Understanding Your Results">
     <p>
       The <strong>Net Total Compensation</strong> is the key number. It includes all monetary benefits
-      minus your commute costs and (optionally) commute time value.
+      minus your commute costs and (optionally) commute time value. It is a year 1 figure, because a signing
+      bonus counts in full. All pay is before tax, while you pay commute costs from money already taxed,
+      so a longer commute costs you more than it shows here.
     </p>
     <p>
       The <strong>component breakdown</strong> shows how each offer compares across different categories.
       The highlighted bars indicate which offer is better in each area.
     </p>
     <p>
-      The <strong>effective hourly rate</strong> divides your net compensation by total time spent (work
-      hours plus commute). This reveals the true value of your time at each job.
+      The <strong>effective hourly rate</strong> divides your pay and benefits, less the commute cost,
+      by total time spent (work hours after PTO, plus commute). This reveals the true value of your time
+      at each job.
     </p>
     <p>
       The <strong>considerations section</strong> highlights significant differences between the offers

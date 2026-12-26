@@ -17,7 +17,7 @@ const title = 'Free Etsy Fee Calculator: eBay Fee Comparison | Boring Math';
 const description =
   'Free Etsy and eBay fee calculator. Compare marketplace fees side-by-side and calculate your net profit.';
 const keywords =
-  'etsy fee calculator, ebay fee calculator, etsy fees 2024, ebay fees 2024, etsy seller fees, ebay seller fees, marketplace fee comparison, etsy transaction fee, ebay final value fee, selling fees calculator';
+  'etsy fee calculator, ebay fee calculator, etsy fees 2026, ebay fees 2026, etsy seller fees, ebay seller fees, marketplace fee comparison, etsy transaction fee, ebay final value fee, selling fees calculator';
 const canonicalURL = '/calculators/etsy-fee-calculator';
 
 const siteUrl = 'https://boring-math.com';
@@ -46,7 +46,7 @@ const relatedCalculators = [
   },
   {
     title: 'Marketplace Fees Calculator',
-    description: 'Compare fees across Etsy, eBay, Amazon, and Facebook.',
+    description: 'Compare fees across Etsy, eBay, and Amazon.',
     href: '/calculators/marketplace-fees-calculator/',
     icon: 'calculator' as const,
     color: 'yellow' as const,
@@ -70,29 +70,29 @@ const relatedCalculators = [
 // FAQ data
 const faqs = [
   {
-    question: "What are Etsy's fees in 2024?",
+    question: "What are Etsy's fees in 2026?",
     answer:
-      'Etsy charges four main fees: a $0.20 listing fee per item, a 6.5% transaction fee on the sale price plus shipping, a 3% + $0.25 payment processing fee, and an optional 15% offsite ads fee if your sale came from an Etsy ad. For a $40 item with $5 shipping, expect to pay approximately $4.40-$5.50 in total fees.',
+      'Etsy charges a $0.20 listing fee per item, a 6.5% transaction fee on the sale price plus shipping, and payment processing of 3% + $0.25 in the US (4% + £0.20 in the UK, 4% + €0.30 in euro countries). UK sellers also pay a 0.48% regulatory fee, and 20% VAT on the fees unless they give Etsy a VAT number. If the sale came from an Etsy offsite ad, add 15%. For a $40 item with $5 shipping in the US, expect about $4.73 in fees, or $11.48 with the ad fee.',
   },
   {
-    question: "What are eBay's fees in 2024?",
+    question: "What are eBay's fees in 2026?",
     answer:
-      "eBay's fee structure is simpler: a 13.25% final value fee on the total sale amount (including shipping) for most categories, plus a $0.30 per-order fee. Payment processing is included in the final value fee. You get 250 free listings per month. For a $40 item with $5 shipping, expect to pay approximately $6.26 in total fees.",
+      'In the US, eBay charges a 13.6% final value fee on the total sale amount (including shipping and sales tax) for most categories, plus $0.40 per order ($0.30 for orders of $10 or less). Payment processing is included, and you get 250 free listings per month. For a $40 item with $5 shipping, expect about $6.52 before sales tax. UK business sellers pay 10.9% in most categories, £0.40 per order, a 0.35% regulatory fee and £0.30 per listing without a Shop. UK private sellers pay no selling fees.',
   },
   {
     question: 'Is Etsy or eBay cheaper for sellers?',
     answer:
-      "It depends on your sale price. For lower-priced items (under ~$15), eBay often has lower fees because Etsy's fixed fees ($0.20 listing + $0.25 payment processing) have a bigger impact. For higher-priced items, Etsy's lower percentage-based fees (9.5% combined vs eBay's 13.25%) often result in lower total fees.",
+      "At US rates Etsy is cheaper for almost any price: 9.5% + $0.45 against eBay's 13.6% + $0.40. eBay only wins on a total under about $4, or when an Etsy offsite ad adds 15%. In the UK, eBay is free for private sellers and close to Etsy for business sellers.",
   },
   {
     question: "What is Etsy's offsite ads fee?",
     answer:
-      "Etsy's offsite ads program advertises your listings on Google, Facebook, Instagram, and other platforms. If a buyer clicks an ad and purchases within 30 days, you pay a 15% fee on the sale. Shops earning over $10,000/year cannot opt out. This fee can significantly impact your margins, so factor it into your pricing.",
+      "Etsy's offsite ads program advertises your listings on Google, Facebook, Instagram, and other platforms. If a buyer clicks an ad and purchases within 30 days, you pay a 15% fee on the item price plus shipping, up to $100 per order. Shops that have made $10,000 or more in a year pay 12% and cannot opt out. This fee can significantly impact your margins, so factor it into your pricing.",
   },
   {
     question: 'Are eBay fees charged on shipping?',
     answer:
-      "Yes, eBay's final value fee (13.25% for most categories) is calculated on the total amount including shipping. This is why many eBay sellers offer free shipping and build the cost into their item price - the fee is the same either way, but free shipping can improve search visibility.",
+      "Yes, eBay's final value fee (13.6% for most US categories) is calculated on the total amount including shipping. This is why many eBay sellers offer free shipping and build the cost into their item price - the fee is the same either way, but free shipping can improve search visibility.",
   },
   {
     question: 'How do I reduce my Etsy fees?',
@@ -107,7 +107,7 @@ const faqs = [
   {
     question: 'Do Etsy or eBay fees include payment processing?',
     answer:
-      "eBay includes payment processing in their final value fee - there's no separate charge. Etsy charges payment processing separately: 3% + $0.25 through Etsy Payments. This is why Etsy's fees might seem lower at first glance, but the payment processing adds up, especially on lower-priced items.",
+      "eBay includes payment processing in their final value fee - there's no separate charge. Etsy charges payment processing separately: 3% + $0.25 in the US through Etsy Payments. This is why Etsy's fees might seem lower at first glance, but the payment processing adds up, especially on lower-priced items.",
   },
 ];
 
@@ -161,7 +161,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       For eBay, select your <strong>item category</strong> as fee rates vary slightly. For Etsy, check
-      the offsite ads box if the sale came from an Etsy advertisement, which adds a 15% fee.
+      the offsite ads box if the sale came from an Etsy advertisement, which adds a 15% fee on the item
+      price plus shipping.
     </p>
   </ContentSection>
 
@@ -180,7 +181,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Use the <strong>side-by-side comparison</strong> to see which platform offers better margins for
-      your price point. The winner may differ between a $10 item and a $100 item.
+      your price point. The winner can change with the category and with offsite ads.
     </p>
   </ContentSection>
 
@@ -192,9 +193,9 @@ const schemaBreadcrumbs = [
       electronics, collectibles, and brand-name goods.
     </p>
     <p>
-      From a fees perspective: Etsy typically costs less for items priced above $20-25 due to lower
-      percentage-based fees. eBay can be cheaper for lower-priced items where Etsy's fixed fees
-      ($0.20 + $0.25) have a larger impact.
+      From a fees perspective: at US rates Etsy costs less for any total above about $4 (9.5% +
+      $0.45 against 13.6% + $0.40), unless an offsite ad brought the sale. In the UK, eBay is free
+      for private sellers.
     </p>
     <p>
       Consider also: Etsy's search algorithm favors shops with free shipping, while eBay offers

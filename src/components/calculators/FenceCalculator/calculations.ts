@@ -4,19 +4,18 @@
 
 import type { FenceCalculatorInputs, FenceCalculatorResult } from './types';
 import { PANEL_WIDTHS, LABOR_PER_FOOT } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
-export function calculateFence(inputs: FenceCalculatorInputs): FenceCalculatorResult {
+export function calculateFence(rawInputs: FenceCalculatorInputs): FenceCalculatorResult {
+  const inputs = nonNegative(rawInputs);
   const {
-    currency,
     totalLength,
+    currency,
     fenceHeight,
     material,
-    walkGates,
-    driveGates,
     postSpacing,
     concretePerPost,
     doublePostCorners,
-    cornerCount,
     pricePerPanel,
     pricePerPost,
     pricePerConcreteBag,
@@ -24,19 +23,27 @@ export function calculateFence(inputs: FenceCalculatorInputs): FenceCalculatorRe
     pricePerDriveGate,
   } = inputs;
 
+  // Gates and corners need a fence: without a length nothing is ordered
+  const countOf = (count: number): number => (totalLength > 0 ? count : 0);
+  const walkGates = countOf(inputs.walkGates);
+  const driveGates = countOf(inputs.driveGates);
+  const cornerCount = countOf(inputs.cornerCount);
+
   // Calculate gate widths to subtract from fence length
   const walkGateWidth = 4; // feet
   const driveGateWidth = 12; // feet
   const totalGateWidth = walkGates * walkGateWidth + driveGates * driveGateWidth;
   const fenceLength = Math.max(0, totalLength - totalGateWidth);
 
-  // Calculate panels needed
+  // A panel must reach from post to post, so posts can never be wider apart than one panel
   const panelWidth = PANEL_WIDTHS[material];
-  const panelsNeeded = Math.ceil(fenceLength / panelWidth);
+  const bays = Math.ceil(fenceLength / Math.min(panelWidth, postSpacing || panelWidth));
+  // Chain link mesh runs past the posts; a rigid panel fills one bay
+  const panelsNeeded = material === 'chain_link' ? Math.ceil(fenceLength / panelWidth) : bays;
 
   // Calculate posts needed
   // Posts at each panel end, plus gate posts
-  const fencePosts = Math.ceil(fenceLength / postSpacing) + 1;
+  const fencePosts = bays > 0 ? bays + 1 : 0;
   const gatePostsNeeded = walkGates * 2 + driveGates * 2; // 2 posts per gate
   const cornerExtraPosts = doublePostCorners ? cornerCount : 0;
   const postsNeeded = fencePosts + gatePostsNeeded + cornerExtraPosts;
@@ -77,6 +84,10 @@ export function calculateFence(inputs: FenceCalculatorInputs): FenceCalculatorRe
   // Tips
   const tips: string[] = [];
 
+  if (postSpacing > panelWidth) {
+    tips.push(`Posts are counted every ${panelWidth} ft, the width of one panel of this material`);
+  }
+
   if (material === 'wood') {
     tips.push('Treat or stain wood fence within 6 months of installation for longevity');
   }
@@ -93,12 +104,17 @@ export function calculateFence(inputs: FenceCalculatorInputs): FenceCalculatorRe
     tips.push('Double posts at corners add stability and allow for proper panel attachment');
   }
 
-  tips.push('Call 811 before digging to locate underground utilities');
-  tips.push('Set posts at least 1/3 of total length in ground (24" for 6ft fence)');
+  tips.push(
+    currency === 'USD'
+      ? 'Call 811 before digging to locate underground utilities'
+      : 'Ask your local utility companies where cables and pipes run before you dig'
+  );
+  tips.push('Bury posts at least 1/3 of the height above ground (24" for a 6 ft fence)');
   tips.push('Check property lines and setback requirements before building');
 
   return {
     currency,
+    gateWidthTooWide: totalGateWidth > totalLength ? totalGateWidth : null,
     panelsNeeded,
     postsNeeded,
     concreteBags,

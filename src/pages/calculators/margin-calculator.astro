@@ -103,25 +103,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Choose calculation mode',
-        text: 'Select whether you have cost + revenue, cost + margin percentage, or revenue + margin percentage.',
-      },
-      {
-        name: 'Enter your values',
-        text: 'Input the cost price, revenue, or margin percentage depending on your selected mode.',
-      },
-      {
-        name: 'View your results',
-        text: 'See your profit margin, markup percentage, and gross profit calculated instantly.',
-      },
-      {
-        name: 'Compare margin and markup',
-        text: 'Use the reference table to understand how margin and markup relate to each other.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->
@@ -147,6 +128,10 @@ const schemaBreadcrumbs = [
       Enter your values and the calculator will instantly show your <strong>profit margin</strong>,
       <strong>markup percentage</strong>, and <strong>gross profit</strong>. All results update in
       real time as you type.
+    </p>
+    <p>
+      If you are <strong>VAT registered</strong>, enter both figures without VAT. A £120 shelf price
+      with 20% VAT is £100 of revenue, so a £60 cost leaves a 40% margin and not 50%.
     </p>
     <p>
       Use the <strong>currency selector</strong> to switch between currencies. The

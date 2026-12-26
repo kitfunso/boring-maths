@@ -9,9 +9,10 @@ export function calculateFishStocking(inputs: FishStockingInputs): FishStockingR
   const { tankLength, tankWidth, tankHeight, tankUnit, filterType, plantLevel, fish } = inputs;
 
   // Convert to inches if needed
-  const lengthIn = tankUnit === 'cm' ? tankLength / 2.54 : tankLength;
-  const widthIn = tankUnit === 'cm' ? tankWidth / 2.54 : tankWidth;
-  const heightIn = tankUnit === 'cm' ? tankHeight / 2.54 : tankHeight;
+  const toInches = (side: number) => Math.max(0, tankUnit === 'cm' ? side / 2.54 : side);
+  const lengthIn = toInches(tankLength);
+  const widthIn = toInches(tankWidth);
+  const heightIn = toInches(tankHeight);
 
   // Calculate volume in gallons (231 cubic inches per gallon)
   const tankVolume = Math.round(((lengthIn * widthIn * heightIn) / 231) * 10) / 10;
@@ -55,6 +56,15 @@ export function calculateFishStocking(inputs: FishStockingInputs): FishStockingR
   // Generate warnings
   const warnings: string[] = [];
 
+  // Inches alone rate one 15" pleco like ten tetras, so very large fish also need a minimum tank
+  const giantFish = fish.filter((f) => f.size >= 12);
+  if (giantFish.length > 0 && tankVolume < 75) {
+    warnings.push(
+      `${giantFish.map((f) => f.species).join(', ')} grows past 12 inches and needs 75 gallons or more, whatever the percentage above says.`
+    );
+    if (stockingLevel <= 100) stockingStatus = 'overstocked';
+  }
+
   if (filterType === 'none' && fish.length > 0) {
     warnings.push('No filter - fish waste will accumulate quickly. Consider adding filtration.');
   }
@@ -68,7 +78,7 @@ export function calculateFishStocking(inputs: FishStockingInputs): FishStockingR
   }
 
   // Check for large fish in small tanks
-  const largeFish = fish.filter((f) => f.size >= 6);
+  const largeFish = fish.filter((f) => f.size >= 6 && f.size < 12);
   if (largeFish.length > 0 && tankVolume < 40) {
     warnings.push(`Large fish (${largeFish.map((f) => f.species).join(', ')}) need bigger tanks.`);
   }
@@ -129,7 +139,7 @@ export function getStatusLabel(status: FishStockingResult['stockingStatus']): st
     case 'moderate':
       return 'Moderately Stocked';
     case 'overstocked':
-      return 'Overstocked - Extra maintenance needed';
+      return 'Overstocked - Too much for this tank';
     case 'critical':
       return 'Critically Overstocked';
     default:

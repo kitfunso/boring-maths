@@ -1,9 +1,6 @@
 ---
 /**
  * UK Statutory Sick Pay Calculator Page
- * Current SSP rules (GOV.UK, checked 2026-07-28): weekly SSP is the lower of
- * £123.25 and 80% of normal weekly earnings, paid for the working days off
- * sick, for up to 28 weeks.
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -13,10 +10,26 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
 import { UKStatutorySickPayCalculator } from '../../components/calculators/UKStatutorySickPayCalculator';
+import {
+  calculateStatutorySickPay,
+  formatCurrency as gbp,
+  SSP_WEEKLY_RATE,
+} from '../../components/calculators/UKStatutorySickPayCalculator/calculations';
+import { SMP_RATES } from '../../components/calculators/UKStatutoryMaternityPayCalculator/calculations';
+import { ukTaxYear, ukTaxYearLabel } from '../../lib/rateYear';
 
-const title = 'UK Statutory Sick Pay Calculator 2026/27: How Much SSP You Get';
+const year = ukTaxYear();
+const rate = gbp(SSP_WEEKLY_RATE[year]);
+const smpRate = gbp(SMP_RATES[year].standardWeeklyRate);
+const example = calculateStatutorySickPay({
+  averageWeeklyEarnings: 600,
+  workingDaysPerWeek: 5,
+  sickDays: 10,
+});
+
+const title = `UK Statutory Sick Pay Calculator ${ukTaxYearLabel(year)}: How Much SSP You Get`;
 const description =
-  'Free SSP calculator, no signup. Work out Statutory Sick Pay: the weekly rate or 80% of your earnings (whichever is lower), paid from your first working day off sick, for up to 28 weeks.';
+  'Work out Statutory Sick Pay: the weekly rate or 80% of your earnings (whichever is lower), from your first working day off sick, for up to 28 weeks.';
 const keywords =
   'statutory sick pay calculator, ssp calculator, ssp calculator uk, how much is statutory sick pay, sick pay calculator uk, ssp daily rate, ssp 28 weeks, statutory sick pay rate';
 const canonicalURL = '/calculators/uk-statutory-sick-pay-calculator';
@@ -30,7 +43,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'UK Statutory Maternity Pay Calculator',
-    description: 'Work out SMP: 90% of your earnings for 6 weeks, then the £194.32 cap.',
+    description: `Work out SMP: 90% of your earnings for 6 weeks, then the ${smpRate} cap.`,
     href: '/calculators/uk-statutory-maternity-pay-calculator/',
     icon: 'briefcase' as const,
     color: 'violet' as const,
@@ -75,13 +88,11 @@ const relatedCalculators = [
 const faqs = [
   {
     question: 'How is Statutory Sick Pay calculated?',
-    answer:
-      'Your weekly SSP is the lower of the flat weekly rate (£123.25) and 80% of your normal weekly earnings, which your employer averages over an 8-week period. The daily rate is that weekly figure divided by the days you normally work each week, and you are paid it for every full day off sick that you would normally have worked, for up to 28 weeks.',
+    answer: `Your weekly SSP is the lower of the flat weekly rate (${rate}) and 80% of your normal weekly earnings, which your employer averages over an 8-week period. The daily rate is that weekly figure divided by the days you normally work each week, and you are paid it for every full day off sick that you would normally have worked, for up to 28 weeks.`,
   },
   {
     question: 'How much is SSP per week?',
-    answer:
-      'Up to £123.25 per week under current rules. If 80% of your average weekly earnings is less than £123.25, you get the 80% figure instead. For example, on average weekly earnings of £100 your SSP is £80 per week. Employers with an occupational sick pay scheme can pay more, but never less than the statutory amount.',
+    answer: `Up to ${rate} per week under current rules. If 80% of your average weekly earnings is less than ${rate}, you get the 80% figure instead. For example, on average weekly earnings of £100 your SSP is £80 per week. Employers with an occupational sick pay scheme can pay more, but never less than the statutory amount.`,
   },
   {
     question: 'When does SSP start? Are there waiting days?',
@@ -170,8 +181,8 @@ const schemaBreadcrumbs = [
       <p>
         Statutory Sick Pay has one simple rule at its core: your weekly SSP is
         <strong class="text-[var(--color-cream)]"
-          >the lower of £123.25 and 80% of your normal weekly earnings</strong
-        >. Most employees on ordinary wages get the flat £123.25; lower earners get 80% of their
+          >the lower of {rate} and 80% of your normal weekly earnings</strong
+        >. Most employees on ordinary wages get the flat {rate}; lower earners get 80% of their
         average weekly earnings instead, so nobody is excluded by an earnings threshold.
       </p>
       <p>
@@ -182,9 +193,10 @@ const schemaBreadcrumbs = [
       </p>
       <p>
         Worked example: on average weekly earnings of £600 with a 5-day working week, the flat rate
-        applies (80% of £600 is £480, which is above £123.25, so the lower figure £123.25 is used).
-        The daily rate is £123.25 divided by 5, which is £24.65. Ten working days off sick pays 10 x
-        £24.65 = £246.50.
+        applies (80% of £600 is £480, which is above {rate}, so the lower figure {rate} is used). The
+        daily rate is {rate} divided by 5, which is {gbp(example.dailyRate)}. Ten working days off
+        sick pays 10 x
+        {gbp(example.dailyRate)} = {gbp(example.totalSSP)}.
       </p>
       <p>
         Sickness periods that are 8 weeks or less apart are linked and count as one period of
@@ -196,7 +208,7 @@ const schemaBreadcrumbs = [
   </ContentSection>
 
   <SourcesSection
-    checked="2026-11-03"
+    checked="2026-12-24"
     sources={[
       {
         label: 'GOV.UK: Statutory Sick Pay (SSP)',
@@ -205,6 +217,10 @@ const schemaBreadcrumbs = [
       {
         label: "GOV.UK: Statutory Sick Pay: What you'll get",
         href: 'https://www.gov.uk/statutory-sick-pay/what-youll-get',
+      },
+      {
+        label: 'GOV.UK: Benefit and pension rates 2027 to 2028 (proposed)',
+        href: 'https://www.gov.uk/government/publications/benefit-and-pension-rates-2027-to-2028/proposed-benefit-and-pension-rates-2027-to-2028',
       },
       {
         label: 'GOV.UK: Statutory Sick Pay: Eligibility',

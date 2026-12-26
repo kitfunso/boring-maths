@@ -85,7 +85,7 @@ export const BASE_MOVING_COSTS: Record<Currency, Record<HomeSize, number>> = {
   },
 };
 
-// Cost per mile for long distance
+// Cost per mile for each 1,000 lb moved (long distance)
 export const COST_PER_MILE: Record<Currency, number> = {
   USD: 0.5,
   GBP: 0.6,

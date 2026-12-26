@@ -3,7 +3,13 @@
  */
 
 import type { PetCostInputs, PetCostResult, CostBreakdown } from './types';
-import { BASE_COSTS, DOG_SIZE_MULTIPLIERS, PET_LIFESPANS } from './types';
+import { BASE_COSTS, DOG_SIZE_MULTIPLIERS, EMERGENCY_FUND, PET_LIFESPANS } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
+
+/** Older pets cost more at the vet and in insurance. */
+function getAgeMultiplier(age: number): number {
+  return age > 10 ? 1.5 : age > 7 ? 1.2 : 1.0;
+}
 
 export function calculatePetCost(inputs: PetCostInputs): PetCostResult {
   const {
@@ -19,7 +25,7 @@ export function calculatePetCost(inputs: PetCostInputs): PetCostResult {
     useBoarding,
     boardingWeeksPerYear,
     hasPetInsurance,
-  } = inputs;
+  } = nonNegative(inputs);
 
   const baseCosts = BASE_COSTS[currency][petType];
   const sizeMultiplier = petType === 'dog' ? DOG_SIZE_MULTIPLIERS[dogSize] : 1;
@@ -36,8 +42,7 @@ export function calculatePetCost(inputs: PetCostInputs): PetCostResult {
           ? 1.5
           : 2.0;
 
-  // Age multiplier (older pets cost more)
-  const ageMultiplier = age > 10 ? 1.5 : age > 7 ? 1.2 : 1.0;
+  const ageMultiplier = getAgeMultiplier(age);
 
   // 1. Food costs
   let foodCost = baseCosts.food * sizeMultiplier;
@@ -151,27 +156,31 @@ export function calculatePetCost(inputs: PetCostInputs): PetCostResult {
 
   // Lifespan and lifetime cost
   const expectedLifespan = PET_LIFESPANS[petType];
-  const remainingYears = Math.max(0, expectedLifespan - age);
-  const lifetimeCost = annualCost * remainingYears;
+  const remainingYears = Math.max(1, expectedLifespan - age); // an old pet still costs money
+  const ageLinkedCost = (vetCost + insuranceCost) / ageMultiplier;
+  let lifetimeCost = (annualCost - vetCost - insuranceCost) * remainingYears;
+  for (let year = 0; year < remainingYears; year++) {
+    lifetimeCost += ageLinkedCost * getAgeMultiplier(age + year);
+  }
 
   // Emergency fund recommendation
   const recommendedEmergencyFund =
-    petType === 'dog' ? sizeMultiplier * 3000 : petType === 'cat' ? 2000 : 500;
+    EMERGENCY_FUND[currency][petType === 'dog' || petType === 'cat' ? petType : 'other'] *
+    sizeMultiplier;
 
   // Cost per day
   const costPerDay = annualCost / 365;
 
   // Compare to average
-  const averageCosts: Record<string, number> = {
-    dog: currency === 'USD' ? 1500 : currency === 'GBP' ? 1200 : 1350,
-    cat: currency === 'USD' ? 1000 : currency === 'GBP' ? 800 : 900,
-    bird: currency === 'USD' ? 500 : currency === 'GBP' ? 400 : 450,
-    fish: currency === 'USD' ? 300 : currency === 'GBP' ? 240 : 270,
-    rabbit: currency === 'USD' ? 700 : currency === 'GBP' ? 560 : 630,
-    reptile: currency === 'USD' ? 600 : currency === 'GBP' ? 480 : 540,
-  };
-
-  const avgCost = averageCosts[petType];
+  // A healthy adult pet of medium size with 4 grooming visits and 1 week of boarding
+  const avgCost =
+    baseCosts.food +
+    baseCosts.vet +
+    baseCosts.supplies +
+    baseCosts.toys +
+    baseCosts.treats +
+    baseCosts.grooming * 4 +
+    baseCosts.boarding * 7;
   const comparisonToAverage: 'below' | 'average' | 'above' =
     annualCost < avgCost * 0.9 ? 'below' : annualCost > avgCost * 1.1 ? 'above' : 'average';
 
@@ -182,6 +191,7 @@ export function calculatePetCost(inputs: PetCostInputs): PetCostResult {
     monthlyCost: Math.round(monthlyCost),
     lifetimeCost: Math.round(lifetimeCost),
     expectedLifespan,
+    remainingYears,
     breakdown,
     foodCost: Math.round(foodCost),
     vetCost: Math.round(vetCost),

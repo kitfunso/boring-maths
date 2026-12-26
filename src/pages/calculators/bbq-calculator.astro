@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import BBQCalculator from '../../components/calculators/BBQCalculator/BBQCalculator';
 
 // SEO Configuration
-const title = 'Free BBQ Meat Per Person Calculator: How Much to Buy | Boring Math';
+const title = 'Free BBQ Meat Per Person Calculator: How Much to Buy';
 const description =
   'Calculate exactly how many pounds of meat per person for your BBQ or cookout. Get a complete shopping list with sides and grilling times. Instant results, no signup.';
 const keywords =
@@ -102,7 +102,7 @@ const faqs = [
   {
     question: 'How much hamburger meat for 20 people?',
     answer:
-      'For 20 people with standard 1/4 lb burger patties, buy 6-7 pounds of ground beef. This allows for about 1.5 burgers per person plus some extra. Buy more if burgers are the only main dish or if you expect hearty appetites.',
+      'For 20 people with standard 1/4 lb burger patties, buy about 8 pounds of ground beef. This allows for 1.5 burgers per person (7.5 pounds) plus some extra. Buy more if you expect hearty appetites.',
   },
   {
     question: 'How many hot dogs per person?',
@@ -112,7 +112,7 @@ const faqs = [
   {
     question: 'How much charcoal do I need?',
     answer:
-      "For a typical cookout, use about 30 briquettes per pound of meat, or roughly 1 pound of charcoal per pound of meat. For a 3-4 hour cookout with 10 lbs of meat, you'll need about 10-15 lbs of charcoal. Add more for low-and-slow cooking.",
+      'For a typical cookout, use about 1 pound of charcoal per pound of meat, plus about 5 pounds to get the fire going. For 10 lbs of meat, that is about 15 lbs of charcoal. Add more for low-and-slow cooking.',
   },
   {
     question: 'How far in advance should I buy meat for a BBQ?',
@@ -132,7 +132,7 @@ const faqs = [
   {
     question: 'How do I plan a BBQ for 50 or more people?',
     answer:
-      'For large BBQs: buy meat 3-5 days ahead from a butcher, start cooking early in the morning, and use multiple grills or smokers. Plan 1/2 pound of cooked meat per person, 3-4 side dishes, and 2-3 drinks per person per hour. Assign helpers for serving and cleanup.',
+      'For large BBQs: buy steaks, chops, and ribs 3-5 days ahead from a butcher but ground beef and chicken only 1-2 days ahead, start cooking early in the morning, and use multiple grills or smokers. Plan 1/2 pound of raw meat per person, 3-4 side dishes, and about 1 drink per person per hour, or 1.5 on a hot day. Assign helpers for serving and cleanup.',
   },
 ];
 
@@ -159,25 +159,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter guest count',
-        text: 'Input the total number of guests and how many are children under 12.',
-      },
-      {
-        name: 'Set appetite level',
-        text: 'Choose light, average, or hungry depending on your crowd and event type.',
-      },
-      {
-        name: 'Choose meat type',
-        text: 'Select your main protein: burgers, chicken, ribs, or mixed for a classic variety.',
-      },
-      {
-        name: 'Get your shopping list',
-        text: 'Review the complete shopping list with exact quantities for meat, sides, and supplies.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <!-- Hero Section -->
@@ -208,8 +189,8 @@ const schemaBreadcrumbs = [
       list. "Mixed" gives you a classic variety of burgers, chicken, ribs, and hot dogs.
     </p>
     <p>
-      Adjust the <strong>number of side dishes</strong> and <strong>event duration</strong>
-      to fine-tune your planning.
+      Set the <strong>number of side dishes</strong>. Tick the <strong>vegetarian</strong> box to swap
+      meat for veggie burgers for about 15% of the guests.
     </p>
   </ContentSection>
 

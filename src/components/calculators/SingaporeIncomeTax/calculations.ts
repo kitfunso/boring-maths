@@ -1,12 +1,14 @@
-/** Singapore resident income tax (YA2026), progressive bracket walk. Rates confirmed
- * via PwC Tax Summaries and Statrys (IRAS's own rate page is a JS app, unreadable by fetch). */
+/** Singapore resident income tax, progressive bracket walk. Rates from the IRAS rate page. */
+
+// IRAS counts no more than this in total reliefs for one Year of Assessment.
+export const RELIEF_CAP = 80000;
 
 export interface TaxBracket {
   upTo: number; // upper bound of this band; Infinity for the top band
   rate: number;
 }
 
-// YA2026 resident rates: first $20,000 at 0%, top band above $1,000,000 at 24%.
+// IRAS, "From YA 2024 onwards", so YA2026 and YA2027 share them: first $20,000 at 0%, top band above $1,000,000 at 24%.
 export const TAX_BRACKETS: readonly TaxBracket[] = [
   { upTo: 20000, rate: 0 },
   { upTo: 30000, rate: 0.02 },
@@ -78,7 +80,7 @@ export function calculateSingaporeIncomeTax(
   inputs: SingaporeIncomeTaxInputs
 ): SingaporeIncomeTaxResult {
   const assessableIncome = Math.max(0, inputs.assessableIncome || 0);
-  const totalReliefs = Math.max(0, inputs.totalReliefs || 0);
+  const totalReliefs = Math.min(RELIEF_CAP, Math.max(0, inputs.totalReliefs || 0));
   const chargeableIncome = Math.max(0, assessableIncome - totalReliefs);
 
   const brackets = computeBrackets(chargeableIncome);

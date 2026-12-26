@@ -2,6 +2,7 @@
 
 import type { PressureDropInputs, PressureDropResult, PipeMaterial } from './types';
 import { PIPE_ROUGHNESS } from './types';
+import { roundSig } from '../../../lib/roundSig';
 
 const g = 9.81; // m/s²
 
@@ -64,7 +65,23 @@ function colebrookWhite(Re: number, epsilon: number, D: number, maxIter: number 
 }
 
 export function calculatePressureDrop(inputs: PressureDropInputs): PressureDropResult {
-  const { D, L, V, rho, mu, epsilon } = toSI(inputs);
+  const { D, L, V, rho, mu, epsilon: rawEpsilon } = toSI(inputs);
+  const epsilon = Math.max(0, rawEpsilon);
+
+  if (![D, L, V, rho, mu].every((value) => value > 0)) {
+    return {
+      isValid: false,
+      pressureDrop: 0,
+      headLoss: 0,
+      velocityHead: 0,
+      frictionFactor: 0,
+      reynoldsNumber: 0,
+      flowRegime: 'Laminar',
+      velocity: 0,
+      relativeRoughness: 0,
+      pressureDropPer100: 0,
+    };
+  }
 
   const Re = calculateReynolds(rho, V, D, mu);
   const flowRegime = getFlowRegime(Re);
@@ -74,7 +91,8 @@ export function calculatePressureDrop(inputs: PressureDropInputs): PressureDropR
 
   const relativeRoughness = epsilon / D;
 
-  const h_f = f * (L / D) * ((V * V) / (2 * g));
+  const h_v = (V * V) / (2 * g);
+  const h_f = f * (L / D) * h_v;
 
   const deltaP = f * (L / D) * ((rho * V * V) / 2);
 
@@ -93,14 +111,16 @@ export function calculatePressureDrop(inputs: PressureDropInputs): PressureDropR
   }
 
   return {
-    pressureDrop: Math.round(pressureDrop * 1000) / 1000,
-    headLoss: Math.round(headLoss * 1000) / 1000,
+    isValid: true,
+    pressureDrop: roundSig(pressureDrop),
+    headLoss: roundSig(headLoss),
+    velocityHead: inputs.unitSystem === 'metric' ? h_v : h_v / 0.3048,
     frictionFactor: Math.round(f * 10000) / 10000,
     reynoldsNumber: Math.round(Re),
     flowRegime,
     velocity: inputs.unitSystem === 'metric' ? V : V / 0.3048,
     relativeRoughness: relativeRoughness,
-    pressureDropPer100: Math.round(pressureDropPer100 * 1000) / 1000,
+    pressureDropPer100: roundSig(pressureDropPer100),
   };
 }
 

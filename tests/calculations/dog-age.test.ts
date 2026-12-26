@@ -4,7 +4,10 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateDogAge } from '../../src/components/calculators/DogAgeCalculator/calculations';
-import { getDefaultInputs } from '../../src/components/calculators/DogAgeCalculator/types';
+import {
+  getDefaultInputs,
+  type DogSize,
+} from '../../src/components/calculators/DogAgeCalculator/types';
 
 describe('DogAgeCalculator', () => {
   describe('calculateDogAge', () => {
@@ -47,5 +50,27 @@ describe('DogAgeCalculator', () => {
 
       expect(result1).toEqual(result2);
     });
+  });
+
+  // First senior month: 75% of the middle lifespan, inside the ranges that the page gives
+  it.each([
+    ['small', 10, 6],
+    ['medium', 9, 0],
+    ['large', 7, 6],
+    ['giant', 6, 0],
+  ] as [DogSize, number, number][])(
+    'calls a %s dog senior from %i years %i months',
+    (size, y, m) => {
+      const stage = (dogYears: number, dogMonths: number) =>
+        calculateDogAge({ size, dogYears, dogMonths }).lifeStage;
+      expect(stage(y, m)).toBe('Senior');
+      expect(m > 0 ? stage(y, m - 1) : stage(y - 1, 11)).toBe('Mature');
+      expect([stage(0, 0), stage(1, 0), stage(2, 0)]).toEqual(['Puppy', 'Adolescent', 'Adult']);
+    }
+  );
+
+  it('counts a negative age as 0', () => {
+    const r = calculateDogAge({ size: 'medium', dogYears: -1, dogMonths: -3 });
+    expect([r.humanYears, r.remainingYears.max, r.lifeProgress]).toEqual([0, 14, 0]);
   });
 });

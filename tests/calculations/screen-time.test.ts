@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateScreenTime } from '../../src/components/calculators/ScreenTimeCalculator/calculations';
+import {
+  calculateScreenTime,
+  setCategoryHours,
+} from '../../src/components/calculators/ScreenTimeCalculator/calculations';
 import type { ScreenTimeInputs } from '../../src/components/calculators/ScreenTimeCalculator/types';
 import { getDefaultInputs } from '../../src/components/calculators/ScreenTimeCalculator/types';
 
@@ -74,32 +77,33 @@ describe('ScreenTimeCalculator', () => {
       const inputs = getDefaultInputs();
       const result = calculateScreenTime(inputs);
 
-      // Books: 1826.25 / 6 = 304.375 -> floor = 304
+      // 4.5 of the 5 hours are free: 4.5 x 365.25 = 1643.6 a year
+      // Books: 1643.6 / 6 = 273.9 -> floor = 273
       const books = result.opportunityCosts.find((oc) => oc.activity === 'books you could read');
       expect(books).toBeDefined();
-      expect(books!.count).toBe(304);
+      expect(books!.count).toBe(273);
 
-      // Languages: 1826.25 / 600 = 3.04... -> rounded to 3
+      // Languages: 1643.6 / 600 = 2.74 -> rounded to 2.7
       const languages = result.opportunityCosts.find(
         (oc) => oc.activity === 'languages you could learn'
       );
       expect(languages).toBeDefined();
-      expect(languages!.count).toBe(3);
+      expect(languages!.count).toBe(2.7);
 
-      // Marathons: 1826.25 / 500 = 3.6525 -> rounded to 3.7
+      // Marathons: 1643.6 / 500 = 3.29 -> rounded to 3.3
       const marathons = result.opportunityCosts.find(
         (oc) => oc.activity === 'marathons you could train for'
       );
       expect(marathons).toBeDefined();
-      expect(marathons!.count).toBe(3.7);
+      expect(marathons!.count).toBe(3.3);
     });
 
     it('calculates compared to average for adult', () => {
       const inputs = getDefaultInputs(); // 5h, adult (avg 6.5)
       const result = calculateScreenTime(inputs);
 
-      // (5 - 6.5) / 6.5 * 100 = -23.076... -> -23.1
-      expect(result.comparedToAverage).toBe(-23.1);
+      // The average leaves out work, so 0.5 h productive goes: (4.5 - 6.5) / 6.5 = -30.8%
+      expect(result.comparedToAverage).toBe(-30.8);
     });
 
     it('calculates above average correctly', () => {
@@ -109,8 +113,8 @@ describe('ScreenTimeCalculator', () => {
       };
       const result = calculateScreenTime(inputs);
 
-      // (8 - 6.5) / 6.5 * 100 = 23.076... -> 23.1
-      expect(result.comparedToAverage).toBe(23.1);
+      // (8 - 0.5 - 6.5) / 6.5 = 15.4%
+      expect(result.comparedToAverage).toBe(15.4);
     });
 
     it('calculates productive percent correctly', () => {
@@ -174,6 +178,28 @@ describe('ScreenTimeCalculator', () => {
 
       expect(result.productivePercent).toBe(100);
     });
+  });
+
+  it('does not call an office worker above average', () => {
+    const work = setCategoryHours(getDefaultInputs(), 3, 8); // Productive 8, the rest 4.5
+    const r = calculateScreenTime(work);
+    expect([work.dailyHours, r.leisureHours, r.comparedToAverage]).toEqual([12.5, 4.5, -30.8]);
+    expect(r.projectionYears).toBe(50);
+  });
+
+  it('does not turn work hours into books', () => {
+    const base = getDefaultInputs();
+    const books = (work: number) =>
+      calculateScreenTime(setCategoryHours(base, 3, work)).opportunityCosts[0].count;
+    expect([books(0), books(8)]).toEqual([273, 273]);
+  });
+
+  it('never lets a day pass 24 hours or go under 0', () => {
+    let inputs = getDefaultInputs();
+    for (let i = 0; i < 5; i++) inputs = setCategoryHours(inputs, i, 12);
+    expect(inputs.dailyHours).toBe(24);
+    expect(calculateScreenTime(inputs).yearlyDays).toBe(365.3);
+    expect(setCategoryHours(getDefaultInputs(), 0, -3).dailyHours).toBe(3);
   });
 
   describe('getDefaultInputs', () => {

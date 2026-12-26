@@ -1,8 +1,6 @@
 ---
 /**
  * Raise Calculator Page
- *
- * SEO-optimized page targeting: "how much is a raise worth calculator"
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -10,14 +8,48 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import RaiseCalculator from '../../components/calculators/RaiseCalculator/RaiseCalculator';
+import {
+  calculateRaise,
+  formatCurrency,
+} from '../../components/calculators/RaiseCalculator/calculations';
+import { DEFAULT_INPUTS } from '../../components/calculators/RaiseCalculator/types';
 
-// SEO Configuration
-const title = 'Raise Calculator (2026): What a 3-5% Raise Is Worth Over Your Career';
-const description =
-  'Free raise calculator, no signup. See your new salary, monthly pay change, the lifetime value of a 3%, 5%, or any raise, and what it compounds to if invested.';
+const PERCENTS = [2, 3, 4, 5, 7, 10] as const;
+const SALARIES = [40000, 50000, 60000, 70000, 80000, 90000, 100000] as const;
+const PAYCHECKS = 26;
+
+const raise = (currentSalary: number, percent: number) =>
+  calculateRaise({ ...DEFAULT_INPUTS, currentSalary, raisePercentage: percent / 100 });
+const usd = (value: number, decimals = 0): string => formatCurrency(value, 'USD', decimals);
+const perPaycheck = (salary: number, percent: number): string =>
+  usd(raise(salary, percent).raiseAmount / PAYCHECKS, 2);
+
+const example = raise(50000, 3);
+const career = raise(60000, 5);
+const halfPercent = raise(50000, 3.5);
+const percentBetween = (from: number, to: number): string =>
+  `${(((to - from) / from) * 100).toFixed(1)}%`;
+
+const percentHeaders = ['Salary', ...PERCENTS.map((p) => `${p}% raise`)];
+const yearRows = SALARIES.map((salary) => [
+  usd(salary),
+  ...PERCENTS.map((p) => {
+    const r = raise(salary, p);
+    return `${usd(r.raiseAmount)} (${usd(r.monthlyRaise)}/mo)`;
+  }),
+]);
+const paycheckRows = SALARIES.map((salary) => [
+  usd(salary),
+  ...PERCENTS.map((p) => perPaycheck(salary, p)),
+]);
+
+const title = 'Salary Raise Calculator: Salary Increase per Year and Month';
+const description = `A 3% raise on $50,000 adds ${usd(example.raiseAmount)} a year, or ${usd(example.monthlyRaise)} a month. Enter your salary and raise to see your new pay and its value over your career.`;
 const keywords =
-  'salary raise calculator, raise calculator, annual raise calculator, annual increase calculator, salary increase calculator, how to calculate salary increase, how much is a raise worth, pay raise calculator, salary negotiation calculator, lifetime value of raise';
+  'salary raise calculator, raise calculator, salary increase calculator, pay raise calculator, how to calculate salary increase, 3% raise';
 const canonicalURL = '/calculators/raise-calculator';
 
 const siteUrl = 'https://boring-math.com';
@@ -44,44 +76,46 @@ const relatedCalculators = [
     icon: 'calculator' as const,
     color: 'green' as const,
   },
+  {
+    title: 'US Paycheck Calculator',
+    description: 'Estimate take-home pay after federal and state tax.',
+    href: '/calculators/us-paycheck-calculator/',
+    icon: 'calculator' as const,
+    color: 'purple' as const,
+  },
 ];
 
 // FAQ data
 const faqs = [
   {
+    question: 'How much is a 3% raise on $50,000?',
+    answer: `A 3% raise on a $50,000 salary is ${usd(example.raiseAmount)} a year, which takes your pay to ${usd(example.newSalary)}. That is ${usd(example.monthlyRaise)} a month, or ${perPaycheck(50000, 3)} per paycheck if you are paid every two weeks. All figures are before tax.`,
+  },
+  {
     question: 'How do I calculate a salary increase percentage?',
+    answer: `Subtract the old salary from the new one, divide by the old salary and multiply by 100. Going from $52,000 to $55,000 is 3,000 / 52,000 x 100 = ${percentBetween(52000, 55000)}. To go the other way, multiply your salary by 1 plus the raise: $60,000 x 1.05 = ${usd(career.newSalary)}.`,
+  },
+  {
+    question: 'What is the average raise?',
     answer:
-      'To find the percentage from two salaries: subtract the old salary from the new one, divide by the old salary, and multiply by 100. Going from $60,000 to $63,000 is (63,000 - 60,000) / 60,000 x 100 = a 5% increase. To go the other direction and find the new salary from a percentage, multiply the current salary by (1 + raise / 100): $60,000 x 1.05 = $63,000.',
+      "US employers planned merit raises averaging 3.2% for 2026, and 3.5% once promotions and other increases are counted, in Mercer's survey of more than 1,000 organizations. The planned average for a promotion was 8.7%. The Atlanta Fed's Wage Growth Tracker, which follows the same people's hourly pay over 12 months, stood at 3.9% in November 2026.",
   },
   {
     question: 'How much is a 5% raise worth over my career?',
-    answer:
-      'A 5% raise on a $60,000 salary adds $3,000 per year. But with annual 3% salary growth, that raise is worth over $100,000 in cumulative income over 25 years. If you invest the difference at 7% returns, it could grow to $200,000+ by retirement.',
+    answer: `A 5% raise on a $60,000 salary adds ${usd(career.raiseAmount)} in the first year. If your pay then grows 3% a year, that raise adds up to ${usd(career.lifetimeValue)} over 25 years. If you invested all of it at a 7% yearly return, it would reach ${usd(career.investedValue)}. Both figures are before tax, and returns are never certain.`,
   },
   {
-    question: "What's a good raise to ask for?",
-    answer:
-      '3-5% is typical for annual merit raises. For promotions, 10-20% is common. When switching jobs, 15-25% increases are often achievable. The key is knowing your market value - research salaries for your role, experience, and location before negotiating.',
+    question: 'Can I work out a raise of 3.5%?',
+    answer: `The slider moves in whole percents from 1% to 30%, so do this one by hand: multiply your salary by 0.035. On $50,000 that is ${usd(halfPercent.raiseAmount)} a year, for a new salary of ${usd(halfPercent.newSalary)}.`,
   },
   {
-    question: 'Should I negotiate every job offer?',
-    answer:
-      'Yes, almost always. Studies show 85% of people who negotiate their salary are successful. Even a small increase in starting salary compounds significantly over your career. The only exceptions are jobs with truly fixed pay scales (some government positions).',
+    question: 'How much is a $1 an hour raise per year?',
+    answer: `A $1 an hour raise is $2,080 a year before tax, for 40 hours a week over 52 weeks. On a $50,000 salary that is a ${percentBetween(50000, 52080)} raise.`,
   },
   {
-    question: 'When is the best time to ask for a raise?',
+    question: 'Does the raise calculator show take-home pay?',
     answer:
-      'The best times are: after completing a major project or achievement, during annual reviews, when taking on new responsibilities, when you have a competing offer, or when the company is doing well financially. Avoid asking during layoffs, budget cuts, or company crises.',
-  },
-  {
-    question: 'How do I justify asking for a bigger raise?',
-    answer:
-      "Document your achievements with specific metrics (revenue generated, costs saved, projects completed). Research market rates for your role. Highlight additional responsibilities you've taken on. Show how you've exceeded expectations. Make the business case for your value.",
-  },
-  {
-    question: 'What if my employer says no to a raise?',
-    answer:
-      'Ask what you need to do to earn a raise and get it in writing. Request a timeline for the next review. Negotiate other benefits (extra PTO, remote work, professional development budget). Consider whether the job still meets your needs, and start exploring other opportunities if not.',
+      'Every figure here is before tax. Your paycheck will go up by less, because income tax and payroll tax come off the extra pay too. The US Paycheck Calculator on this site estimates take-home pay.',
   },
 ];
 
@@ -113,8 +147,8 @@ const schemaBreadcrumbs = [
   <!-- Hero Section -->
   <HeroSection
     title="Salary Raise Calculator"
-    description="See the true lifetime value of a salary increase. Calculate how a raise compounds over your career and what it could be worth if invested."
-    quickAnswer="A 5% raise on a $60,000 salary adds $3,000 a year. Annual merit raises typically run 3-5%, promotions 10-20%, and moving to a new employer 15-25%."
+    description="See your new salary, the extra pay each month, and what the raise adds up to over your career."
+    quickAnswer={`A 3% raise on a $50,000 salary adds ${usd(example.raiseAmount)} a year, or ${usd(example.monthlyRaise)} a month before tax. A 5% raise on $60,000 adds ${usd(career.raiseAmount)} a year, or ${usd(career.monthlyRaise)} a month.`}
     faqs={faqs}
   />
 
@@ -123,65 +157,82 @@ const schemaBreadcrumbs = [
     <RaiseCalculator client:load />
   </section>
 
-  <!-- How to Calculate Section -->
+  <ContentSection title="Raise Table: Extra Pay per Year and Month">
+    <ValueTable
+      caption="Extra pay before tax, per year and (per month), to the nearest dollar"
+      headers={percentHeaders}
+      rows={yearRows}
+    />
+  </ContentSection>
+
+  <ContentSection title="Raise Table: Extra Pay per Paycheck">
+    <ValueTable
+      caption="Extra pay before tax per paycheck, paid every two weeks (26 a year)"
+      headers={percentHeaders}
+      rows={paycheckRows}
+    />
+  </ContentSection>
+
   <ContentSection title="How to Calculate a Salary Increase">
     <p>
-      To calculate a salary increase, multiply your current salary by (1 + raise percentage / 100).
-      A 5% raise on a $60,000 salary is $60,000 x 1.05 = <strong>$63,000</strong>: an extra $3,000
-      per year, or $250 per month before taxes.
+      <strong>New salary = current salary &times; (1 + raise / 100).</strong> Here is a 3% raise on $50,000,
+      step by step:
     </p>
+    <ol class="list-decimal pl-5 space-y-2">
+      <li>
+        Raise: $50,000 &times; 0.03 = <strong>{usd(example.raiseAmount)}</strong> a year.
+      </li>
+      <li>
+        New salary: $50,000 + {usd(example.raiseAmount)} = <strong>{usd(example.newSalary)}</strong
+        >.
+      </li>
+      <li>
+        Per month: {usd(example.raiseAmount)} / 12 = <strong>{usd(example.monthlyRaise)}</strong>.
+      </li>
+      <li>
+        Per paycheck, every two weeks: {usd(example.raiseAmount)} / 26 =
+        <strong>{perPaycheck(50000, 3)}</strong>.
+      </li>
+      <li>
+        Per hour: {usd(example.raiseAmount)} / 2,080 = <strong
+          >{usd(example.hourlyEquivalent, 2)}</strong
+        >, for 40 hours a week.
+      </li>
+    </ol>
     <p>
-      To work backwards and find the raise percentage from two salaries, divide the difference by
-      the old salary and multiply by 100. Moving from $52,000 to $55,000 is (55,000 - 52,000) /
-      52,000 x 100 = a <strong>5.8% increase</strong>.
-    </p>
-    <p>
-      The calculator above does this for you, then goes further: it shows what the raise adds up to
-      over your remaining career and what the extra income could grow to if invested.
-    </p>
-  </ContentSection>
-
-  <!-- How to Use Section -->
-  <ContentSection title="How to Use This Calculator">
-    <p>
-      Enter your <strong>current annual salary</strong> before taxes. This is your base salary, not including
-      bonuses or benefits.
-    </p>
-    <p>
-      Use the slider or quick-select buttons to set the <strong>raise percentage</strong>
-      you're considering or negotiating for. Common merit raises are 3-5%.
-    </p>
-    <p>
-      Adjust the <strong>years until retirement</strong> to see the long-term impact. Even if you plan
-      to change jobs, raises typically carry forward to future salaries.
-    </p>
-    <p>
-      The advanced settings let you adjust <strong>investment returns</strong> (how your extra income
-      might grow if invested) and <strong>annual salary growth</strong>
-      (typical career progression).
+      To find the percentage from two salaries, divide the difference by the old salary. Moving from
+      $52,000 to $55,000 is 3,000 / 52,000 = a <strong>{percentBetween(52000, 55000)}</strong> increase.
     </p>
   </ContentSection>
 
-  <!-- Understanding Results Section -->
-  <ContentSection title="Understanding Your Results">
+  <ContentSection title="What the Raise Adds Up to Over Time">
     <p>
-      The <strong>lifetime value</strong> shows the total additional income you'll earn from this raise
-      over your remaining career, assuming normal salary progression.
+      The <strong>lifetime value</strong> is the total extra pay until you retire, before tax. It assumes
+      the raise stays in your pay and grows by the yearly rate you set. The 3% raise above comes to
+      {usd(example.lifetimeValue)} over 25 years if pay grows 3% a year.
     </p>
     <p>
-      The <strong>invested value</strong> shows what that extra income could grow to if you invested it
-      in the stock market. This illustrates the power of compound growth.
-    </p>
-    <p>
-      The <strong>value over time</strong> table shows how the raise accumulates year by year. Early career
-      raises are especially valuable because they compound longer.
-    </p>
-    <p>
-      The <strong>perspective section</strong> breaks down your raise into weekly, daily, and per-paycheck
-      amounts to help you visualize the impact.
+      The <strong>invested value</strong> is what that money could reach if you invested all of it, with
+      no tax taken off. At a 7% yearly return, the same raise reaches {usd(example.investedValue)}.
+      You can change both rates and the number of years.
     </p>
   </ContentSection>
 
   <!-- FAQ Section -->
   <FAQSection faqs={faqs} />
+
+  <SourcesSection
+    checked="2026-12-24"
+    what="Typical raise figures checked against these published pages"
+    sources={[
+      {
+        label: 'Mercer: US employers plan to keep 2026 salary increases flat to 2025',
+        href: 'https://www.mercer.com/en-us/about/newsroom/most-us-employers-plan-to-keep-2026-salary-increases-flat/',
+      },
+      {
+        label: 'Federal Reserve Bank of Atlanta: Wage Growth Tracker',
+        href: 'https://www.atlantafed.org/chcs/wage-growth-tracker',
+      },
+    ]}
+  />
 </CalculatorLayout>

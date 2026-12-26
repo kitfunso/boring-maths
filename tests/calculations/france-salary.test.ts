@@ -5,12 +5,16 @@
  * Net here is net AVANT impot sur le revenu (before income tax).
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import {
   calculateFranceSalary,
   getDefaultInputs,
   PMSS_ANNUAL,
 } from '../../src/components/calculators/FranceSalaryCalculator/calculations';
+
+// These figures are the 2026 rates
+beforeAll(() => vi.setSystemTime(new Date('2026-12-24T12:00:00')));
+afterAll(() => vi.useRealTimers());
 
 describe('FranceSalaryCalculator', () => {
   it('computes net below the ceiling (non-cadre, 30000)', () => {
@@ -61,8 +65,8 @@ describe('FranceSalaryCalculator', () => {
   });
 
   it('exposes the 2026 PMSS (4005 a month, 48060 a year) and a sensible default', () => {
-    expect(PMSS_ANNUAL).toBe(48060);
-    expect(PMSS_ANNUAL / 12).toBe(4005);
+    expect(PMSS_ANNUAL[2026]).toBe(48060);
+    expect(PMSS_ANNUAL[2026] / 12).toBe(4005);
     const defaults = getDefaultInputs();
     expect(defaults.status).toBe('non-cadre');
     expect(defaults.grossAnnualSalary).toBeGreaterThan(0);

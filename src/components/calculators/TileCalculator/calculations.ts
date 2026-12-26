@@ -4,6 +4,7 @@
 
 import type { TileCalculatorInputs, TileCalculatorResult } from './types';
 import { TILE_SIZES, PATTERN_WASTE, MATERIAL_PRICES } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
 export function calculateTile(inputs: TileCalculatorInputs): TileCalculatorResult {
   const {
@@ -21,7 +22,7 @@ export function calculateTile(inputs: TileCalculatorInputs): TileCalculatorResul
     includeAdhesive,
     includeGrout,
     includeBacker,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Get tile dimensions in inches
   const [tileWidthIn, tileHeightIn] =
@@ -45,18 +46,19 @@ export function calculateTile(inputs: TileCalculatorInputs): TileCalculatorResul
   const tilePlusGroutArea = tilePlusGroutWidth * tilePlusGroutHeight;
 
   // Tiles per square foot (accounting for grout)
-  const tilesPerSqFt = 1 / tilePlusGroutArea;
+  const tilesPerSqFt = tileWidthIn > 0 && tileHeightIn > 0 ? 1 / tilePlusGroutArea : 0;
 
   // Total tiles needed
   const tilesNeeded = Math.ceil(areaWithWaste * tilesPerSqFt);
-  const boxesNeeded = Math.ceil(tilesNeeded / tilesPerBox);
+  const boxSize = tilesPerBox || 1; // no box size: tiles are bought one by one
+  const boxesNeeded = Math.ceil(tilesNeeded / boxSize);
 
   // Calculate grout needed
   // Grout usage depends on tile size, grout width, and tile thickness
-  // Rough formula: (L+W) * D * T / 144 * Area where L,W=tile dims, D=grout depth (1/2"), T=grout thickness
-  const tilePerimeter = 2 * (tileWidthIn + tileHeightIn); // inches
-  const groutDepth = 0.5; // typical 1/2 inch depth
-  const groutVolumePerTile = (tilePerimeter * groutWidth * groutDepth) / 1728; // cubic feet
+  // Neighbouring tiles share each joint, so a tile uses half its perimeter
+  const jointLengthPerTile = tileWidthIn + tileHeightIn; // inches
+  const groutDepth = 0.375; // tile thickness in the Custom Building Products coverage chart
+  const groutVolumePerTile = (jointLengthPerTile * groutWidth * groutDepth) / 1728; // cubic feet
   const totalGroutCuFt = groutVolumePerTile * tilesNeeded;
   // Grout weighs about 100 lbs per cubic foot
   const groutLbs = Math.ceil(totalGroutCuFt * 100 * 1.1); // 10% extra
@@ -64,14 +66,15 @@ export function calculateTile(inputs: TileCalculatorInputs): TileCalculatorResul
 
   // Adhesive calculation (thinset coverage: ~50 sq ft per bucket)
   const adhesiveSqFt = areaWithWaste;
-  const adhesiveBuckets = Math.ceil(adhesiveSqFt / 50);
+  // toFixed drops floating point noise so an exact fit does not add one more
+  const adhesiveBuckets = Math.ceil(Number((adhesiveSqFt / 50).toFixed(6)));
 
   // Backer board (3x5 ft sheets = 15 sq ft)
-  const backerBoardSheets = Math.ceil(areaWithWaste / 15);
+  const backerBoardSheets = Math.ceil(Number((areaWithWaste / 15).toFixed(6)));
 
   // Calculate costs
   const prices = MATERIAL_PRICES[currency];
-  const tileCost = boxesNeeded * tilesPerBox * ((tileWidthIn * tileHeightIn) / 144) * tilePrice;
+  const tileCost = boxesNeeded * boxSize * ((tileWidthIn * tileHeightIn) / 144) * tilePrice;
   const groutCost = includeGrout ? groutBags * prices.groutPerBag : 0;
   const adhesiveCost = includeAdhesive ? adhesiveBuckets * prices.adhesivePerBucket : 0;
   const backerCost = includeBacker ? backerBoardSheets * prices.backerPerSheet : 0;

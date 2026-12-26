@@ -49,6 +49,8 @@ export default function BakingConversionCalculator() {
   const handleSwapUnits = () => {
     setInputs((prev) => ({
       ...prev,
+      // An amount too small to show would come back as 0
+      amount: calculateBakingConversion(prev).convertedAmount || prev.amount,
       fromUnit: prev.toUnit,
       toUnit: prev.fromUnit,
     }));
@@ -217,7 +219,12 @@ export default function BakingConversionCalculator() {
                   <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                     Quick Reference: {INGREDIENT_LABELS[inputs.ingredient]}
                   </h3>
-                  <div className="overflow-x-auto">
+                  <div
+                    className="overflow-x-auto"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Table, scrolls sideways"
+                  >
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-[var(--color-subtle)] border-b border-white/10">

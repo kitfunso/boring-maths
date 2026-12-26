@@ -20,7 +20,7 @@ export function convertCurrency(inputs: CurrencyConverterInputs): CurrencyConver
   const convertedAmount = amount * rate;
 
   return {
-    convertedAmount: round(convertedAmount, 2),
+    convertedAmount: round(convertedAmount, Math.abs(convertedAmount) < 0.01 ? 6 : 2),
     rate: round(rate, 6),
     inverseRate: round(1 / rate, 6),
     fromCurrency,

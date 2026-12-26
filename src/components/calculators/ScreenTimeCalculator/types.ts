@@ -35,6 +35,8 @@ export interface ScreenTimeResult {
   readonly yearlyHours: number;
   readonly yearlyDays: number;
   readonly lifetimeYears: number;
+  readonly projectionYears: number;
+  readonly leisureHours: number; // Without the Productive category
   readonly opportunityCosts: readonly OpportunityCost[];
   readonly comparedToAverage: number;
   readonly productivePercent: number;

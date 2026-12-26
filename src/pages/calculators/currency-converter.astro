@@ -8,9 +8,10 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import { RATES_AS_OF } from '../../components/calculators/CurrencyConverter/types';
 import CurrencyConverter from '../../components/calculators/CurrencyConverter/CurrencyConverter';
 
-const title = 'Free Currency Converter: Convert 20+ Currencies Instantly | Boring Math';
+const title = 'Free Currency Converter: Convert 20+ Currencies Instantly';
 const description =
   'Convert between USD, EUR, GBP, JPY, and 16 more world currencies. See exchange rates, inverse rates, and a quick reference table. Instant results, no signup.';
 const keywords =
@@ -98,13 +99,12 @@ const faqs = [
   },
   {
     question: 'Are these rates live?',
-    answer:
-      'These are approximate reference rates updated periodically. They provide a good estimate for planning and comparison but should not be used for actual financial transactions. Always check the rate offered by your specific bank or service before converting.',
+    answer: `No. They are European Central Bank reference rates of ${RATES_AS_OF}, except the UAE dirham, which is pegged at 3.6725 to the US dollar. They provide a good estimate for planning and comparison but should not be used for actual financial transactions. Always check the rate offered by your specific bank or service before converting.`,
   },
   {
     question: 'What is a currency pair?',
     answer:
-      'A currency pair shows the exchange rate between two currencies. EUR/USD = 1.09 means 1 Euro buys 1.09 US Dollars. The first currency is the "base" and the second is the "quote." Major pairs always include USD; cross pairs do not.',
+      'A currency pair shows the exchange rate between two currencies. EUR/USD = 1.07 means 1 Euro buys 1.07 US Dollars. The first currency is the "base" and the second is the "quote." Major pairs always include USD; cross pairs do not.',
   },
 ];
 
@@ -129,18 +129,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Enter an amount', text: 'Type the amount you want to convert.' },
-      {
-        name: 'Select currencies',
-        text: 'Choose your source and target currencies from 20+ options.',
-      },
-      {
-        name: 'View conversion',
-        text: 'See the converted amount, exchange rate, and quick reference table.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection
@@ -178,7 +166,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>You'll never get the mid-market rate</strong> from a bank or exchange service. They add
-      a spread (markup) of 1-5% as profit. Online services like Wise typically offer the smallest spreads.
+      a spread (markup) of 1-8% as profit. Online services like Wise typically offer the smallest spreads.
     </p>
     <p>
       <strong>Rates change constantly</strong> during trading hours (24/5 for major pairs). For large
@@ -188,8 +176,8 @@ const schemaBreadcrumbs = [
 
   <ContentSection title="Tips for Saving on Currency Exchange">
     <p>
-      <strong>Avoid airport exchanges</strong>: they typically have the worst rates with spreads of
-      5-10%. Plan ahead and exchange before you travel.
+      <strong>Avoid airport exchanges</strong>: they typically have the worst rates. Plan ahead and
+      exchange before you travel.
     </p>
     <p>
       <strong>Use travel-friendly cards</strong> like Wise, Revolut, or cards with no foreign transaction

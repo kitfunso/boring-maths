@@ -100,16 +100,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Enter bill amount', text: 'Input the total bill amount before tip.' },
-      { name: 'Choose tip percentage', text: 'Select a tip percentage or enter a custom amount.' },
-      { name: 'Set number of people', text: 'Enter how many people are splitting the bill.' },
-      {
-        name: 'See per-person amount',
-        text: 'View the tip amount, total with tip, and each person share.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <!-- Hero Section -->
@@ -139,24 +129,24 @@ const schemaBreadcrumbs = [
       equally. The calculator shows both per-person and total amounts.
     </p>
     <p>
-      The <strong>quick reference table</strong> shows tip amounts for 15%, 18%, 20%, and 25% - click
-      any row to select that tip percentage.
+      The <strong>quick reference table</strong> shows four common tips (15%, 18%, 20%, and 25% in dollars,
+      lower ones in pounds and euros) - click any row to select that tip percentage.
     </p>
   </ContentSection>
 
   <!-- Understanding Results Section -->
   <ContentSection title="Tipping Guidelines">
     <p>
-      <strong>15%</strong> - Adequate service. The server did their job but nothing exceptional. This
-      is the minimum for acceptable service in the US.
+      These are US customs. <strong>15%</strong> - Adequate service. The server did their job but nothing
+      exceptional. This is the minimum for acceptable service in the US.
     </p>
     <p>
       <strong>18%</strong> - Good service. Your server was attentive, friendly, and efficient. This is
       becoming the new "standard" tip in many areas.
     </p>
     <p>
-      <strong>20%</strong> - Great service. Your server went above and beyond, making your dining experience
-      memorable. This is the expected tip for good service.
+      <strong>20%</strong> - Excellent service. Your server went above and beyond, making your dining
+      experience memorable.
     </p>
     <p>
       <strong>25%+</strong> - Exceptional service. Reserve this for truly outstanding experiences or to

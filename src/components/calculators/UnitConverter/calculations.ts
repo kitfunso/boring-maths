@@ -25,19 +25,36 @@ function getDecimals(value: number): number {
 /**
  * Format number with appropriate precision
  */
-function formatValue(value: number): string {
+export function formatValue(value: number): string {
+  // Smaller than this is left over from the arithmetic, not an answer
+  if (Math.abs(value) < 1e-12) return '0';
   const decimals = getDecimals(value);
   const rounded = round(value, decimals);
 
   // Use scientific notation for very large or very small numbers
   if (Math.abs(rounded) >= 1e9 || (Math.abs(rounded) < 0.0001 && rounded !== 0)) {
-    return rounded.toExponential(4);
+    return value.toExponential(4);
   }
 
   return rounded.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   });
+}
+
+/** "1 Foot", "2 Feet": the unit name that goes with a shown number */
+export function unitName(label: string, shown: string): string {
+  if (shown !== '1' || label === 'Celsius') return label;
+  return label
+    .replace('Feet', 'Foot')
+    .replace('Inches', 'Inch')
+    .replace(/s(?= \(|\/|$)/, '');
+}
+
+/** Nothing can be colder than 0 K; the small margin is for float noise at the limit itself */
+export function isBelowAbsoluteZero({ category, fromUnit, value }: UnitConverterInputs): boolean {
+  if (category !== 'temperature') return false;
+  return convert({ category, fromUnit, toUnit: 'k', value }).value < -1e-9;
 }
 
 /**

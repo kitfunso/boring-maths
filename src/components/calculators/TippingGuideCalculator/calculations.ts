@@ -5,10 +5,8 @@
  * and computing tip amounts.
  */
 
-import type { TippingGuideInputs, TippingGuideResult } from './types';
+import type { BillCurrency, TippingGuideInputs, TippingGuideResult } from './types';
 import { TIPPING_DATA } from './types';
-import type { Currency } from '../../../lib/regions';
-import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
 
 /**
  * Round to 2 decimal places.
@@ -29,33 +27,42 @@ function roundUpNicely(value: number): number {
  * Look up tipping data for a country + service and compute amounts.
  */
 export function calculateTippingGuide(inputs: TippingGuideInputs): TippingGuideResult {
-  const { country, serviceType, billAmount, currency } = inputs;
+  const { country, serviceType, billAmount } = inputs;
 
   const profile = TIPPING_DATA[country];
   const norm = profile.services[serviceType];
 
-  const tipAmount = billAmount * norm.suggestedPercent;
+  const percentTip = round(billAmount * norm.suggestedPercent);
+  const minimumTip = norm.roundUp
+    ? roundUpNicely(round(billAmount)) - billAmount
+    : (norm.minimumTip ?? 0);
+  const tipAmount = billAmount > 0 ? Math.max(percentTip, minimumTip) : 0;
   const totalWithTip = billAmount + tipAmount;
-  const roundedTotal = roundUpNicely(totalWithTip);
+  // Where no tip is expected, rounding up would be one.
+  const roundedTotal = tipAmount > 0 ? roundUpNicely(round(totalWithTip)) : round(totalWithTip);
 
   return {
     suggestedTipPercent: norm.suggestedPercent,
     tipAmount: round(tipAmount),
+    isFixedTip: norm.fixedTip ?? false,
+    isRoundUp: norm.roundUp ?? false,
+    isMinimumTip: !norm.roundUp && tipAmount > percentTip,
     totalWithTip: round(totalWithTip),
     culturalNote: norm.culturalNote,
     isServiceIncluded: norm.serviceIncluded,
     roundedTotal,
-    currency,
+    currency: profile.currency,
   };
 }
 
 /**
  * Format a number as currency.
  */
-export function formatCurrency(
-  value: number,
-  currency: Currency = 'USD',
-  decimals: number = 2
-): string {
-  return formatCurrencyByRegion(value, currency, decimals);
+export function formatCurrency(value: number, currency: BillCurrency = 'USD'): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value);
+}
+
+/** Money sign for the bill box, such as ¥, A$ or R$. */
+export function currencySymbol(currency: BillCurrency): string {
+  return formatCurrency(0, currency).replace(/[\d.,\s]/g, '');
 }

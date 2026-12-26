@@ -67,6 +67,11 @@ function getAbsdRate(profile: BuyerProfile, propertiesOwned: PropertiesOwned): n
   return entry[propertiesOwned];
 }
 
+// IRAS: "rounded down to the nearest dollar, subject to a minimum duty of $1"; toFixed clears float noise.
+function wholeDollarDuty(duty: number): number {
+  return duty > 0 ? Math.max(1, Math.floor(Number(duty.toFixed(4)))) : 0;
+}
+
 // Walk the bands in order, taxing only the slice of price that falls in each.
 function calculateBsdBreakdown(price: number): BsdBandResult[] {
   const breakdown: BsdBandResult[] = [];
@@ -96,10 +101,10 @@ export function calculateSingaporeStampDuty(
   const price = Math.max(0, inputs.purchasePrice || 0);
 
   const bsdBreakdown = calculateBsdBreakdown(price);
-  const bsd = bsdBreakdown.reduce((sum, band) => sum + band.duty, 0);
+  const bsd = wholeDollarDuty(bsdBreakdown.reduce((sum, band) => sum + band.duty, 0));
 
   const absdRate = getAbsdRate(inputs.buyerProfile, inputs.propertiesOwned);
-  const absd = price * absdRate;
+  const absd = wholeDollarDuty(price * absdRate);
 
   const totalDuty = bsd + absd;
   const totalRatePercent = price > 0 ? (totalDuty / price) * 100 : 0;
@@ -108,15 +113,15 @@ export function calculateSingaporeStampDuty(
 
   return {
     purchasePrice: round2(price),
-    bsd: round2(bsd),
+    bsd,
     bsdBreakdown: bsdBreakdown.map((b) => ({
       ...b,
       amountInBand: round2(b.amountInBand),
       duty: round2(b.duty),
     })),
-    absd: round2(absd),
+    absd,
     absdRate,
-    totalDuty: round2(totalDuty),
+    totalDuty,
     totalRatePercent: round2(totalRatePercent),
   };
 }

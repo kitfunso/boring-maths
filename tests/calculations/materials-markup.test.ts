@@ -13,6 +13,17 @@ import {
 import { getDefaultInputs } from '../../src/components/calculators/MaterialsMarkupCalculator/types';
 
 describe('MaterialsMarkupCalculator', () => {
+  it.each([99.9, 100, 150])('gives finite numbers at a wanted margin of %f%', (marginPercent) => {
+    const result = calculateMaterialsMarkup({
+      ...getDefaultInputs(),
+      mode: 'marginToSell',
+      marginPercent,
+    });
+    expect(Number.isFinite(result.sellingPrice)).toBe(true);
+    expect(Number.isFinite(result.markupPercent)).toBe(true);
+    expect(Number.isFinite(result.totalProfit)).toBe(true);
+  });
+
   describe('markupToMargin', () => {
     it('should convert 50% markup to 33.3% margin', () => {
       const margin = markupToMargin(50);

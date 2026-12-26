@@ -12,7 +12,7 @@ import CollegeROI from '../../components/calculators/CollegeROI/CollegeROI';
 
 const title = 'Free College ROI Calculator: Is College Worth It? | Boring Math';
 const description =
-  'Calculate the return on investment for college, trade school, or bootcamps. Compare lifetime earnings, payback period, and opportunity costs to make an informed education decision.';
+  'Calculate the return on investment for college, trade school, or bootcamps. Compare lifetime earnings, payback period, and opportunity costs.';
 const keywords =
   'college ROI calculator, is college worth it, education return on investment, college cost calculator, trade school vs college, bootcamp ROI';
 const canonicalURL = '/calculators/college-roi-calculator';
@@ -64,12 +64,12 @@ const faqs = [
   {
     question: 'What is a good ROI for college?',
     answer:
-      "An ROI above 100% means you'll earn back double what you invested. ROI above 50% is generally considered good. Anything below 0% means you would have been better off financially without the education. The average 4-year degree has ~300% ROI, but this varies enormously by major and school.",
+      "An ROI above 100% means you'll earn back double what you invested. ROI above 50% is generally considered good. Anything below 0% means you would have been better off financially without the education. With the US defaults here a 4-year degree shows 376% before tax, but this varies enormously by major, school and the pay growth you assume.",
   },
   {
     question: 'How do bootcamps compare to college?',
     answer:
-      "Coding bootcamps can offer excellent ROI (often 200-400%) due to low costs ($10-20K), short duration (3-6 months), and high starting salaries ($60-80K). However, they're specific to tech careers and lack the broader education, networking, and credential signaling of a degree.",
+      "Coding bootcamps can show a very high ROI here because the cost is low ($10-20K), the course is short (3-6 months), and the default starting salary is $65,000. That holds only if you get such a job, so enter the pay you can expect. Also, they're specific to tech careers and lack the broader education, networking, and credential signaling of a degree.",
   },
   {
     question: 'What is opportunity cost in education?',
@@ -89,7 +89,7 @@ const faqs = [
   {
     question: 'How do I calculate my personal college ROI?',
     answer:
-      "ROI = (Lifetime Earnings Premium - Total Cost) / Total Cost × 100. Include: tuition, fees, living expenses, interest on loans, and opportunity cost. Compare to what you'd earn with just a high school diploma in your field. Our calculator does this automatically.",
+      'ROI = Lifetime Earnings Premium / Total Investment × 100. The premium is your extra career pay after the loan is repaid, compared with what you would earn without the course. The investment is tuition, fees and living expenses less scholarships, plus loan interest and the pay you miss while you study. Our calculator does this automatically.',
   },
   {
     question: "What if I don't finish my degree?",
@@ -142,11 +142,28 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Set your <strong>expected starting salary</strong> based on research for your specific major and
-      location. The default growth rate reflects typical career progression.
+      location. The 4% yearly growth for a 4-year degree is an assumption, so change it if your field
+      differs.
     </p>
     <p>
       The <strong>alternative salary</strong> represents what you'd earn without this education - this
-      helps calculate the true opportunity cost of your education.
+      helps calculate the true opportunity cost of your education. That pay grows at 2.5% a year by default.
+      The gap between the two growth rates drives a large part of the result, so try the same rate for
+      both.
+    </p>
+  </ContentSection>
+
+  <ContentSection title="What This Calculator Assumes">
+    <p>
+      The full cost after scholarships is borrowed as a fixed-term loan. Interest starts when you
+      finish studying, so interest that builds up during the course is not included. All pay is
+      before tax.
+    </p>
+    <p>
+      A UK student loan does not work this way. You repay 9% of your income over a threshold
+      (£25,000 a year on Plan 5), so your payments depend on your pay and not on the debt. Use the <a
+        href="/calculators/uk-student-loan-calculator/">UK Student Loan Calculator</a
+      > for that.
     </p>
   </ContentSection>
 
@@ -161,7 +178,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Lifetime earnings premium</strong> is the total extra money you'll earn compared to not
-      getting this education, after accounting for all costs.
+      getting this education, after the loan payments and the pay you miss while you study.
     </p>
     <p>
       <strong>Debt-to-income ratio</strong> shows loan burden relative to starting salary. Above 1.5x

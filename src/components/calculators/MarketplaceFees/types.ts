@@ -9,25 +9,35 @@ import type { Currency } from '../../../lib/regions';
 
 export type Platform = 'etsy' | 'ebay' | 'amazon';
 
+export interface PlatformFees {
+  listingFee: number;
+  transactionFeeRate: number;
+  paymentProcessingRate: number;
+  paymentProcessingFixed: number;
+  perOrderFee: number;
+  /** Per-order fee for an order of 10 or less, where it is lower */
+  smallOrderFee?: number;
+  /** Regulatory operating fee on item + shipping, in the countries that have one */
+  regulatoryRate?: number;
+  /** The part of an item above this amount is charged at a lower rate */
+  upperTier?: { above: number; rate: number };
+  /** The most one order can pay for Etsy Offsite Ads */
+  offsiteAdsCap?: number;
+  /** Per item sold on the Amazon Individual plan */
+  individualItemFee?: number;
+}
+
 export interface PlatformConfig {
   id: Platform;
   label: string;
   color: string;
-  fees: {
-    listingFee: number;
-    transactionFeeRate: number;
-    paymentProcessingRate: number;
-    paymentProcessingFixed: number;
-    perOrderFee: number;
-    /** Additional fees specific to platform */
-    additionalFees?: {
-      name: string;
-      rate: number;
-      isOptional: boolean;
-    }[];
-  };
+  fees: PlatformFees;
 }
 
+/**
+ * Rates read on 2026-12-24 at help.etsy.com, ebay.com, ebay.co.uk and sell.amazon.* (business sellers, before VAT).
+ * Etsy sets the listing fee and the ads cap in dollars; pounds and euros use the ECB rate of 2026-12-23.
+ */
 export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> = {
   USD: {
     etsy: {
@@ -40,10 +50,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
         paymentProcessingRate: 0.03,
         paymentProcessingFixed: 0.25,
         perOrderFee: 0,
-        additionalFees: [
-          { name: 'Offsite Ads', rate: 0.15, isOptional: false },
-          { name: 'Regulatory Fee', rate: 0.0035, isOptional: false },
-        ],
+        offsiteAdsCap: 100,
       },
     },
     ebay: {
@@ -52,10 +59,12 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
       color: 'blue',
       fees: {
         listingFee: 0,
-        transactionFeeRate: 0.1325,
+        transactionFeeRate: 0.136,
         paymentProcessingRate: 0, // Included in final value fee
         paymentProcessingFixed: 0,
-        perOrderFee: 0.3,
+        perOrderFee: 0.4,
+        smallOrderFee: 0.3,
+        upperTier: { above: 7500, rate: 0.0235 },
       },
     },
     amazon: {
@@ -68,9 +77,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,
         perOrderFee: 0,
-        additionalFees: [
-          { name: 'FBA Fee (avg)', rate: 0, isOptional: true }, // Flat fee, handled separately
-        ],
+        individualItemFee: 0.99,
       },
     },
   },
@@ -85,10 +92,8 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
         paymentProcessingRate: 0.04,
         paymentProcessingFixed: 0.2,
         perOrderFee: 0,
-        additionalFees: [
-          { name: 'Offsite Ads', rate: 0.15, isOptional: false },
-          { name: 'Regulatory Fee', rate: 0.0035, isOptional: false },
-        ],
+        regulatoryRate: 0.0048,
+        offsiteAdsCap: 78,
       },
     },
     ebay: {
@@ -96,11 +101,13 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
       label: 'eBay',
       color: 'blue',
       fees: {
-        listingFee: 0,
-        transactionFeeRate: 0.1275,
+        listingFee: 0.3, // per listing without an eBay Shop
+        transactionFeeRate: 0.109,
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,
-        perOrderFee: 0.25,
+        perOrderFee: 0.4,
+        smallOrderFee: 0.3,
+        regulatoryRate: 0.0035,
       },
     },
     amazon: {
@@ -113,6 +120,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,
         perOrderFee: 0,
+        individualItemFee: 0.75,
       },
     },
   },
@@ -122,15 +130,12 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
       label: 'Etsy',
       color: 'orange',
       fees: {
-        listingFee: 0.18,
+        listingFee: 0.19,
         transactionFeeRate: 0.065,
         paymentProcessingRate: 0.04,
-        paymentProcessingFixed: 0.22,
+        paymentProcessingFixed: 0.3,
         perOrderFee: 0,
-        additionalFees: [
-          { name: 'Offsite Ads', rate: 0.15, isOptional: false },
-          { name: 'Regulatory Fee', rate: 0.0035, isOptional: false },
-        ],
+        offsiteAdsCap: 94,
       },
     },
     ebay: {
@@ -138,7 +143,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
       label: 'eBay',
       color: 'blue',
       fees: {
-        listingFee: 0,
+        listingFee: 0.35, // per listing without an eBay Shop
         transactionFeeRate: 0.11,
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,
@@ -155,6 +160,7 @@ export const PLATFORM_FEES: Record<Currency, Record<Platform, PlatformConfig>> =
         paymentProcessingRate: 0,
         paymentProcessingFixed: 0,
         perOrderFee: 0,
+        individualItemFee: 0.99,
       },
     },
   },
@@ -177,6 +183,12 @@ export interface MarketplaceFeesInputs {
 
   /** Whether sale came from Etsy offsite ads */
   etsyOffsiteAds: boolean;
+
+  /** UK private sellers pay eBay no selling fees (pounds only) */
+  ebayPrivateSeller: boolean;
+
+  /** Sells on the Amazon Individual plan, which charges per item sold */
+  amazonIndividual: boolean;
 
   /** Use Amazon FBA */
   amazonFBA: boolean;
@@ -210,13 +222,16 @@ export interface PlatformFeeBreakdown {
   /** Net after fees */
   netAfterFees: number;
 
+  /** Product cost, plus shipping where the seller ships */
+  costs: number;
+
   /** Net profit (after all costs) */
   netProfit: number;
 
   /** Profit margin */
   profitMargin: number;
 
-  /** Price needed to achieve target margin */
+  /** Item price needed to achieve target margin, with the same shipping charge on top */
   priceForTargetMargin: number;
 }
 
@@ -252,6 +267,8 @@ export function getDefaultInputs(currency: Currency = 'USD'): MarketplaceFeesInp
     shippingCost: Math.round(4 * multiplier),
     productCost: Math.round(12 * multiplier),
     etsyOffsiteAds: false,
+    ebayPrivateSeller: false,
+    amazonIndividual: true,
     amazonFBA: false,
     fbaFee: Math.round(5 * multiplier),
     targetMargin: 30,

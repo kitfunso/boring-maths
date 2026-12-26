@@ -25,6 +25,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
 export default function PipeFlowCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     PipeFlowInputs,
@@ -41,19 +42,28 @@ export default function PipeFlowCalculator() {
       setInputs((prev) => ({
         ...prev,
         unitSystem: 'imperial',
-        diameter: Math.round((prev.diameter / 25.4) * 100) / 100, // mm to inches
-        velocity: Math.round((prev.velocity / 0.3048) * 100) / 100, // m/s to ft/s
-        flowRate: Math.round(prev.flowRate * 4.403 * 10) / 10, // m³/h to GPM
+        diameter: tidyNumber(prev.diameter / 25.4), // mm to inches
+        velocity: tidyNumber(prev.velocity / 0.3048), // m/s to ft/s
+        flowRate: tidyNumber(prev.flowRate * 4.403), // m³/h to GPM
       }));
     } else {
       setInputs((prev) => ({
         ...prev,
         unitSystem: 'metric',
-        diameter: Math.round(prev.diameter * 25.4), // inches to mm
-        velocity: Math.round(prev.velocity * 0.3048 * 100) / 100, // ft/s to m/s
-        flowRate: Math.round((prev.flowRate / 4.403) * 100) / 100, // GPM to m³/h
+        diameter: tidyNumber(prev.diameter * 25.4), // inches to mm
+        velocity: tidyNumber(prev.velocity * 0.3048), // ft/s to m/s
+        flowRate: tidyNumber(prev.flowRate / 4.403), // GPM to m³/h
       }));
     }
+  };
+
+  // The answer on the screen becomes a given value of the next sum
+  const handleSolveForChange = (solveFor: SolveFor) => {
+    setInputs((prev) => ({
+      ...prev,
+      ...(result.isValid && { [prev.solveFor]: result[prev.solveFor] }),
+      solveFor,
+    }));
   };
 
   const unitOptions = [
@@ -77,6 +87,9 @@ export default function PipeFlowCalculator() {
   const velocityUnit = inputs.unitSystem === 'metric' ? 'm/s' : 'ft/s';
   const flowRateUnit = inputs.unitSystem === 'metric' ? 'm³/h' : 'GPM';
   const areaUnit = inputs.unitSystem === 'metric' ? 'mm²' : 'in²';
+
+  const flowRateText =
+    result.flowRate < 1 ? String(result.flowRate) : formatNumber(result.flowRate, 1);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -118,7 +131,7 @@ export default function PipeFlowCalculator() {
               <ButtonGroup
                 options={solveForOptions}
                 value={inputs.solveFor}
-                onChange={(value) => updateInput('solveFor', value as SolveFor)}
+                onChange={(value) => handleSolveForChange(value as SolveFor)}
                 columns={3}
               />
             </div>
@@ -189,141 +202,151 @@ export default function PipeFlowCalculator() {
           <Divider />
 
           {/* Results */}
-          <div className="space-y-6">
-            {/* Primary Result */}
-            <div
-              className={`rounded-2xl p-8 text-center border-2 ${getStatusColor(result.velocityStatus)}`}
-            >
-              <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
-                {inputs.solveFor === 'diameter' && 'Required Pipe Diameter'}
-                {inputs.solveFor === 'velocity' && 'Flow Velocity'}
-                {inputs.solveFor === 'flowRate' && 'Volumetric Flow Rate'}
-              </p>
-              <p className="text-5xl md:text-6xl font-bold tabular-nums mb-2">
-                {inputs.solveFor === 'diameter' && formatNumber(result.diameter, 1)}
-                {inputs.solveFor === 'velocity' && formatNumber(result.velocity)}
-                {inputs.solveFor === 'flowRate' && formatNumber(result.flowRate, 1)}
-              </p>
-              <p className="text-xl text-[var(--color-cream)]">
-                {inputs.solveFor === 'diameter' && diameterUnit}
-                {inputs.solveFor === 'velocity' && velocityUnit}
-                {inputs.solveFor === 'flowRate' && flowRateUnit}
-              </p>
-              {inputs.solveFor === 'diameter' && (
-                <p className="text-sm text-[var(--color-muted)] mt-2">
-                  Standard size: {result.standardPipeSize}
-                </p>
-              )}
-            </div>
-
-            {/* All Parameters */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Flow Parameters
-              </h3>
-              <Grid responsive={{ sm: 2, md: 4 }} gap="md">
-                <div
-                  className={`text-center p-3 rounded-lg ${inputs.solveFor === 'diameter' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
-                >
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Diameter</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatNumber(result.diameter, 1)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">{diameterUnit}</p>
-                </div>
-                <div
-                  className={`text-center p-3 rounded-lg ${inputs.solveFor === 'velocity' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
-                >
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Velocity</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatNumber(result.velocity)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">{velocityUnit}</p>
-                </div>
-                <div
-                  className={`text-center p-3 rounded-lg ${inputs.solveFor === 'flowRate' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
-                >
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Flow Rate</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatNumber(result.flowRate, 1)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">{flowRateUnit}</p>
-                </div>
-                <div className="text-center p-3 rounded-lg">
-                  <p className="text-xs text-[var(--color-muted)] mb-1">Area</p>
-                  <p className="font-bold text-[var(--color-cream)] tabular-nums">
-                    {formatNumber(result.crossSectionalArea, 1)}
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">{areaUnit}</p>
-                </div>
-              </Grid>
-            </div>
-
-            {/* Velocity Recommendation */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                Recommended Velocity for{' '}
-                {inputs.fluidCategory === 'liquid'
-                  ? 'Liquids'
-                  : inputs.fluidCategory === 'gas'
-                    ? 'Gases'
-                    : 'Steam'}
-              </h3>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[var(--color-muted)]">Range:</span>
-                <span className="font-bold text-[var(--color-cream)] tabular-nums">
-                  {result.recommendedVelocity.min} - {result.recommendedVelocity.max} {velocityUnit}
-                </span>
-              </div>
-              <div className="relative h-4 bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="absolute h-full bg-green-500/50"
-                  style={{
-                    left: `${(result.recommendedVelocity.min / (result.recommendedVelocity.max * 1.5)) * 100}%`,
-                    width: `${((result.recommendedVelocity.max - result.recommendedVelocity.min) / (result.recommendedVelocity.max * 1.5)) * 100}%`,
-                  }}
-                />
-                <div
-                  className="absolute h-full w-1 bg-[var(--color-cream)]"
-                  style={{
-                    left: `${Math.min((result.velocity / (result.recommendedVelocity.max * 1.5)) * 100, 100)}%`,
-                  }}
-                />
-              </div>
-              <p className="text-sm text-[var(--color-muted)] mt-2">
-                Current: {formatNumber(result.velocity)} {velocityUnit}
-              </p>
-            </div>
-
-            {/* Formula */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-3">
-                Continuity Equation
-              </h3>
-              <div className="text-center font-mono text-xl text-[var(--color-cream)] mb-2">
-                Q = A × V = (πD²/4) × V
-              </div>
-              <p className="text-sm text-[var(--color-muted)] text-center">
-                Q = flow rate, A = area, V = velocity, D = diameter
-              </p>
-            </div>
-
-            {/* Velocity Warning */}
-            <Alert
-              variant={result.velocityStatus === 'optimal' ? 'tip' : 'warning'}
-              title={result.velocityStatus === 'optimal' ? 'Good design:' : 'Design consideration:'}
-            >
-              {result.velocityWarning}
+          {!result.isValid ? (
+            <Alert variant="warning" title="Check your inputs:">
+              The two given values must be more than 0.
             </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Primary Result */}
+              <div
+                role="status"
+                className={`rounded-2xl p-8 text-center border-2 ${getStatusColor(result.velocityStatus)}`}
+              >
+                <p className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
+                  {inputs.solveFor === 'diameter' && 'Required Pipe Diameter'}
+                  {inputs.solveFor === 'velocity' && 'Flow Velocity'}
+                  {inputs.solveFor === 'flowRate' && 'Volumetric Flow Rate'}
+                </p>
+                <p className="text-5xl md:text-6xl font-bold tabular-nums mb-2">
+                  {inputs.solveFor === 'diameter' && formatNumber(result.diameter, 1)}
+                  {inputs.solveFor === 'velocity' && formatNumber(result.velocity)}
+                  {inputs.solveFor === 'flowRate' && flowRateText}
+                </p>
+                <p className="text-xl text-[var(--color-cream)]">
+                  {inputs.solveFor === 'diameter' && diameterUnit}
+                  {inputs.solveFor === 'velocity' && velocityUnit}
+                  {inputs.solveFor === 'flowRate' && flowRateUnit}
+                </p>
+                {inputs.solveFor === 'diameter' && (
+                  <p className="text-sm text-[var(--color-muted)] mt-2">
+                    Standard size: {result.standardPipeSize}
+                  </p>
+                )}
+              </div>
 
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`Pipe Flow: D=${formatNumber(result.diameter, 1)}${diameterUnit}, V=${formatNumber(result.velocity)}${velocityUnit}, Q=${formatNumber(result.flowRate, 1)}${flowRateUnit}`}
-                calculatorName="Pipe Flow Calculator"
-              />
+              {/* All Parameters */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Flow Parameters
+                </h3>
+                <Grid responsive={{ sm: 2, md: 4 }} gap="md">
+                  <div
+                    className={`text-center p-3 rounded-lg ${inputs.solveFor === 'diameter' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
+                  >
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Diameter</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums">
+                      {formatNumber(result.diameter, 1)}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">{diameterUnit}</p>
+                  </div>
+                  <div
+                    className={`text-center p-3 rounded-lg ${inputs.solveFor === 'velocity' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
+                  >
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Velocity</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums">
+                      {formatNumber(result.velocity)}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">{velocityUnit}</p>
+                  </div>
+                  <div
+                    className={`text-center p-3 rounded-lg ${inputs.solveFor === 'flowRate' ? 'bg-purple-950/50 border border-purple-500/30' : ''}`}
+                  >
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Flow Rate</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums">
+                      {flowRateText}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">{flowRateUnit}</p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg">
+                    <p className="text-xs text-[var(--color-muted)] mb-1">Area</p>
+                    <p className="font-bold text-[var(--color-cream)] tabular-nums">
+                      {formatNumber(result.crossSectionalArea, 1)}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)]">{areaUnit}</p>
+                  </div>
+                </Grid>
+              </div>
+
+              {/* Velocity Recommendation */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  Recommended Velocity for{' '}
+                  {inputs.fluidCategory === 'liquid'
+                    ? 'Water'
+                    : inputs.fluidCategory === 'gas'
+                      ? 'Low Pressure Gas'
+                      : 'Saturated Steam'}
+                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-[var(--color-muted)]">Range:</span>
+                  <span className="font-bold text-[var(--color-cream)] tabular-nums">
+                    {result.recommendedVelocity.min} - {result.recommendedVelocity.max}{' '}
+                    {velocityUnit}
+                  </span>
+                </div>
+                <div className="relative h-4 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="absolute h-full bg-green-500/50"
+                    style={{
+                      left: `${(result.recommendedVelocity.min / (result.recommendedVelocity.max * 1.5)) * 100}%`,
+                      width: `${((result.recommendedVelocity.max - result.recommendedVelocity.min) / (result.recommendedVelocity.max * 1.5)) * 100}%`,
+                    }}
+                  />
+                  <div
+                    className="absolute h-full w-1 bg-[var(--color-cream)]"
+                    style={{
+                      left: `${Math.min((result.velocity / (result.recommendedVelocity.max * 1.5)) * 100, 100)}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-sm text-[var(--color-muted)] mt-2">
+                  Current: {formatNumber(result.velocity)} {velocityUnit}
+                </p>
+              </div>
+
+              {/* Formula */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-3">
+                  Continuity Equation
+                </h3>
+                <div className="text-center font-mono text-xl text-[var(--color-cream)] mb-2">
+                  Q = A × V = (πD²/4) × V
+                </div>
+                <p className="text-sm text-[var(--color-muted)] text-center">
+                  Q = flow rate, A = area, V = velocity, D = diameter
+                </p>
+              </div>
+
+              {/* Velocity Warning */}
+              <Alert
+                variant={result.velocityStatus === 'optimal' ? 'tip' : 'warning'}
+                title={
+                  result.velocityStatus === 'optimal' ? 'Good design:' : 'Design consideration:'
+                }
+              >
+                {result.velocityWarning}
+              </Alert>
+
+              {/* Share Results */}
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`Pipe Flow: D=${formatNumber(result.diameter, 1)}${diameterUnit}, V=${formatNumber(result.velocity)}${velocityUnit}, Q=${flowRateText}${flowRateUnit}`}
+                  calculatorName="Pipe Flow Calculator"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

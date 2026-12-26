@@ -5,6 +5,7 @@
  */
 
 import type { Currency } from '../../../lib/regions';
+import { HOME_ELECTRICITY_PER_KWH } from '../../../lib/energyPrices';
 
 /**
  * Common appliance presets
@@ -86,7 +87,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
   { name: 'Electric Fan', watts: 75, typicalHoursPerDay: 8, category: 'cooling' },
 
   // Kitchen
-  { name: 'Refrigerator', watts: 150, typicalHoursPerDay: 24, category: 'kitchen' },
+  // The compressor cycles: about 8 h of full power a day. ENERGY STAR lists 290 to 440 kWh a year
+  { name: 'Refrigerator', watts: 150, typicalHoursPerDay: 8, category: 'kitchen' },
   { name: 'Electric Oven', watts: 2500, typicalHoursPerDay: 1, category: 'kitchen' },
   { name: 'Microwave', watts: 1000, typicalHoursPerDay: 0.5, category: 'kitchen' },
   { name: 'Dishwasher', watts: 1800, typicalHoursPerDay: 1, category: 'kitchen' },
@@ -113,14 +115,8 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
   { name: 'Incandescent Bulb', watts: 60, typicalHoursPerDay: 6, category: 'other' },
 ];
 
-/**
- * Average electricity rates by region (per kWh)
- */
-const AVERAGE_RATES: Record<Currency, number> = {
-  USD: 0.15,
-  GBP: 0.3,
-  EUR: 0.25,
-};
+/** US grid average, kg per kWh used. EPA eGRID 2023: 767.2 lb/MWh made, 4.2% lost on the grid */
+export const CO2_KG_PER_KWH = 0.36;
 
 /**
  * Get default input values for a given currency
@@ -131,7 +127,7 @@ export function getDefaultInputs(currency: Currency = 'USD'): ElectricityCostInp
     watts: 1000,
     hoursPerDay: 4,
     daysPerMonth: 30,
-    ratePerKwh: AVERAGE_RATES[currency],
+    ratePerKwh: HOME_ELECTRICITY_PER_KWH[currency],
   };
 }
 

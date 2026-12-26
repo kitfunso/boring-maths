@@ -20,32 +20,33 @@ export interface GridProps extends HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
+// Four columns become three or two where the grid itself is too narrow for them, on any screen.
 const COL_CLASSES = {
   1: 'grid-cols-1',
   2: 'grid-cols-2',
   3: 'grid-cols-3',
-  4: 'grid-cols-4',
+  4: 'grid-cols-[repeat(auto-fill,minmax(max(7rem,(100%-4.5rem)/4),1fr))]',
 };
 
 const SM_COL_CLASSES = {
   1: 'sm:grid-cols-1',
   2: 'sm:grid-cols-2',
   3: 'sm:grid-cols-3',
-  4: 'sm:grid-cols-4',
+  4: 'sm:grid-cols-[repeat(auto-fill,minmax(max(7rem,(100%-4.5rem)/4),1fr))]',
 };
 
 const MD_COL_CLASSES = {
   1: 'md:grid-cols-1',
   2: 'md:grid-cols-2',
   3: 'md:grid-cols-3',
-  4: 'md:grid-cols-4',
+  4: 'md:grid-cols-[repeat(auto-fill,minmax(max(7rem,(100%-4.5rem)/4),1fr))]',
 };
 
 const LG_COL_CLASSES = {
   1: 'lg:grid-cols-1',
   2: 'lg:grid-cols-2',
   3: 'lg:grid-cols-3',
-  4: 'lg:grid-cols-4',
+  4: 'lg:grid-cols-[repeat(auto-fill,minmax(max(7rem,(100%-4.5rem)/4),1fr))]',
 };
 
 const GAP_CLASSES = {

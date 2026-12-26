@@ -1,7 +1,22 @@
+import { less } from '../../../lib/regions';
 import { calculateSelfEmploymentTax, formatCurrency, formatPercent } from './calculations';
 import { getDefaultInputs, type USSelfEmploymentTaxInputs, type FilingStatus } from './types';
-import { STANDARD_DEDUCTION_2026, SOCIAL_SECURITY_WAGE_BASE_2026 } from '../../../lib/us-tax-2026';
-import { ThemeProvider, Card, CalculatorHeader, Label, Input, ButtonGroup, Grid } from '../../ui';
+import {
+  STANDARD_DEDUCTION,
+  SOCIAL_SECURITY_WAGE_BASE,
+  priorYearLastPayment,
+} from '../../../lib/us-tax';
+import { rateYear } from '../../../lib/rateYear';
+import {
+  ThemeProvider,
+  Card,
+  CalculatorHeader,
+  Label,
+  Input,
+  ButtonGroup,
+  Grid,
+  Alert,
+} from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 const FILING_STATUS_OPTIONS = [
@@ -25,6 +40,8 @@ export default function USSelfEmploymentTaxCalculator() {
     defaults: getDefaultInputs,
     compute: calculateSelfEmploymentTax,
   });
+  const year = rateYear();
+  const priorLastPayment = priorYearLastPayment(year);
 
   return (
     <ThemeProvider defaultColor="purple">
@@ -53,7 +70,7 @@ export default function USSelfEmploymentTaxCalculator() {
                 Self-Employment Income (1099)
               </Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -77,7 +94,7 @@ export default function USSelfEmploymentTaxCalculator() {
             <div>
               <Label htmlFor="businessExpenses">Business Expenses</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -95,11 +112,57 @@ export default function USSelfEmploymentTaxCalculator() {
               </p>
             </div>
 
-            {/* Other Income */}
+            {/* Wages, other income and withholding */}
             <div>
-              <Label htmlFor="otherIncome">Other Income (W-2, etc.)</Label>
+              <Label htmlFor="ownWages">Your Own W-2 Wages</Label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                  $
+                </span>
+                <Input
+                  id="ownWages"
+                  type="number"
+                  value={inputs.ownWages}
+                  onChange={(e) => updateInput('ownWages', Number(e.currentTarget.value))}
+                  min={0}
+                  step={1000}
+                  className="pl-8"
+                />
+              </div>
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                Salary from a job. It uses up the Social Security limit first.
+              </p>
+            </div>
+
+            {inputs.filingStatus === 'married_jointly' && (
+              <div>
+                <Label htmlFor="spouseWages">Spouse's W-2 Wages</Label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                    $
+                  </span>
+                  <Input
+                    id="spouseWages"
+                    type="number"
+                    value={inputs.spouseWages}
+                    onChange={(e) => updateInput('spouseWages', Number(e.currentTarget.value))}
+                    min={0}
+                    step={1000}
+                    className="pl-8"
+                  />
+                </div>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Counts for income tax and the 0.9% Medicare threshold, not for your Social
+                  Security limit. If your spouse also has self-employment income, their tax is
+                  worked out separately.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <Label htmlFor="otherIncome">Other Income</Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                   $
                 </span>
                 <Input
@@ -113,7 +176,30 @@ export default function USSelfEmploymentTaxCalculator() {
                 />
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Salary, wages, or other non-SE income
+                Interest, rent, pension and similar. Leave out long-term capital gains: they have
+                their own rates.
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="taxWithheld">Federal Income Tax Withheld This Year</Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
+                  $
+                </span>
+                <Input
+                  id="taxWithheld"
+                  type="number"
+                  value={inputs.taxWithheld}
+                  onChange={(e) => updateInput('taxWithheld', Number(e.currentTarget.value))}
+                  min={0}
+                  step={1000}
+                  className="pl-8"
+                />
+              </div>
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                From W-2 paychecks. Left at 0, the quarterly payment below is too high if you also
+                have a job.
               </p>
             </div>
 
@@ -126,7 +212,7 @@ export default function USSelfEmploymentTaxCalculator() {
                 onChange={(value) => updateInput('deductionType', value as 'standard' | 'itemized')}
               />
               <p className="text-xs text-[var(--color-muted)] mt-1">
-                Standard deduction: {formatCurrency(STANDARD_DEDUCTION_2026[inputs.filingStatus])}
+                Standard deduction: {formatCurrency(STANDARD_DEDUCTION[year][inputs.filingStatus])}
               </p>
             </div>
 
@@ -137,7 +223,7 @@ export default function USSelfEmploymentTaxCalculator() {
                   Total Itemized Deductions
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     $
                   </span>
                   <Input
@@ -160,22 +246,23 @@ export default function USSelfEmploymentTaxCalculator() {
           <div className="space-y-6">
             {/* Main Result - Total Tax */}
             <div className="rounded-2xl p-6 bg-indigo-950/50 border-2 border-indigo-500/30">
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Total Tax Liability</p>
                 <p className="text-4xl md:text-5xl font-display font-bold text-indigo-400">
                   {formatCurrency(result.totalTax)}
                 </p>
                 <p className="text-sm text-[var(--color-muted)] mt-2">
-                  Effective rate: {formatPercent(result.effectiveRate)}
+                  Effective rate: {formatPercent(result.effectiveRate)} of income after business
+                  expenses
                 </p>
               </div>
             </div>
 
             {/* SE Tax Breakdown */}
             <div className="bg-rose-950/30 rounded-xl p-4 border border-rose-500/30">
-              <h4 className="text-sm font-medium text-rose-400 mb-3">
-                Self-Employment Tax (15.3%)
-              </h4>
+              <h3 className="text-sm font-medium text-rose-400 mb-3">
+                Self-Employment Tax (up to 15.3%)
+              </h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Net SE income (after expenses)</span>
@@ -210,12 +297,12 @@ export default function USSelfEmploymentTaxCalculator() {
 
             {/* Federal Income Tax */}
             <div className="bg-blue-950/30 rounded-xl p-4 border border-blue-500/30">
-              <h4 className="text-sm font-medium text-blue-400 mb-3">Federal Income Tax</h4>
+              <h3 className="text-sm font-medium text-blue-400 mb-3">Federal Income Tax</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-[var(--color-subtle)]">
                   <span>Half SE tax deduction</span>
                   <span className="text-emerald-400">
-                    -{formatCurrency(result.halfSETaxDeduction)}
+                    {less(formatCurrency(result.halfSETaxDeduction))}
                   </span>
                 </div>
                 {result.qbiDeduction > 0 && (
@@ -239,6 +326,16 @@ export default function USSelfEmploymentTaxCalculator() {
               </div>
             </div>
 
+            {inputs.deductionType === 'itemized' &&
+              inputs.itemizedDeductions < STANDARD_DEDUCTION[year][inputs.filingStatus] && (
+                <Alert variant="warning" title="Standard Deduction May Be Better.">
+                  Your itemized deductions ({formatCurrency(inputs.itemizedDeductions)}) are less
+                  than the standard deduction (
+                  {formatCurrency(STANDARD_DEDUCTION[year][inputs.filingStatus])}), so your tax can
+                  be higher than with the standard one.
+                </Alert>
+              )}
+
             {/* Quarterly Payments */}
             <div className="bg-amber-950/30 rounded-xl p-4 border border-amber-500/30">
               <div className="flex items-start gap-3">
@@ -260,8 +357,12 @@ export default function USSelfEmploymentTaxCalculator() {
                   <p className="text-2xl font-bold text-amber-400 mt-1">
                     {formatCurrency(result.quarterlyPayment)} / quarter
                   </p>
+                  <p className="mt-1 text-sm text-[var(--color-subtle)]">
+                    A quarter of the tax that is not already withheld. If you missed earlier dates,
+                    add the missed amounts to your next payment.
+                  </p>
                   <div className="mt-3 text-sm text-[var(--color-subtle)]">
-                    <p className="font-medium text-[var(--color-cream)] mb-2">2026 Due Dates:</p>
+                    <p className="font-medium text-[var(--color-cream)] mb-2">{year} Due Dates:</p>
                     <div className="grid grid-cols-2 gap-2">
                       {result.quarterlyDueDates.map((date, index) => (
                         <div key={index} className="flex items-center gap-2">
@@ -272,6 +373,11 @@ export default function USSelfEmploymentTaxCalculator() {
                         </div>
                       ))}
                     </div>
+                    {priorLastPayment && (
+                      <p className="mt-2">
+                        Not in this list: the last payment for {year - 1}, due {priorLastPayment}.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -284,7 +390,10 @@ export default function USSelfEmploymentTaxCalculator() {
                 <p className="text-2xl font-semibold text-rose-400">
                   {formatCurrency(result.selfEmploymentTax)}
                 </p>
-                <p className="text-xs text-[var(--color-muted)] mt-1">15.3% on net earnings</p>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Up to 15.3% on 92.35% of net earnings; Social Security stops at{' '}
+                  {formatCurrency(SOCIAL_SECURITY_WAGE_BASE[year])}
+                </p>
               </div>
               <div className="bg-white/5 rounded-xl p-4">
                 <p className="text-xs text-[var(--color-muted)]">Income Tax</p>
@@ -299,7 +408,9 @@ export default function USSelfEmploymentTaxCalculator() {
             <div className="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/30">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-[var(--color-muted)]">After-Tax Income</p>
+                  <p className="text-sm text-[var(--color-muted)]">
+                    After-Tax Income (before any state tax)
+                  </p>
                   <p className="text-3xl font-bold text-emerald-400">
                     {formatCurrency(result.afterTaxIncome)}
                   </p>
@@ -315,9 +426,9 @@ export default function USSelfEmploymentTaxCalculator() {
 
             {/* SE Tax Info */}
             <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">
-                2026 Self-Employment Tax Rates
-              </h4>
+              <h3 className="text-sm font-medium text-[var(--color-muted)] mb-3">
+                {year} Self-Employment Tax Rates
+              </h3>
               <div className="space-y-2 text-sm text-[var(--color-subtle)]">
                 <div className="flex justify-between">
                   <span>Social Security rate</span>
@@ -329,12 +440,12 @@ export default function USSelfEmploymentTaxCalculator() {
                 </div>
                 <div className="flex justify-between">
                   <span>Total SE tax rate</span>
-                  <span className="text-[var(--color-cream)]">15.3%</span>
+                  <span className="text-[var(--color-cream)]">up to 15.3%</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Social Security wage base</span>
                   <span className="text-[var(--color-cream)]">
-                    {formatCurrency(SOCIAL_SECURITY_WAGE_BASE_2026)}
+                    {formatCurrency(SOCIAL_SECURITY_WAGE_BASE[year])}
                   </span>
                 </div>
                 <div className="flex justify-between">

@@ -27,6 +27,7 @@ export interface CalorieResult {
   protein: { min: number; max: number };
   carbs: { min: number; max: number };
   fat: { min: number; max: number };
+  note: string | null; // Why the target is not TDEE less 500
 }
 
 export const ACTIVITY_LEVELS: {

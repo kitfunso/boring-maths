@@ -36,13 +36,22 @@ export interface CountryTippingNorm {
   readonly suggestedPercent: number;
   /** Whether service charge is typically included in the bill */
   readonly serviceIncluded: boolean;
+  /** Staff get small fixed amounts, not a share of the bill */
+  readonly fixedTip?: boolean;
+  /** The custom is to round the bill up to a whole amount, not to add a share of it */
+  readonly roundUp?: boolean;
+  /** Smallest tip on a small order */
+  readonly minimumTip?: number;
   /** Cultural note for this country + service combination */
   readonly culturalNote: string;
 }
 
+/** Every bill is in the money of its country */
+export type BillCurrency = Currency | 'JPY' | 'AUD' | 'CAD' | 'BRL' | 'MXN';
+
 export interface CountryTippingProfile {
   readonly flag: string;
-  readonly currency: Currency;
+  readonly currency: BillCurrency;
   readonly services: Readonly<Record<ServiceType, CountryTippingNorm>>;
 }
 
@@ -59,7 +68,7 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         suggestedPercent: 0.2,
         serviceIncluded: false,
         culturalNote:
-          '18-25% is expected. Servers earn below minimum wage and rely on tips as primary income.',
+          '15-20% is standard, before tax. In most states servers can be paid below the standard minimum wage and rely on tips.',
       },
       taxi: {
         suggestedPercent: 0.15,
@@ -67,14 +76,16 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: '15-20% is standard for taxi and rideshare drivers.',
       },
       hotel: {
-        suggestedPercent: 0.15,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote:
           '$2-5 per night for housekeeping, $1-2 per bag for bellhops. Room service: 18-20%.',
       },
       delivery: {
         suggestedPercent: 0.18,
         serviceIncluded: false,
+        minimumTip: 3,
         culturalNote: '15-20% with a $3-5 minimum for small orders. More in bad weather.',
       },
       hairdresser: {
@@ -95,7 +106,7 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
     services: {
       restaurant: {
         suggestedPercent: 0.1,
-        serviceIncluded: true,
+        serviceIncluded: false,
         culturalNote:
           '10-12.5% is standard, but check for a service charge on the bill first. If included, no extra tip needed.',
       },
@@ -105,8 +116,9 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: 'Round up to the nearest pound or add 10%. Not strictly expected.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote:
           'Tipping hotel staff is appreciated but not expected. A pound or two is fine.',
       },
@@ -139,18 +151,21 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
           'Service compris: a 15% service charge is included by law. Leaving small change (1-5%) is a polite bonus.',
       },
       taxi: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        roundUp: true,
         culturalNote: 'Round up to the nearest euro. No large tip expected.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: true,
+        fixedTip: true,
         culturalNote: '1-2 euros for porters. Housekeeping tipping is rare.',
       },
       delivery: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: 'A euro or two is appreciated but not expected.',
       },
       hairdresser: {
@@ -181,13 +196,15 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: 'Round up to the nearest euro or add 10%.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '1-2 euros per bag for porters, 1-2 euros per night for housekeeping.',
       },
       delivery: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        roundUp: true,
         culturalNote: 'Round up or 1-2 euros. Appreciated but not expected.',
       },
       hairdresser: {
@@ -196,8 +213,9 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: '5-10% is common for good service.',
       },
       bar: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: true,
+        roundUp: true,
         culturalNote: 'Round up to the nearest euro. Large tips are unusual.',
       },
     },
@@ -213,18 +231,21 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
           'Coperto (cover charge) and servizio are often on the bill. Leaving small change is enough.',
       },
       taxi: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        roundUp: true,
         culturalNote: 'Round up to the nearest euro. No large tip expected.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '1 euro per bag for porters. Housekeeping: 1 euro per night.',
       },
       delivery: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: 'A euro or two for the driver is a nice gesture.',
       },
       hairdresser: {
@@ -251,13 +272,15 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
           'Service is included. Leaving small change (5-10%) is generous. Locals may leave nothing extra.',
       },
       taxi: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        roundUp: true,
         culturalNote: 'Round up to the nearest euro.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '1 euro per bag, 1-2 euros per night for housekeeping at nicer hotels.',
       },
       delivery: {
@@ -279,7 +302,7 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
   },
   Japan: {
     flag: '\u{1F1EF}\u{1F1F5}',
-    currency: 'USD',
+    currency: 'JPY',
     services: {
       restaurant: {
         suggestedPercent: 0,
@@ -318,7 +341,7 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
   },
   Australia: {
     flag: '\u{1F1E6}\u{1F1FA}',
-    currency: 'USD',
+    currency: 'AUD',
     services: {
       restaurant: {
         suggestedPercent: 0.1,
@@ -327,18 +350,21 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
           'Tipping is not expected due to fair wages, but 10% is appreciated for great service.',
       },
       taxi: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        roundUp: true,
         culturalNote: 'Round up the fare. Tipping is not expected.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: 'Tipping hotel staff is not expected but a few dollars is appreciated.',
       },
       delivery: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: 'Not expected. A few dollars for large orders is generous.',
       },
       hairdresser: {
@@ -355,7 +381,7 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
   },
   Canada: {
     flag: '\u{1F1E8}\u{1F1E6}',
-    currency: 'USD',
+    currency: 'CAD',
     services: {
       restaurant: {
         suggestedPercent: 0.18,
@@ -368,13 +394,15 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: '15% is standard for taxi and rideshare.',
       },
       hotel: {
-        suggestedPercent: 0.1,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '$2-5 for bellhops, $2-5 per night for housekeeping.',
       },
       delivery: {
         suggestedPercent: 0.15,
         serviceIncluded: false,
+        minimumTip: 3,
         culturalNote: '15-20% for delivery, with a $3-5 minimum.',
       },
       hairdresser: {
@@ -405,8 +433,9 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: 'Round up to the nearest euro or 5-10%.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '1-2 euros per bag, small tip for housekeeping is appreciated.',
       },
       delivery: {
@@ -420,21 +449,22 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: '5-10% for good service.',
       },
       bar: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: true,
+        roundUp: true,
         culturalNote: 'Round up to the nearest euro. Large tips are uncommon.',
       },
     },
   },
   Brazil: {
     flag: '\u{1F1E7}\u{1F1F7}',
-    currency: 'USD',
+    currency: 'BRL',
     services: {
       restaurant: {
-        suggestedPercent: 0.1,
+        suggestedPercent: 0,
         serviceIncluded: true,
         culturalNote:
-          'A 10% "gorjeta" service charge is standard on the bill. It is optional by law but almost always paid.',
+          'A 10% "gorjeta" service charge is standard on the bill. It is optional by law but almost always paid. If it is on your bill, no more is expected.',
       },
       taxi: {
         suggestedPercent: 0.05,
@@ -442,8 +472,9 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: 'Round up the fare. Tipping is appreciated but not expected.',
       },
       hotel: {
-        suggestedPercent: 0.05,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: 'Small tips for bellhops and housekeeping are appreciated.',
       },
       delivery: {
@@ -457,15 +488,16 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: '10-15% is appreciated for good service.',
       },
       bar: {
-        suggestedPercent: 0.1,
+        suggestedPercent: 0,
         serviceIncluded: true,
-        culturalNote: 'The 10% service charge usually applies at bars too.',
+        culturalNote:
+          'The 10% service charge is usually on the bill at bars too, so no more is expected.',
       },
     },
   },
   Mexico: {
     flag: '\u{1F1F2}\u{1F1FD}',
-    currency: 'USD',
+    currency: 'MXN',
     services: {
       restaurant: {
         suggestedPercent: 0.15,
@@ -479,8 +511,9 @@ export const TIPPING_DATA: Readonly<Record<TippingCountry, CountryTippingProfile
         culturalNote: 'Round up the fare or add 10%.',
       },
       hotel: {
-        suggestedPercent: 0.1,
+        suggestedPercent: 0,
         serviceIncluded: false,
+        fixedTip: true,
         culturalNote: '25-50 pesos per day for housekeeping, 25-50 per bag for bellhops.',
       },
       delivery: {
@@ -538,17 +571,19 @@ export interface TippingGuideInputs {
   readonly country: TippingCountry;
   readonly serviceType: ServiceType;
   readonly billAmount: number;
-  readonly currency: Currency;
 }
 
 export interface TippingGuideResult {
   readonly suggestedTipPercent: number;
   readonly tipAmount: number;
+  readonly isFixedTip: boolean;
+  readonly isRoundUp: boolean;
+  readonly isMinimumTip: boolean;
   readonly totalWithTip: number;
   readonly culturalNote: string;
   readonly isServiceIncluded: boolean;
   readonly roundedTotal: number;
-  readonly currency: Currency;
+  readonly currency: BillCurrency;
 }
 
 // ---------------------------------------------------------------------------
@@ -570,7 +605,6 @@ export function getDefaultInputs(currency: Currency = 'USD'): TippingGuideInputs
     country: countryByCurrency[currency] ?? 'US',
     serviceType: 'restaurant',
     billAmount: currency === 'GBP' ? 50 : currency === 'EUR' ? 60 : 50,
-    currency,
   };
 }
 

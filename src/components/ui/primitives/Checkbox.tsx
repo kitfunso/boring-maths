@@ -56,7 +56,7 @@ export function Checkbox({
   };
 
   return (
-    <label className={`flex items-center gap-3 cursor-pointer ${className}`}>
+    <label className={`flex items-center gap-3 min-h-6 cursor-pointer ${className}`}>
       <input
         type="checkbox"
         checked={checked}

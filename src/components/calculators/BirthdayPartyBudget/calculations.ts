@@ -7,22 +7,24 @@ import type { BirthdayPartyInputs, BirthdayPartyResult, BudgetItem } from './typ
 export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): BirthdayPartyResult {
   const {
     currency,
-    numberOfKids,
     childAge,
     venueType,
     partyStyle,
-    venueCost,
-    foodPerKid,
     cakeSize,
-    decorationsBudget,
-    entertainmentBudget,
-    goodyBagPerKid,
-    invitationsBudget,
     includePhotographer,
     includeCharacter,
     includeBouncyHouse,
     includePinata,
   } = inputs;
+
+  const numberOfKids = Math.max(0, inputs.numberOfKids);
+  const venueCost = Math.max(0, inputs.venueCost);
+  const foodPerKid = Math.max(0, inputs.foodPerKid);
+  const decorationsBudget = Math.max(0, inputs.decorationsBudget);
+  const entertainmentBudget = Math.max(0, inputs.entertainmentBudget);
+  const goodyBagPerKid = Math.max(0, inputs.goodyBagPerKid);
+  const invitationsBudget = Math.max(0, inputs.invitationsBudget);
+  const perKid = (cost: number): number => (numberOfKids > 0 ? Math.round(cost / numberOfKids) : 0);
 
   const budgetItems: BudgetItem[] = [];
 
@@ -33,7 +35,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Venue',
       item: venueType === 'home' ? 'Home Setup' : venueType.replace('_', ' '),
       cost: venueTotal,
-      perKid: Math.round(venueTotal / numberOfKids),
+      perKid: perKid(venueTotal),
       notes: venueType === 'home' ? 'No rental cost' : 'Includes basic setup',
     });
   }
@@ -55,7 +57,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
     category: 'Food',
     item: 'Birthday Cake',
     cost: cakeCost,
-    perKid: Math.round(cakeCost / numberOfKids),
+    perKid: perKid(cakeCost),
     notes: `${cakeSize} servings`,
   });
 
@@ -65,8 +67,8 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
     category: 'Decorations',
     item: 'Balloons, Banners & Decor',
     cost: decorationsTotal,
-    perKid: Math.round(decorationsTotal / numberOfKids),
-    notes: partyStyle === 'themed' ? 'Themed decorations' : 'Basic party decor',
+    perKid: perKid(decorationsTotal),
+    notes: partyStyle === 'simple' ? 'Basic party decor' : `${partyStyle} decorations`,
   });
 
   // Pinata
@@ -77,7 +79,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Decorations',
       item: 'Pinata with Candy',
       cost: pinataCost,
-      perKid: Math.round(pinataCost / numberOfKids),
+      perKid: perKid(pinataCost),
       notes: 'Filled with candy and small toys',
     });
   }
@@ -89,7 +91,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Entertainment',
       item: 'Games & Activities',
       cost: entertainmentBudget,
-      perKid: Math.round(entertainmentBudget / numberOfKids),
+      perKid: perKid(entertainmentBudget),
       notes: 'Party games and prizes',
     });
   }
@@ -102,7 +104,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Entertainment',
       item: 'Bouncy House Rental',
       cost: bouncyCost,
-      perKid: Math.round(bouncyCost / numberOfKids),
+      perKid: perKid(bouncyCost),
       notes: '3-4 hour rental',
     });
   }
@@ -115,7 +117,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Entertainment',
       item: 'Character Appearance',
       cost: characterCost,
-      perKid: Math.round(characterCost / numberOfKids),
+      perKid: perKid(characterCost),
       notes: '1 hour appearance',
     });
   }
@@ -136,7 +138,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
     category: 'Other',
     item: 'Invitations',
     cost: invitationsBudget,
-    perKid: Math.round(invitationsBudget / numberOfKids),
+    perKid: perKid(invitationsBudget),
     notes: 'Paper or digital invites',
   });
 
@@ -148,7 +150,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
       category: 'Other',
       item: 'Photographer',
       cost: photographerCost,
-      perKid: Math.round(photographerCost / numberOfKids),
+      perKid: perKid(photographerCost),
       notes: '2 hours of coverage',
     });
   }
@@ -163,39 +165,41 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
     goodyBagsTotal +
     otherTotal;
 
-  const costPerChild = Math.round(totalBudget / numberOfKids);
+  const costPerChild = perKid(totalBudget);
 
   // Build percentage breakdown
+  const percentOf = (amount: number): number =>
+    totalBudget > 0 ? Math.round((amount / totalBudget) * 100) : 0;
   const percentages = [
     {
       category: 'Venue',
       amount: venueTotal,
-      percent: Math.round((venueTotal / totalBudget) * 100),
+      percent: percentOf(venueTotal),
     },
     {
       category: 'Food & Cake',
       amount: foodTotal + cakeCost,
-      percent: Math.round(((foodTotal + cakeCost) / totalBudget) * 100),
+      percent: percentOf(foodTotal + cakeCost),
     },
     {
       category: 'Decorations',
       amount: decorationsTotal,
-      percent: Math.round((decorationsTotal / totalBudget) * 100),
+      percent: percentOf(decorationsTotal),
     },
     {
       category: 'Entertainment',
       amount: entertainmentTotal,
-      percent: Math.round((entertainmentTotal / totalBudget) * 100),
+      percent: percentOf(entertainmentTotal),
     },
     {
       category: 'Goody Bags',
       amount: goodyBagsTotal,
-      percent: Math.round((goodyBagsTotal / totalBudget) * 100),
+      percent: percentOf(goodyBagsTotal),
     },
     {
       category: 'Other',
       amount: otherTotal,
-      percent: Math.round((otherTotal / totalBudget) * 100),
+      percent: percentOf(otherTotal),
     },
   ].filter((p) => p.amount > 0);
 
@@ -207,7 +211,7 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
   }
 
   if (partyStyle === 'elaborate') {
-    savingsTips.push('A themed party can be just as fun at 60% of the cost');
+    savingsTips.push('A themed party can be just as fun and costs less per child');
   }
 
   if (!includePinata && childAge < 10) {
@@ -224,23 +228,25 @@ export function calculateBirthdayPartyBudget(inputs: BirthdayPartyInputs): Birth
 
   savingsTips.push('Make digital invitations to save on printing costs');
   savingsTips.push('DIY decorations can cut costs by 50% and be more personal');
-  savingsTips.push('Buy goody bag items in bulk from dollar stores');
+  const cheapShops =
+    currency === 'USD' ? 'dollar stores' : currency === 'GBP' ? 'pound shops' : 'discount stores';
+  savingsTips.push(`Buy goody bag items in bulk from ${cheapShops}`);
 
   // Generate suggestions based on age
   const suggestions: string[] = [];
 
   if (childAge <= 4) {
-    suggestions.push('Keep the party short (1-2 hours) for young children');
+    suggestions.push('Keep the party short (1-1.5 hours) for young children');
     suggestions.push('Simple activities like bubbles and play-doh work well');
     suggestions.push('Have a quiet space for naps or overwhelmed kids');
   } else if (childAge <= 7) {
     suggestions.push('Structured games like musical chairs are perfect for this age');
     suggestions.push('Consider craft activities as party entertainment');
-    suggestions.push('2-3 hours is the ideal party length');
+    suggestions.push('About 2 hours is the ideal party length');
   } else if (childAge <= 10) {
     suggestions.push('Activity-based parties (bowling, laser tag) are popular');
     suggestions.push('Scavenger hunts keep this age group engaged');
-    suggestions.push('3 hours works well for this age group');
+    suggestions.push('2-2.5 hours works well for this age group');
   } else {
     suggestions.push('Older kids prefer experiences over traditional parties');
     suggestions.push('Movie nights, escape rooms, or sports activities work well');

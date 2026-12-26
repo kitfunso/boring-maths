@@ -25,22 +25,22 @@ export interface PrimingSugarResults {
   warnings: string[];
 }
 
-// Sugar types with CO2 potential
-// Grams of sugar needed to produce 1 volume of CO2 in 1 gallon
+// Grams of sugar that make 1 volume of CO2 in 1 LITRE of beer, from C6H12O6 -> 2 CO2
+// (180/88 x 44/22.4 = 4.0; sucrose 342/176 x 44/22.4 = 3.8): https://byo.com/?p=8722
 export const SUGAR_TYPES = [
-  { value: 'corn', label: 'Corn Sugar (Dextrose)', factor: 1.0, gramsPerGalVol: 4.0 },
-  { value: 'table', label: 'Table Sugar (Sucrose)', factor: 0.91, gramsPerGalVol: 3.64 },
-  { value: 'honey', label: 'Honey', factor: 0.77, gramsPerGalVol: 5.2 },
-  { value: 'dme', label: 'Dry Malt Extract', factor: 0.62, gramsPerGalVol: 6.45 },
-  { value: 'maple', label: 'Maple Syrup', factor: 0.77, gramsPerGalVol: 5.2 },
-  { value: 'brown', label: 'Brown Sugar', factor: 0.89, gramsPerGalVol: 3.75 },
-  { value: 'belgian', label: 'Belgian Candi Sugar', factor: 0.91, gramsPerGalVol: 3.64 },
+  { value: 'corn', label: 'Corn Sugar (Dextrose)', factor: 1.0, gramsPerLiterVol: 4.0 },
+  { value: 'table', label: 'Table Sugar (Sucrose)', factor: 0.95, gramsPerLiterVol: 3.82 },
+  { value: 'honey', label: 'Honey', factor: 0.77, gramsPerLiterVol: 5.2 },
+  { value: 'dme', label: 'Dry Malt Extract', factor: 0.62, gramsPerLiterVol: 6.45 },
+  { value: 'maple', label: 'Maple Syrup', factor: 0.77, gramsPerLiterVol: 5.2 },
+  { value: 'brown', label: 'Brown Sugar', factor: 0.92, gramsPerLiterVol: 3.94 },
+  { value: 'belgian', label: 'Belgian Candi Sugar', factor: 0.95, gramsPerLiterVol: 3.82 },
 ];
 
 // CO2 volumes by beer style
 export const STYLE_PRESETS = [
   { label: 'British Ales', co2: 1.5, range: '1.5-2.0' },
-  { label: 'American Ales', co2: 2.2, range: '2.0-2.5' },
+  { label: 'American Ales', co2: 2.4, range: '2.2-2.7' },
   { label: 'Porters & Stouts', co2: 1.8, range: '1.7-2.3' },
   { label: 'Belgian Ales', co2: 2.8, range: '2.5-3.5' },
   { label: 'German Lagers', co2: 2.5, range: '2.4-2.8' },
@@ -78,6 +78,9 @@ export const RESIDUAL_CO2_TABLE: Record<number, number> = {
   78: 0.68,
   80: 0.65,
 };
+
+// The range of the table above, for each unit
+export const TEMP_RANGE = { fahrenheit: [32, 80], celsius: [0, 26.7] } as const;
 
 // Common batch sizes
 export const BATCH_PRESETS = [

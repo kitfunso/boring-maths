@@ -25,6 +25,7 @@ export interface PizzaDoughResult {
   totalDoughWeight: number;
   doughBallWeight: number;
   riseTimeHours: number;
+  riseInFridge: boolean;
   ovenTempC: number;
   ovenTempF: number;
 }
@@ -39,6 +40,8 @@ export interface DoughStyleInfo {
   readonly yeastPercent: number;
   readonly ovenTempC: number;
   readonly riseTimeHours: number;
+  /** The yeast is set for a cold rise; a day at room temperature would over-ferment it */
+  readonly riseInFridge?: boolean;
 }
 
 export const DOUGH_STYLES: readonly DoughStyleInfo[] = [
@@ -49,7 +52,8 @@ export const DOUGH_STYLES: readonly DoughStyleInfo[] = [
     hydrationRange: [60, 65],
     oilPercent: 0,
     saltPercent: 2.5,
-    yeastPercent: 0.1,
+    // Associazione Verace Pizza Napoletana: at most 1 g dry yeast per litre of water, 8 to 24 hours
+    yeastPercent: 0.06,
     ovenTempC: 450,
     riseTimeHours: 24,
   },
@@ -63,6 +67,7 @@ export const DOUGH_STYLES: readonly DoughStyleInfo[] = [
     yeastPercent: 0.5,
     ovenTempC: 260,
     riseTimeHours: 24,
+    riseInFridge: true,
   },
   {
     value: 'detroit',

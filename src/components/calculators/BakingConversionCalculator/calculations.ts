@@ -14,6 +14,7 @@ import type {
   EquivalentMeasurement,
   Ingredient,
 } from './types';
+import { plural } from '../../../lib/plural';
 import { INGREDIENT_DENSITIES, IS_VOLUME_UNIT, UNIT_LABELS } from './types';
 
 // ── Volume conversions (all relative to ml) ──────────────────────────
@@ -22,6 +23,7 @@ const ML_PER_UNIT: Readonly<Record<string, number>> = {
   cups: 236.588,
   tablespoons: 14.787,
   teaspoons: 4.929,
+  'fluid-ounces': 236.588 / 8,
   ml: 1,
   liters: 1000,
 };
@@ -142,8 +144,10 @@ export function formatAmount(value: number, unit: BakingUnit): string {
 
   if (unit === 'grams') return `${value} g`;
   if (unit === 'ounces') return `${value} oz`;
+  if (unit === 'fluid-ounces') return `${value} fl oz`;
   if (unit === 'ml') return `${value} ml`;
   if (unit === 'liters') return `${value} L`;
 
-  return `${value} ${label.toLowerCase()}`;
+  // Cups, tablespoons and teaspoons
+  return plural(value, label.toLowerCase().slice(0, -1));
 }

@@ -19,6 +19,7 @@ export interface WaterIntakeInputs {
 
 export interface WaterIntakeResult {
   dailyIntakeMl: number;
+  isCapped: boolean; // true when the estimate is above the safe daily limit
   dailyIntakeOz: number;
   dailyIntakeCups: number;
   hourlyIntakeMl: number;

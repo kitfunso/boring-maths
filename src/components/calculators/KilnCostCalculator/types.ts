@@ -28,36 +28,37 @@ export interface KilnCostResults {
   tipOfTheDay: string;
 }
 
-// Cone temperature reference
+// Orton chart 022-14 (2016), self supporting cones at 108°F per hour
+// https://www.theceramicshop.com/technical_info/Cones/Orton-Cone-Chart-F-022-14.pdf
 export const CONE_TEMPS = [
-  { cone: '022', tempF: 1112, tempC: 600, description: 'Overglaze, lusters' },
-  { cone: '021', tempF: 1137, tempC: 614, description: 'Overglaze' },
-  { cone: '020', tempF: 1175, tempC: 635, description: 'Overglaze' },
-  { cone: '019', tempF: 1213, tempC: 656, description: 'Overglaze' },
+  { cone: '022', tempF: 1087, tempC: 586, description: 'Overglaze, lusters' },
+  { cone: '021', tempF: 1112, tempC: 600, description: 'Overglaze' },
+  { cone: '020', tempF: 1159, tempC: 626, description: 'Overglaze' },
+  { cone: '019', tempF: 1252, tempC: 678, description: 'Overglaze' },
   { cone: '018', tempF: 1319, tempC: 715, description: 'Low fire overglaze' },
   { cone: '017', tempF: 1360, tempC: 738, description: 'Low fire' },
   { cone: '016', tempF: 1422, tempC: 772, description: 'Low fire' },
   { cone: '015', tempF: 1456, tempC: 791, description: 'Low fire' },
   { cone: '014', tempF: 1485, tempC: 807, description: 'Low fire' },
   { cone: '013', tempF: 1539, tempC: 837, description: 'Low fire' },
-  { cone: '012', tempF: 1576, tempC: 858, description: 'Low fire' },
-  { cone: '011', tempF: 1603, tempC: 873, description: 'Low fire' },
-  { cone: '010', tempF: 1648, tempC: 898, description: 'Low fire' },
-  { cone: '09', tempF: 1693, tempC: 923, description: 'Low fire' },
+  { cone: '012', tempF: 1582, tempC: 861, description: 'Low fire' },
+  { cone: '011', tempF: 1607, tempC: 875, description: 'Low fire' },
+  { cone: '010', tempF: 1657, tempC: 903, description: 'Low fire' },
+  { cone: '09', tempF: 1688, tempC: 920, description: 'Low fire' },
   { cone: '08', tempF: 1728, tempC: 942, description: 'Low fire bisque' },
-  { cone: '07', tempF: 1783, tempC: 973, description: 'Low fire bisque' },
-  { cone: '06', tempF: 1823, tempC: 995, description: 'Low fire glaze, bisque' },
+  { cone: '07', tempF: 1789, tempC: 976, description: 'Low fire bisque' },
+  { cone: '06', tempF: 1828, tempC: 998, description: 'Low fire glaze, bisque' },
   { cone: '05', tempF: 1888, tempC: 1031, description: 'Low fire' },
-  { cone: '04', tempF: 1940, tempC: 1060, description: 'Mid-fire bisque' },
+  { cone: '04', tempF: 1945, tempC: 1063, description: 'Mid-fire bisque' },
   { cone: '03', tempF: 1987, tempC: 1086, description: 'Mid-fire' },
-  { cone: '02', tempF: 2014, tempC: 1101, description: 'Mid-fire' },
-  { cone: '01', tempF: 2043, tempC: 1117, description: 'Mid-fire' },
-  { cone: '1', tempF: 2077, tempC: 1136, description: 'Mid-fire' },
+  { cone: '02', tempF: 2016, tempC: 1102, description: 'Mid-fire' },
+  { cone: '01', tempF: 2046, tempC: 1119, description: 'Mid-fire' },
+  { cone: '1', tempF: 2079, tempC: 1137, description: 'Mid-fire' },
   { cone: '2', tempF: 2088, tempC: 1142, description: 'Mid-fire' },
   { cone: '3', tempF: 2106, tempC: 1152, description: 'Mid-fire' },
-  { cone: '4', tempF: 2120, tempC: 1160, description: 'Mid-fire' },
-  { cone: '5', tempF: 2163, tempC: 1184, description: 'Mid-fire glaze' },
-  { cone: '6', tempF: 2228, tempC: 1220, description: 'Mid-fire glaze' },
+  { cone: '4', tempF: 2124, tempC: 1162, description: 'Mid-fire' },
+  { cone: '5', tempF: 2167, tempC: 1186, description: 'Mid-fire glaze' },
+  { cone: '6', tempF: 2232, tempC: 1222, description: 'Mid-fire glaze' },
   { cone: '7', tempF: 2262, tempC: 1239, description: 'High-fire' },
   { cone: '8', tempF: 2280, tempC: 1249, description: 'High-fire' },
   { cone: '9', tempF: 2300, tempC: 1260, description: 'High-fire' },
@@ -66,6 +67,10 @@ export const CONE_TEMPS = [
   { cone: '12', tempF: 2383, tempC: 1306, description: 'High-fire porcelain' },
   { cone: '13', tempF: 2428, tempC: 1331, description: 'High-fire' },
 ];
+
+// US homes, EIA: $15.23 per 1,000 cu ft of gas in 2025 (about 10.4 therms); propane $2.82 on 21 December 2026
+// https://www.eia.gov/dnav/pet/pet_pri_wfr_dcus_nus_w.htm
+export const GAS_RATES = { therm: 1.5, gallon: 2.8 };
 
 // Common kiln sizes and their wattages
 export const KILN_PRESETS = [

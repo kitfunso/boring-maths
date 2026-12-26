@@ -3,6 +3,7 @@
  */
 
 import type { CollegeROIInputs, CollegeROIResult, YearlyProjection } from './types';
+import { nonNegative } from '../../../lib/nonNegative';
 
 export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult {
   const {
@@ -18,20 +19,25 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
     loanInterestRate,
     loanRepaymentYears,
     careerYears,
-  } = inputs;
+  } = nonNegative(inputs);
 
   // Calculate total education cost
   const tuitionCost = annualTuition * yearsOfStudy;
   const totalLivingExpenses = livingExpenses * yearsOfStudy;
-  const totalScholarship = scholarshipAmount * yearsOfStudy;
+  // A grant above the cost is most often not paid out, so it does not count as income
+  const totalScholarship = Math.min(
+    scholarshipAmount * yearsOfStudy,
+    tuitionCost + totalLivingExpenses
+  );
   const totalCost = tuitionCost + totalLivingExpenses - totalScholarship;
 
   // Opportunity cost (earnings forgone during education)
   let opportunityCost = 0;
   let altSalary = alternativeSalary;
   for (let y = 0; y < yearsOfStudy; y++) {
-    opportunityCost += altSalary;
-    altSalary *= 1 + alternativeGrowthRate;
+    const yearShare = Math.min(1, yearsOfStudy - y);
+    opportunityCost += altSalary * yearShare;
+    altSalary *= 1 + alternativeGrowthRate * yearShare;
   }
 
   // Loan calculations
@@ -56,17 +62,15 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
   // Year-by-year projections
   const yearlyProjections: YearlyProjection[] = [];
   let withEdSalary = expectedStartingSalary;
-  let withoutEdSalary = alternativeSalary;
+  let withoutEdSalary = altSalary;
 
   // Start from year of education
-  let altCumulative = 0;
-  for (let y = 0; y < yearsOfStudy; y++) {
-    altCumulative += withoutEdSalary;
-    withoutEdSalary *= 1 + alternativeGrowthRate;
-  }
+  let altCumulative = opportunityCost;
 
-  let edCumulative = -totalCost; // Start negative due to education costs
+  // The loan covers the whole cost, so the cost comes off through the payments below, not here.
+  let edCumulative = totalLoanAmount - totalCost;
   let loanYearsRemaining = loanRepaymentYears;
+  let loanBalance = totalLoanAmount;
   let paybackPeriod: number | null = null;
 
   for (let year = 1; year <= careerYears; year++) {
@@ -75,11 +79,14 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
 
     edCumulative += netIncome;
     altCumulative += withoutEdSalary;
+    for (let month = 0; month < 12; month++) {
+      loanBalance = Math.max(0, loanBalance * (1 + monthlyRate) - monthlyLoanPayment);
+    }
 
     const advantage = edCumulative - altCumulative;
 
     yearlyProjections.push({
-      year: year + Math.ceil(yearsOfStudy),
+      year: year + yearsOfStudy,
       withEducation: {
         earnings: Math.round(withEdSalary),
         loanPayment: Math.round(loanPayment),
@@ -93,9 +100,9 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
       advantage: Math.round(advantage),
     });
 
-    // Track payback period
-    if (paybackPeriod === null && advantage >= 0) {
-      paybackPeriod = year + Math.ceil(yearsOfStudy);
+    // Not paid back while the loan still owed is more than the gain
+    if (paybackPeriod === null && advantage >= loanBalance && totalCost + opportunityCost > 0) {
+      paybackPeriod = year + yearsOfStudy;
     }
 
     withEdSalary *= 1 + salaryGrowthRate;
@@ -115,7 +122,7 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
 
   // Net Present Value (5% discount rate)
   const discountRate = 0.05;
-  let npv = -totalCost;
+  let npv = totalLoanAmount - totalCost - opportunityCost;
   let edSalaryNPV = expectedStartingSalary;
   let altSalaryNPV = alternativeSalary;
   let loanYearsNPV = loanRepaymentYears;
@@ -139,31 +146,42 @@ export function calculateCollegeROI(inputs: CollegeROIInputs): CollegeROIResult 
   // Determine if it's worth it and generate factors
   const worthIt = roi > 50 && paybackPeriod !== null && paybackPeriod <= 15;
 
-  const factors: string[] = [];
-  if (roi > 100) {
-    factors.push('Excellent ROI - education pays off significantly');
+  const factors: CollegeROIResult['factors'] = [];
+  if (totalInvestment <= 0) {
+    factors.push({ text: 'No study cost, so there is no return to measure', isGood: true });
+  } else if (roi > 100) {
+    factors.push({ text: 'Excellent ROI - education pays off significantly', isGood: true });
   } else if (roi > 50) {
-    factors.push('Good ROI - education is a solid investment');
+    factors.push({ text: 'Good ROI - education is a solid investment', isGood: true });
   } else if (roi > 0) {
-    factors.push('Modest ROI - consider if non-financial benefits justify it');
+    factors.push({
+      text: 'Modest ROI - consider if non-financial benefits justify it',
+      isGood: false,
+    });
   } else {
-    factors.push("Negative ROI - financial returns don't justify the cost");
+    factors.push({
+      text: "Negative ROI - financial returns don't justify the cost",
+      isGood: false,
+    });
   }
 
   if (paybackPeriod && paybackPeriod <= 10) {
-    factors.push("Quick payback period - you'll recover costs within 10 years");
+    factors.push({
+      text: "Quick payback period - you'll recover costs within 10 years",
+      isGood: true,
+    });
   } else if (paybackPeriod && paybackPeriod <= 15) {
-    factors.push('Moderate payback - 10-15 years to recover costs');
+    factors.push({ text: 'Moderate payback - 10-15 years to recover costs', isGood: true });
   } else if (paybackPeriod) {
-    factors.push('Long payback period - consider lower-cost alternatives');
+    factors.push({ text: 'Long payback period - consider lower-cost alternatives', isGood: false });
   }
 
   if (debtToIncomeRatio > 1.5) {
-    factors.push('High debt-to-income ratio may cause financial stress');
+    factors.push({ text: 'High debt-to-income ratio may cause financial stress', isGood: false });
   }
 
   if (salaryGrowthRate > alternativeGrowthRate + 0.01) {
-    factors.push('Higher career growth potential with this education');
+    factors.push({ text: 'Higher career growth potential with this education', isGood: true });
   }
 
   return {

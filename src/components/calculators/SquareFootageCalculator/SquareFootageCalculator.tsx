@@ -4,7 +4,7 @@
  * Interactive calculator for room area with multiple shapes,
  * unit conversion, and cost estimation.
  */
-import { calculateSquareFootage, formatArea } from './calculations';
+import { calculateSquareFootage, convertAreaPrice, convertUnits, formatArea } from './calculations';
 import {
   getDefaultInputs,
   type SquareFootageCalculatorInputs,
@@ -100,6 +100,7 @@ function DimensionInput({
           <div className="w-20">
             <Input
               id={`${id}-inches`}
+              aria-label={`${fieldLabel}, inches`}
               min={0}
               max={11}
               step={1}
@@ -128,7 +129,13 @@ export default function SquareFootageCalculator() {
   const isMetric = inputs.unitSystem === 'metric';
 
   const handleCurrencyChange = (newCurrency: Currency) => {
-    setInputs(getDefaultInputs(newCurrency));
+    const { pricePerUnit } = getDefaultInputs(newCurrency);
+    setInputs((prev) => ({
+      ...prev,
+      currency: newCurrency,
+      pricePerUnit:
+        prev.unitSystem === 'metric' ? convertAreaPrice(pricePerUnit, 'metric') : pricePerUnit,
+    }));
   };
 
   const unitLabel = isMetric ? 'sq m' : 'sq ft';
@@ -156,7 +163,7 @@ export default function SquareFootageCalculator() {
                   { value: 'metric' as UnitSystem, label: 'Metres' },
                 ]}
                 value={inputs.unitSystem}
-                onChange={(v) => updateInput('unitSystem', v)}
+                onChange={(v) => setInputs((prev) => convertUnits(prev, v as UnitSystem))}
                 columns={2}
                 size="sm"
                 aria-label="Measurement unit system"

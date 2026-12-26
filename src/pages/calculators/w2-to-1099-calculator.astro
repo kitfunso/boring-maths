@@ -10,21 +10,71 @@ import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { W2To1099Calculator } from '../../components/calculators/W2To1099Calculator';
-import { SOCIAL_SECURITY_WAGE_BASE_2026 } from '../../lib/us-tax-2026';
+import {
+  calculateW2To1099,
+  formatCurrency as usd,
+} from '../../components/calculators/W2To1099Calculator/calculations';
+import {
+  getDefaultInputs,
+  STANDARD_ANNUAL_HOURS,
+} from '../../components/calculators/W2To1099Calculator/types';
+import { SE_EARNINGS_FACTOR, SOCIAL_SECURITY_WAGE_BASE } from '../../lib/us-tax';
+import { rateYear } from '../../lib/rateYear';
 
-const usd = (n: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(n);
+const year = rateYear();
+const [wageBase2026, wageBase2027] = [
+  SOCIAL_SECURITY_WAGE_BASE[2026],
+  SOCIAL_SECURITY_WAGE_BASE[2027],
+];
 
-const title = 'W2 to 1099 Calculator: Convert Your Hourly Rate (2026)';
-const description =
-  'Your $50/hr W2 job needs about $75/hr as 1099 to break even. Free W2 to 1099 calculator shows the real number after self-employment tax, health insurance, PTO, and retirement costs.';
+// Every figure below runs through the calculator, so the page cannot drift from it
+const defaults = getDefaultInputs();
+const withBenefits = (w2HourlyRate: number) => calculateW2To1099({ ...defaults, w2HourlyRate });
+const noBenefits = (w2HourlyRate: number) =>
+  calculateW2To1099({
+    ...defaults,
+    w2HourlyRate,
+    healthInsuranceMonthly: 0,
+    retirement401kMatch: 0,
+    ptoDays: 0,
+    otherBenefitsAnnual: 0,
+  });
+const perHour = (n: number) => `$${n.toFixed(2)}`;
+const times = (n: number) => `${n.toFixed(2)}x`;
+const count = (n: number) => n.toLocaleString('en-US');
+
+const example = withBenefits(50);
+const bare = noBenefits(50);
+const exampleW2 = `$${example.w2HourlyRate}`;
+const billed = count(example.annualBillableHours);
+const extraSeTax =
+  example.breakdown.find((row) => row.label === 'Extra Self-Employment Tax')?.contractorCost ?? 0;
+const ownFica = example.selfEmploymentTax - extraSeTax;
+
+const RATES = [20, 25, 30, 40, 50, 60, 75, 100];
+const rateRows = RATES.map((rate) => {
+  const none = noBenefits(rate);
+  const full = withBenefits(rate);
+  return [
+    `$${rate}`,
+    `${perHour(none.equivalent1099Hourly)} (${times(none.multiplier)})`,
+    `${perHour(full.equivalent1099Hourly)} (${times(full.multiplier)})`,
+    usd(full.equivalent1099Annual),
+  ];
+});
+const HOURS_BILLED = [example.annualBillableHours, 1560, 1300, 1040];
+const hoursRows = HOURS_BILLED.map((hours) => [
+  count(hours),
+  Math.round(hours / 52),
+  perHour(example.equivalent1099Annual / hours),
+]);
+
+const title = 'W2 to 1099 Calculator: Convert Your Hourly Rate';
+const description = `A ${exampleW2}/hr W2 job equals about $${Math.round(bare.equivalent1099Hourly)}/hr on a 1099 with no benefits to replace, or $${Math.round(example.equivalent1099Hourly)}/hr with them. Enter your pay to convert it.`;
 const keywords =
-  'w2 to 1099 calculator, 1099 hourly rate calculator, convert w2 to 1099, 1099 vs w2, contractor rate calculator, freelance rate calculator, self employment tax calculator, employee to contractor conversion, hourly rate converter, 1099 rate, w2 vs 1099, 1099 to w2 conversion';
+  'w2 to 1099 calculator, convert w2 hourly rate to 1099, 1099 vs w2 hourly rate, 1099 hourly rate calculator, w2 to 1099 conversion';
 const canonicalURL = '/calculators/w2-to-1099-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -35,85 +85,66 @@ const breadcrumbs = [
 
 const relatedCalculators = [
   {
-    title: 'Convert W2 Hourly to 1099 Guide',
-    description: 'Exact conversion formula, with worked compensation examples.',
-    href: '/calculators/income/convert-w2-hourly-rate-to-1099/',
-    icon: 'chart' as const,
-    color: 'green' as const,
-  },
-  {
-    title: 'W2 vs 1099 Guide',
-    description: 'Complete guide to employee vs contractor pay.',
-    href: '/calculators/income/w2-vs-1099/',
-    icon: 'chart' as const,
-    color: 'green' as const,
-  },
-  {
     title: 'Contractor vs Employee',
-    description: 'Compare total compensation packages.',
+    description: 'Compare two offers after federal and state income tax.',
     href: '/calculators/contractor-vs-employee-calculator/',
     icon: 'calculator' as const,
     color: 'purple' as const,
   },
   {
     title: 'Self-Employment Tax',
-    description: 'Calculate your SE tax liability.',
+    description: 'Work out the Social Security and Medicare tax on your profit.',
     href: '/calculators/us-self-employment-tax-calculator/',
     icon: 'calculator' as const,
     color: 'blue' as const,
+  },
+  {
+    title: 'Convert W2 Hourly to 1099 Guide',
+    description: 'The conversion formula and a checklist of costs.',
+    href: '/calculators/income/convert-w2-hourly-rate-to-1099/',
+    icon: 'chart' as const,
+    color: 'green' as const,
+  },
+  {
+    title: 'W2 vs 1099 Guide',
+    description: 'How employee and contractor pay differ.',
+    href: '/calculators/income/w2-vs-1099/',
+    icon: 'chart' as const,
+    color: 'green' as const,
   },
 ];
 
 const faqs = [
   {
-    question: 'What is the typical W2 to 1099 rate multiplier?',
-    answer:
-      'Most experts recommend multiplying your W2 hourly rate by 1.25x to 1.5x to get your equivalent 1099 rate. The exact multiplier depends on your benefits package, health insurance costs, and business expenses. Higher-benefit W2 jobs require higher multipliers.',
+    question: 'How do I convert a W2 hourly rate to a 1099 rate?',
+    answer: `Turn the W2 rate into yearly pay (rate x ${count(STANDARD_ANNUAL_HOURS)} hours). Add the extra self-employment tax, the benefits you lose and your business costs. Then divide by the hours you can bill. For ${exampleW2} an hour with the benefits this calculator starts with, that is ${usd(example.equivalent1099Annual)} / ${billed} hours = ${perHour(example.equivalent1099Hourly)} an hour.`,
   },
   {
-    question: 'What is self-employment tax?',
-    answer:
-      'Self-employment tax is 15.3% (12.4% Social Security + 2.9% Medicare) on 92.35% of your net self-employment income. As a W2 employee, your employer pays half of this (7.65%). As a 1099 contractor, you pay the full amount yourself, making it one of the biggest hidden costs of contracting.',
+    question: 'What is a typical W2 to 1099 multiplier?',
+    answer: `At ${exampleW2} an hour it is ${times(bare.multiplier)} with no benefits to replace and ${times(example.multiplier)} with benefits. Lower pay needs a higher multiplier, because health coverage costs the same at any wage: ${times(withBenefits(20).multiplier)} at $20 an hour and ${times(withBenefits(100).multiplier)} at $100. These figures assume you bill 85% of a full-time year.`,
   },
   {
-    question: 'How do I account for lost health insurance?',
-    answer:
-      "Typical employer health insurance costs $500-800/month per employee. As a contractor, you'll pay this entirely yourself through marketplace insurance, COBRA, or a spouse's plan. Add this annual cost to your rate calculation - it's often $6,000-10,000/year.",
+    question: 'How do I convert a 1099 rate back to W2?',
+    answer: `Read the table from right to left. A 1099 rate of about $${Math.round(example.equivalent1099Hourly)} an hour matches ${exampleW2} an hour on a W2 with benefits, or about $${Math.round(bare.equivalent1099Hourly)} an hour matches the same job without them. For another rate, change the W2 rate in the calculator until the result equals your 1099 rate.`,
   },
   {
-    question: 'Should I factor in PTO?',
+    question: 'Why does a 1099 job need a higher hourly rate?',
     answer:
-      "Yes! W2 employees typically get 15-25 days of paid time off plus holidays. As a 1099 contractor, you don't get paid when you're not working. This means your annual billable hours are lower, so your hourly rate needs to be higher to achieve the same annual income.",
+      'There are three reasons. You pay both halves of Social Security and Medicare tax, 15.3% on 92.35% of your profit, where an employee pays 7.65% of wages. You pay for your own health coverage, retirement and days off. And some hours, such as finding clients and sending invoices, are not billed.',
   },
   {
-    question: 'What about 401k employer match?',
+    question: 'How much health insurance should I enter?',
     answer:
-      "Many employers match 3-6% of your salary in 401k contributions. This is free money you lose as a contractor. While you can open a SEP-IRA or Solo 401k, there's no employer match. Factor this into your rate calculation.",
+      'Enter the part your employer pays now, not the full premium. In 2026 the average employer plan costs $9,804 a year for one person and $28,303 for a family, and workers pay $1,672 and $7,471 of that (KFF survey). That leaves about $678 a month paid by the employer for one person and $1,736 for a family.',
   },
   {
-    question: 'What business expenses should I consider?',
+    question: 'Does the calculator include income tax?',
     answer:
-      'Common contractor expenses include: accounting/taxes ($1,000-3,000/year), liability insurance ($500-2,000/year), software and tools ($100-500/month), home office costs, and professional development. Budget $200-500/month for these costs.',
+      'No. Federal and state income tax are left out on both sides, so the result matches your pay before income tax. To compare two offers after federal and state income tax, use the Contractor vs Employee Calculator.',
   },
   {
-    question: 'What are billable hours?',
-    answer:
-      "Billable hours are the hours you can actually charge clients for. As a contractor, you'll spend time on admin, marketing, invoicing, and other unbillable work. Most contractors can bill 75-85% of their working hours. A 40-hour week might only yield 32-34 billable hours.",
-  },
-  {
-    question: 'Is it worth going 1099?',
-    answer:
-      'It depends on your situation. Contractors often earn 20-50% more gross income but must cover their own benefits and taxes. The flexibility and potential for higher earnings can be valuable, but you lose job security and benefits. Use this calculator to determine your minimum rate before deciding.',
-  },
-  {
-    question: 'How do I pay quarterly estimated taxes as a 1099 contractor?',
-    answer:
-      "The IRS requires you to pay estimated taxes four times a year if you expect to owe more than $1,000 in tax. Deadlines are typically April 15, June 15, September 15, and January 15. Use Form 1040-ES to calculate your payment. A common method is to pay 110% of last year's tax liability split across four payments, which protects you from underpayment penalties even if your income grows.",
-  },
-  {
-    question: 'Do state taxes affect my 1099 vs W2 comparison?',
-    answer:
-      'Yes, significantly. States like Texas, Florida, and Nevada have no income tax, so the gap between W2 and 1099 is smaller there. States like California (up to 13.3%) or New York (up to 10.9%) add substantially to your tax burden as a contractor. Some states also have their own self-employment or business taxes on top of federal SE tax. Run your numbers with your actual state rate before accepting a contractor offer.',
+    question: 'Is this for 2026 or 2027?',
+    answer: `It uses ${year} figures, and it changes to the 2027 ones on 1 January 2027. The 15.3% rate is the same in both years, but Social Security tax applies to earnings up to ${usd(wageBase2026)} in 2026 and ${usd(wageBase2027)} in 2027. That only changes your result if the 1099 profit you need is above about ${usd(Math.round(wageBase2026 / SE_EARNINGS_FACTOR / 100) * 100)} a year.`,
   },
 ];
 
@@ -139,26 +170,12 @@ const schemaBreadcrumbs = [
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
     category="Freelance Rate Calculator"
-    howToSteps={[
-      {
-        name: 'Enter your W2 pay',
-        text: 'Input your current hourly pay or annual salary as a W2 employee.',
-      },
-      {
-        name: 'Add the benefits you would lose',
-        text: 'Enter health insurance, 401(k) match, paid time off, and any other employer benefits you would need to replace as a contractor.',
-      },
-      {
-        name: 'Review the equivalent 1099 rate',
-        text: 'Use the result to see the contractor hourly rate you need to match your current total compensation after tax and benefit differences.',
-      },
-    ]}
-    estimatedTime="PT2M"
   />
 
   <HeroSection
-    title="W2 to 1099 Rate Calculator"
-    description="Find your equivalent contractor rate that matches your W2 total compensation."
+    title="W2 to 1099 Calculator: Convert Your Hourly Rate"
+    description="Find the 1099 hourly rate that matches your W2 pay and benefits."
+    quickAnswer={`A ${exampleW2} an hour W2 job needs about $${Math.round(bare.equivalent1099Hourly)} an hour on a 1099 if you have no benefits to replace, and about $${Math.round(example.equivalent1099Hourly)} an hour with typical benefits. That is ${times(bare.multiplier)} to ${times(example.multiplier)} your W2 rate.`}
     faqs={faqs}
   />
 
@@ -166,256 +183,105 @@ const schemaBreadcrumbs = [
     <W2To1099Calculator client:load />
   </section>
 
-  <ContentSection title="How to Use This Calculator">
-    <ol class="list-decimal list-inside space-y-3 text-[var(--color-subtle)]">
+  <ContentSection title="1099 vs W2 Hourly Rate Table">
+    <ValueTable
+      caption="1099 rate that matches each W2 hourly rate, before income tax"
+      headers={[
+        'W2 rate',
+        '1099 rate, no benefits',
+        '1099 rate, with benefits',
+        '1099 yearly, with benefits',
+      ]}
+      rows={rateRows}
+    />
+    <p>
+      "With benefits" uses the values the calculator starts with: ${defaults.healthInsuranceMonthly} a
+      month of employer health coverage, a {defaults.retirement401kMatch}% 401(k) match, {
+        defaults.ptoDays
+      } days of paid leave and {usd(defaults.otherBenefitsAnnual)} a year of other benefits. Both columns
+      assume {billed} billed hours and {usd(example.businessExpenses)} a year of business costs.
+    </p>
+  </ContentSection>
+
+  <ContentSection title={`Worked Example: ${exampleW2} an Hour on a W2`}>
+    <ol class="list-decimal list-inside space-y-1">
       <li>
-        <strong class="text-[var(--color-cream)]">Enter your W2 rate</strong> - Input your current hourly
-        rate or annual salary as a W2 employee.
+        W2 pay: {exampleW2} x {count(STANDARD_ANNUAL_HOURS)} hours = {usd(example.w2AnnualSalary)}
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Add your benefits</strong> - Enter the value of your
-        current employer benefits: health insurance, 401k match, PTO days, and other perks.
+        Extra self-employment tax: {usd(example.selfEmploymentTax)} on your profit, less the {
+          usd(ownFica)
+        } you already pay as an employee = {usd(extraSeTax)}
+      </li>
+      <li>Health coverage your employer pays now: {usd(example.healthInsuranceCost)}</li>
+      <li>401(k) match: {usd(example.retirementMatchLoss)}</li>
+      <li>{defaults.ptoDays} days off that are no longer paid: {usd(example.ptoValue)}</li>
+      <li>Other benefits: {usd(example.otherBenefitsLoss)}</li>
+      <li>Business costs: {usd(example.businessExpenses)}</li>
+      <li>
+        <strong>Total to bill in a year: {usd(example.equivalent1099Annual)}</strong>
       </li>
       <li>
-        <strong class="text-[var(--color-cream)]">Review your equivalent rate</strong> - See the 1099
-        hourly rate you'd need to charge to match your total W2 compensation.
+        <strong
+          >Divided by {billed} hours: {perHour(example.equivalent1099Hourly)} an hour, or {
+            times(example.multiplier)
+          }</strong
+        >
       </li>
     </ol>
-  </ContentSection>
-
-  <ContentSection title="Understanding Your Results">
-    <div class="space-y-4 text-[var(--color-subtle)]">
-      <p>
-        The calculator shows your <strong class="text-green-400">equivalent 1099 rate</strong> - the hourly
-        rate you need to charge as a contractor to match your W2 total compensation.
-      </p>
-      <p>
-        The <strong class="text-[var(--color-cream)]">multiplier</strong> shows how many times your W2
-        rate you need to charge. A multiplier of 1.4x means if you make $50/hour as W2, you need $70/hour
-        as 1099.
-      </p>
-      <p>
-        The <strong class="text-[var(--color-cream)]">cost breakdown</strong> shows exactly where the
-        difference comes from: self-employment tax, lost benefits, and business expenses.
-        <strong class="text-amber-400">Amber items</strong> are costs you'll bear as a contractor.
-      </p>
-    </div>
-  </ContentSection>
-
-  <ContentSection title="The 1099 vs W2 Trade-off">
-    <div class="space-y-4 text-[var(--color-subtle)]">
-      <p>
-        <strong class="text-[var(--color-cream)]">What you gain as 1099:</strong> Higher gross pay, tax
-        deductions, flexible schedule, multiple clients, work location freedom, and no office politics.
-      </p>
-      <p>
-        <strong class="text-[var(--color-cream)]">What you lose as 1099:</strong> Employer-paid benefits,
-        paid time off, job security, employer FICA contribution, retirement matching, and consistent income.
-      </p>
-      <p>
-        <strong class="text-green-400">Rule of thumb:</strong> Only consider 1099 work if the rate is
-        at least 1.25x your W2 equivalent. For generous benefits packages, aim for 1.4x-1.5x.
-      </p>
-    </div>
-  </ContentSection>
-
-  <ContentSection title="Key Factors in Your W2 to 1099 Conversion">
-    <div class="space-y-4 text-[var(--color-subtle)]">
-      <p>
-        Converting from W2 employment to 1099 contracting involves several hidden costs that many
-        people overlook. Understanding these factors is critical to setting a rate that actually
-        maintains your standard of living.
-      </p>
-
-      <h4 class="font-semibold text-[var(--color-cream)]">Self-Employment Tax (15.3%)</h4>
-      <p>
-        As a W2 employee, your employer pays half of your Social Security and Medicare taxes
-        (7.65%). As a 1099 contractor, you pay the full 15.3% yourself, broken down as 12.4% for
-        Social Security (on income up to {usd(SOCIAL_SECURITY_WAGE_BASE_2026)} in 2026) and 2.9% for Medicare
-        on all earnings. You can deduct half of your self-employment tax from your adjusted gross income,
-        but this is still a significant cost that reduces your take-home pay by thousands of dollars each
-        year.
-      </p>
-
-      <h4 class="font-semibold text-[var(--color-cream)]">Health Insurance Costs</h4>
-      <p>
-        The average annual premium for employer-sponsored health insurance is $9,325 for single
-        coverage and $26,993 for family coverage (2025 KFF survey). Employers typically cover 84% of
-        the single premium and 74% of the family premium. As a contractor, you bear the full premium
-        yourself through marketplace plans, COBRA, or a professional association plan. While
-        self-employed health insurance premiums are tax-deductible, the out-of-pocket cost is
-        substantial and must be factored into your rate.
-      </p>
-
-      <h4 class="font-semibold text-[var(--color-cream)]">Retirement Contribution Differences</h4>
-      <p>
-        Many employers offer 401(k) matching contributions of 3-6% of salary, effectively free money
-        that disappears when you go independent. As a contractor, you can open a Solo 401(k) or
-        SEP-IRA with high contribution limits ($72,000 combined in 2026), but there is no employer
-        match. If your current employer matches 4% on a $100,000 salary, that is $4,000 per year in
-        lost compensation your contractor rate needs to replace.
-      </p>
-
-      <h4 class="font-semibold text-[var(--color-cream)]">Utilization Rate and Billable Hours</h4>
-      <p>
-        Full-time employees are paid for 2,080 hours per year (40 hours x 52 weeks). Contractors
-        must account for non-billable time spent on marketing, invoicing, administrative tasks,
-        professional development, and finding new clients. Most independent consultants achieve a
-        utilization rate of 65-80%, meaning only 1,350 to 1,660 hours per year are actually
-        billable. Factor in 2-4 weeks of unpaid vacation and sick time, and your effective billable
-        hours drop further. This is why a $50/hour W2 rate typically requires $70-80/hour as a
-        contractor just to break even.
-      </p>
-    </div>
-  </ContentSection>
-
-  <ContentSection title="Worked Example: $80,000 W2 Salary, What 1099 Rate Do You Need?">
     <p>
-      Say you earn $80,000 per year as a W2 software developer, with a standard benefits package.
-      Your employer pays half your payroll taxes, provides health insurance, and matches 4% of
-      salary into your 401(k). Here is the maths for working out the 1099 day rate that makes you
-      whole.
-    </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">
-      Step 1: What does your W2 package actually cost your employer?
-    </h3>
-    <div
-      class="space-y-1 text-[var(--color-subtle)] text-sm font-mono bg-[var(--color-surface)] rounded-lg p-4 mt-2"
-    >
-      <div class="flex justify-between"><span>Base salary</span><span>$80,000</span></div>
-      <div class="flex justify-between"><span>Employer FICA (7.65%)</span><span>$6,120</span></div>
-      <div class="flex justify-between">
-        <span>Employer health insurance contribution</span><span>$6,500</span>
-      </div>
-      <div class="flex justify-between"><span>401(k) match (4%)</span><span>$3,200</span></div>
-      <div
-        class="flex justify-between font-semibold text-[var(--color-cream)] border-t border-[var(--color-border)] pt-2 mt-2"
-      >
-        <span>Total employer cost</span><span>$95,820</span>
-      </div>
-    </div>
-    <h3 class="text-lg font-semibold mt-6 mb-2">Step 2: What does 1099 add in costs to you?</h3>
-    <div
-      class="space-y-1 text-[var(--color-subtle)] text-sm font-mono bg-[var(--color-surface)] rounded-lg p-4 mt-2"
-    >
-      <div class="flex justify-between">
-        <span>Self-employment tax (15.3% on 92.35% of net)</span><span>~$11,300</span>
-      </div>
-      <div class="flex justify-between">
-        <span>Health insurance premium (full cost, self-pay)</span><span>$7,200</span>
-      </div>
-      <div class="flex justify-between">
-        <span>No 401(k) match to replace</span><span>$3,200</span>
-      </div>
-      <div class="flex justify-between">
-        <span>Business expenses (accounting, software, etc.)</span><span>$3,000</span>
-      </div>
-      <div class="flex justify-between">
-        <span>Unpaid time (3 weeks sick/holiday/gaps)</span><span>~$4,600</span>
-      </div>
-      <div
-        class="flex justify-between font-semibold text-[var(--color-cream)] border-t border-[var(--color-border)] pt-2 mt-2"
-      >
-        <span>Total extra costs vs W2</span><span>~$29,300</span>
-      </div>
-    </div>
-    <h3 class="text-lg font-semibold mt-6 mb-2">Step 3: The minimum 1099 gross you need</h3>
-    <p class="text-[var(--color-subtle)]">
-      To take home the same net as your $80,000 W2 job, you need to gross roughly $80,000 + $29,300
-      = <strong class="text-green-400">$109,300 per year</strong> as a contractor. At 1,700 billable hours
-      (accounting for non-billable time), that works out to roughly
-      <strong class="text-green-400">$64/hour</strong>. If your W2 effective hourly is around $38/hr
-      ($80k / 2,080 hours), you need a multiplier of 1.68x just to break even.
-    </p>
-    <p class="mt-3 text-[var(--color-subtle)]">
-      That is the floor. If you want contracting to be financially worthwhile, aim for $75-80/hr to
-      account for periods without a client and the stress of variable income.
+      This is the break-even rate. It does not add anything for the risk of losing a client or for
+      weeks with no work.
     </p>
   </ContentSection>
 
-  <ContentSection title="The Hidden Costs of Going 1099">
+  <ContentSection title="How Billed Hours Change the Rate">
     <p>
-      Most people focus on the self-employment tax rate when switching from W2 to 1099. That is only
-      part of the picture. Here are the costs that catch contractors off guard.
+      The calculator assumes you bill 85% of a {count(STANDARD_ANNUAL_HOURS)}-hour year. If you
+      expect a different number, divide the yearly figure by your own hours. For the example above:
     </p>
-    <div class="space-y-4 mt-4 text-[var(--color-subtle)]">
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Self-employment tax: 15.3%</h4>
-        <p>
-          As a W2 employee, your employer quietly pays 7.65% of your wages in payroll taxes on your
-          behalf. You never see it. As a 1099 contractor, you pay the full 15.3% yourself (Social
-          Security at 12.4% up to {usd(SOCIAL_SECURITY_WAGE_BASE_2026)}, plus Medicare at 2.9% on
-          everything). On $100,000 of net profit, that is $14,130 in SE tax before you even start on
-          income tax. You can deduct half of it from your adjusted gross income, which softens the
-          blow slightly.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">No employer benefits</h4>
-        <p>
-          Health insurance, dental, vision, life insurance, disability cover, commuter benefits, and
-          gym subsidies all disappear. A decent self-employed health plan for a 35-year-old on the
-          ACA marketplace costs $400-600/month before the deductible. Family coverage easily runs
-          $1,200-1,800/month. These are post-tax costs unless you qualify for the self-employed
-          health insurance deduction.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Quarterly estimated taxes</h4>
-        <p>
-          W2 withholding happens automatically. As a contractor you must calculate and pay your own
-          tax every quarter or face an underpayment penalty (currently around 8% annualised). Most
-          contractors set aside 25-30% of every payment into a separate account and pay the IRS in
-          April, June, September, and January.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Gaps between contracts</h4>
-        <p>
-          W2 employees get paid during notice periods, sick leave, and between projects. Contractors
-          do not. A 3-week gap between contracts on a $100/hour rate costs you $12,000 in lost
-          income. Even experienced contractors typically budget for 4-6 weeks of unbilled time per
-          year.
-        </p>
-      </div>
-      <div>
-        <h4 class="font-semibold text-[var(--color-cream)]">Admin overhead</h4>
-        <p>
-          You will need an accountant ($500-2,000/year for a straightforward 1099 return), business
-          bank account, invoicing software, and potentially professional liability insurance. Add
-          time spent chasing invoices, negotiating renewals, and doing your own taxes. Budget at
-          least 3-5 hours per week of unbillable admin.
-        </p>
-      </div>
-    </div>
+    <ValueTable
+      caption={`1099 rate needed to bill ${usd(example.equivalent1099Annual)} a year`}
+      headers={['Hours billed a year', 'Hours a week (52 weeks)', '1099 rate']}
+      rows={hoursRows}
+    />
+  </ContentSection>
+
+  <ContentSection title="What Is Not in the Result">
+    <ul class="list-disc list-inside space-y-2">
+      <li>Income tax, on either side.</li>
+      <li>
+        Your real business costs. The calculator uses a fixed {usd(example.businessExpenses)} a year.
+      </li>
+      <li>
+        Tax dates. No employer holds tax back for you, so you usually pay it four times a year. The
+        <a
+          href="/calculators/us-quarterly-tax-calculator/"
+          class="text-[var(--color-accent)] underline">quarterly tax calculator</a
+        > shows how much.
+      </li>
+    </ul>
   </ContentSection>
 
   <SourcesSection
-    checked="2026-10-24"
+    checked="2026-12-24"
+    what="Tax rates and health plan costs checked against these published pages"
     sources={[
       {
-        label: 'IRS: Topic no. 554, Self-employment tax',
+        label: 'IRS: Topic no. 554, Self-employment tax (rate and the 92.35% rule)',
         href: 'https://www.irs.gov/taxtopics/tc554',
       },
       {
-        label: 'IRS: Topic no. 751, Social Security and Medicare withholding rates',
-        href: 'https://www.irs.gov/taxtopics/tc751',
-      },
-      {
-        label: 'IRS: Publication 334, Tax Guide for Small Business',
+        label: 'IRS: Publication 334 (Social Security limit for 2026)',
         href: 'https://www.irs.gov/publications/p334',
       },
       {
-        label: 'SSA: Contribution and Benefit Base',
-        href: 'https://www.ssa.gov/oact/cola/cbb.html',
+        label: 'IRS: Topic no. 751 (employee rates and the Social Security limit for 2027)',
+        href: 'https://www.irs.gov/taxtopics/tc751',
       },
       {
-        label: 'IRS: Notice 2025-67, 2026 retirement plan limits',
-        href: 'https://www.irs.gov/pub/irs-drop/n-25-67.pdf',
-      },
-      {
-        label: 'KFF: 2025 Employer Health Benefits Survey',
-        href: 'https://www.kff.org/health-costs/2025-employer-health-benefits-survey/',
+        label: 'KFF: 2026 Employer Health Benefits Survey',
+        href: 'https://www.kff.org/health-costs/2026-employer-health-benefits-survey/',
       },
     ]}
   />

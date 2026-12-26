@@ -2,12 +2,14 @@
  * Glaze Recipe Calculator Component
  * Scale and calculate pottery glaze recipes
  */
+import { useState } from 'preact/hooks';
 import { Input, Select, ButtonGroup, Slider, Label } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import type { GlazeInputs, GlazeIngredient } from './types';
 import { GLAZE_MATERIALS, GLAZE_RECIPES } from './types';
-import { calculateGlaze } from './calculations';
+import { calculateGlaze, convertWeight } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 function generateId(): string {
   return Math.random().toString(36).substr(2, 9);
@@ -28,12 +30,15 @@ export function GlazeCalculator() {
       ],
       targetWeight: 1000,
       weightUnit: 'grams',
-      waterRatio: 0.5,
+      waterRatio: 1, // about 1.45 specific gravity, a dipping glaze
     },
     compute: calculateGlaze,
   });
 
+  const [recipeName, setRecipeName] = useState('');
+
   const addIngredient = () => {
+    setRecipeName('');
     setInputs({
       ...inputs,
       ingredients: [
@@ -45,6 +50,7 @@ export function GlazeCalculator() {
 
   const removeIngredient = (id: string) => {
     if (inputs.ingredients.length > 1) {
+      setRecipeName('');
       setInputs({
         ...inputs,
         ingredients: inputs.ingredients.filter((i) => i.id !== id),
@@ -53,14 +59,16 @@ export function GlazeCalculator() {
   };
 
   const updateIngredient = (id: string, field: keyof GlazeIngredient, value: string | number) => {
+    setRecipeName('');
     setInputs({
       ...inputs,
       ingredients: inputs.ingredients.map((i) => (i.id === id ? { ...i, [field]: value } : i)),
     });
   };
 
-  const loadRecipe = (recipeName: string) => {
-    const recipe = GLAZE_RECIPES.find((r) => r.name === recipeName);
+  const loadRecipe = (name: string) => {
+    setRecipeName(name);
+    const recipe = GLAZE_RECIPES.find((r) => r.name === name);
     if (recipe) {
       setInputs({
         ...inputs,
@@ -90,7 +98,7 @@ export function GlazeCalculator() {
               <Label htmlFor="load-recipe-template">Load Recipe Template</Label>
               <Select
                 id="load-recipe-template"
-                value=""
+                value={recipeName}
                 onChange={(v) => loadRecipe(v)}
                 options={[
                   { value: '', label: 'Select a recipe...' },
@@ -124,9 +132,16 @@ export function GlazeCalculator() {
                   { value: 'pounds', label: 'Pounds' },
                 ]}
                 value={inputs.weightUnit}
-                onChange={(v) =>
-                  setInputs({ ...inputs, weightUnit: v as 'grams' | 'ounces' | 'pounds' })
-                }
+                onChange={(v) => {
+                  if (v === inputs.weightUnit) return;
+                  setInputs({
+                    ...inputs,
+                    weightUnit: v as GlazeInputs['weightUnit'],
+                    targetWeight: tidyNumber(
+                      convertWeight(inputs.targetWeight, inputs.weightUnit, v)
+                    ),
+                  });
+                }}
               />
             </div>
 
@@ -135,7 +150,7 @@ export function GlazeCalculator() {
               value={inputs.waterRatio}
               onChange={(v) => setInputs({ ...inputs, waterRatio: v })}
               min={0.3}
-              max={1.0}
+              max={1.2}
               step={0.05}
               showValue
               labels={{ current: (v) => `${(v * 100).toFixed(0)}% of dry weight` }}
@@ -158,10 +173,11 @@ export function GlazeCalculator() {
             {inputs.ingredients.map((ing, _index) => (
               <div
                 key={ing.id}
-                className="flex items-center gap-3 rounded-lg bg-orange-900/20 p-3 ring-1 ring-orange-500/20"
+                className="flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-lg bg-orange-900/20 p-3 ring-1 ring-orange-500/20"
               >
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <Select
+                    size="sm"
                     aria-label="Material"
                     value={ing.name}
                     onChange={(v) => updateIngredient(ing.id, 'name', v)}
@@ -189,8 +205,9 @@ export function GlazeCalculator() {
                 </div>
                 {inputs.ingredients.length > 1 && (
                   <button
+                    aria-label={`Remove ${ing.name || 'material'}`}
                     onClick={() => removeIngredient(ing.id)}
-                    className="text-red-400 hover:text-red-300"
+                    className="p-1 text-red-400 hover:text-red-300"
                     title="Remove"
                   >
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -211,15 +228,29 @@ export function GlazeCalculator() {
             className={`mt-4 rounded-lg p-3 ${
               results.isValid
                 ? 'bg-green-900/20 ring-1 ring-green-500/30'
-                : 'bg-red-900/20 ring-1 ring-red-500/30'
+                : results.percentageTotal > 100
+                  ? 'bg-amber-900/20 ring-1 ring-amber-500/30'
+                  : 'bg-red-900/20 ring-1 ring-red-500/30'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className={results.isValid ? 'text-green-400' : 'text-red-400'}>
+              <span
+                className={
+                  results.isValid
+                    ? 'text-green-400'
+                    : results.percentageTotal > 100
+                      ? 'text-amber-400'
+                      : 'text-red-400'
+                }
+              >
                 Total: {results.percentageTotal}%
               </span>
               <span className="text-sm text-[var(--color-subtle)]">
-                {results.isValid ? 'Valid recipe' : 'Should equal 100%'}
+                {results.isValid
+                  ? 'Valid recipe'
+                  : results.percentageTotal > 100
+                    ? 'Fine for colorants on top of 100%: the weights are scaled to fit your dry weight'
+                    : 'Not 100%: the weights are scaled to fit your dry weight'}
               </span>
             </div>
           </div>
@@ -230,7 +261,7 @@ export function GlazeCalculator() {
       <div className="space-y-6">
         <div className="rounded-2xl bg-gradient-to-br from-orange-500/20 to-orange-600/10 p-6 ring-1 ring-orange-500/30">
           <h2 className="mb-4 text-lg font-semibold text-orange-300">Batch Weights</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div role="status" className="grid gap-4 sm:grid-cols-3">
             <div className="text-center">
               <div className="text-2xl font-bold text-orange-400">
                 {results.totalDryWeight} {inputs.weightUnit}
@@ -299,7 +330,7 @@ export function GlazeCalculator() {
 
         <div className="flex justify-center pt-4">
           <ShareResults
-            result={`Glaze batch: ${results.totalDryWeight} ${inputs.weightUnit} dry materials + ${results.waterWeight} ${inputs.weightUnit} water = ${results.totalBatchWeight} ${inputs.weightUnit} total. ${inputs.ingredients.length} ingredients at ${inputs.waterRatio * 100}% water ratio.`}
+            result={`Glaze batch: ${results.totalDryWeight} ${inputs.weightUnit} dry materials + ${results.waterWeight} ${inputs.weightUnit} water = ${results.totalBatchWeight} ${inputs.weightUnit} total. ${inputs.ingredients.length} ingredients at ${Math.round(inputs.waterRatio * 100)}% water ratio.`}
             calculatorName="Glaze Recipe Calculator"
           />
         </div>

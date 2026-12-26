@@ -28,7 +28,12 @@ const head = 'text-right py-2 pl-3 whitespace-nowrap';
 const cell = 'text-right py-2 pl-3 tabular-nums whitespace-nowrap';
 ---
 
-<div class:list={['overflow-x-auto', className]}>
+<div
+  class:list={['overflow-x-auto', className]}
+  tabindex="0"
+  role="region"
+  aria-label="Table, scrolls sideways"
+>
   <table class="w-full text-sm">
     <caption class="sr-only">{caption}</caption>
     <thead>

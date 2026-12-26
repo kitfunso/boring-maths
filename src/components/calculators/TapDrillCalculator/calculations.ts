@@ -10,6 +10,7 @@ import {
   LETTER_DRILLS,
   FRACTIONAL_DRILLS,
 } from './types';
+import { roundSig } from '../../../lib/roundSig';
 
 // Combine all drill sizes for lookup
 const ALL_DRILLS = [...NUMBERED_DRILLS, ...LETTER_DRILLS, ...FRACTIONAL_DRILLS].sort(
@@ -21,11 +22,11 @@ const ALL_DRILLS = [...NUMBERED_DRILLS, ...LETTER_DRILLS, ...FRACTIONAL_DRILLS].
  */
 function findClosestDrill(targetSize: number, isMetric: boolean): { label: string; size: number } {
   if (isMetric) {
-    // For metric, return metric drill sizes
-    const metricSize = targetSize; // Already in mm
-    // Common metric drill sizes (0.1mm increments)
-    const metricDrill = Math.round(metricSize * 10) / 10;
-    return { label: `${metricDrill.toFixed(1)}mm`, size: metricDrill };
+    // Sizes that are made (BS 328): 0.05 mm steps below 3 mm, 0.1 mm below 14 mm, then 0.25 mm
+    const stepsPerMm = targetSize < 3 ? 20 : targetSize < 14 ? 10 : 4;
+    const metricDrill = Math.round(targetSize * stepsPerMm) / stepsPerMm;
+    const label = metricDrill.toFixed(Number.isInteger(roundSig(metricDrill * 10)) ? 1 : 2);
+    return { label: `${label}mm`, size: metricDrill };
   }
 
   // For imperial, find closest from standard drills
@@ -57,8 +58,8 @@ function calculateImperialTapDrill(
   void (0.866025 / tpi); // H - Height of sharp V thread (for reference)
   const basicPitch = majorDiameter - 0.6495 / tpi;
 
-  // Minor diameter for 100% thread
-  const minorDiameter100 = majorDiameter - 1.0825 / tpi;
+  // Basic minor diameter of the internal thread (an 83% thread)
+  const basicMinorDiameter = majorDiameter - 1.0825 / tpi;
 
   // Calculate tap drill for desired thread percentage (Machinery's Handbook)
   // Tap drill = Major - (thread% / 100) × 1.29904 / TPI  (= Major - thread%/76.98/TPI)
@@ -67,7 +68,7 @@ function calculateImperialTapDrill(
 
   return {
     tapDrill,
-    minor: minorDiameter100,
+    minor: basicMinorDiameter,
     pitch: basicPitch,
   };
 }
@@ -85,8 +86,8 @@ function calculateMetricTapDrill(
   // Thread height for metric (60° thread)
   void (0.866025 * pitch); // H - Height (for reference)
 
-  // Minor diameter for 100% thread
-  const minorDiameter100 = majorDiameter - 1.0825 * pitch;
+  // Basic minor diameter of the internal thread (an 83% thread)
+  const basicMinorDiameter = majorDiameter - 1.0825 * pitch;
 
   // Pitch diameter
   const pitchDiameter = majorDiameter - 0.6495 * pitch;
@@ -97,9 +98,14 @@ function calculateMetricTapDrill(
 
   return {
     tapDrill,
-    minor: minorDiameter100,
+    minor: basicMinorDiameter,
     pitchDia: pitchDiameter,
   };
+}
+
+/** Thread % of a drilled hole; the pitch is in the unit of the diameters. */
+function getActualThreadPercentage(major: number, drill: number, pitch: number): number {
+  return Math.round((100 * (major - drill)) / (1.29904 * pitch));
 }
 
 /**
@@ -129,6 +135,8 @@ export function calculateTapDrill(inputs: TapDrillInputs): TapDrillResults | nul
       minorDiameter: minor,
       pitchDiameter: pitch,
       threadPercentage,
+      actualThreadPercentage: getActualThreadPercentage(thread.major, closest.size, 1 / thread.tpi),
+      isHoleTooSmall: closest.size < minor,
       tpi: thread.tpi,
     };
   } else {
@@ -152,6 +160,8 @@ export function calculateTapDrill(inputs: TapDrillInputs): TapDrillResults | nul
       minorDiameter: minor,
       pitchDiameter: pitchDia,
       threadPercentage,
+      actualThreadPercentage: getActualThreadPercentage(thread.major, closest.size, thread.pitch),
+      isHoleTooSmall: closest.size < minor,
       pitch: thread.pitch,
     };
   }

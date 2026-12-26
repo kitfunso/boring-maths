@@ -15,7 +15,7 @@ import JobQuoteCalculator from '../../components/calculators/JobQuoteCalculator/
 // SEO Configuration
 const title = 'Free Job Quote Calculator for Tradespeople | Boring Math';
 const description =
-  'Build accurate job quotes in seconds. Add materials, labour hours, markup, VAT, and travel fees. Works for plumbers, electricians, builders, painters, and all trades. No signup required.';
+  'Build accurate job quotes in seconds. Add materials, labour hours, markup, VAT, and travel fees. For plumbers, electricians, builders, painters, and all trades.';
 const keywords =
   'job quote calculator for tradesmen, trade quote calculator, plumber quote calculator, electrician job quote, builder pricing calculator, tradesman quote template, job costing calculator, markup calculator for trades';
 const canonicalURL = '/calculators/job-quote-calculator';
@@ -90,7 +90,7 @@ const faqs = [
   {
     question: 'Do I need to charge VAT on trade jobs?',
     answer:
-      'In the UK, you must register for VAT and charge 20% on invoices once your taxable turnover exceeds the VAT threshold (currently 90,000 per year). Below that threshold, VAT registration is optional. In the US, sales tax rules vary by state.',
+      'In the UK, you must register for VAT and charge 20% on invoices once your taxable turnover for the last 12 months goes over £90,000. Below that threshold, VAT registration is optional. There are exceptions: some work on homes is at 5% or 0%, and if you are a subcontractor to a VAT-registered contractor under the Construction Industry Scheme, the contractor usually accounts for the VAT, so set the rate to 0%. In the US, sales tax rules vary by state.',
   },
   {
     question: 'Should I charge a callout or travel fee?',
@@ -100,7 +100,7 @@ const faqs = [
   {
     question: 'How do I decide on my hourly rate?',
     answer:
-      'Research local rates for your trade. As a guide: plumbers and electricians typically charge 40-60/hour, builders 35-50/hour, and painters 25-40/hour. Factor in your experience, qualifications, and local demand. Remember this rate needs to cover your wages, tax, insurance, and business costs.',
+      'Research local rates for your trade. As a guide: plumbers and electricians typically charge 40-60/hour, builders 35-50/hour, and painters 25-40/hour. Factor in your experience, qualifications, and local demand. This rate needs to cover your wages and tax. The markup covers your overheads and profit, so if your rate already includes overheads (as the one from our trades hourly rate calculator does), set a lower markup that covers profit only.',
   },
   {
     question: 'What is the difference between markup and margin?',
@@ -162,9 +162,11 @@ const schemaBreadcrumbs = [
       any you don't need.
     </p>
     <p>
-      Set your <strong>markup percentage</strong> to cover overheads and profit. Add a
+      Set your <strong>markup percentage</strong> to cover overheads and profit. It is added to materials,
+      labour, and travel, so do not count overheads in your hourly rate as well. Add a
       <strong>travel or callout fee</strong> if applicable, and set the <strong>VAT rate</strong>
-      (20% for UK VAT-registered businesses, 0% if not registered or in the US).
+      (20% for UK VAT-registered businesses, 0% if not registered or in the US). If you are VAT registered,
+      enter materials without the VAT you reclaim.
     </p>
   </ContentSection>
 

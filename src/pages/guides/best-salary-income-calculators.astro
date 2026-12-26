@@ -7,11 +7,11 @@
  */
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculators as registry } from '../../lib/calculators';
 
-const title =
-  'Best Free Salary and Income Calculators 2026: Hourly to Salary, Pay Raise, Overtime and Job Offers';
+const title = 'Best Free Salary Calculators 2026: Hourly, Raises and Overtime';
 const description =
-  'The best free salary and income calculators - hourly to salary conversion, pay raise impact, overtime pay, job offer comparison, consulting rates, and remote work savings. No signup required.';
+  'The best free salary and income calculators: hourly to salary, pay raises, overtime pay, job offer comparison, consulting rates, and remote work savings.';
 const canonicalURL = '/guides/best-salary-income-calculators';
 
 const calculators = [
@@ -52,8 +52,8 @@ const calculators = [
     name: 'Job Offer Comparison Calculator',
     href: '/calculators/job-offer-comparison-calculator/',
     description:
-      'Compares two or more job offers side by side including salary, benefits, bonus, commute costs, and perks to find the best total package.',
-    bestFor: 'Anyone choosing between multiple job offers.',
+      'Compares two job offers side by side including salary, benefits, bonus, commute costs, and perks to find the best total package.',
+    bestFor: 'Anyone choosing between two job offers.',
   },
   {
     rank: 6,
@@ -68,7 +68,7 @@ const calculators = [
     name: 'Remote Work Savings Calculator',
     href: '/calculators/remote-work-savings-calculator/',
     description:
-      'Estimates annual savings from working remotely including commute, lunch, wardrobe, and childcare costs avoided.',
+      'Estimates annual savings from working remotely including commute, lunch, coffee, and work clothing costs avoided.',
     bestFor: 'Anyone evaluating whether a remote job offer is worth a salary cut.',
   },
 ];
@@ -82,7 +82,7 @@ const faqs = [
   {
     question: 'How much is a 5% pay raise worth per month?',
     answer:
-      'It depends on your current salary. On a £30,000 salary, a 5% raise adds £1,500 per year or £125 per month before tax. After tax, the actual increase is smaller. The Raise Calculator shows both the gross and net monthly impact so you can see what lands in your bank account.',
+      'It depends on your current salary. On a £30,000 salary, a 5% raise adds £1,500 per year or £125 per month before tax. After tax, the actual increase is smaller: about £90 a month after 20% income tax and 8% National Insurance. The Raise Calculator shows the raise before tax, per month and over your career.',
   },
   {
     question: 'How is overtime pay calculated?',
@@ -102,7 +102,7 @@ const faqs = [
   {
     question: 'How much money does working remotely actually save?',
     answer:
-      'Estimates vary, but most remote workers save between £3,000 and £8,000 per year in the UK. The biggest savings come from commuting costs (fuel, train tickets, parking), bought lunches, and work clothing. Some remote workers also save on childcare by having more flexible schedules. The Remote Work Savings Calculator itemises each category so you can see where the savings come from.',
+      'Estimates vary, but most remote workers save between £3,000 and £8,000 per year in the UK. The biggest savings come from commuting costs (fuel, train tickets, parking), bought lunches, and work clothing. Some remote workers also save on childcare by having more flexible schedules, which the calculator does not count. The Remote Work Savings Calculator itemises each category so you can see where the savings come from.',
   },
 ];
 
@@ -140,7 +140,7 @@ const schemaData = {
 <BaseLayout title={title} description={description} canonicalURL={canonicalURL}>
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
-  <main class="guide-page">
+  <div class="guide-page">
     <div class="container">
       <header class="guide-header">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -188,7 +188,7 @@ const schemaData = {
 
       <section class="comparison-table">
         <h2>Quick Comparison</h2>
-        <div class="table-wrapper">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Table, scrolls sideways">
           <table>
             <thead>
               <tr>
@@ -228,11 +228,11 @@ const schemaData = {
             put both on the same basis.
           </li>
           <li>
-            If you received a raise offer and want to know the real monthly impact after tax, use
-            the <a href="/calculators/raise-calculator/">Raise Calculator</a>.
+            If you received a raise offer and want to know the monthly and long-term impact before
+            tax, use the <a href="/calculators/raise-calculator/">Raise Calculator</a>.
           </li>
           <li>
-            If you are choosing between multiple job offers, the <a
+            If you are choosing between two job offers, the <a
               href="/calculators/job-offer-comparison-calculator/"
               >Job Offer Comparison Calculator</a
             > factors in benefits, commute, and perks beyond base salary.
@@ -260,12 +260,12 @@ const schemaData = {
       <section class="browse-more">
         <h2>Browse More Calculators</h2>
         <p>
-          Boring Math has 150+ free calculators covering salary, tax, pensions, property, savings,
-          freelance, and everyday finance. <a href="/calculators/">Browse the full list →</a>
+          Boring Math has {registry.length} free calculators covering salary, tax, pensions, property,
+          savings, freelance, and everyday finance. <a href="/calculators/">Browse by topic →</a>
         </p>
       </section>
     </div>
-  </main>
+  </div>
 </BaseLayout>
 
 <style>
@@ -290,7 +290,7 @@ const schemaData = {
 
   .breadcrumb a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .guide-header h1 {
@@ -448,7 +448,7 @@ const schemaData = {
 
   .how-to-choose a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .faq-item {
@@ -494,7 +494,7 @@ const schemaData = {
 
   .browse-more a {
     color: #818cf8;
-    text-decoration: none;
+    text-decoration: underline;
   }
 
   .browse-more a:hover {

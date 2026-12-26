@@ -7,9 +7,9 @@ export interface WaterChangeInputs {
   tankVolume: number;
   volumeUnit: 'gallons' | 'liters';
   changePercent: number;
-  currentParameter: number;
+  currentParameter: number | null; // null until a level is typed
   targetParameter: number;
-  parameterType: 'nitrate' | 'ammonia' | 'ph' | 'tds' | 'custom';
+  parameterType: 'nitrate' | 'ammonia' | 'tds' | 'custom';
   newWaterParameter: number;
   changeFrequency: 'daily' | 'weekly' | 'biweekly' | 'monthly';
 }
@@ -17,16 +17,17 @@ export interface WaterChangeInputs {
 export interface WaterChangeResults {
   waterToRemove: number;
   volumeUnit: string;
-  parameterAfterChange: number;
+  parameterAfterChange: number; // this and the next two mean nothing without a current level
   reductionPercent: number;
   changesNeeded: number;
+  goalLevel: number; // the level changesNeeded counts to
   weeklyVolume: number;
   monthlyVolume: number;
   dilutionFactor: number;
   recommendations: string[];
 }
 
-// Common parameter presets with target ranges
+// Common parameter presets with target ranges. No pH: it is a logarithm and KH decides it, so it does not average.
 export const PARAMETER_PRESETS = [
   {
     value: 'nitrate',
@@ -46,15 +47,7 @@ export const PARAMETER_PRESETS = [
     dangerMax: 1,
     newWaterDefault: 0,
   },
-  {
-    value: 'ph',
-    label: 'pH',
-    unit: '',
-    safeMax: 8.4,
-    warningMax: 8.8,
-    dangerMax: 9.0,
-    newWaterDefault: 7.0,
-  },
+
   {
     value: 'tds',
     label: 'TDS',
@@ -103,5 +96,5 @@ export const FREQUENCY_OPTIONS = [
   { value: 'daily', label: 'Daily', multiplier: 7 },
   { value: 'weekly', label: 'Weekly', multiplier: 1 },
   { value: 'biweekly', label: 'Every 2 Weeks', multiplier: 0.5 },
-  { value: 'monthly', label: 'Monthly', multiplier: 0.25 },
+  { value: 'monthly', label: 'Monthly', multiplier: 1 / 4.33 },
 ];

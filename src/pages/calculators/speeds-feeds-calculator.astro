@@ -1,7 +1,7 @@
 ---
 /**
  * Speeds & Feeds Calculator Page
- * Calculate optimal RPM and feed rate for CNC milling
+ * Calculate RPM and feed rate for CNC milling
  */
 
 import CalculatorLayout from '../../layouts/CalculatorLayout.astro';
@@ -9,13 +9,118 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { SpeedsFeedsCalculator } from '../../components/calculators/SpeedsFeedsCalculator';
+import {
+  calculateSpeedsFeeds,
+  formatNumber,
+} from '../../components/calculators/SpeedsFeedsCalculator/calculations';
+import {
+  MATERIALS,
+  OPERATION_TYPES,
+  TOOL_MATERIALS,
+  type OperationType,
+  type ToolMaterial,
+} from '../../components/calculators/SpeedsFeedsCalculator/types';
 
-const title = 'Speeds and Feeds Calculator: SFM & RPM for HSS and Carbide Tools';
-const description =
-  'Free speeds and feeds calculator for CNC milling. Calculate surface feet per minute (SFM), RPM, feed rate, and chip load for HSS, cobalt, and carbide tools in aluminum, steel, plastics, and wood.';
+interface Cut {
+  material: string;
+  toolMaterial?: ToolMaterial;
+  toolDiameter?: number;
+  operationType?: OperationType;
+}
+
+// Finishing has a speed factor of 1, so it returns the base cutting speed.
+function cut({
+  material,
+  toolMaterial = 'hss',
+  toolDiameter = 0.5,
+  operationType = 'finishing',
+}: Cut) {
+  return calculateSpeedsFeeds({
+    material,
+    toolMaterial,
+    toolDiameter,
+    operationType,
+    toolDiameterUnit: 'in',
+    numberOfFlutes: 4,
+    depthOfCut: 0.1,
+    depthOfCutUnit: 'in',
+  });
+}
+
+const labelOf = (material: string) => MATERIALS.find((m) => m.value === material)?.label ?? '';
+const sfmOf = (material: string, toolMaterial?: ToolMaterial) =>
+  formatNumber(cut({ material, toolMaterial }).surfaceSpeed);
+
+// Published HSS speeds in SFM: the Linn-Benton textbook, then CNC Cookbook's end mill table.
+const PUBLISHED_HSS_SFM = [
+  ['aluminum', '300 to 400', '250'],
+  ['brass', '200 to 350', '200'],
+  ['steel-mild', '40 to 140', '110'],
+  ['steel-medium', '70 to 120', 'Not listed'],
+  ['steel-alloy', '70', '60'],
+  ['steel-stainless-304', '60', '30'],
+  ['steel-tool', '40 to 70', '60'],
+  ['titanium', '20 to 60', 'Not listed'],
+  ['cast-iron', '80 to 120', '100'],
+] as const;
+
+const sfmRows = PUBLISHED_HSS_SFM.map(([material, textbook, cookbook]) => [
+  labelOf(material),
+  sfmOf(material),
+  textbook,
+  cookbook,
+  sfmOf(material, 'carbide-uncoated'),
+]);
+
+const DIAMETERS = [0.25, 0.5, 0.75, 1];
+const RPM_CUTS: readonly (readonly [string, ToolMaterial, string])[] = [
+  ['steel-mild', 'hss', 'HSS'],
+  ['steel-mild', 'carbide-uncoated', 'carbide'],
+  ['steel-alloy', 'hss', 'HSS'],
+  ['steel-alloy', 'carbide-uncoated', 'carbide'],
+  ['steel-stainless-304', 'hss', 'HSS'],
+  ['steel-stainless-304', 'carbide-uncoated', 'carbide'],
+  ['cast-iron', 'hss', 'HSS'],
+  ['cast-iron', 'carbide-uncoated', 'carbide'],
+  ['brass', 'hss', 'HSS'],
+  ['brass', 'carbide-uncoated', 'carbide'],
+  ['aluminum', 'carbide-uncoated', 'carbide'],
+];
+const rpmRows = RPM_CUTS.map(([material, toolMaterial, toolName]) => [
+  `${labelOf(material)}, ${toolName}`,
+  sfmOf(material, toolMaterial),
+  ...DIAMETERS.map((toolDiameter) =>
+    formatNumber(cut({ material, toolMaterial, toolDiameter }).rpm)
+  ),
+]);
+
+const toolRows = TOOL_MATERIALS.map((t) => [
+  t.label,
+  `${t.sfmMultiplier}x`,
+  sfmOf('steel-mild', t.value),
+]);
+const operationRows = OPERATION_TYPES.map((o) => [
+  o.label,
+  `${o.sfmMultiplier}x`,
+  `${o.chipLoadMultiplier}x`,
+]);
+
+const mildHss = cut({ material: 'steel-mild' });
+const mildCarbide = cut({ material: 'steel-mild', toolMaterial: 'carbide-uncoated' });
+const mildRough = cut({ material: 'steel-mild', operationType: 'roughing' });
+const mildData = MATERIALS.find((m) => m.value === 'steel-mild')!;
+const roughing = OPERATION_TYPES.find((o) => o.value === 'roughing')!;
+
+const rpmFor = (sfm: number, diameter: number) => Math.round((sfm * 12) / (Math.PI * diameter));
+const sfmFor = (rpm: number, diameter: number) => Math.round((rpm * Math.PI * diameter) / 12);
+
+const title = 'Speeds and Feeds Calculator: SFM, RPM and Feed Rate';
+const description = `A 1/2 in HSS end mill in mild steel runs at ${mildHss.surfaceSpeed} SFM, or ${formatNumber(mildHss.rpm)} RPM. Pick a material and tool to get RPM, feed rate and chip load.`;
 const keywords =
-  'speeds and feeds calculator, surface feet per minute calculator, sfm calculator, cnc calculator, rpm calculator, feed rate calculator, chip load, milling calculator, machinist calculator, hss vs carbide speed';
+  'speeds and feeds calculator, surface feet per minute calculator, sfm to rpm, sfm chart, feed rate calculator, chip load';
 const canonicalURL = '/calculators/speeds-feeds-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -26,10 +131,24 @@ const breadcrumbs = [
 
 const relatedCalculators = [
   {
-    title: 'Reynolds Number',
-    description: 'Calculate flow regime for fluid dynamics.',
-    href: '/calculators/reynolds-number-calculator/',
+    title: 'Cutting Time Calculator',
+    description: 'Turn a feed rate into minutes per part and job cost.',
+    href: '/calculators/cutting-time-calculator/',
+    icon: 'calculator' as const,
+    color: 'amber' as const,
+  },
+  {
+    title: 'Tap Drill Calculator',
+    description: 'Find the drill size for a UNC, UNF or metric tap.',
+    href: '/calculators/tap-drill-calculator/',
     icon: 'bolt' as const,
+    color: 'purple' as const,
+  },
+  {
+    title: 'Tool Deflection Calculator',
+    description: 'Calculate end mill deflection.',
+    href: '/calculators/tool-deflection-calculator/',
+    icon: 'calculator' as const,
     color: 'blue' as const,
   },
   {
@@ -39,67 +158,61 @@ const relatedCalculators = [
     icon: 'swap' as const,
     color: 'blue' as const,
   },
-  {
-    title: 'Cutting Time Calculator',
-    description: 'Estimate CNC machining time.',
-    href: '/calculators/cutting-time-calculator/',
-    icon: 'calculator' as const,
-    color: 'amber' as const,
-  },
-  {
-    title: 'Tool Deflection Calculator',
-    description: 'Calculate end mill deflection.',
-    href: '/calculators/tool-deflection-calculator/',
-    icon: 'calculator' as const,
-    color: 'blue' as const,
-  },
 ];
 
 const faqs = [
   {
-    question: 'What is Surface Feet per Minute (SFM)?',
-    answer:
-      "SFM is the speed at which the cutting edge of the tool moves across the workpiece surface. It's determined by the material being cut and the tool type. Aluminum can handle 800+ SFM, while stainless steel may need only 50-100 SFM.",
+    question: 'How do I convert SFM to RPM?',
+    answer: `RPM = (SFM x 12) / (3.1416 x tool diameter in inches), or SFM x 3.82 / diameter for short. A 1/2 in tool at ${mildHss.surfaceSpeed} SFM turns at ${formatNumber(mildHss.rpm)} RPM. Use the cutter diameter on a mill and the workpiece diameter on a lathe.`,
   },
   {
-    question: 'How do I calculate RPM from SFM?',
-    answer:
-      'RPM = (SFM × 12) / (π × Tool Diameter). For example, cutting aluminum at 800 SFM with a 0.5" endmill: RPM = (800 × 12) / (3.14159 × 0.5) = 6,112 RPM.',
+    question: 'How do I calculate surface feet per minute from RPM?',
+    answer: `SFM = 0.262 x diameter (inches) x RPM. A 1/2 in end mill at 2,000 RPM runs at ${sfmFor(2000, 0.5)} SFM. The 0.262 is 3.1416 / 12, which turns inches per turn into feet.`,
   },
   {
-    question: 'How do I calculate surface feet per minute?',
-    answer:
-      'SFM = 0.262 × tool diameter (inches) × RPM. A 0.5" endmill at 6,000 RPM runs at 0.262 × 0.5 × 6,000 = 786 SFM. The 0.262 constant is π/12, which converts tool diameter and spindle revolutions into feet of cutting edge travel per minute.',
-  },
-  {
-    question: 'What is chip load and why does it matter?',
-    answer:
-      'Chip load is the thickness of material each flute removes per revolution. Too low causes rubbing and heat; too high risks tool breakage. Typical chip loads range from 0.001" (hardened steel) to 0.010" (softwood).',
-  },
-  {
-    question: 'Should I use climb milling or conventional?',
-    answer:
-      'Climb milling (cutter moves with feed direction) generally provides better surface finish and longer tool life. Conventional milling may be better for older machines with backlash or when roughing tough materials.',
-  },
-  {
-    question: 'How do I know if my feeds and speeds are wrong?',
-    answer:
-      'Signs of incorrect parameters: excessive chatter/vibration, poor surface finish, discolored chips (too much heat), broken tools, or excessive tool wear. Blue chips indicate overheating - reduce speed or increase feed.',
-  },
-  {
-    question: "What's the difference between roughing and finishing?",
-    answer:
-      'Roughing uses higher chip loads and deeper cuts to remove material quickly. Finishing uses lower chip loads and shallower cuts for better surface finish. Our calculator adjusts SFM and chip load accordingly.',
-  },
-  {
-    question: 'Can I run carbide at HSS speeds?',
-    answer:
-      "Yes, but you lose most of carbide's advantage. Carbide holds its edge at much higher temperatures than HSS, so running it at HSS speeds is safe but slow. Going the other way and running HSS at carbide speeds will burn the edge and ruin the tool - always select the correct tool material in the calculator before trusting the RPM.",
+    question: 'How do I calculate feed rate?',
+    answer: `Feed rate (inches per minute) = RPM x chip load x number of flutes. At ${mildRough.rpm} RPM with a ${mildRough.chipLoad} in chip load and 4 flutes, the feed is ${mildRough.feedRate} in/min.`,
   },
   {
     question: 'What SFM should I use for HSS in mild steel?',
+    answer: `This calculator uses ${mildHss.surfaceSpeed} SFM, and ${mildRough.surfaceSpeed} SFM for roughing. The Linn-Benton textbook gives 40 to 140 SFM for low carbon steel, and CNC Cookbook uses 110 SFM for HSS end mills.`,
+  },
+  {
+    question: 'What SFM should I use for aluminum?',
+    answer: `With carbide, this calculator uses ${sfmOf('aluminum', 'carbide-uncoated')} SFM for 6061. With HSS it uses ${sfmOf('aluminum')} SFM, which is higher than the published HSS figures we checked: 250 SFM at CNC Cookbook and 300 to 400 SFM in the Linn-Benton textbook. For an HSS end mill, start near 250 SFM, which is ${formatNumber(rpmFor(250, 0.5))} RPM for a 1/2 in tool.`,
+  },
+  {
+    question: 'What is chip load?',
     answer:
-      '80-120 SFM is the commonly quoted range for HSS in mild steel (1018). This calculator uses a 100 SFM baseline for mild steel, reduced to 80 when roughing. Cobalt (M42) tools can typically run 25-50% faster, and carbide 2-4x faster in the same material - select your tool material in the calculator to see the adjusted RPM.',
+      'Chip load is the thickness of metal each flute removes per turn. If it is too large, chips pack the cutter and it can break. If it is too small, the tool rubs and chatters. This calculator lowers the chip load for tools under 1/2 in, because small tools need lighter cuts.',
+  },
+  {
+    question: 'What if my spindle cannot reach the RPM?',
+    answer:
+      'Run the spindle at its top speed and work the feed out again: feed = that RPM x chip load x flutes. Keep the chip load the same. If you slow the spindle but not the feed, each flute takes a thicker chip.',
+  },
+  {
+    question: 'Can I run carbide at HSS speeds?',
+    answer: `Yes, but it is slow. In mild steel this calculator runs uncoated carbide at ${mildCarbide.surfaceSpeed} SFM against ${mildHss.surfaceSpeed} SFM for HSS. Do not do the reverse: HSS at carbide speeds overheats and loses its edge.`,
+  },
+];
+
+const sources = [
+  {
+    label: 'Linn-Benton Community College, Manufacturing Processes 4-5: Speeds, Feeds, and Tapping',
+    href: 'https://openoregon.pressbooks.pub/manufacturingprocesses45/chapter/unit-two-cutting-speed/',
+  },
+  {
+    label: 'CNC Cookbook: milling surface speeds and chip loads for HSS end mills',
+    href: 'https://www.cnccookbook.com/cnc-feed-rate-calculator/',
+  },
+  {
+    label: 'LittleMachineShop: Cutting Speeds for HSS and carbide',
+    href: 'https://littlemachineshop.com/pages/cutting-speeds',
+  },
+  {
+    label: 'Harvey Performance: Speeds and Feeds 101',
+    href: 'https://www.harveyperformance.com/in-the-loupe/speeds-and-feeds-101/',
   },
 ];
 
@@ -119,7 +232,7 @@ const schemaBreadcrumbs = [
 >
   <SEOHead
     slot="schema"
-    name="Speeds & Feeds Calculator"
+    name="Speeds and Feeds Calculator"
     description={description}
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
@@ -127,8 +240,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Speeds & Feeds Calculator"
-    description="Calculate optimal spindle speed (RPM) and feed rate for CNC milling. Supports metals, plastics, and wood."
+    title="Speeds and Feeds Calculator"
+    description="Pick a material, tool and cut to get the RPM, SFM, feed rate and chip load."
+    quickAnswer={`RPM = SFM x 3.82 / tool diameter in inches. A 1/2 in HSS end mill in mild steel at ${mildHss.surfaceSpeed} SFM turns at ${formatNumber(mildHss.rpm)} RPM; uncoated carbide at ${mildCarbide.surfaceSpeed} SFM turns at ${formatNumber(mildCarbide.rpm)} RPM.`}
     faqs={faqs}
   />
 
@@ -136,125 +250,103 @@ const schemaBreadcrumbs = [
     <SpeedsFeedsCalculator client:load />
   </section>
 
-  <ContentSection title="Understanding Speeds & Feeds">
+  <ContentSection title="SFM to RPM Chart">
+    <ValueTable
+      caption="Spindle speed in RPM by tool diameter, before any roughing or slotting reduction"
+      headers={['Material and tool', 'SFM', '1/4 in', '1/2 in', '3/4 in', '1 in']}
+      rows={rpmRows}
+    />
     <p>
-      Proper speeds and feeds are critical for tool life, surface finish, and productivity. Running
-      too slow wastes time; running too fast damages tools and workpieces.
-    </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Key Parameters</h3>
-    <ul class="list-disc list-inside space-y-1">
-      <li><strong>SFM:</strong> Surface speed determined by material and tool type</li>
-      <li><strong>RPM:</strong> Spindle revolutions - depends on SFM and tool diameter</li>
-      <li><strong>Feed Rate:</strong> Table movement speed (IPM or mm/min)</li>
-      <li><strong>Chip Load:</strong> Material thickness per tooth per revolution</li>
-    </ul>
-  </ContentSection>
-
-  <ContentSection title="What Is Surface Feet Per Minute (SFM)?">
-    <p>
-      Surface feet per minute (SFM) is how fast the cutting edge travels across the workpiece
-      surface, measured in feet per minute. It is set by the material and tool type, then converted
-      to spindle speed for your tool diameter.
-    </p>
-    <p>
-      SFM = 0.262 × tool diameter (inches) × RPM. Working backwards: RPM = (SFM × 3.82) / tool
-      diameter. The 0.262 and 3.82 constants are shorthand for π/12 and 12/π. This calculator starts
-      from a recommended SFM for your material and operation, then solves for RPM using the exact
-      form RPM = (SFM × 12) / (π × diameter).
+      Double the diameter and the RPM halves. Carbide here means uncoated carbide. Small carbide
+      tools in aluminum call for more RPM than many spindles have. In that case run the top speed
+      you have and lower the feed to match.
     </p>
   </ContentSection>
 
-  <ContentSection title="Material Guidelines">
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="bg-blue-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Metals</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li><strong>Aluminum:</strong> 600-1000 SFM, aggressive chip loads</li>
-          <li><strong>Mild Steel:</strong> 80-120 SFM, moderate chip loads</li>
-          <li><strong>Stainless:</strong> 40-80 SFM, maintain cutting pressure</li>
-          <li><strong>Titanium:</strong> 30-60 SFM, rigid setup required</li>
-        </ul>
-      </div>
-      <div class="bg-green-900/20 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Non-Metals</h4>
-        <ul class="text-sm space-y-1 text-[var(--color-subtle)]">
-          <li><strong>Plastics:</strong> 500-800 SFM, sharp tools, high feeds</li>
-          <li><strong>Hardwood:</strong> 600-1000 SFM, chip evacuation critical</li>
-          <li><strong>Softwood:</strong> 800-1200 SFM, prevent burning</li>
-          <li><strong>Composites:</strong> 300-600 SFM, dust collection essential</li>
-        </ul>
-      </div>
-    </div>
+  <ContentSection title="Surface Feet Per Minute (SFM) by Material">
+    <p>
+      SFM is how fast the cutting edge moves across the metal, in feet per minute. Hard metal needs
+      a low SFM. Softer metal and harder tools allow a higher one.
+    </p>
+    <ValueTable
+      caption="Cutting speed in SFM: what this calculator uses, next to published HSS figures"
+      headers={[
+        'Material',
+        'HSS, this tool',
+        'HSS, textbook',
+        'HSS, CNC Cookbook',
+        'Uncoated carbide, this tool',
+      ]}
+      rows={sfmRows}
+    />
+    <p>
+      <strong>Aluminum with HSS:</strong> the tool's {sfmOf('aluminum')} SFM is two to three times the
+      two published figures in the table. LittleMachineShop lists 165 SFM for milling and 500 to 600 SFM
+      for turning. If your cutter is an HSS end mill, start near 250 SFM. That is {
+        formatNumber(rpmFor(250, 0.25))
+      } RPM for a 1/4 in tool and {formatNumber(rpmFor(250, 0.5))} RPM for a 1/2 in tool.
+    </p>
+    <p>
+      <strong>Steel with carbide:</strong> the tool is on the careful side. LittleMachineShop lists 800
+      to 885 SFM for turning low carbon steel with carbide, against {
+        sfmOf('steel-mild', 'carbide-uncoated')
+      } here. If the maker of your cutter gives a figure, use that first.
+    </p>
   </ContentSection>
 
-  <ContentSection title="HSS vs Cobalt vs Carbide: Tool Material and Cutting Speed">
-    <p>
-      Tool material sets how hot the cutting edge can run before it softens, which sets how fast you
-      can cut. HSS (high speed steel) is the baseline. Cobalt HSS (M42) adds heat resistance.
-      Carbide holds its edge at much higher temperatures again, and a coating adds a further speed
-      margin on top of bare carbide. The calculator applies a multiplier on top of the material's
-      baseline SFM for the tool material you select.
-    </p>
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-white/10">
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Tool Material</th>
-            <th class="text-right py-2 px-3 text-[var(--color-subtle)]">SFM Multiplier</th>
-            <th class="text-left py-2 px-3 text-[var(--color-subtle)]">Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]">HSS</td>
-            <td class="py-2 px-3 text-right text-gray-400">1x</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
-              >Baseline. Tough, cheap, forgiving on older machines.</td
-            >
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]">Cobalt (M42)</td>
-            <td class="py-2 px-3 text-right text-yellow-400">1.25x</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
-              >More heat resistant than standard HSS. Good on stainless.</td
-            >
-          </tr>
-          <tr class="border-b border-white/5">
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]">Uncoated Carbide</td>
-            <td class="py-2 px-3 text-right text-amber-400">3x</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
-              >Holds an edge at high heat. Brittle - needs a rigid setup.</td
-            >
-          </tr>
-          <tr>
-            <td class="py-2 px-3 font-medium text-[var(--color-text)]"
-              >Coated Carbide (TiN/TiAlN)</td
-            >
-            <td class="py-2 px-3 text-right text-green-400">3.9x</td>
-            <td class="py-2 px-3 text-[var(--color-subtle)]"
-              >Coating adds further heat and wear resistance over bare carbide.</td
-            >
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="text-sm">
-      Sources: cutting speed ranges from the
-      <a
-        href="https://littlemachineshop.com/pages/cutting-speeds"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="underline">LittleMachineShop.com cutting speeds reference</a
-      >, and cobalt/coating figures from
-      <a
-        href="https://www.griggssteel.com/high-speed-cobalt/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="underline">Griggs Steel's M42 cobalt reference</a
-      >. Sources disagree on the exact carbide ratio (roughly 2x-5.5x depending on material), so the
-      multipliers above use conservative mid-range values, not the high end.
-    </p>
+  <ContentSection title="Worked Example: Roughing Mild Steel">
+    <p>A 1/2 in, 4-flute HSS end mill, roughing 1018 steel, 0.1 in deep.</p>
+    <ol class="list-decimal list-inside space-y-1">
+      <li>
+        Cutting speed: {mildData.sfm} SFM x {roughing.sfmMultiplier} for roughing = {
+          mildRough.surfaceSpeed
+        } SFM.
+      </li>
+      <li>
+        RPM: ({mildRough.surfaceSpeed} x 12) / (3.1416 x 0.5) = <strong>{mildRough.rpm} RPM</strong
+        >.
+      </li>
+      <li>
+        Chip load: {mildData.chipLoad} in x {roughing.chipLoadMultiplier} for roughing = {
+          mildRough.chipLoad
+        } in per flute.
+      </li>
+      <li>
+        Feed: {mildRough.rpm} x {mildRough.chipLoad} x 4 = <strong
+          >{mildRough.feedRate} in/min</strong
+        >.
+      </li>
+      <li>
+        Metal removed in a full-width cut: {mildRough.feedRate} x 0.1 x 0.5 = {
+          mildRough.materialRemovalRate
+        } cubic inches per minute.
+      </li>
+    </ol>
   </ContentSection>
+
+  <ContentSection title="How Tool Material and Type of Cut Change the Speed">
+    <ValueTable
+      caption="Speed factor by tool material, with the result for mild steel"
+      headers={['Tool material', 'Speed factor', 'SFM in mild steel']}
+      rows={toolRows}
+    />
+    <p>
+      The 3x for uncoated carbide matches CNC Cookbook, which says carbide can usually run 2 to 3
+      times the HSS speed. The cobalt and coated carbide factors are our own cautious steps, not
+      figures from a published table.
+    </p>
+    <ValueTable
+      caption="Factors by type of cut"
+      headers={['Type of cut', 'Speed factor', 'Chip load factor']}
+      rows={operationRows}
+    />
+  </ContentSection>
+
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Cutting speeds and formulas checked against these published references"
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

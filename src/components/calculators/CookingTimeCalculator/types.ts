@@ -2,6 +2,8 @@
  * Cooking Time Calculator - Type Definitions
  */
 
+import { OVEN_COOK_MINUTES } from '../HolidayDinnerCalculator/types';
+
 export type MeatType =
   | 'beef-roast'
   | 'chicken-whole'
@@ -32,14 +34,21 @@ export interface CookingTimeInputs {
 }
 
 export interface CookingTimeResult {
+  /** Longer end of the range, when there is one */
   readonly totalMinutes: number;
+  /** Shorter end, for times that do not follow the weight (slow cooker, chops, fillets) */
+  readonly minMinutes?: number;
   readonly hours: number;
   readonly temperatureF: number;
   readonly temperatureC: number;
   readonly internalTempF: number;
   readonly internalTempC: number;
+  /** Beef and lamb come off the heat below the final temperature */
+  readonly pullsEarly: boolean;
   readonly restingMinutes: number;
   readonly minutesPerPound: number;
+  /** USDA gives minutes per pound only from 2 lb up; a smaller joint needs more per pound */
+  readonly isSmallJoint: boolean;
   readonly notes: readonly string[];
 }
 
@@ -94,7 +103,8 @@ export const AVAILABLE_METHODS: Readonly<Record<MeatType, readonly CookingMethod
   'lamb-chops': ['oven', 'air-fryer', 'grill'],
   'lamb-shoulder': ['oven', 'slow-cooker', 'grill'],
   'lamb-rack': ['oven', 'grill'],
-  'turkey-whole': ['oven', 'slow-cooker'],
+  // A whole turkey is too large a piece to heat safely in a slow cooker
+  'turkey-whole': ['oven'],
   'turkey-breast': ['oven', 'slow-cooker', 'grill'],
   salmon: ['oven', 'air-fryer', 'grill'],
   ham: ['oven', 'slow-cooker'],
@@ -108,6 +118,10 @@ export const AVAILABLE_METHODS: Readonly<Record<MeatType, readonly CookingMethod
  */
 export interface CookingDataEntry {
   readonly minutesPerPound: number;
+  /** [shortest, longest] minutes when the time does not follow the weight */
+  readonly timeRange?: readonly [number, number];
+  /** [up to lbs, minutes] when an official timetable replaces the rate */
+  readonly timetable?: readonly (readonly [number, number])[];
   readonly ovenTempF: number;
   readonly internalTempF: number;
   readonly restingMinutes: number;
@@ -126,27 +140,35 @@ export const DONENESS_INTERNAL_TEMPS: Readonly<Record<Doneness, number>> = {
   'well-done': 160,
 };
 
+/** USDA FSIS "Ham and Food Safety": hams from an inspected plant 140F, all others 165F */
+const HAM_REHEAT_NOTE =
+  'Reheat to 140°F in its original packing, or to 165°F for any other cooked ham.';
+
 export const COOKING_DATA: Readonly<
   Record<MeatType, Readonly<Record<CookingMethod, CookingDataEntry>>>
 > = {
   'beef-roast': {
     oven: {
-      minutesPerPound: 20,
+      // foodsafety.gov roasting chart to 145F at 325F: rib, bone in, 23-25 min per lb
+      minutesPerPound: 25,
       ovenTempF: 325,
       internalTempF: 145,
       restingMinutes: 15,
       notes: [
+        'Boneless rolled, round, and rump roasts take longer: 28-35 minutes per pound.',
         'Sear all sides in a hot pan before roasting for a better crust.',
         'Let roast come to room temperature for 30-60 min before cooking.',
       ],
     },
     'slow-cooker': {
       minutesPerPound: 60,
+      timeRange: [480, 600],
       ovenTempF: 0,
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
-        'Cook on LOW for best results.',
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 8-10 hours or HIGH about 5 hours.',
         'Add 1 cup of liquid (broth, wine, or water).',
         'No need to sear first, but it adds flavor.',
       ],
@@ -172,8 +194,14 @@ export const COOKING_DATA: Readonly<
   },
   'chicken-whole': {
     oven: {
-      minutesPerPound: 20,
-      ovenTempF: 375,
+      minutesPerPound: 24,
+      // foodsafety.gov roasting chart at 350F: 3-4 lb 1¼-1½ h, 5-7 lb 2-2¼ h
+      timetable: [
+        [4, 90],
+        [5, 120],
+        [7, 135],
+      ],
+      ovenTempF: 350,
       internalTempF: 165,
       restingMinutes: 15,
       notes: [
@@ -183,11 +211,13 @@ export const COOKING_DATA: Readonly<
     },
     'slow-cooker': {
       minutesPerPound: 50,
+      timeRange: [360, 480],
       ovenTempF: 0,
       internalTempF: 165,
       restingMinutes: 10,
       notes: [
         'Cook on LOW 6-8 hours or HIGH 4-5 hours.',
+        'Thaw the bird first, and check your cooker manual for the largest size it can heat safely.',
         'Elevate chicken on vegetable bed for even cooking.',
         'Skin will not crisp; broil briefly after for crispy skin.',
       ],
@@ -214,11 +244,14 @@ export const COOKING_DATA: Readonly<
   'chicken-breast': {
     oven: {
       minutesPerPound: 22,
-      ovenTempF: 400,
+      // USDA FSIS "Chicken from Farm to Table": boneless halves at 350F
+      timeRange: [20, 30],
+      ovenTempF: 350,
       internalTempF: 165,
       restingMinutes: 5,
       notes: [
         'Pound to even thickness for uniform cooking.',
+        'Bone-in breasts take longer: 30-40 minutes.',
         'Use a meat thermometer to avoid overcooking.',
       ],
     },
@@ -231,6 +264,7 @@ export const COOKING_DATA: Readonly<
     },
     'air-fryer': {
       minutesPerPound: 18,
+      timeRange: [15, 20],
       ovenTempF: 380,
       internalTempF: 165,
       restingMinutes: 5,
@@ -242,6 +276,8 @@ export const COOKING_DATA: Readonly<
     },
     grill: {
       minutesPerPound: 16,
+      // USDA FSIS "Chicken from Farm to Table": 6 to 8 min per side
+      timeRange: [12, 16],
       ovenTempF: 400,
       internalTempF: 165,
       restingMinutes: 5,
@@ -265,10 +301,12 @@ export const COOKING_DATA: Readonly<
     },
     'slow-cooker': {
       minutesPerPound: 60,
+      timeRange: [480, 600],
       ovenTempF: 0,
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 8-10 hours for pull-apart tenderness.',
         'Add liquid and aromatics for flavor.',
       ],
@@ -291,6 +329,7 @@ export const COOKING_DATA: Readonly<
   'pork-chops': {
     oven: {
       minutesPerPound: 25,
+      timeRange: [10, 15],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 5,
@@ -305,6 +344,7 @@ export const COOKING_DATA: Readonly<
     },
     'air-fryer': {
       minutesPerPound: 20,
+      timeRange: [10, 12],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 5,
@@ -316,12 +356,14 @@ export const COOKING_DATA: Readonly<
     },
     grill: {
       minutesPerPound: 18,
+      // National Pork Board, and USDA FSIS for 3/4 to 1 inch chops
+      timeRange: [8, 12],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 5,
       notes: [
         'Grill over direct medium-high heat.',
-        '4-5 minutes per side for 1-inch chops.',
+        '4-6 minutes per side for 1-inch chops.',
         'Brine for 30 minutes before grilling for extra moisture.',
       ],
     },
@@ -339,10 +381,15 @@ export const COOKING_DATA: Readonly<
     },
     'slow-cooker': {
       minutesPerPound: 55,
+      timeRange: [480, 600],
       ovenTempF: 0,
       internalTempF: 145,
       restingMinutes: 10,
-      notes: ['Cook on LOW 8-10 hours.', 'Add red wine, garlic, and herbs for flavor.'],
+      notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 8-10 hours.',
+        'Add red wine, garlic, and herbs for flavor.',
+      ],
     },
     'air-fryer': {
       minutesPerPound: 20,
@@ -366,6 +413,7 @@ export const COOKING_DATA: Readonly<
   'lamb-chops': {
     oven: {
       minutesPerPound: 18,
+      timeRange: [9, 12],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 5,
@@ -383,6 +431,7 @@ export const COOKING_DATA: Readonly<
     },
     'air-fryer': {
       minutesPerPound: 16,
+      timeRange: [12, 14],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 5,
@@ -394,12 +443,14 @@ export const COOKING_DATA: Readonly<
     },
     grill: {
       minutesPerPound: 14,
+      // USDA FSIS "Lamb from Farm to Table": chops 1 to 1.5 inches thick
+      timeRange: [7, 11],
       ovenTempF: 450,
       internalTempF: 145,
       restingMinutes: 5,
       notes: [
         'Grill over direct high heat.',
-        '3-4 minutes per side for medium-rare.',
+        '3-5 minutes per side for medium-rare, 1 to 1.5 inches thick.',
         'Let meat reach room temperature before grilling.',
       ],
     },
@@ -421,11 +472,13 @@ export const COOKING_DATA: Readonly<
     },
     'slow-cooker': {
       minutesPerPound: 70,
+      timeRange: [480, 600],
       ovenTempF: 0,
       internalTempF: 145,
       restingMinutes: 10,
       notes: [
-        'Cook on LOW for the most tender, pull-apart result.',
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 8-10 hours for the most tender, pull-apart result.',
         'Shoulder is the classic slow cooker lamb cut thanks to its fat and connective tissue.',
       ],
     },
@@ -484,13 +537,14 @@ export const COOKING_DATA: Readonly<
       restingMinutes: 5,
       notes: [
         'Grill over direct high heat, bone side down first.',
-        '3-4 minutes per side for medium-rare, like lamb chops.',
+        'Turn it often and go by the thermometer: a whole rack needs longer than single chops.',
       ],
     },
   },
   'turkey-whole': {
     oven: {
       minutesPerPound: 15,
+      timetable: OVEN_COOK_MINUTES,
       ovenTempF: 325,
       internalTempF: 165,
       restingMinutes: 30,
@@ -535,10 +589,15 @@ export const COOKING_DATA: Readonly<
     },
     'slow-cooker': {
       minutesPerPound: 50,
+      timeRange: [300, 480],
       ovenTempF: 0,
       internalTempF: 165,
       restingMinutes: 10,
-      notes: ['Cook on LOW 6-8 hours.', 'Add a splash of broth to prevent drying.'],
+      notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
+        'Cook on LOW 5-8 hours.',
+        'Add a splash of broth to prevent drying.',
+      ],
     },
     'air-fryer': {
       minutesPerPound: 20,
@@ -558,6 +617,8 @@ export const COOKING_DATA: Readonly<
   salmon: {
     oven: {
       minutesPerPound: 20,
+      // 10 minutes per inch at 450F (Clemson Extension), a little longer at 400F
+      timeRange: [10, 15],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 3,
@@ -575,6 +636,7 @@ export const COOKING_DATA: Readonly<
     },
     'air-fryer': {
       minutesPerPound: 14,
+      timeRange: [8, 10],
       ovenTempF: 390,
       internalTempF: 145,
       restingMinutes: 3,
@@ -587,35 +649,41 @@ export const COOKING_DATA: Readonly<
     },
     grill: {
       minutesPerPound: 12,
+      timeRange: [10, 12],
       ovenTempF: 400,
       internalTempF: 145,
       restingMinutes: 3,
       notes: [
         'Skin side down first over medium-high heat.',
         'Use a cedar plank for smoky flavor.',
-        '4-6 minutes per side for 1-inch fillets.',
+        '5-6 minutes per side for 1-inch fillets.',
       ],
     },
   },
   ham: {
     oven: {
-      minutesPerPound: 15,
+      // USDA FSIS ham chart at 325F: whole 15-18, half 18-24, spiral cut 10-18 min per lb
+      minutesPerPound: 18,
       ovenTempF: 325,
       internalTempF: 140,
       restingMinutes: 15,
       notes: [
-        'Pre-cooked ham only needs reheating to 140F.',
+        HAM_REHEAT_NOTE,
+        'Allow up to 24 minutes per pound for a half ham with the bone in.',
         'Score the surface and apply glaze in the last 30 minutes.',
         'Cover with foil to prevent drying.',
       ],
     },
     'slow-cooker': {
       minutesPerPound: 40,
+      timeRange: [240, 360],
       ovenTempF: 0,
       internalTempF: 140,
       restingMinutes: 10,
       notes: [
+        'Thaw the meat fully first. Never put frozen meat in a slow cooker.',
         'Cook on LOW 4-6 hours.',
+        HAM_REHEAT_NOTE,
         'Add pineapple, brown sugar, or glaze.',
         'Great for freeing up the oven on holidays.',
       ],

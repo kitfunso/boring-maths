@@ -6,8 +6,9 @@ import { ResultCard, Input, Select, ButtonGroup, Slider, Label } from '../../ui'
 import ShareResults from '../../ui/ShareResults';
 import type { FragranceInputs } from './types';
 import { WAX_TYPES, CONTAINER_SIZES } from './types';
-import { calculateFragrance } from './calculations';
+import { calculateFragrance, calculateWaxForContainers, convertWeight } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
 
 export function FragranceCalculator() {
   const {
@@ -93,9 +94,14 @@ export function FragranceCalculator() {
                   { value: 'pounds', label: 'Pounds' },
                 ]}
                 value={inputs.weightUnit}
-                onChange={(v) =>
-                  setInputs({ ...inputs, weightUnit: v as 'ounces' | 'grams' | 'pounds' })
-                }
+                onChange={(v) => {
+                  if (v === inputs.weightUnit) return;
+                  setInputs({
+                    ...inputs,
+                    weightUnit: v as FragranceInputs['weightUnit'],
+                    waxWeight: tidyNumber(convertWeight(inputs.waxWeight, inputs.weightUnit, v)),
+                  });
+                }}
               />
             </div>
 
@@ -147,19 +153,23 @@ export function FragranceCalculator() {
                 onClick={() =>
                   setInputs({
                     ...inputs,
-                    waxWeight:
-                      inputs.weightUnit === 'grams'
-                        ? container.waxOz * 28.3495
-                        : inputs.weightUnit === 'pounds'
-                          ? container.waxOz / 16
-                          : container.waxOz,
+                    waxWeight: tidyNumber(
+                      convertWeight(
+                        calculateWaxForContainers(container.fillOz, 1, inputs.fragranceLoad)
+                          .waxNeeded,
+                        'ounces',
+                        inputs.weightUnit
+                      )
+                    ),
                     numberOfCandles: 1,
                   })
                 }
                 className="rounded-lg bg-[var(--color-background)] p-2 text-left text-sm ring-1 ring-white/5 hover:ring-purple-500/30"
               >
                 <div className="font-medium text-[var(--color-text)]">{container.label}</div>
-                <div className="text-xs text-[var(--color-subtle)]">~{container.waxOz} oz wax</div>
+                <div className="text-xs text-[var(--color-subtle)]">
+                  ~{container.fillOz} oz filled
+                </div>
               </button>
             ))}
           </div>
@@ -179,7 +189,7 @@ export function FragranceCalculator() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
           <ResultCard
             label="Total Batch Weight"
             value={`${results.totalWeight} ${inputs.weightUnit}`}
@@ -198,13 +208,13 @@ export function FragranceCalculator() {
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-[var(--color-text)]">
-                  {results.waxPerCandle} {inputs.weightUnit}
+                  {results.waxPerCandle} {results.perCandleUnit}
                 </div>
                 <div className="text-sm text-[var(--color-subtle)]">Wax</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-purple-400">
-                  {results.fragrancePerCandle} {inputs.weightUnit}
+                  {results.fragrancePerCandle} {results.perCandleUnit}
                 </div>
                 <div className="text-sm text-[var(--color-subtle)]">Fragrance</div>
               </div>

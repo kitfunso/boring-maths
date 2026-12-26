@@ -13,7 +13,7 @@ import { HomeAffordabilityCalculator } from '../../components/calculators/HomeAf
 
 const title = 'Home Affordability Calculator | Boring Math';
 const description =
-  'Free home affordability calculator. See how much house you can afford using the 28/36 rule, your maximum home price, loan amount, and estimated monthly payment with tax and insurance.';
+  'Free home affordability calculator. See how much house you can afford by the 28/36 rule, with loan amount and monthly payment including tax, insurance and PMI.';
 const keywords =
   'home affordability calculator, how much house can i afford, home buying calculator, 28/36 rule, mortgage affordability, maximum home price, house affordability calculator';
 const canonicalURL = '/calculators/home-affordability-calculator';
@@ -68,7 +68,7 @@ const faqs = [
   {
     question: 'How much house can I afford?',
     answer:
-      'A common starting point is the 28/36 rule. Spend no more than 28 percent of your gross monthly income on housing, and no more than 36 percent on all debt combined, including the new mortgage. This calculator takes the lower of those two limits as your housing budget, subtracts estimated property tax and insurance, and works out the loan that the remaining budget can support. It then adds your down payment to give a maximum home price.',
+      'A common starting point is the 28/36 rule. Spend no more than 28 percent of your gross monthly income on housing, and no more than 36 percent on all debt combined, including the new mortgage. This calculator takes the lower of those two limits as your housing budget, subtracts estimated property tax, insurance and any private mortgage insurance (PMI), and works out the loan that the remaining budget can support. It then adds your down payment to give a maximum home price.',
   },
   {
     question: 'What is the 28/36 rule?',
@@ -76,24 +76,24 @@ const faqs = [
       'The 28/36 rule is a lender guideline, not a law. The front-end ratio says your monthly housing payment should be at most 28 percent of your gross monthly income. The back-end ratio says your total monthly debt, including housing, car loans, student loans, and credit card minimums, should be at most 36 percent of your gross monthly income. The smaller of the two limits sets your housing budget.',
   },
   {
-    question: 'Why does my monthly payment include tax and insurance?',
+    question: 'Why does my monthly payment include tax, insurance and PMI?',
     answer:
-      'A real mortgage payment is more than principal and interest. Lenders usually collect property tax and homeowners insurance as part of the monthly payment through an escrow account. Because both are charged as a percentage of the home price, they reduce the amount left over for principal and interest. This calculator accounts for that, so the home price it shows already includes room in your budget for tax and insurance.',
+      'A real mortgage payment is more than principal and interest. Lenders usually collect property tax and homeowners insurance as part of the monthly payment through an escrow account. If you put less than 20 percent down on a conventional loan, the lender usually adds private mortgage insurance (PMI). All of these reduce the amount left over for principal and interest. This calculator accounts for that, so the home price it shows already includes room in your budget for tax, insurance and PMI.',
   },
   {
     question: 'How does the calculator handle property tax and insurance depending on price?',
     answer:
-      'There is a small circular dependency: property tax and insurance depend on the home price, but the home price depends on how much of your budget is left after tax and insurance. The calculator resolves this with a short repeated calculation. It starts from your down payment, estimates tax and insurance, recomputes the loan and price, and repeats until the price stops changing. This converges quickly to a stable answer.',
+      'Property tax and insurance depend on the home price, but the home price depends on how much of your budget is left after tax and insurance. The calculator writes the monthly budget as one equation, with the home price as the only unknown, and solves it directly. The payment it shows always fits inside your housing budget.',
   },
   {
     question: 'Does a bigger down payment let me afford more house?',
     answer:
-      'Yes, dollar for dollar. Your income sets the size of the loan you can support, and that does not change with your down payment. But the maximum home price is the loan plus your down payment, so every extra dollar of down payment raises the price you can reach by a dollar. A larger down payment can also help you avoid private mortgage insurance, which frees up more of your budget.',
+      'Yes, but by a little less than a dollar for each extra dollar. A higher price brings more property tax and insurance, and those take a part of your monthly budget. At the default rates, $10,000 more down payment raises the maximum price by about $8,500. The gain is larger when it takes you to 20 percent down, because private mortgage insurance (PMI) then stops and frees up more of your budget.',
   },
   {
     question: 'What property tax and insurance rates should I use?',
     answer:
-      'Rates vary widely by location. The calculator defaults to a 1.1 percent annual property tax rate and a 0.5 percent annual insurance rate as a national starting point, both as a percentage of the home price. Property tax in particular differs a lot between states and counties, from well under 1 percent to over 2 percent. Check your local rates and adjust the inputs for an accurate result.',
+      'Rates vary widely by location. The calculator defaults to a 0.9 percent annual property tax rate, the US average in the 2024 American Community Survey, and a 0.5 percent annual insurance rate as a starting point, both as a percentage of the home price. Property tax in particular differs a lot between states and counties, from well under 1 percent to over 2 percent. Check your local rates and adjust the inputs for an accurate result. The PMI rate defaults to 0.5 percent of the loan per year and depends mostly on your credit score and down payment.',
   },
   {
     question: 'Will a lender approve me for exactly this amount?',
@@ -131,7 +131,7 @@ const schemaBreadcrumbs = [
 
   <HeroSection
     title="Home Affordability Calculator"
-    description="Find out how much house you can afford using the 28/36 rule. See your maximum home price, loan amount, and estimated monthly payment with tax and insurance."
+    description="Find out how much house you can afford using the 28/36 rule. See your maximum home price, loan amount, and estimated monthly payment with tax, insurance and PMI."
     faqs={faqs}
   />
 
@@ -156,15 +156,16 @@ const schemaBreadcrumbs = [
       </li>
       <li>
         <strong>Enter your down payment.</strong> This is the cash you can put towards the purchase. It
-        raises your maximum home price dollar for dollar.
+        raises your maximum home price, and at 20 percent down or more you pay no PMI.
       </li>
       <li>
         <strong>Enter the interest rate and loan term.</strong> A typical term is 30 years. The rate affects
         how large a loan a given monthly payment can support.
       </li>
       <li>
-        <strong>Set the property tax and insurance rates.</strong> These default to 1.1 percent and 0.5
-        percent of the home price per year. Adjust them to match your area for a sharper estimate.
+        <strong>Set the property tax, insurance and PMI rates.</strong> Tax and insurance default to 0.9
+        percent and 0.5 percent of the home price per year. PMI defaults to 0.5 percent of the loan per
+        year. Adjust them to match your area and your lender's quote for a sharper estimate.
       </li>
       <li>
         <strong>Review your results.</strong> You will see your maximum home price, the loan that supports
@@ -176,8 +177,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="How it is calculated">
     <p>
       The calculation follows the conventional 28/36 guideline used by many lenders, then solves for
-      the home price that fits your budget once tax and insurance are included. Every figure can be
-      reproduced by hand.
+      the home price that fits your budget once tax, insurance and PMI are included. Every figure
+      can be reproduced by hand.
     </p>
     <p>
       <strong>Step one: the housing budget.</strong> Your gross monthly income is your annual income divided
@@ -189,10 +190,11 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Step two: split the budget between payment and escrow.</strong> The monthly payment has
-      two parts: principal and interest on the loan, and the property tax plus insurance collected in
-      escrow. Tax and insurance are charged as a yearly percentage of the home price, divided by 12 to
-      get the monthly amount. Whatever is left of the housing budget after tax and insurance can go towards
-      principal and interest.
+      up to three parts: principal and interest on the loan, the property tax plus insurance collected
+      in escrow, and PMI when the down payment is under 20 percent of the price. Tax and insurance are
+      a yearly percentage of the home price, and PMI is a yearly percentage of the loan. Each is divided
+      by 12 to get the monthly amount. Whatever is left of the housing budget can go towards principal
+      and interest.
     </p>
     <p>
       <strong>Step three: turn the payment into a loan.</strong> The loan a payment can support is the
@@ -203,11 +205,12 @@ const schemaBreadcrumbs = [
       the number of months.
     </p>
     <p>
-      <strong>Step four: resolve the circularity.</strong> Tax and insurance depend on the home price,
-      but the price depends on the loan, which depends on the budget left after tax and insurance. The
-      calculator handles this by repeating the calculation: it starts the price at your down payment,
-      estimates tax and insurance, recomputes the loan and price, and loops until the price settles. The
-      maximum home price is the final loan plus your down payment.
+      <strong>Step four: solve for the price.</strong> The loan is the price minus your down payment,
+      so the budget is one equation with one unknown. Call the monthly payment per dollar of loan (with
+      PMI if it applies) the loan cost, and the monthly tax and insurance per dollar of price the tax
+      cost. The maximum price is the housing budget plus the down payment times the loan cost, divided
+      by the loan cost plus the tax cost. With the default inputs the loan cost is 0.0067373 and the tax
+      cost is 0.0011667, so the price is 2,800 plus 404.24, divided by 0.0079040, which is about 405,394.
     </p>
   </ContentSection>
 
@@ -225,10 +228,11 @@ const schemaBreadcrumbs = [
       dollar of payment, but it also increases the total interest you pay over the life of the loan.
     </p>
     <p>
-      The estimated monthly payment is broken into principal and interest, and property tax plus
-      insurance. Seeing the split matters because tax and insurance can be a meaningful share of the
-      payment, especially in high-tax areas. When a loan is taken, the total typically equals your
-      housing budget, because the calculator works out the largest home that fully uses that budget.
+      The estimated monthly payment is broken into principal and interest, property tax plus
+      insurance, and PMI if it applies. Seeing the split matters because tax and insurance can be a
+      meaningful share of the payment, especially in high-tax areas. When a loan is taken, the total
+      typically equals your housing budget, because the calculator works out the largest home that
+      fully uses that budget.
     </p>
     <p>
       The binding rule tells you whether your budget is limited by the front-end rule or the
@@ -238,10 +242,10 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Remember that affording the maximum is not the same as being comfortable. The 28/36 rule is a
-      conventional guideline, lenders apply their own standards, and your real costs include
-      maintenance, utilities, and savings goals that this calculator does not model. Use the result
-      as a realistic ceiling, then choose a number that leaves room in your monthly budget. This is
-      a tool, not financial advice.
+      conventional guideline, lenders apply their own standards, and your real costs include HOA
+      dues, closing costs, maintenance, utilities, and savings goals that this calculator does not
+      model. Use the result as a realistic ceiling, then choose a number that leaves room in your
+      monthly budget. This is a tool, not financial advice.
     </p>
   </ContentSection>
 

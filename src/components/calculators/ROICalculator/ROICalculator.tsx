@@ -29,6 +29,8 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
+import { plural } from '../../../lib/plural';
+import { tidyNumber } from '../../../lib/tidyNumber';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function ROICalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<
@@ -48,6 +50,29 @@ export default function ROICalculator() {
   const handleCurrencyChange = (newCurrency: Currency) => {
     setInputs(getDefaultInputs(newCurrency));
   };
+
+  // The other box takes over the same investment
+  const handleModeChange = (inputMode: InputMode) => {
+    if (inputMode === inputs.inputMode) return;
+    const toCents = (value: number) => Math.round(value * 100) / 100;
+    if (inputMode === 'finalValue') {
+      const finalValue = toCents(inputs.initialInvestment + inputs.gainAmount);
+      setInputs({ ...inputs, inputMode, finalValue });
+    } else {
+      const gainAmount = Number.isFinite(inputs.finalValue)
+        ? toCents(inputs.finalValue - inputs.initialInvestment)
+        : inputs.gainAmount;
+      setInputs({ ...inputs, inputMode, gainAmount });
+    }
+  };
+
+  const handleTimeUnitChange = (timePeriodUnit: TimePeriodUnit) => {
+    if (timePeriodUnit === inputs.timePeriodUnit) return;
+    const factor = timePeriodUnit === 'months' ? 12 : 1 / 12;
+    setInputs({ ...inputs, timePeriodUnit, timePeriod: tidyNumber(inputs.timePeriod * factor) });
+  };
+
+  const period = plural(inputs.timePeriod, inputs.timePeriodUnit === 'months' ? 'month' : 'year');
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -87,7 +112,7 @@ export default function ROICalculator() {
                   { value: 'gainAmount' as InputMode, label: 'Gain Amount' },
                 ]}
                 value={inputs.inputMode}
-                onChange={(value) => updateInput('inputMode', value as InputMode)}
+                onChange={(value) => handleModeChange(value as InputMode)}
                 aria-label="Choose input mode"
               />
             </div>
@@ -104,8 +129,11 @@ export default function ROICalculator() {
                   currencySymbol={currencySymbol}
                   min={0}
                   step={100}
-                  value={inputs.finalValue}
-                  onChange={(e) => updateInput('finalValue', Number(e.currentTarget.value))}
+                  value={Number.isFinite(inputs.finalValue) ? inputs.finalValue : ''}
+                  onChange={(e) => {
+                    const { value } = e.currentTarget;
+                    updateInput('finalValue', value === '' ? NaN : Number(value));
+                  }}
                 />
               </div>
             ) : (
@@ -147,7 +175,7 @@ export default function ROICalculator() {
                       { value: 'months' as TimePeriodUnit, label: 'Months' },
                     ]}
                     value={inputs.timePeriodUnit}
-                    onChange={(value) => updateInput('timePeriodUnit', value as TimePeriodUnit)}
+                    onChange={(value) => handleTimeUnitChange(value as TimePeriodUnit)}
                     size="sm"
                     aria-label="Time period unit"
                   />
@@ -163,7 +191,8 @@ export default function ROICalculator() {
             {/* Validity Warning */}
             {!result.isValid && (
               <Alert variant="warning" title="Invalid inputs">
-                Please enter a positive initial investment and a time period greater than zero.
+                Please enter a positive initial investment, a final value or gain, and a time period
+                greater than zero.
               </Alert>
             )}
 
@@ -178,14 +207,7 @@ export default function ROICalculator() {
                       ? `You gained ${formatCurrency(result.totalGainLoss, result.currency)} on your investment`
                       : `You lost ${formatCurrency(Math.abs(result.totalGainLoss), result.currency)} on your investment`
                   }
-                  footer={
-                    <>
-                      Over{' '}
-                      {result.timeInYears === 1
-                        ? '1 year'
-                        : `${result.timeInYears.toLocaleString('en-GB')} years`}
-                    </>
-                  }
+                  footer={<>Over {period}</>}
                 />
 
                 {/* Breakdown Metrics */}
@@ -224,7 +246,7 @@ export default function ROICalculator() {
                 {/* Share & Print Results */}
                 <div className="flex justify-center gap-3 pt-4">
                   <ShareResults
-                    result={`ROI: ${formatPercentage(result.roiPercentage)} | Annualised: ${formatPercentage(result.annualisedROI)} | Gain: ${formatCurrency(result.totalGainLoss, result.currency)} over ${result.timeInYears} year${result.timeInYears === 1 ? '' : 's'}`}
+                    result={`ROI: ${formatPercentage(result.roiPercentage)} | Annualised: ${formatPercentage(result.annualisedROI)} | Gain: ${formatCurrency(result.totalGainLoss, result.currency)} over ${period}`}
                     calculatorName="ROI Calculator"
                   />
                   <PrintResults
@@ -246,7 +268,7 @@ export default function ROICalculator() {
                       { label: 'Annualised ROI', value: formatPercentage(result.annualisedROI) },
                       {
                         label: 'Time Period',
-                        value: `${result.timeInYears} year${result.timeInYears === 1 ? '' : 's'}`,
+                        value: period,
                       },
                     ]}
                   />

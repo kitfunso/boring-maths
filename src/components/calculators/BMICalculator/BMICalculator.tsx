@@ -3,7 +3,7 @@
  *
  * Calculate Body Mass Index with health category classification.
  */
-import { calculateBMI } from './calculations';
+import { calculateBMI, convertUnits } from './calculations';
 import {
   getDefaultInputs,
   BMI_CATEGORIES,
@@ -25,38 +25,13 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
+
 export default function BMICalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorBase<BMIInputs, BMIResult>({
     slug: 'calc-bmi-inputs',
     defaults: getDefaultInputs,
     compute: calculateBMI,
   });
-
-  const handleUnitChange = (system: UnitSystem) => {
-    // Convert values when switching units
-    if (system === 'imperial' && inputs.unitSystem === 'metric') {
-      const totalInches = inputs.heightCm / 2.54;
-      const feet = Math.floor(totalInches / 12);
-      const inches = Math.round(totalInches % 12);
-      const lbs = Math.round(inputs.weightKg / 0.453592);
-      setInputs({
-        ...inputs,
-        unitSystem: 'imperial',
-        heightFeet: feet,
-        heightInches: inches,
-        weightLbs: lbs,
-      });
-    } else if (system === 'metric' && inputs.unitSystem === 'imperial') {
-      const cm = Math.round((inputs.heightFeet * 12 + inputs.heightInches) * 2.54);
-      const kg = Math.round(inputs.weightLbs * 0.453592);
-      setInputs({
-        ...inputs,
-        unitSystem: 'metric',
-        heightCm: cm,
-        weightKg: kg,
-      });
-    }
-  };
 
   const unitOptions = [
     { value: 'metric' as const, label: 'Metric (kg/cm)' },
@@ -93,7 +68,7 @@ export default function BMICalculator() {
               <ButtonGroup
                 options={unitOptions}
                 value={inputs.unitSystem}
-                onChange={(value) => handleUnitChange(value as UnitSystem)}
+                onChange={(value) => setInputs(convertUnits(inputs, value as UnitSystem))}
                 columns={2}
               />
             </div>
@@ -152,8 +127,8 @@ export default function BMICalculator() {
               <Input
                 id="weight"
                 type="number"
-                min={20}
-                max={500}
+                min={inputs.unitSystem === 'metric' ? 20 : 45}
+                max={inputs.unitSystem === 'metric' ? 500 : 1100}
                 value={inputs.unitSystem === 'metric' ? inputs.weightKg : inputs.weightLbs}
                 onChange={(e) => {
                   if (inputs.unitSystem === 'metric') {
@@ -168,10 +143,17 @@ export default function BMICalculator() {
 
           <Divider />
 
+          {result.message && (
+            <Alert variant="info" title="Check your numbers">
+              {result.message}
+            </Alert>
+          )}
+
           {/* Results */}
-          <div className="space-y-6">
+          <div className="space-y-6" hidden={result.message !== null}>
             {/* BMI Score */}
             <div
+              role="status"
               className={`rounded-2xl p-8 text-center border-2 ${getCategoryStyles(result.categoryColor)}`}
             >
               <p className="text-6xl font-bold tabular-nums mb-2">{result.bmi}</p>
@@ -228,9 +210,12 @@ export default function BMICalculator() {
             </Grid>
 
             <Alert variant="info" title="Note:">
-              BMI is a general indicator and doesn't account for muscle mass, bone density, or body
-              composition. Athletes may have a high BMI but low body fat. Consult a healthcare
-              provider for a complete assessment.
+              These categories are for adults aged 18 and over. Children and teenagers need a chart
+              for their age. BMI is a general indicator and doesn't account for muscle mass, bone
+              density, or body composition. Athletes may have a high BMI but low body fat. For
+              people with an Asian, Middle Eastern, Black African or African-Caribbean family
+              background, overweight starts at 23 and obesity at 27.5 (NHS); this result does not
+              use those limits. Consult a healthcare provider for a complete assessment.
             </Alert>
 
             {/* Share & Print Results */}

@@ -27,6 +27,8 @@ export interface FlowRegime {
 }
 
 export interface ReynoldsResult {
+  /** False when a value is 0 or less, or the temperature is outside the range of the fluid. */
+  isValid: boolean;
   reynoldsNumber: number;
   flowRegime: FlowRegime;
   kinematicViscosity: number;
@@ -54,7 +56,7 @@ export const FLOW_REGIMES: FlowRegime[] = [
 // Kinematic viscosity values at 20°C in m²/s
 export const FLUID_VISCOSITIES: Record<FluidType, number> = {
   water: 1.004e-6, // m²/s at 20°C
-  air: 1.516e-5, // m²/s at 20°C
+  air: 1.506e-5, // m²/s at 20°C
   oil: 1.0e-4, // typical hydraulic oil
   custom: 1.0e-6,
 };

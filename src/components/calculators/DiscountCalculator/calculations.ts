@@ -6,6 +6,14 @@ import type { DiscountInputs, DiscountResult } from './types';
 import type { Currency } from '../../../lib/regions';
 import { formatCurrency as formatCurrencyByRegion } from '../../../lib/regions';
 
+const toCents = (value: number) => Math.round(value * 100) / 100;
+
+/** Price paid and amount saved; the saving is what is left, so the two add up to the original. */
+function applyPercentOff(originalPrice: number, percent: number) {
+  const final = toCents(originalPrice - (originalPrice * percent) / 100);
+  return { final, savings: toCents(originalPrice - final) };
+}
+
 /**
  * Calculate discount based on mode
  */
@@ -18,13 +26,12 @@ export function calculateDiscount(inputs: DiscountInputs): DiscountResult {
     case 'percentOff': {
       // Given: original price and discount %
       // Find: final price and savings
-      const discount = (originalPrice * discountPercent) / 100;
-      const final = originalPrice - discount;
+      const { final, savings } = applyPercentOff(originalPrice, discountPercent);
       result = {
         originalPrice,
         discountPercent,
-        discountAmount: Math.round(discount * 100) / 100,
-        finalPrice: Math.round(final * 100) / 100,
+        discountAmount: savings,
+        finalPrice: final,
       };
       break;
     }
@@ -69,6 +76,17 @@ export function calculateDiscount(inputs: DiscountInputs): DiscountResult {
   return result;
 }
 
+/** Message for an input that no sale can have, or null */
+export function findImpossibleInput(inputs: DiscountInputs): string | null {
+  const { mode, originalPrice, discountPercent, finalPrice, savedAmount } = inputs;
+  if (mode === 'percentOff' && discountPercent > 100) return 'A discount cannot be above 100%.';
+  if (mode === 'finalPrice' && finalPrice > originalPrice)
+    return 'The sale price is above the original price, so there is no discount.';
+  if (mode === 'savedAmount' && savedAmount > originalPrice)
+    return 'The amount saved cannot be more than the original price.';
+  return null;
+}
+
 /**
  * Calculate multiple discount scenarios for comparison
  */
@@ -78,8 +96,7 @@ export function calculateDiscountScenarios(
 ): { percent: number; savings: number; final: number }[] {
   return discounts.map((percent) => ({
     percent,
-    savings: Math.round(((originalPrice * percent) / 100) * 100) / 100,
-    final: Math.round(originalPrice * (1 - percent / 100) * 100) / 100,
+    ...applyPercentOff(originalPrice, percent),
   }));
 }
 

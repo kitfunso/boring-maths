@@ -36,6 +36,7 @@ import {
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { plural } from '../../../lib/plural';
 export default function FIRECalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
     FIRECalculatorInputs,
@@ -98,6 +99,10 @@ export default function FIRECalculator() {
     { value: 'moderate' as const, label: 'Moderate' },
     { value: 'aggressive' as const, label: 'Aggressive' },
   ];
+
+  const { requiredRateForTarget, requiredMonthlySavings } = result.savingsRate;
+  const targetIsPossible = inputs.annualIncome > 0 && requiredRateForTarget <= 100;
+  const canReachFIRE = Number.isFinite(result.yearsToFIRE);
 
   // Progress bar width
   const progressWidth = Math.min(result.currentProgress, 100);
@@ -229,17 +234,17 @@ export default function FIRECalculator() {
                   <Slider
                     id="targetAge"
                     min={inputs.currentAge + 1}
-                    max={70}
+                    max={Math.max(70, inputs.currentAge + 1)}
                     step={1}
-                    value={inputs.targetRetirementAge}
+                    value={result.targetAge}
                     onChange={(value) => updateInput('targetRetirementAge', value)}
                   />
                   <div className="flex justify-between text-sm text-[var(--color-muted)] mt-1">
                     <span>{inputs.currentAge + 1}</span>
                     <span className="font-medium text-[var(--color-cream)]">
-                      Age {inputs.targetRetirementAge}
+                      Age {result.targetAge}
                     </span>
-                    <span>70</span>
+                    <span>{Math.max(70, inputs.currentAge + 1)}</span>
                   </div>
                 </div>
                 <div>
@@ -259,7 +264,7 @@ export default function FIRECalculator() {
 
             {/* Advanced Settings */}
             <details className="group">
-              <summary className="cursor-pointer text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <summary className="min-h-6 cursor-pointer text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                 <span>Advanced Settings</span>
                 <svg
                   className="w-4 h-4 transition-transform group-open:rotate-180"
@@ -284,7 +289,7 @@ export default function FIRECalculator() {
                     min={0}
                     max={10}
                     step={0.5}
-                    value={Math.round(inputs.inflationRate * 1000) / 10}
+                    value={Math.round(inputs.inflationRate * 10000) / 100}
                     onBlur={(e) => handlePercentChange('inflationRate', e)}
                     onInput={(e) => handlePercentChange('inflationRate', e)}
                   />
@@ -297,7 +302,7 @@ export default function FIRECalculator() {
                     min={2}
                     max={6}
                     step={0.25}
-                    value={Math.round(inputs.safeWithdrawalRate * 1000) / 10}
+                    value={Math.round(inputs.safeWithdrawalRate * 10000) / 100}
                     onBlur={(e) => handlePercentChange('safeWithdrawalRate', e)}
                     onInput={(e) => handlePercentChange('safeWithdrawalRate', e)}
                   />
@@ -306,14 +311,14 @@ export default function FIRECalculator() {
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor="returnRate">Expected Return (%)</Label>
+                  <Label htmlFor="returnRate">Expected Return before Inflation (%)</Label>
                   <Input
                     id="returnRate"
                     type="number"
                     min={1}
                     max={15}
                     step={0.5}
-                    value={Math.round(inputs.expectedReturn * 1000) / 10}
+                    value={Math.round(inputs.expectedReturn * 10000) / 100}
                     onBlur={(e) => handlePercentChange('expectedReturn', e)}
                     onInput={(e) => handlePercentChange('expectedReturn', e)}
                   />
@@ -330,12 +335,12 @@ export default function FIRECalculator() {
             <ResultCard
               label="Your FIRE Number"
               value={formatCompact(result.totalNeeded, result.currency)}
-              subtitle={`Based on ${formatCurrency(inputs.desiredRetirementExpenses, result.currency)}/year expenses with ${formatPercent(inputs.safeWithdrawalRate * 100)} withdrawal rate`}
+              subtitle={`Based on ${formatCurrency(inputs.desiredRetirementExpenses, result.currency)}/year expenses with ${Math.round(inputs.safeWithdrawalRate * 10000) / 100}% withdrawal rate`}
               footer={
                 <>
                   Time to FIRE:{' '}
                   <span className="font-semibold">{formatYears(result.yearsToFIRE)}</span>
-                  {result.yearsToFIRE !== Infinity && (
+                  {canReachFIRE && (
                     <span className="text-[var(--color-muted)]">
                       {' '}
                       (age {Math.round(result.ageAtFIRE)})
@@ -345,53 +350,64 @@ export default function FIRECalculator() {
               }
             />
 
+            <p className="text-sm text-[var(--color-muted)]">
+              All amounts are in today's money. The plan assumes you raise your monthly investment
+              with inflation each year.
+            </p>
+
             {/* Target vs Projected Age Comparison */}
-            {result.yearsToFIRE !== Infinity &&
-              Math.round(result.ageAtFIRE) !== inputs.targetRetirementAge && (
-                <Alert
-                  variant={
-                    Math.round(result.ageAtFIRE) <= inputs.targetRetirementAge
-                      ? 'success'
-                      : 'warning'
-                  }
-                  title={
-                    Math.round(result.ageAtFIRE) <= inputs.targetRetirementAge
-                      ? 'On Track!'
-                      : 'Target Adjustment Needed'
-                  }
-                >
-                  {Math.round(result.ageAtFIRE) < inputs.targetRetirementAge ? (
-                    <p>
-                      Great news! At your current savings rate, you'll reach FIRE at age{' '}
-                      <strong>{Math.round(result.ageAtFIRE)}</strong>,{' '}
-                      <strong>
-                        {inputs.targetRetirementAge - Math.round(result.ageAtFIRE)} years earlier
-                      </strong>{' '}
-                      than your target of age {inputs.targetRetirementAge}.
-                    </p>
-                  ) : (
-                    <p>
-                      Your target retirement age is <strong>{inputs.targetRetirementAge}</strong>,
-                      but at your current savings rate, you'll reach FIRE at age{' '}
-                      <strong>{Math.round(result.ageAtFIRE)}</strong>,{' '}
-                      <strong>
-                        {Math.round(result.ageAtFIRE) - inputs.targetRetirementAge} years later
-                      </strong>
-                      . To retire by {inputs.targetRetirementAge}, you need a{' '}
-                      <strong>{formatPercent(result.savingsRate.requiredRateForTarget)}</strong>{' '}
-                      savings rate
-                      {result.savingsRate.monthlyShortfall > 0 && (
-                        <>
-                          {' '}
-                          (+{formatCurrency(result.savingsRate.monthlyShortfall, result.currency)}
-                          /month)
-                        </>
-                      )}
-                      .
-                    </p>
-                  )}
-                </Alert>
-              )}
+            {canReachFIRE && Math.round(result.ageAtFIRE) !== result.targetAge && (
+              <Alert
+                variant={Math.round(result.ageAtFIRE) <= result.targetAge ? 'success' : 'warning'}
+                title={
+                  Math.round(result.ageAtFIRE) <= result.targetAge
+                    ? 'On Track!'
+                    : 'Target Adjustment Needed'
+                }
+              >
+                {Math.round(result.ageAtFIRE) < result.targetAge ? (
+                  <p>
+                    Great news! At your current savings rate, you'll reach FIRE at age{' '}
+                    <strong>{Math.round(result.ageAtFIRE)}</strong>,{' '}
+                    <strong>
+                      {plural(result.targetAge - Math.round(result.ageAtFIRE), 'year')} earlier
+                    </strong>{' '}
+                    than your target of age {result.targetAge}.
+                  </p>
+                ) : (
+                  <p>
+                    Your target retirement age is <strong>{result.targetAge}</strong>, but at your
+                    current savings rate, you'll reach FIRE at age{' '}
+                    <strong>{Math.round(result.ageAtFIRE)}</strong>,{' '}
+                    <strong>
+                      {plural(Math.round(result.ageAtFIRE) - result.targetAge, 'year')} later
+                    </strong>
+                    . To retire by {result.targetAge}, you need{' '}
+                    {targetIsPossible ? (
+                      <>
+                        a <strong>{formatPercent(requiredRateForTarget)}</strong> savings rate
+                      </>
+                    ) : (
+                      <>
+                        to invest{' '}
+                        <strong>
+                          {formatCurrency(requiredMonthlySavings, result.currency)}/month
+                        </strong>
+                        , more than your income
+                      </>
+                    )}
+                    {result.savingsRate.monthlyShortfall > 0 && (
+                      <>
+                        {' '}
+                        (+{formatCurrency(result.savingsRate.monthlyShortfall, result.currency)}
+                        /month)
+                      </>
+                    )}
+                    .
+                  </p>
+                )}
+              </Alert>
+            )}
 
             {/* Progress Bar */}
             <div className="bg-[var(--color-night)] rounded-xl p-6">
@@ -419,21 +435,23 @@ export default function FIRECalculator() {
             <Grid responsive={{ sm: 2, md: 4 }} gap="md">
               <MetricCard
                 label="Years to FIRE"
-                value={result.yearsToFIRE === Infinity ? '∞' : result.yearsToFIRE.toFixed(1)}
-                sublabel={
-                  result.yearsToFIRE !== Infinity
-                    ? `Age ${Math.round(result.ageAtFIRE)}`
-                    : 'Increase savings'
-                }
+                value={canReachFIRE ? result.yearsToFIRE.toFixed(1) : '∞'}
+                sublabel={canReachFIRE ? `Age ${Math.round(result.ageAtFIRE)}` : 'Increase savings'}
               />
               <MetricCard
                 label="Savings Rate"
                 value={`${result.savingsRate.currentRate.toFixed(0)}%`}
-                sublabel={result.savingsRate.currentRate >= 50 ? 'Excellent!' : 'Target: 50%+'}
+                sublabel={
+                  result.savingsRate.currentRate > 100
+                    ? 'More than your income: check the numbers'
+                    : result.savingsRate.currentRate >= 50
+                      ? 'Excellent!'
+                      : 'Target: 50%+'
+                }
               />
               <MetricCard
                 label="Monthly at FIRE"
-                value={formatCompact(result.monthlyPassiveIncome, result.currency)}
+                value={formatCurrency(result.monthlyPassiveIncome, result.currency)}
                 sublabel="passive income"
               />
               <MetricCard
@@ -504,11 +522,16 @@ export default function FIRECalculator() {
               <Grid responsive={{ sm: 1, md: 2 }} gap="md">
                 <div>
                   <div className="text-sm text-[var(--color-muted)] mb-1">
-                    To retire by age {inputs.targetRetirementAge}, you need:
+                    To retire by age {result.targetAge}, you need:
                   </div>
                   <div className="text-2xl font-bold text-[var(--color-cream)]">
-                    {formatPercent(result.savingsRate.requiredRateForTarget)} savings rate
+                    {targetIsPossible
+                      ? `${formatPercent(requiredRateForTarget)} savings rate`
+                      : `${formatCurrency(requiredMonthlySavings, result.currency)}/month`}
                   </div>
+                  {!targetIsPossible && (
+                    <div className="text-sm text-amber-400 mt-1">Not possible on this income</div>
+                  )}
                   {result.savingsRate.monthlyShortfall > 0 && (
                     <div className="text-sm text-amber-400 mt-1">
                       +{formatCurrency(result.savingsRate.monthlyShortfall, result.currency)}/month
@@ -516,25 +539,27 @@ export default function FIRECalculator() {
                     </div>
                   )}
                 </div>
-                <div>
-                  <div className="text-sm text-[var(--color-muted)] mb-1">
-                    At FIRE, your portfolio will be:
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Your contributions:</span>
-                      <span className="text-[var(--color-cream)]">
-                        {formatCurrency(result.totalContributions, result.currency)}
-                      </span>
+                {canReachFIRE && (
+                  <div>
+                    <div className="text-sm text-[var(--color-muted)] mb-1">
+                      At FIRE, your portfolio will be:
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--color-muted)]">Investment growth:</span>
-                      <span className="text-green-400">
-                        +{formatCurrency(result.totalGrowth, result.currency)}
-                      </span>
+                    <div className="space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-[var(--color-muted)]">Your contributions:</span>
+                        <span className="text-[var(--color-cream)]">
+                          {formatCurrency(result.totalContributions, result.currency)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[var(--color-muted)]">Investment growth:</span>
+                        <span className="text-green-400">
+                          +{formatCurrency(result.totalGrowth, result.currency)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </Grid>
             </div>
 
@@ -550,8 +575,8 @@ export default function FIRECalculator() {
                   );
                   if (!projection) return null;
 
-                  const barWidth = Math.min((projection.savings / result.totalNeeded) * 100, 100);
                   const isFIREd = projection.savings >= result.totalNeeded;
+                  const barWidth = isFIREd ? 100 : (projection.savings / result.totalNeeded) * 100;
 
                   return (
                     <div key={years} className="flex items-center gap-4">
@@ -588,14 +613,14 @@ export default function FIRECalculator() {
                 <li>Consider a 3.5% withdrawal rate for early retirement (40+ years)</li>
                 <li>Geographic arbitrage can dramatically lower your FIRE number</li>
                 <li>Include healthcare costs in your expense calculations</li>
-                <li>Keep 2-3 years of expenses in cash to avoid selling during downturns</li>
+                <li>Keep 1-3 years of expenses in cash to avoid selling during downturns</li>
               </ul>
             </Alert>
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`My FIRE Number: ${formatCurrency(result.totalNeeded, result.currency)} - ${formatYears(result.yearsToFIRE)} to financial independence (age ${Math.round(result.ageAtFIRE)}) with ${formatPercent(result.savingsRate.currentRate)} savings rate`}
+                result={`My FIRE Number: ${formatCurrency(result.totalNeeded, result.currency)} - ${canReachFIRE ? `${formatYears(result.yearsToFIRE)} to financial independence (age ${Math.round(result.ageAtFIRE)})` : 'not reached on this plan'} with ${formatPercent(result.savingsRate.currentRate)} savings rate`}
                 calculatorName="FIRE Calculator"
               />
             </div>

@@ -7,7 +7,7 @@ export interface DateRange {
   readonly to: string; // ISO yyyy-mm-dd inclusive
 }
 
-export const PEAK_RANGES_2026: readonly DateRange[] = [
+export const PEAK_RANGES: readonly DateRange[] = [
   { from: '2026-01-01', to: '2026-01-04' },
   { from: '2026-02-13', to: '2026-02-15' },
   { from: '2026-02-20', to: '2026-02-22' },
@@ -37,19 +37,46 @@ export const PEAK_RANGES_2026: readonly DateRange[] = [
   { from: '2026-12-12', to: '2026-12-13' },
   { from: '2026-12-18', to: '2026-12-24' },
   { from: '2026-12-26', to: '2026-12-31' },
+  { from: '2027-01-01', to: '2027-01-03' },
+  { from: '2027-02-11', to: '2027-02-14' },
+  { from: '2027-02-18', to: '2027-02-22' },
+  { from: '2027-03-25', to: '2027-03-29' },
+  { from: '2027-04-02', to: '2027-04-04' },
+  { from: '2027-04-08', to: '2027-04-12' },
+  { from: '2027-04-29', to: '2027-05-03' },
+  { from: '2027-05-27', to: '2027-05-31' },
+  { from: '2027-06-04', to: '2027-06-06' },
+  { from: '2027-06-18', to: '2027-06-20' },
+  { from: '2027-06-25', to: '2027-06-27' },
+  { from: '2027-07-03', to: '2027-07-05' },
+  { from: '2027-07-09', to: '2027-07-12' },
+  { from: '2027-07-14', to: '2027-07-19' },
+  { from: '2027-07-21', to: '2027-07-31' },
+  { from: '2027-08-01', to: '2027-08-31' },
+  { from: '2027-09-03', to: '2027-09-05' },
+  { from: '2027-09-10', to: '2027-09-12' },
+  { from: '2027-09-17', to: '2027-09-19' },
+  { from: '2027-09-24', to: '2027-09-26' },
+  { from: '2027-10-21', to: '2027-10-24' },
+  { from: '2027-10-28', to: '2027-10-31' },
+  { from: '2027-11-20', to: '2027-11-20' },
+  { from: '2027-11-28', to: '2027-11-29' },
+  { from: '2027-12-11', to: '2027-12-12' },
+  { from: '2027-12-17', to: '2027-12-24' },
+  { from: '2027-12-26', to: '2027-12-31' },
 ];
 
-export const CALENDAR_PUBLISHED_THROUGH = '2026-12-31';
+export const CALENDAR_PUBLISHED_THROUGH = '2027-12-31';
 
 /** Shown in the UI so users know how fresh the guide data is. */
-export const DATA_LAST_VERIFIED = '2026-07-19';
+export const DATA_LAST_VERIFIED = '2026-12-24';
 
 function toUtc(iso: string): number {
   return Date.parse(`${iso}T00:00:00Z`);
 }
 
 /** Built once at module load so isPeakIsoDate stays a cheap per-call lookup. */
-const PEAK_INTERVALS: readonly { start: number; end: number }[] = PEAK_RANGES_2026.map((r) => ({
+const PEAK_INTERVALS: readonly { start: number; end: number }[] = PEAK_RANGES.map((r) => ({
   start: toUtc(r.from),
   end: toUtc(r.to),
 }));

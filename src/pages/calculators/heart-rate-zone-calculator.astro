@@ -95,7 +95,7 @@ const faqs = [
   {
     question: 'Why are my Karvonen zones different from percentage zones?',
     answer:
-      'The Karvonen method includes resting heart rate in the calculation, which shifts zones higher. Someone with a low resting heart rate (e.g., 50 BPM) has a larger heart rate reserve, so their zones will be wider and slightly higher than the simple percentage method. The Karvonen method is generally more accurate for fit individuals.',
+      'The Karvonen method includes resting heart rate in the calculation, which shifts zones higher. Someone with a low resting heart rate (e.g., 50 BPM) gets narrower zones that start higher than with the simple percentage method. At a max of 190 BPM, Zone 2 is 134-148 BPM with Karvonen and 114-133 BPM with percentages. The Karvonen method is generally more accurate for fit individuals.',
   },
 ];
 
@@ -120,22 +120,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      { name: 'Enter your age', text: 'Input your age to estimate your maximum heart rate.' },
-      {
-        name: 'Add resting heart rate',
-        text: 'Enter your resting heart rate for Karvonen method accuracy.',
-      },
-      {
-        name: 'Choose a method',
-        text: 'Select Max HR Percentage or Karvonen for zone calculation.',
-      },
-      {
-        name: 'View your zones',
-        text: 'See your 5 personalized heart rate training zones with BPM ranges.',
-      },
-    ]}
-    estimatedTime="PT1M"
   />
 
   <HeroSection

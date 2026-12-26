@@ -4,7 +4,12 @@
 
 import { describe, it, expect } from 'vitest';
 import { calculateBirthdayPartyBudget } from '../../src/components/calculators/BirthdayPartyBudget/calculations';
-import { getDefaultInputs } from '../../src/components/calculators/BirthdayPartyBudget/types';
+import {
+  cakeServingsFor,
+  DECORATION_COSTS,
+  ENTERTAINMENT_COSTS,
+  getDefaultInputs,
+} from '../../src/components/calculators/BirthdayPartyBudget/types';
 
 describe('BirthdayPartyBudgetCalculator', () => {
   describe('calculateBirthdayPartyBudget', () => {
@@ -48,6 +53,31 @@ describe('BirthdayPartyBudgetCalculator', () => {
       const result2 = calculateBirthdayPartyBudget(inputs);
 
       expect(result1).toEqual(result2);
+    });
+
+    it('starts a simple party without paid entertainment and an elaborate one with it', () => {
+      const cost = (style: 'simple' | 'themed' | 'elaborate') =>
+        DECORATION_COSTS.USD[style] + ENTERTAINMENT_COSTS.USD[style];
+      expect(ENTERTAINMENT_COSTS.USD.simple).toBe(0);
+      expect(cost('simple')).toBeLessThan(cost('themed'));
+      expect(cost('themed')).toBeLessThan(cost('elaborate'));
+    });
+
+    it.each([
+      [4, 8],
+      [12, 16],
+      [15, 20],
+      [30, 36],
+      [100, 40],
+    ])('orders cake for %i kids: %i servings', (kids, servings) => {
+      expect(cakeServingsFor(kids)).toBe(servings);
+    });
+
+    it.each([0, -3])('gives finite figures for %i kids', (numberOfKids) => {
+      const r = calculateBirthdayPartyBudget({ ...getDefaultInputs(), numberOfKids });
+      expect(r.costPerChild).toBe(0);
+      expect(r.goodyBagsTotal).toBe(0);
+      expect(JSON.stringify(r)).not.toContain('null'); // NaN and Infinity become null in JSON
     });
   });
 });

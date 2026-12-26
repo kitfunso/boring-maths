@@ -13,12 +13,11 @@ import {
 } from './calculations';
 import {
   getDefaultInputs,
-  US_STATES,
   STANDARD_ANNUAL_HOURS,
   type W2To1099CalculatorInputs,
   type InputMode,
 } from './types';
-import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid, Select, Alert } from '../../ui';
+import { ThemeProvider, Card, CalculatorHeader, Label, Input, Grid, Alert } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 export default function W2To1099Calculator() {
@@ -85,7 +84,7 @@ export default function W2To1099Calculator() {
                   W2 Hourly Rate
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     $
                   </span>
                   <Input
@@ -97,7 +96,7 @@ export default function W2To1099Calculator() {
                     step={1}
                     className="pl-8"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute right-14 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
                     /hr
                   </span>
                 </div>
@@ -108,7 +107,7 @@ export default function W2To1099Calculator() {
                   W2 Annual Salary
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                     $
                   </span>
                   <Input
@@ -120,7 +119,7 @@ export default function W2To1099Calculator() {
                     step={1000}
                     className="pl-8"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                  <span className="absolute right-14 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
                     /year
                   </span>
                 </div>
@@ -134,9 +133,11 @@ export default function W2To1099Calculator() {
               </h3>
               <Grid responsive={{ sm: 1, md: 2 }} gap="md">
                 <div>
-                  <Label htmlFor="healthInsuranceMonthly">Health Insurance (monthly cost)</Label>
+                  <Label htmlFor="healthInsuranceMonthly">
+                    Health Insurance (employer pays, monthly)
+                  </Label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       $
                     </span>
                     <Input
@@ -151,7 +152,9 @@ export default function W2To1099Calculator() {
                       className="pl-8"
                     />
                   </div>
-                  <p className="text-xs text-[var(--color-muted)] mt-1">Typical: $500-800/month</p>
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    2026 average: $678 single, $1,736 family (KFF)
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="retirement401kMatch">401k Employer Match (%)</Label>
@@ -186,7 +189,7 @@ export default function W2To1099Calculator() {
                 <div>
                   <Label htmlFor="otherBenefitsAnnual">Other Benefits (annual)</Label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[var(--color-muted)]">
                       $
                     </span>
                     <Input
@@ -208,177 +211,189 @@ export default function W2To1099Calculator() {
               </Grid>
             </div>
 
-            {/* State Selection */}
-            <div>
-              <Label htmlFor="state">State</Label>
-              <Select
-                id="state"
-                value={inputs.state}
-                onChange={(value) => updateInput('state', value)}
-                options={US_STATES.map((s) => ({ value: s.value, label: s.label }))}
-              />
-            </div>
+            <p className="text-sm text-[var(--color-muted)]">
+              Income tax, federal and state, is left out on both sides. The rate matches your W2 pay
+              before income tax.
+            </p>
           </div>
 
           {/* Results Section */}
-          <div className="space-y-6">
-            {/* Main Result */}
-            <div className="rounded-2xl p-6 border-2 bg-green-950/50 border-green-500/30">
-              <div className="text-center">
-                <p className="text-sm text-[var(--color-muted)] mb-1">Equivalent 1099 Rate</p>
-                <p className="text-4xl md:text-5xl font-display font-bold text-green-400">
-                  {formatHourlyRate(result.equivalent1099Hourly)}
-                </p>
-                <p className="text-lg text-[var(--color-cream)] mt-2">
-                  {formatCurrency(result.equivalent1099Annual)}/year
-                </p>
-                <p className="text-sm text-[var(--color-muted)] mt-2">
-                  {formatMultiplier(result.multiplier)} your W2 rate
-                </p>
-              </div>
-            </div>
-
-            {/* Rate Comparison */}
-            <Grid responsive={{ sm: 1, md: 2 }} gap="md">
-              <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                <p className="text-xs text-[var(--color-muted)] mb-1">W2 Rate</p>
-                <p className="text-2xl font-bold text-[var(--color-cream)]">
-                  {formatHourlyRate(result.w2HourlyRate)}
-                </p>
-                <p className="text-sm text-[var(--color-subtle)]">
-                  {formatCurrency(result.w2AnnualSalary)}/year
-                </p>
-              </div>
-              <div className="bg-green-950/30 rounded-xl p-4 border border-green-500/30">
-                <p className="text-xs text-[var(--color-muted)] mb-1">1099 Rate Needed</p>
-                <p className="text-2xl font-bold text-green-400">
-                  {formatHourlyRate(result.equivalent1099Hourly)}
-                </p>
-                <p className="text-sm text-green-400/80">
-                  {formatCurrency(result.equivalent1099Annual)}/year
-                </p>
-              </div>
-            </Grid>
-
-            {/* Multiplier Info */}
-            <Alert variant="tip" title="The typical multiplier is 1.25x-1.5x">
-              Your rate of {formatMultiplier(result.multiplier)} means you need to charge{' '}
-              {formatHourlyRate(result.equivalent1099Hourly)} as a contractor to match your W2 total
-              compensation of {formatCurrency(result.totalW2Value)}/year.
+          {result.w2AnnualSalary <= 0 ? (
+            <Alert variant="info" title="Enter your W2 pay">
+              Type your hourly rate or yearly salary to see the matching 1099 rate.
             </Alert>
-
-            {/* Cost Breakdown */}
-            <div>
-              <h3 className="text-lg font-semibold text-[var(--color-cream)] mb-4">
-                Cost Breakdown
-              </h3>
-              <div className="bg-white/5 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[400px]">
-                    <thead>
-                      <tr className="border-b border-white/10">
-                        <th className="text-left px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                          Item
-                        </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                          W2 Value
-                        </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
-                          1099 Cost
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.breakdown.map((item, index) => (
-                        <tr key={index} className="border-b border-white/5 last:border-0">
-                          <td className="px-4 py-3">
-                            <p className="text-sm text-[var(--color-subtle)]">{item.label}</p>
-                            {item.note && (
-                              <p className="text-xs text-[var(--color-muted)]">{item.note}</p>
-                            )}
-                          </td>
-                          <td className="text-right px-4 py-3 text-sm text-[var(--color-cream)] tabular-nums">
-                            {item.w2Value > 0 ? formatCurrency(item.w2Value) : '-'}
-                          </td>
-                          <td className="text-right px-4 py-3 text-sm font-medium tabular-nums">
-                            {item.contractorCost > 0 ? (
-                              <span
-                                className={
-                                  item.label === 'Base Salary'
-                                    ? 'text-[var(--color-cream)]'
-                                    : 'text-amber-400'
-                                }
-                              >
-                                {formatCurrency(item.contractorCost)}
-                              </span>
-                            ) : (
-                              '-'
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-white/5">
-                        <td className="px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
-                          Total
-                        </td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
-                          {formatCurrency(result.totalW2Value)}
-                        </td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-green-400">
-                          {formatCurrency(result.w2AnnualSalary + result.totalAdditionalCosts)}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
+          ) : (
+            <div className="space-y-6">
+              {/* Main Result */}
+              <div className="rounded-2xl p-6 border-2 bg-green-950/50 border-green-500/30">
+                <div role="status" className="text-center">
+                  <p className="text-sm text-[var(--color-muted)] mb-1">Equivalent 1099 Rate</p>
+                  <p className="text-4xl md:text-5xl font-display font-bold text-green-400">
+                    {formatHourlyRate(result.equivalent1099Hourly)}
+                  </p>
+                  <p className="text-lg text-[var(--color-cream)] mt-2">
+                    {formatCurrency(result.equivalent1099Annual)}/year
+                  </p>
+                  <p className="text-sm text-[var(--color-muted)]">
+                    at {result.annualBillableHours.toLocaleString('en-US')} billed hours (85% of
+                    2,080)
+                  </p>
+                  <p className="text-sm text-[var(--color-muted)] mt-2">
+                    {formatMultiplier(result.multiplier)} your W2 rate
+                  </p>
                 </div>
               </div>
-            </div>
 
-            {/* Key Insights */}
-            <div className="bg-white/5 rounded-xl p-4">
-              <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">Key Insights</h4>
-              <Grid responsive={{ sm: 2, md: 4 }} gap="sm">
-                <div>
-                  <p className="text-xs text-[var(--color-muted)]">SE Tax</p>
-                  <p className="text-lg font-semibold text-amber-400">
-                    {formatCurrency(result.selfEmploymentTax)}
+              {/* Rate Comparison */}
+              <Grid responsive={{ sm: 1, md: 2 }} gap="md">
+                <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                  <p className="text-xs text-[var(--color-muted)] mb-1">W2 Rate</p>
+                  <p className="text-2xl font-bold text-[var(--color-cream)]">
+                    {formatHourlyRate(result.w2HourlyRate)}
+                  </p>
+                  <p className="text-sm text-[var(--color-subtle)]">
+                    {formatCurrency(result.w2AnnualSalary)}/year
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs text-[var(--color-muted)]">Benefits Lost</p>
-                  <p className="text-lg font-semibold text-amber-400">
-                    {formatCurrency(
-                      result.healthInsuranceCost +
-                        result.retirementMatchLoss +
-                        result.ptoValue +
-                        result.otherBenefitsLoss
-                    )}
+                <div className="bg-green-950/30 rounded-xl p-4 border border-green-500/30">
+                  <p className="text-xs text-[var(--color-muted)] mb-1">1099 Rate Needed</p>
+                  <p className="text-2xl font-bold text-green-400">
+                    {formatHourlyRate(result.equivalent1099Hourly)}
                   </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--color-muted)]">Billable Hours</p>
-                  <p className="text-lg font-semibold text-[var(--color-cream)]">
-                    {result.annualBillableHours}/yr
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--color-muted)]">Multiplier</p>
-                  <p className="text-lg font-semibold text-green-400">
-                    {formatMultiplier(result.multiplier)}
+                  <p className="text-sm text-green-400/80">
+                    {formatCurrency(result.equivalent1099Annual)}/year
                   </p>
                 </div>
               </Grid>
-            </div>
 
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`W2 to 1099: ${formatHourlyRate(result.w2HourlyRate)} W2 = ${formatHourlyRate(result.equivalent1099Hourly)} as a contractor (${formatMultiplier(result.multiplier)} multiplier). Total W2 value: ${formatCurrency(result.totalW2Value)}/year.`}
-                calculatorName="W2 to 1099 Calculator"
-              />
+              {/* Multiplier Info */}
+              <Alert
+                variant="tip"
+                title="Typical: 1.3x with no benefits, 1.5x to 1.7x with a full package"
+              >
+                Your rate of {formatMultiplier(result.multiplier)} means you need to charge{' '}
+                {formatHourlyRate(result.equivalent1099Hourly)} as a contractor to match your W2
+                total compensation of {formatCurrency(result.totalW2Value)}/year.
+              </Alert>
+
+              {/* Cost Breakdown */}
+              <div>
+                <h3 className="text-lg font-semibold text-[var(--color-cream)] mb-4">
+                  Cost Breakdown
+                </h3>
+                <div className="bg-white/5 rounded-xl overflow-hidden">
+                  <div
+                    className="overflow-x-auto"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Table, scrolls sideways"
+                  >
+                    <table className="w-full ">
+                      <thead>
+                        <tr className="border-b border-white/10">
+                          <th className="text-left px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                            Item
+                          </th>
+                          <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                            W2 Value
+                          </th>
+                          <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                            1099 Cost
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.breakdown.map((item, index) => (
+                          <tr key={index} className="border-b border-white/5 last:border-0">
+                            <td className="px-2 sm:px-4 py-3">
+                              <p className="text-sm text-[var(--color-subtle)]">{item.label}</p>
+                              {item.note && (
+                                <p className="text-xs text-[var(--color-muted)]">{item.note}</p>
+                              )}
+                            </td>
+                            <td className="text-right px-2 sm:px-4 py-3 text-sm text-[var(--color-cream)] tabular-nums">
+                              {item.w2Value > 0 ? formatCurrency(item.w2Value) : '-'}
+                            </td>
+                            <td className="text-right px-2 sm:px-4 py-3 text-sm font-medium tabular-nums">
+                              {item.contractorCost > 0 ? (
+                                <span
+                                  className={
+                                    item.label === 'Base Salary'
+                                      ? 'text-[var(--color-cream)]'
+                                      : 'text-amber-400'
+                                  }
+                                >
+                                  {formatCurrency(item.contractorCost)}
+                                </span>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-white/5">
+                          <td className="px-2 sm:px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
+                            Total
+                          </td>
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-[var(--color-cream)]">
+                            {formatCurrency(result.totalW2Value)}
+                          </td>
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-green-400">
+                            {formatCurrency(result.equivalent1099Annual)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Key Insights */}
+              <div className="bg-white/5 rounded-xl p-4">
+                <h4 className="text-sm font-medium text-[var(--color-muted)] mb-3">Key Insights</h4>
+                <Grid responsive={{ sm: 2, md: 4 }} gap="sm">
+                  <div>
+                    <p className="text-xs text-[var(--color-muted)]">SE Tax</p>
+                    <p className="text-lg font-semibold text-amber-400">
+                      {formatCurrency(result.selfEmploymentTax)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--color-muted)]">Benefits Lost</p>
+                    <p className="text-lg font-semibold text-amber-400">
+                      {formatCurrency(
+                        result.healthInsuranceCost +
+                          result.retirementMatchLoss +
+                          result.ptoValue +
+                          result.otherBenefitsLoss
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--color-muted)]">Billable Hours</p>
+                    <p className="text-lg font-semibold text-[var(--color-cream)]">
+                      {result.annualBillableHours}/yr
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--color-muted)]">Multiplier</p>
+                    <p className="text-lg font-semibold text-green-400">
+                      {formatMultiplier(result.multiplier)}
+                    </p>
+                  </div>
+                </Grid>
+              </div>
+
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`W2 to 1099: ${formatHourlyRate(result.w2HourlyRate)} W2 = ${formatHourlyRate(result.equivalent1099Hourly)} as a contractor (${formatMultiplier(result.multiplier)} multiplier). Total W2 value: ${formatCurrency(result.totalW2Value)}/year.`}
+                  calculatorName="W2 to 1099 Calculator"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

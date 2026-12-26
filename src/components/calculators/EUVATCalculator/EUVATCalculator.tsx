@@ -44,6 +44,12 @@ export default function EUVATCalculator() {
   const selectedCountry = getCountryByCode(inputs.countryCode) || EU_COUNTRIES[0];
   const availableRates = getAllRatesForCountry(selectedCountry);
 
+  // The top 10 with equal rates kept together, and the chosen country
+  const byRate = EU_COUNTRIES.slice().sort((a, b) => b.standardRate - a.standardRate);
+  const comparedCountries = byRate.filter(
+    (c) => c.standardRate >= byRate[9].standardRate || c.code === selectedCountry.code
+  );
+
   const modeOptions = [
     { value: 'add', label: 'Add VAT' },
     { value: 'remove', label: 'Remove VAT' },
@@ -199,42 +205,48 @@ export default function EUVATCalculator() {
               <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
                 EU Standard VAT Rates Comparison
               </h3>
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Table, scrolls sideways"
+              >
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-[var(--color-muted)] text-xs uppercase tracking-wider border-b border-white/10">
                       <th className="text-left py-2">Country</th>
                       <th className="text-right py-2">Standard</th>
-                      <th className="text-right py-2">Your Amount</th>
+                      <th className="text-right py-2">
+                        {inputs.mode === 'add' ? 'With VAT' : 'Without VAT'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
-                    {EU_COUNTRIES.slice()
-                      .sort((a, b) => b.standardRate - a.standardRate)
-                      .slice(0, 10)
-                      .map((country) => {
-                        const vatForCountry = inputs.amount * (country.standardRate / 100);
-                        const isSelected = country.code === inputs.countryCode;
-                        return (
-                          <tr key={country.code} className={isSelected ? 'bg-blue-900/30' : ''}>
-                            <td className="py-2">{country.name}</td>
-                            <td className="text-right py-2 font-medium">{country.standardRate}%</td>
-                            <td className="text-right py-2 tabular-nums text-blue-400">
-                              {formatCurrency(
-                                inputs.mode === 'add'
-                                  ? inputs.amount + vatForCountry
-                                  : inputs.amount / (1 + country.standardRate / 100)
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                    {comparedCountries.map((country) => {
+                      const forCountry = calculateVAT({
+                        ...inputs,
+                        countryCode: country.code,
+                        vatRate: country.standardRate,
+                      });
+                      const isSelected = country.code === inputs.countryCode;
+                      return (
+                        <tr key={country.code} className={isSelected ? 'bg-blue-900/30' : ''}>
+                          <td className="py-2">{country.name}</td>
+                          <td className="text-right py-2 font-medium">{country.standardRate}%</td>
+                          <td className="text-right py-2 tabular-nums text-blue-400">
+                            {formatCurrency(
+                              inputs.mode === 'add' ? forCountry.grossAmount : forCountry.netAmount
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
               <p className="text-xs text-[var(--color-muted)] mt-3">
-                Showing top 10 EU countries by VAT rate. Hungary has the highest (27%), Luxembourg
-                the lowest (17%).
+                Showing the EU countries with the highest rates, and the one you chose. Hungary has
+                the highest (27%), Luxembourg the lowest (17%).
               </p>
             </div>
 

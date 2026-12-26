@@ -18,9 +18,9 @@ import { getAffiliatesForCalculator } from '../../lib/affiliates';
 const affiliateConfig = getAffiliatesForCalculator('fire-calculator');
 
 // SEO Configuration
-const title = 'Free FIRE Calculator: Find Your Early Retirement Number | Boring Math';
+const title = 'Free FIRE Calculator: Find Your Early Retirement Number';
 const description =
-  'To retire at 50 spending £30,000/year you need roughly £750,000 invested (using the 4% rule). At a 50% savings rate on a £60,000 salary that takes about 17 years. Calculator models your FIRE number, timeline, and safe withdrawal rate.';
+  'To retire at 50 spending £30,000/year you need roughly £750,000 invested (using the 4% rule). See your FIRE number, timeline, and safe withdrawal rate.';
 const keywords =
   'FIRE calculator, financial independence calculator, retire early calculator, FIRE number, 25x rule, 4% rule calculator, lean FIRE, fat FIRE, coast FIRE, early retirement calculator';
 const canonicalURL = '/calculators/fire-calculator';
@@ -90,7 +90,7 @@ const faqs = [
   {
     question: 'How do I increase my savings rate for FIRE?',
     answer:
-      'Savings rate = (Income - Expenses) / Income. You can increase it by: 1) Reducing expenses - housing (house hack, relocate to LCOL area), transportation (used cars, biking), and food are the big three. 2) Increasing income - negotiate raises, switch jobs, start side hustles, develop high-income skills. 3) Avoiding lifestyle inflation - when income rises, save the difference. The FIRE community targets 50%+ savings rates; every 10% increase in savings rate significantly accelerates your FIRE date.',
+      'Savings rate = (Income - Expenses) / Income, using income after tax. This calculator shows your monthly investment as a share of the income you enter. You can increase it by: 1) Reducing expenses - housing (house hack, relocate to LCOL area), transportation (used cars, biking), and food are the big three. 2) Increasing income - negotiate raises, switch jobs, start side hustles, develop high-income skills. 3) Avoiding lifestyle inflation - when income rises, save the difference. The FIRE community targets 50%+ savings rates; every 10% increase in savings rate significantly accelerates your FIRE date.',
   },
   {
     question: 'How do I handle healthcare in early retirement?',
@@ -132,25 +132,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter current finances',
-        text: 'Input your current savings, investments, and annual income.',
-      },
-      {
-        name: 'Set savings rate',
-        text: 'Enter the percentage of income you save and invest each month.',
-      },
-      {
-        name: 'Adjust assumptions',
-        text: 'Set expected investment returns, inflation rate, and safe withdrawal rate.',
-      },
-      {
-        name: 'Review FIRE timeline',
-        text: 'See your FIRE number, years to retirement, and projected portfolio growth.',
-      },
-    ]}
-    estimatedTime="PT3M"
   />
 
   <!-- Hero Section -->
@@ -201,7 +182,8 @@ const schemaBreadcrumbs = [
     <p>
       Choose your <strong>risk profile</strong> to set expected investment returns. Conservative (5%)
       assumes heavy bond allocation, moderate (7%) is typical for balanced portfolios, and aggressive
-      (9%) assumes mostly stocks. The calculator adjusts for inflation automatically.
+      (9%) assumes mostly stocks. Results are in today's money: the calculator takes inflation off the
+      return and assumes you raise your monthly investment with inflation each year.
     </p>
     <p>
       Explore the <strong>advanced settings</strong> to customize inflation assumptions and safe withdrawal

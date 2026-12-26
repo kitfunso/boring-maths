@@ -5,16 +5,14 @@
  */
 
 export type TableShape = 'round' | 'rectangular' | 'square' | 'cocktail';
-export type EventType = 'wedding' | 'corporate' | 'banquet' | 'conference' | 'party';
 
 export interface EventSeatingInputs {
   guestCount: number;
   tableShape: TableShape;
   tableSize: number; // diameter for round, length for rectangular (feet)
-  eventType: EventType;
 
   // Space requirements
-  danceFloorPercent: number;
+  danceFloorPercent: number; // share of guests dancing at once
   includeDJSpace: boolean;
   includeBuffetArea: boolean;
   includeHeadTable: boolean;
@@ -71,13 +69,14 @@ export interface EventSeatingResult {
   tips: string[];
 }
 
-// Seats per table by shape and size
+// Seats per table by shape and size. Rental firms list 8-10 at a 60 inch round and 10-12 at a
+// 72 inch round; the 7ft figure follows the same 24 inches of edge per guest.
 export const SEATS_BY_TABLE: Record<TableShape, Record<number, number>> = {
   round: {
     4: 4, // 4ft round = 4 seats
-    5: 6, // 5ft round = 6 seats
-    6: 8, // 6ft round = 8 seats
-    7: 10, // 7ft round = 10 seats
+    5: 8, // 5ft round = 8 seats
+    6: 10, // 6ft round = 10 seats
+    7: 11, // 7ft round = 11 seats
     8: 12, // 8ft round = 12 seats
   },
   rectangular: {
@@ -96,22 +95,15 @@ export const SEATS_BY_TABLE: Record<TableShape, Record<number, number>> = {
   },
 };
 
-// Square feet per person by event type (including circulation)
-export const SQFT_PER_PERSON: Record<EventType, number> = {
-  wedding: 15,
-  corporate: 12,
-  banquet: 14,
-  conference: 10,
-  party: 12,
-};
+// Floor space for each person dancing. Rental guides give 3 to 5 sq ft.
+export const SQFT_PER_DANCER = 4.5;
 
 export function getDefaultInputs(): EventSeatingInputs {
   return {
     guestCount: 100,
     tableShape: 'round',
     tableSize: 6,
-    eventType: 'wedding',
-    danceFloorPercent: 15,
+    danceFloorPercent: 35,
     includeDJSpace: true,
     includeBuffetArea: true,
     includeHeadTable: true,

@@ -10,7 +10,7 @@ export type SolveFor = 'pressure' | 'volume' | 'moles' | 'temperature';
 export interface IdealGasInputs {
   unitSystem: UnitSystem;
   solveFor: SolveFor;
-  /** Pressure in kPa (metric) or psi (imperial) */
+  /** Absolute pressure in kPa (metric) or psi (imperial) */
   pressure: number;
   /** Volume in liters (metric) or cubic feet (imperial) */
   volume: number;
@@ -25,6 +25,8 @@ export interface IdealGasInputs {
 }
 
 export interface IdealGasResult {
+  /** False when a given value is 0 or less, or the temperature is at or below absolute zero. */
+  isValid: boolean;
   pressure: number; // kPa or psi
   volume: number; // L or ft³
   moles: number;

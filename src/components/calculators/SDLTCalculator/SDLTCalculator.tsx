@@ -47,20 +47,15 @@ export default function SDLTCalculator() {
               <Label htmlFor="propertyPrice" required>
                 Property Price
               </Label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)]">
-                  £
-                </span>
-                <Input
-                  id="propertyPrice"
-                  type="number"
-                  value={inputs.propertyPrice}
-                  onChange={(e) => updateInput('propertyPrice', Number(e.currentTarget.value))}
-                  min={0}
-                  step={1000}
-                  className="pl-8"
-                />
-              </div>
+              <Input
+                id="propertyPrice"
+                variant="currency"
+                currencySymbol="£"
+                value={inputs.propertyPrice}
+                onChange={(e) => updateInput('propertyPrice', Number(e.currentTarget.value))}
+                min={0}
+                step={1000}
+              />
             </div>
 
             {/* Property Location */}
@@ -123,7 +118,7 @@ export default function SDLTCalculator() {
                   : 'bg-blue-950/50 border-blue-500/30'
               }`}
             >
-              <div className="text-center">
+              <div role="status" className="text-center">
                 <p className="text-sm text-[var(--color-muted)] mb-1">Stamp Duty (SDLT) Due</p>
                 <p
                   className={`text-4xl md:text-5xl font-display font-bold ${
@@ -199,7 +194,7 @@ export default function SDLTCalculator() {
                 <div className="space-y-1 text-sm">
                   {result.additionalPropertySurcharge > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-[var(--color-subtle)]">Additional property (3%)</span>
+                      <span className="text-[var(--color-subtle)]">Additional property (5%)</span>
                       <span className="text-amber-400">
                         {formatCurrency(result.additionalPropertySurcharge)}
                       </span>
@@ -223,17 +218,22 @@ export default function SDLTCalculator() {
                 Tax Band Breakdown
               </h3>
               <div className="bg-white/5 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[400px]">
+                <div
+                  className="overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways"
+                >
+                  <table className="w-full">
                     <thead>
                       <tr className="border-b border-white/10">
-                        <th className="text-left px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-left px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Band
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Rate
                         </th>
-                        <th className="text-right px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
+                        <th className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-muted)]">
                           Tax
                         </th>
                       </tr>
@@ -241,13 +241,13 @@ export default function SDLTCalculator() {
                     <tbody>
                       {result.bands.map((band, index) => (
                         <tr key={index} className="border-b border-white/5 last:border-0">
-                          <td className="px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatCurrency(band.from)} - {formatCurrency(band.to)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm text-[var(--color-subtle)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm text-[var(--color-subtle)]">
                             {formatPercent(band.rate * 100, 1)}
                           </td>
-                          <td className="text-right px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
+                          <td className="text-right px-2 sm:px-4 py-3 text-sm font-medium text-[var(--color-cream)]">
                             {formatCurrency(band.taxDue)}
                           </td>
                         </tr>
@@ -256,7 +256,7 @@ export default function SDLTCalculator() {
                         <tr>
                           <td
                             colSpan={3}
-                            className="px-4 py-3 text-sm text-[var(--color-muted)] text-center"
+                            className="px-2 sm:px-4 py-3 text-sm text-[var(--color-muted)] text-center"
                           >
                             No tax due - below threshold
                           </td>
@@ -265,11 +265,11 @@ export default function SDLTCalculator() {
                     </tbody>
                     <tfoot>
                       <tr className="bg-white/5">
-                        <td className="px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
+                        <td className="px-2 sm:px-4 py-3 text-sm font-semibold text-[var(--color-cream)]">
                           Total
                         </td>
                         <td></td>
-                        <td className="text-right px-4 py-3 text-sm font-bold text-blue-400">
+                        <td className="text-right px-2 sm:px-4 py-3 text-sm font-bold text-blue-400">
                           {formatCurrency(result.sdltAmount)}
                         </td>
                       </tr>

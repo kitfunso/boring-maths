@@ -2,6 +2,7 @@
 import {
   CARD_TYPES,
   SORT_KEYS,
+  withAirlinePointValue,
   type CardPerksInputs,
   type CardType,
   type Horizon,
@@ -29,12 +30,7 @@ export function inputsFromParams(search: string, defaults: CardPerksInputs): Car
   const pointValuePence =
     aviosPence === defaults.pointValuePence.avios
       ? defaults.pointValuePence
-      : {
-          ...defaults.pointValuePence,
-          avios: aviosPence,
-          membershipRewards: aviosPence,
-          virginPoints: aviosPence,
-        };
+      : withAirlinePointValue(defaults.pointValuePence, aviosPence);
 
   const horizonRaw = params.get('horizon');
   const horizon: Horizon =

@@ -8,22 +8,23 @@ import type {
   SpaceRequirement,
   TableConfig,
 } from './types';
-import { SEATS_BY_TABLE, SQFT_PER_PERSON } from './types';
+import { plural } from '../../../lib/plural';
+import { SEATS_BY_TABLE, SQFT_PER_DANCER } from './types';
 
 export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingResult {
   const {
-    guestCount,
     tableShape,
     tableSize,
-    eventType,
     danceFloorPercent,
     includeDJSpace,
     includeBuffetArea,
     includeHeadTable,
-    headTableGuests,
     tableSpacing,
     aisleWidth,
   } = inputs;
+
+  const guestCount = Math.max(0, inputs.guestCount || 0);
+  const headTableGuests = Math.min(guestCount, inputs.headTableGuests);
 
   const spaceRequirements: SpaceRequirement[] = [];
 
@@ -69,13 +70,13 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
     area: 'Guest Seating',
     sqFt: seatingAreaSqFt,
     dimensions: `${Math.ceil(Math.sqrt(seatingAreaSqFt))}' x ${Math.ceil(Math.sqrt(seatingAreaSqFt))}'`,
-    notes: `${tablesNeeded} ${tableShape} tables, ${seatsPerTable} seats each`,
+    notes: `${plural(tablesNeeded, `${tableShape} table`)}, ${seatsPerTable} ${tableShape === 'cocktail' ? 'standing' : 'seats'} each`,
   });
 
   // Head table
   let headTableSqFt = 0;
   if (includeHeadTable) {
-    headTableSqFt = headTableGuests * 8; // 8 sqft per person at head table
+    headTableSqFt = Math.ceil(headTableGuests * 2.5) * 4;
     spaceRequirements.push({
       area: 'Head Table',
       sqFt: headTableSqFt,
@@ -85,8 +86,7 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
   }
 
   // Dance floor
-  const baseSqFt = SQFT_PER_PERSON[eventType] * guestCount;
-  const danceFloorSqFt = Math.ceil((baseSqFt * danceFloorPercent) / 100);
+  const danceFloorSqFt = Math.ceil(((guestCount * danceFloorPercent) / 100) * SQFT_PER_DANCER);
   if (danceFloorPercent > 0) {
     const danceSize = Math.ceil(Math.sqrt(danceFloorSqFt));
     spaceRequirements.push({
@@ -113,7 +113,7 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
   let buffetAreaSqFt = 0;
   if (includeBuffetArea) {
     // 1 linear foot of buffet per 10 guests, 3ft depth, double-sided
-    const buffetLength = Math.ceil(guestCount / 10);
+    const buffetLength = Math.max(1, Math.ceil(guestCount / 10));
     buffetAreaSqFt = buffetLength * 6 + 100; // Add queue space
     spaceRequirements.push({
       area: 'Buffet Area',
@@ -124,12 +124,14 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
   }
 
   // Aisles and circulation
-  const aislesSqFt = Math.ceil((seatingAreaSqFt + headTableSqFt) * 0.2);
+  // 20% of the seating area for 4ft aisles, in proportion for other widths
+  const aislePercent = aisleWidth * 5;
+  const aislesSqFt = Math.ceil(((seatingAreaSqFt + headTableSqFt) * aislePercent) / 100);
   spaceRequirements.push({
     area: 'Aisles & Circulation',
     sqFt: aislesSqFt,
     dimensions: `${aisleWidth}' wide aisles`,
-    notes: '20% of seating area for movement',
+    notes: `${aislePercent}% of seating area for movement`,
   });
 
   // Total room size
@@ -153,12 +155,8 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
   // Layout suggestions
   const layoutSuggestions: string[] = [];
 
-  if (tablesNeeded <= 10) {
-    layoutSuggestions.push('Small event: Single-row layout along walls works well');
-  } else if (tablesNeeded <= 20) {
-    layoutSuggestions.push('Medium event: Consider 4-5 rows of tables');
-  } else {
-    layoutSuggestions.push('Large event: Use multiple sections with clear aisles');
+  if (tablesNeeded > 20) {
+    layoutSuggestions.push('More than 20 tables: Use multiple sections with clear aisles');
   }
 
   if (includeDJSpace && danceFloorPercent > 0) {
@@ -175,9 +173,13 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
     layoutSuggestions.push('Consider elevated platform for head table visibility');
   }
 
-  const rows = Math.ceil(Math.sqrt(tablesNeeded));
-  const cols = Math.ceil(tablesNeeded / rows);
-  layoutSuggestions.push(`Suggested grid: ${rows} rows x ${cols} tables per row`);
+  if (tablesNeeded > 0) {
+    const rows = Math.ceil(Math.sqrt(tablesNeeded));
+    const cols = Math.ceil(tablesNeeded / rows);
+    layoutSuggestions.push(
+      `Suggested grid: ${plural(rows, 'row')} x ${plural(cols, 'table')} per row`
+    );
+  }
 
   // Tips
   const tips: string[] = [];
@@ -196,7 +198,7 @@ export function calculateEventSeating(inputs: EventSeatingInputs): EventSeatingR
   tips.push('Ensure clear 5ft path to emergency exits');
   tips.push('Consider sightlines to stage/head table from all seats');
 
-  if (eventType === 'wedding') {
+  if (includeDJSpace) {
     tips.push('Place older guests away from speakers');
   }
 

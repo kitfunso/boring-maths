@@ -5,7 +5,14 @@
  */
 
 import { useMemo } from 'preact/hooks';
-import { convert, getAllConversions } from './calculations';
+import { tidyNumber } from '../../../lib/tidyNumber';
+import {
+  convert,
+  formatValue,
+  getAllConversions,
+  isBelowAbsoluteZero,
+  unitName,
+} from './calculations';
 import {
   getDefaultInputs,
   UNITS,
@@ -23,6 +30,7 @@ import {
   ButtonGroup,
   Grid,
   Divider,
+  Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
@@ -55,7 +63,7 @@ export default function UnitConverter() {
       ...prev,
       fromUnit: prev.toUnit,
       toUnit: prev.fromUnit,
-      value: result.value,
+      value: tidyNumber(result.value, 1e-9),
     }));
   };
 
@@ -73,6 +81,10 @@ export default function UnitConverter() {
     UNITS[inputs.category].find((u) => u.value === inputs.fromUnit)?.label || inputs.fromUnit;
   const toLabel =
     UNITS[inputs.category].find((u) => u.value === inputs.toUnit)?.label || inputs.toUnit;
+
+  const shownValue = formatValue(inputs.value);
+  const from = `${shownValue} ${unitName(fromLabel, shownValue)}`;
+  const toName = unitName(toLabel, result.formatted);
 
   return (
     <ThemeProvider defaultColor="blue">
@@ -110,7 +122,7 @@ export default function UnitConverter() {
             </div>
 
             {/* From/To Units */}
-            <div className="flex items-end gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
               <div className="flex-1">
                 <Label htmlFor="fromUnit">From</Label>
                 <Select
@@ -122,8 +134,9 @@ export default function UnitConverter() {
               </div>
 
               <button
+                aria-label="Swap units"
                 onClick={swapUnits}
-                className="mb-1 p-3 rounded-xl bg-[var(--color-night)] border border-white/10
+                className="self-center sm:self-auto sm:mb-1 p-3 rounded-xl bg-[var(--color-night)] border border-white/10
                          hover:bg-white/10 transition-colors"
                 title="Swap units"
               >
@@ -157,55 +170,64 @@ export default function UnitConverter() {
           <Divider />
 
           {/* Results */}
-          <div className="space-y-6">
-            {/* Primary Result */}
-            <div
-              className="bg-gradient-to-br from-[var(--color-accent)]/20 to-[var(--color-accent)]/10
+          {isBelowAbsoluteZero(inputs) ? (
+            <Alert variant="info" title="Below absolute zero">
+              Nothing can be colder than -273.15 °C, which is 0 K. Enter a higher temperature.
+            </Alert>
+          ) : (
+            <div className="space-y-6">
+              {/* Primary Result */}
+              <div
+                role="status"
+                className="bg-gradient-to-br from-[var(--color-accent)]/20 to-[var(--color-accent)]/10
                           rounded-2xl p-8 text-center border border-[var(--color-accent)]/30"
-            >
-              <div className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
-                {inputs.value} {fromLabel} =
+              >
+                <div className="text-sm text-[var(--color-muted)] uppercase tracking-wide mb-2">
+                  {from} =
+                </div>
+                <div className="text-4xl md:text-5xl font-bold text-[var(--color-cream)] tabular-nums mb-2">
+                  {result.formatted}
+                </div>
+                <div className="text-lg text-[var(--color-accent)]">{toName}</div>
               </div>
-              <div className="text-4xl md:text-5xl font-bold text-[var(--color-cream)] tabular-nums mb-2">
-                {result.formatted}
-              </div>
-              <div className="text-lg text-[var(--color-accent)]">{toLabel}</div>
-            </div>
 
-            {/* All Conversions */}
-            <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
-              <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
-                All Conversions from {inputs.value} {fromLabel}
-              </h3>
-              <Grid responsive={{ sm: 2, md: 3 }} gap="md">
-                {allConversions.map((conv) => (
-                  <div
-                    key={conv.unit}
-                    className={`p-4 rounded-lg border transition-colors cursor-pointer
+              {/* All Conversions */}
+              <div className="bg-[var(--color-night)] rounded-xl p-6 border border-white/10">
+                <h3 className="text-sm font-semibold text-[var(--color-cream)] uppercase tracking-wider mb-4">
+                  All Conversions from {from}
+                </h3>
+                <Grid responsive={{ sm: 2, md: 3 }} gap="md">
+                  {allConversions.map((conv) => (
+                    <div
+                      key={conv.unit}
+                      className={`p-4 rounded-lg border transition-colors cursor-pointer
                               ${
                                 conv.unit === inputs.toUnit
                                   ? 'bg-[var(--color-accent)]/20 border-[var(--color-accent)]/50'
                                   : 'bg-[var(--color-void)] border-white/5 hover:border-white/20'
                               }`}
-                    onClick={() => updateInput('toUnit', conv.unit)}
-                  >
-                    <p className="text-xl font-bold text-[var(--color-cream)] tabular-nums">
-                      {conv.value}
-                    </p>
-                    <p className="text-sm text-[var(--color-muted)]">{conv.label}</p>
-                  </div>
-                ))}
-              </Grid>
-            </div>
+                      onClick={() => updateInput('toUnit', conv.unit)}
+                    >
+                      <p className="text-xl font-bold text-[var(--color-cream)] tabular-nums">
+                        {conv.value}
+                      </p>
+                      <p className="text-sm text-[var(--color-muted)]">
+                        {unitName(conv.label, conv.value)}
+                      </p>
+                    </div>
+                  ))}
+                </Grid>
+              </div>
 
-            {/* Share Results */}
-            <div className="flex justify-center pt-4">
-              <ShareResults
-                result={`${inputs.value} ${fromLabel} = ${result.formatted} ${toLabel}`}
-                calculatorName="Unit Converter"
-              />
+              {/* Share Results */}
+              <div className="flex justify-center pt-4">
+                <ShareResults
+                  result={`${from} = ${result.formatted} ${toName}`}
+                  calculatorName="Unit Converter"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Card>
     </ThemeProvider>

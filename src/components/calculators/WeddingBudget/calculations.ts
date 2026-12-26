@@ -2,7 +2,7 @@
  * Wedding Budget Calculator - Calculation Logic
  */
 
-import type { Currency } from '../../../lib/regions';
+import { formatCurrency } from '../../../lib/regions';
 import type {
   WeddingBudgetInputs,
   WeddingBudgetResult,
@@ -111,7 +111,9 @@ const TYPICAL_RANGES: Record<string, Record<WeddingStyle, { min: number; max: nu
 };
 
 export function calculateWeddingBudget(inputs: WeddingBudgetInputs): WeddingBudgetResult {
-  const { currency, totalBudget, guestCount, priorities } = inputs;
+  const { currency, priorities } = inputs;
+  const totalBudget = Math.max(0, inputs.totalBudget);
+  const guestCount = Math.max(1, inputs.guestCount);
 
   // Determine budget tier
   const perGuestBudget = totalBudget / guestCount;
@@ -120,7 +122,7 @@ export function calculateWeddingBudget(inputs: WeddingBudgetInputs): WeddingBudg
 
   if (perGuestBudget < avgPerGuest * 0.6) {
     budgetTier = 'budget';
-  } else if (perGuestBudget < avgPerGuest * 1.2) {
+  } else if (perGuestBudget < avgPerGuest * 1.3) {
     budgetTier = 'moderate';
   } else if (perGuestBudget < avgPerGuest * 2) {
     budgetTier = 'upscale';
@@ -247,8 +249,14 @@ export function calculateWeddingBudget(inputs: WeddingBudgetInputs): WeddingBudg
   const savingsTips: string[] = [];
 
   if (guestCount > 100) {
+    // Only these lines get cheaper with each guest less; the venue, band and photographer do not
+    const perGuestLines = ['catering', 'stationery', 'favors'].reduce(
+      (sum, key) => sum + (adjustedPercentages[key] * totalBudget) / 100,
+      0
+    );
+    const cut = Math.round(guestCount * 0.1);
     savingsTips.push(
-      `Cutting ${Math.round(guestCount * 0.1)} guests saves ~${formatSimpleCurrency(costPerGuest * guestCount * 0.1, currency)}`
+      `Cutting ${cut} guests saves ~${formatCurrency((perGuestLines / guestCount) * cut, currency, 0)} on catering, invites and favors`
     );
   }
   savingsTips.push('Friday or Sunday weddings often cost 20-30% less than Saturday');
@@ -272,9 +280,4 @@ export function calculateWeddingBudget(inputs: WeddingBudgetInputs): WeddingBudg
     warnings,
     savingsTips,
   };
-}
-
-function formatSimpleCurrency(value: number, currency: Currency): string {
-  const symbol = currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  return `${symbol}${Math.round(value).toLocaleString()}`;
 }

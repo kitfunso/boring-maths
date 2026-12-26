@@ -33,69 +33,69 @@ function calculateBasicLMTD(deltaT1: number, deltaT2: number): number {
   return (deltaT1 - deltaT2) / Math.log(deltaT1 / deltaT2);
 }
 
-/** F correction factor for shell-and-tube exchangers using the P-R method (Kern's method). */
-function calculateCorrectionFactor(inputs: LMTDInputs): number {
-  const { hotInlet, hotOutlet, coldInlet, coldOutlet, flowArrangement, shellPasses } = inputs;
+/** F of one shell pass with an even number of tube passes; null when no area can do the duty. */
+function oneShellFactor(P: number, R: number): number | null {
+  const root = Math.sqrt(R * R + 1);
+  const bottom = 2 / P - 1 - R - root;
+  if (bottom <= 0) return null;
 
-  // Counter-flow and parallel-flow don't need correction
-  if (flowArrangement === 'counterflow' || flowArrangement === 'parallelflow') {
-    return 1.0;
+  const log = Math.log((bottom + 2 * root) / bottom);
+  // The general formula is 0/0 at R = 1, so use its limit there
+  if (Math.abs(R - 1) < 1e-6) return (root * P) / ((1 - P) * log);
+  return (root * Math.log((1 - P) / (1 - P * R))) / ((R - 1) * log);
+}
+
+/** Shells in series share the duty equally: find P of one shell, then use the one-shell formula. */
+function shellAndTubeFactor(P: number, R: number, shellPasses: number): number | null {
+  if (Math.abs(R - 1) < 1e-6) {
+    return oneShellFactor(P / (shellPasses - (shellPasses - 1) * P), 1);
   }
+  const S = Math.pow((1 - P * R) / (1 - P), 1 / shellPasses);
+  return oneShellFactor((1 - S) / (R - S), R);
+}
 
-  // P = (t2-t1)/(T1-t1): tube side effectiveness; R = (T1-T2)/(t2-t1): heat capacity ratio.
-  const P = (coldOutlet - coldInlet) / (hotInlet - coldInlet);
-  const R = (hotInlet - hotOutlet) / (coldOutlet - coldInlet);
+/** NTU of a cross-flow exchanger with both fluids unmixed, solved from its effectiveness. */
+function crossflowNTU(effectiveness: number, Cr: number): number | null {
+  const effectivenessAt = (ntu: number): number =>
+    1 - Math.exp((Math.pow(ntu, 0.22) * (Math.exp(-Cr * Math.pow(ntu, 0.78)) - 1)) / Cr);
 
-  // Avoid division by zero
-  if (P <= 0 || P >= 1 || isNaN(P) || isNaN(R)) {
-    return 0.9; // Default reasonable value
+  let low = 0;
+  let high = 100;
+  if (effectivenessAt(high) < effectiveness) return null;
+  for (let i = 0; i < 60; i++) {
+    const middle = (low + high) / 2;
+    if (effectivenessAt(middle) < effectiveness) low = middle;
+    else high = middle;
   }
+  return high;
+}
 
-  // For cross-flow (both fluids unmixed)
+/** F correction factor against pure counter-flow; null when the arrangement cannot do the duty. */
+function calculateCorrectionFactor(inputs: LMTDInputs, lmtd: number): number | null {
+  const { hotInlet, hotOutlet, coldInlet, coldOutlet, flowArrangement } = inputs;
+  const hotChange = hotInlet - hotOutlet;
+  const coldChange = coldOutlet - coldInlet;
+
   if (flowArrangement === 'crossflow') {
-    // Approximate formula for cross-flow
-    if (R === 1) {
-      return 1 - P / 3; // Simplified for R=1
-    }
-    const F =
-      (Math.sqrt(R * R + 1) * Math.log((1 - P) / (1 - P * R))) /
-      ((R - 1) *
-        Math.log(
-          (2 - P * (R + 1 - Math.sqrt(R * R + 1))) / (2 - P * (R + 1 + Math.sqrt(R * R + 1)))
-        ));
-    return Math.min(Math.max(F, 0.5), 1.0);
+    const larger = Math.max(hotChange, coldChange);
+    const ntu = crossflowNTU(
+      larger / (hotInlet - coldInlet),
+      Math.min(hotChange, coldChange) / larger
+    );
+    return ntu === null ? null : Math.min(larger / lmtd / ntu, 1);
   }
 
-  // For shell and tube (1 shell pass, even number of tube passes)
-  if (flowArrangement === 'shellAndTube') {
-    if (shellPasses === 1) {
-      const sqrt = Math.sqrt(R * R + 1);
-      void (Math.sqrt(R * R + 1) / (R - 1)); // S factor for reference
-
-      if (Math.abs(R - 1) < 0.001) {
-        // Special case when R ≈ 1
-        return (
-          (P * Math.sqrt(2)) /
-          ((1 - P) * Math.log((1 + (P * Math.sqrt(2)) / 2) / (1 - (P * Math.sqrt(2)) / 2)))
-        );
-      }
-
-      const term1 = (1 - P * R) / (1 - P);
-      if (term1 <= 0) return 0.75;
-
-      void Math.pow(term1, 1 / shellPasses); // W factor for reference
-      const F =
-        (sqrt * Math.log((1 - P) / (1 - P * R))) /
-        ((R - 1) * Math.log((2 / P - 1 - R + sqrt) / (2 / P - 1 - R - sqrt)));
-
-      return Math.min(Math.max(isNaN(F) ? 0.85 : F, 0.5), 1.0);
-    } else {
-      // Multiple shell passes - use approximation
-      return 0.9 + 0.05 * shellPasses; // Simplified
-    }
+  // One tube pass is pure counter-flow
+  if (flowArrangement === 'shellAndTube' && inputs.tubePasses !== 1) {
+    // P = (t2-t1)/(T1-t1): tube side effectiveness; R = (T1-T2)/(t2-t1): heat capacity ratio.
+    return shellAndTubeFactor(
+      coldChange / (hotInlet - coldInlet),
+      hotChange / coldChange,
+      inputs.shellPasses
+    );
   }
 
-  return 0.9; // Default
+  return 1;
 }
 
 /** Effectiveness (ε) of the heat exchanger: ε = Q_actual / Q_max. */
@@ -126,8 +126,17 @@ function validateInputs(inputs: LMTDInputs): { isValid: boolean; message: string
     return { isValid: false, message: 'Cold outlet temperature must be greater than cold inlet' };
   }
 
-  if (hotOutlet < coldInlet) {
-    return { isValid: false, message: 'Temperature cross detected - hot outlet below cold inlet' };
+  if (hotOutlet <= coldInlet) {
+    return { isValid: false, message: 'Hot outlet temperature must be greater than cold inlet' };
+  }
+
+  if (coldOutlet >= hotInlet) {
+    return { isValid: false, message: 'Cold outlet temperature must be less than hot inlet' };
+  }
+
+  const { flowArrangement, shellPasses, tubePasses } = inputs;
+  if (flowArrangement === 'shellAndTube' && !(shellPasses >= 1 && tubePasses >= 1)) {
+    return { isValid: false, message: 'Shell passes and tube passes must be 1 or more' };
   }
 
   // Counter-flow can approach closely, but parallel-flow cannot
@@ -139,24 +148,32 @@ function validateInputs(inputs: LMTDInputs): { isValid: boolean; message: string
 }
 
 export function calculateLMTD(inputs: LMTDInputs): LMTDResult {
-  const validation = validateInputs(inputs);
-
   const { deltaT1, deltaT2 } = calculateDeltaTs(inputs);
+  const { hotInlet, hotOutlet, coldInlet, coldOutlet } = inputs;
 
   const lmtd = calculateBasicLMTD(deltaT1, deltaT2);
 
-  const correctionFactor = calculateCorrectionFactor(inputs);
-
+  let { isValid, message } = validateInputs(inputs);
+  const factor = isValid ? calculateCorrectionFactor(inputs, lmtd) : null;
+  if (isValid && factor === null) {
+    isValid = false;
+    message =
+      inputs.flowArrangement === 'shellAndTube'
+        ? `Not possible with ${inputs.shellPasses} shell pass${inputs.shellPasses === 1 ? '' : 'es'} - use more shell passes`
+        : 'Cross-flow cannot reach these temperatures - use counter-flow';
+  }
+  const correctionFactor = factor ?? 0;
   const correctedLMTD = lmtd * correctionFactor;
 
-  const effectiveness = calculateEffectiveness(inputs);
+  const effectiveness = isValid ? calculateEffectiveness(inputs) : 0;
 
-  const { hotInlet, hotOutlet, coldInlet, coldOutlet } = inputs;
   const heatCapacityRatio =
-    coldOutlet - coldInlet !== 0 ? (hotInlet - hotOutlet) / (coldOutlet - coldInlet) : 1;
+    hotInlet > hotOutlet && coldOutlet > coldInlet
+      ? (hotInlet - hotOutlet) / (coldOutlet - coldInlet)
+      : 0;
 
-  // NTU (Number of Transfer Units), approximate.
-  const ntu = effectiveness > 0 && effectiveness < 1 ? -Math.log(1 - effectiveness) : 0;
+  // Q = UA x corrected LMTD = Cmin x larger temperature change, so NTU = UA/Cmin is their ratio
+  const ntu = isValid ? Math.max(hotInlet - hotOutlet, coldOutlet - coldInlet) / correctedLMTD : 0;
 
   return {
     lmtd: Math.round(lmtd * 100) / 100,
@@ -167,8 +184,8 @@ export function calculateLMTD(inputs: LMTDInputs): LMTDResult {
     effectiveness: Math.round(effectiveness * 1000) / 1000,
     heatCapacityRatio: Math.round(heatCapacityRatio * 100) / 100,
     ntu: Math.round(ntu * 100) / 100,
-    isValid: validation.isValid && lmtd > 0,
-    validationMessage: validation.message,
+    isValid,
+    validationMessage: message,
   };
 }
 

@@ -5,11 +5,17 @@
 import type { Currency } from '../../../lib/regions';
 import type { ConsultingRateInputs, ConsultingRateResult, RateBreakdown } from './types';
 
+const SOCIAL_TAX_NAMES: Record<Currency, string> = {
+  USD: 'Social Security, Medicare',
+  GBP: 'Class 4 National Insurance, over the whole profit',
+  EUR: 'social contributions',
+};
+
 export function calculateConsultingRate(inputs: ConsultingRateInputs): ConsultingRateResult {
   const {
     currency,
     desiredAnnualIncome,
-    billableHoursPerWeek,
+    workingHoursPerWeek,
     weeksPerYear,
     businessExpenses,
     healthInsurance,
@@ -22,10 +28,9 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
 
   const breakdown: RateBreakdown[] = [];
 
-  // Calculate billable hours
-  const grossBillableHours = billableHoursPerWeek * weeksPerYear;
-  // Adjust for non-billable time (some "billable" hours will be eaten by admin, etc.)
-  const effectiveBillableHours = grossBillableHours * (1 - nonBillablePercent / 100);
+  // Calculate billable hours: working hours less admin, marketing and other unpaid time
+  const effectiveHoursPerWeek = workingHoursPerWeek * (1 - nonBillablePercent / 100);
+  const effectiveBillableHours = effectiveHoursPerWeek * weeksPerYear;
 
   // Start with desired take-home income
   breakdown.push({
@@ -35,10 +40,10 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
     description: 'What you want in your pocket after everything',
   });
 
-  // Add income taxes (gross up from net)
-  // If net = gross * (1 - taxRate), then gross = net / (1 - taxRate)
-  const grossIncomeBeforeTax = desiredAnnualIncome / (1 - incomeTaxRate / 100);
-  const incomeTaxAmount = grossIncomeBeforeTax - desiredAnnualIncome;
+  // Both taxes fall on the same profit, so gross up once for the two rates together.
+  const grossIncomeBeforeTax =
+    desiredAnnualIncome / (1 - (incomeTaxRate + selfEmploymentTaxRate) / 100);
+  const incomeTaxAmount = grossIncomeBeforeTax * (incomeTaxRate / 100);
   breakdown.push({
     category: 'Income Tax Reserve',
     annual: incomeTaxAmount,
@@ -52,7 +57,7 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
     category: 'Self-Employment Tax',
     annual: selfEmploymentTax,
     hourly: selfEmploymentTax / effectiveBillableHours,
-    description: `${selfEmploymentTaxRate}% (Social Security, Medicare, etc.)`,
+    description: `${selfEmploymentTaxRate}% (${SOCIAL_TAX_NAMES[currency]})`,
   });
 
   // Add health insurance
@@ -71,7 +76,7 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
       category: 'Retirement Savings',
       annual: retirementContributions,
       hourly: retirementContributions / effectiveBillableHours,
-      description: 'SEP-IRA, Solo 401k, etc.',
+      description: currency === 'USD' ? 'SEP-IRA, Solo 401k, etc.' : 'Pension contributions',
     });
   }
 
@@ -87,8 +92,8 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
   const subtotalBeforeProfit = breakdown.reduce((sum, item) => sum + item.annual, 0);
   const minimumHourlyRate = subtotalBeforeProfit / effectiveBillableHours;
 
-  // Add profit margin
-  const profitAmount = subtotalBeforeProfit * (profitMargin / 100);
+  // Margin is a share of the revenue, not of the cost.
+  const profitAmount = subtotalBeforeProfit / (1 - profitMargin / 100) - subtotalBeforeProfit;
   breakdown.push({
     category: 'Profit Margin',
     annual: profitAmount,
@@ -101,7 +106,7 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
   const hourlyRate = annualRevenueNeeded / effectiveBillableHours;
   const dayRate = hourlyRate * 8;
   const weekRate = dayRate * 5;
-  const monthlyRetainer = hourlyRate * billableHoursPerWeek * 4.33;
+  const monthlyRetainer = hourlyRate * effectiveHoursPerWeek * 4.33;
 
   // Project rates (with small discount for commitment)
   const projectRates = {
@@ -116,17 +121,19 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
   // So a consultant at $Y/hour is equivalent to an employee earning $Y/1.3
   const employeeHourlyEquivalent = hourlyRate / 1.3;
   const employeeSalaryEquivalent = employeeHourlyEquivalent * 2080; // 40hrs * 52 weeks
-  const multiplierVsEmployee = hourlyRate / employeeHourlyEquivalent;
+  // Against the hourly pay of an employee on the same income; no comparison without an income.
+  const multiplierVsEmployee =
+    desiredAnnualIncome > 0 ? hourlyRate / (desiredAnnualIncome / 2080) : 0;
 
   // Generate insights
   const insights: string[] = [];
 
   // The key insight - why consultants charge more
-  const employeeAtSameRate = desiredAnnualIncome / 2080;
-  const multiplierExplanation = hourlyRate / employeeAtSameRate;
-  insights.push(
-    `To take home ${formatSimple(desiredAnnualIncome, currency)}, you need to charge ${multiplierExplanation.toFixed(1)}x what an employee earning the same would cost their employer per hour`
-  );
+  if (multiplierVsEmployee > 0) {
+    insights.push(
+      `To take home ${formatSimple(desiredAnnualIncome, currency)} after tax, you need to charge ${multiplierVsEmployee.toFixed(1)}x the hourly pay of an employee who earns ${formatSimple(desiredAnnualIncome, currency)} before tax`
+    );
+  }
 
   insights.push(
     `Your ${formatSimple(hourlyRate, currency)}/hr rate is equivalent to employing someone at ${formatSimple(employeeSalaryEquivalent, currency)}/year`
@@ -138,9 +145,9 @@ export function calculateConsultingRate(inputs: ConsultingRateInputs): Consultin
     );
   }
 
-  const taxBurden = ((incomeTaxAmount + selfEmploymentTax) / annualRevenueNeeded) * 100;
+  const taxBurden = ((incomeTaxAmount + selfEmploymentTax) / (annualRevenueNeeded || 1)) * 100;
   insights.push(
-    `${Math.round(taxBurden)}% of your revenue goes to taxes - quarterly estimated payments are essential`
+    `${Math.round(taxBurden)}% of your revenue goes to taxes - ${currency === 'USD' ? 'quarterly estimated payments are essential' : 'set it aside as each invoice is paid'}`
   );
 
   if (profitMargin < 15) {

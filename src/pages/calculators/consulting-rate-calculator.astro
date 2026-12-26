@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import ConsultingRate from '../../components/calculators/ConsultingRate/ConsultingRate';
 
 // SEO Configuration
-const title = 'Consulting Rate Calculator: Hourly & Day Rate Calculator | Boring Math';
+const title = 'Consulting Rate Calculator: Hourly & Day Rate Calculator';
 const description =
   'Calculate your consulting hourly rate, day rate, and project rates based on desired income. Understand why $50/hr employee does not equal $50/hr consultant.';
 const keywords =
@@ -79,7 +79,7 @@ const faqs = [
   {
     question: 'Why do consultants charge more than employees earn per hour?',
     answer:
-      'Consultants pay both employer AND employee taxes (15.3% self-employment tax in US), fund their own benefits, cover business expenses, have no paid vacation or sick days, and bear the risk of inconsistent work. These factors typically mean charging 2-3x what an equivalent employee earns.',
+      'Consultants pay both employer AND employee taxes (15.3% self-employment tax in US), fund their own benefits, cover business expenses, have no paid vacation or sick days, and bear the risk of inconsistent work. These factors typically mean charging 2-3x what an equivalent employee earns. The multiple in the calculator is higher, because it compares your take-home pay after tax with a salary before tax.',
   },
   {
     question: 'How many billable hours should I plan for?',
@@ -152,8 +152,9 @@ const schemaBreadcrumbs = [
       after taxes, expenses, and everything else.
     </p>
     <p>
-      Set your <strong>billable hours per week</strong> and <strong>weeks per year</strong>
-      realistically. Account for non-billable time like admin, marketing, and business development.
+      Set your <strong>working hours per week</strong> and <strong>weeks per year</strong>
+      realistically. The <strong>non-billable time</strong> slider then takes off admin, marketing, and
+      business development, which leaves your billable hours.
     </p>
     <p>
       Include all <strong>business costs</strong> - health insurance, retirement, business expenses, and
@@ -165,7 +166,7 @@ const schemaBreadcrumbs = [
   <ContentSection title="Understanding Your Results">
     <p>
       Your <strong>hourly rate</strong> ensures you earn your target income while covering all costs and
-      building in a profit margin for growth and risk.
+      building in a profit margin for growth and risk. If you are VAT registered, add VAT on top of it.
     </p>
     <p>
       The <strong>rate breakdown</strong> shows exactly where your hourly rate goes - take-home pay, taxes,

@@ -34,4 +34,11 @@ describe('calculateOvulation', () => {
     expect(r.ovulationDate).toBe('2026-03-27');
     expect(r.upcomingCycles[0].nextPeriodDate).toBe('2026-05-20');
   });
+
+  it('reports the date and the cycle it used, so the page can say so', () => {
+    const long = calculateOvulation({ lastPeriodDate: '2026-06-01', cycleLength: 50 });
+    expect(long.cycleLength).toBe(45);
+    const cleared = calculateOvulation({ lastPeriodDate: '', cycleLength: 28 });
+    expect(cleared.lastPeriodDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });

@@ -5,28 +5,22 @@
  * Fertile window: 5 days before ovulation through the day after, since the egg lives up to 24 hours.
  */
 
+import { addDays, parseIsoDate, toIsoDate } from '../../../lib/calendarDate';
 import type { OvulationInputs, OvulationResult, FertileWindow } from './types';
 import { getDefaultInputs } from './types';
 
 const MIN_CYCLE = 21;
 const MAX_CYCLE = 45;
 
-const isIsoDate = (s: string): boolean =>
-  /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
-
-function addDays(dateStr: string, days: number): string {
-  // ISO dates parse as UTC midnight, so UTC arithmetic keeps a DST change from shifting the day.
-  const d = new Date(dateStr);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().split('T')[0];
-}
+const shiftDate = (isoDate: string, days: number): string =>
+  toIsoDate(addDays(new Date(isoDate), days));
 
 function calculateCycle(periodDate: string, cycleLength: number): FertileWindow {
   const ovulationDay = cycleLength - 14;
-  const ovulationDate = addDays(periodDate, ovulationDay);
-  const fertileStart = addDays(ovulationDate, -5);
-  const fertileEnd = addDays(ovulationDate, 1);
-  const nextPeriod = addDays(periodDate, cycleLength);
+  const ovulationDate = shiftDate(periodDate, ovulationDay);
+  const fertileStart = shiftDate(ovulationDate, -5);
+  const fertileEnd = shiftDate(ovulationDate, 1);
+  const nextPeriod = shiftDate(periodDate, cycleLength);
 
   return {
     start: fertileStart,
@@ -38,7 +32,7 @@ function calculateCycle(periodDate: string, cycleLength: number): FertileWindow 
 
 export function calculateOvulation(inputs: OvulationInputs): OvulationResult {
   // A cleared date field or a stored bad value must not throw on every render
-  const lastPeriodDate = isIsoDate(inputs.lastPeriodDate)
+  const lastPeriodDate = parseIsoDate(inputs.lastPeriodDate)
     ? inputs.lastPeriodDate
     : getDefaultInputs().lastPeriodDate;
   const cycleLength = Number.isFinite(inputs.cycleLength)
@@ -57,6 +51,8 @@ export function calculateOvulation(inputs: OvulationInputs): OvulationResult {
   const current = cycles[0];
 
   return {
+    lastPeriodDate,
+    cycleLength,
     ovulationDate: current.ovulationDate,
     fertileWindowStart: current.start,
     fertileWindowEnd: current.end,

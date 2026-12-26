@@ -1,6 +1,7 @@
 import { withTrailingSlash } from './url';
 import { getBySlug, type CountryCode } from './calculators';
 
+// UK and EU are reserved codes Google ignores; GB is the UK's real region code.
 export const LOCALE_BY_COUNTRY: Record<CountryCode, string | null> = {
   UK: 'en-GB',
   US: 'en-US',
@@ -13,30 +14,24 @@ export interface FamilyMember {
   country: CountryCode;
 }
 
-// UK and EU are reserved codes Google ignores; GB is the UK's real region code.
+// Only the same tool for two countries: a pair tells Google that one page can stand in for the other.
 export const FAMILIES: FamilyMember[][] = [
-  [
-    { href: '/calculators/uk-tax-calculator/', country: 'UK' },
-    { href: '/calculators/us-paycheck-calculator/', country: 'US' },
-    { href: '/calculators/singapore-take-home-pay-calculator/', country: 'SG' },
-  ],
   [
     { href: '/calculators/uk-employer-cost-calculator/', country: 'UK' },
     { href: '/calculators/singapore-employer-cost-calculator/', country: 'SG' },
   ],
   [
-    { href: '/calculators/us-sales-tax-calculator/', country: 'US' },
-    { href: '/calculators/singapore-gst-calculator/', country: 'SG' },
-  ],
-  [
     { href: '/calculators/uk-stamp-duty-calculator/', country: 'UK' },
     { href: '/calculators/singapore-stamp-duty-calculator/', country: 'SG' },
   ],
-  [
-    { href: '/calculators/us-tax-bracket-calculator/', country: 'US' },
-    { href: '/calculators/singapore-income-tax-calculator/', country: 'SG' },
-  ],
 ];
+
+/** The language a calculator page is written in; pages for no single country are in American English. */
+export function languageOf(url: string): string {
+  const { pathname } = new URL(url, 'https://boring-math.com');
+  const country = pathname.startsWith('/calculators/uk-tax/') ? 'UK' : getBySlug(pathname)?.country;
+  return (country && LOCALE_BY_COUNTRY[country]) ?? 'en-US';
+}
 
 export function getAlternates(
   pathname: string | undefined | null

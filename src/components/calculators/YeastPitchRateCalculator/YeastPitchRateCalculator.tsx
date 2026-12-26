@@ -15,6 +15,9 @@ import {
 } from './types';
 import { calculateYeastPitchRate, formatCells } from './calculations';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
+import { tidyNumber } from '../../../lib/tidyNumber';
+
+const LITERS_PER_GALLON = 3.78541;
 
 export function YeastPitchRateCalculator() {
   const {
@@ -48,7 +51,7 @@ export function YeastPitchRateCalculator() {
           <h2 className="mb-6 text-lg font-semibold text-[var(--color-text)]">Batch Details</h2>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="batch-volume">
                   Batch Volume ({inputs.volumeUnit === 'gallons' ? 'gal' : 'L'})
@@ -58,7 +61,10 @@ export function YeastPitchRateCalculator() {
                   type="number"
                   value={inputs.batchVolume}
                   onChange={(e) =>
-                    setInputs({ ...inputs, batchVolume: parseFloat(e.currentTarget.value) || 0 })
+                    setInputs({
+                      ...inputs,
+                      batchVolume: Math.max(0, parseFloat(e.currentTarget.value) || 0),
+                    })
                   }
                   min={0.5}
                   step={0.5}
@@ -74,12 +80,15 @@ export function YeastPitchRateCalculator() {
                     { value: 'liters', label: 'Liters' },
                   ]}
                   value={inputs.volumeUnit}
-                  onChange={(v) =>
+                  onChange={(v) => {
+                    if (v === inputs.volumeUnit) return;
+                    const factor = v === 'liters' ? LITERS_PER_GALLON : 1 / LITERS_PER_GALLON;
                     setInputs({
                       ...inputs,
                       volumeUnit: v as YeastPitchRateInputs['volumeUnit'],
-                    })
-                  }
+                      batchVolume: tidyNumber(inputs.batchVolume * factor),
+                    });
+                  }}
                 />
               </div>
             </div>
@@ -92,7 +101,9 @@ export function YeastPitchRateCalculator() {
                     setInputs({
                       ...inputs,
                       batchVolume:
-                        inputs.volumeUnit === 'gallons' ? preset.gallons : preset.gallons * 3.78541,
+                        inputs.volumeUnit === 'gallons'
+                          ? preset.gallons
+                          : tidyNumber(preset.gallons * LITERS_PER_GALLON),
                     })
                   }
                   className="rounded-lg bg-[var(--color-background)] px-3 py-1.5 text-xs ring-1 ring-white/5 hover:ring-amber-500/30"
@@ -169,6 +180,7 @@ export function YeastPitchRateCalculator() {
                     ...inputs,
                     yeastFormat: v as YeastPitchRateInputs['yeastFormat'],
                     cellsPerPackage: format?.cellsPerPackage || 100,
+                    yeastAge: Math.min(inputs.yeastAge, format?.maxAge ?? inputs.yeastAge),
                   });
                 }}
                 options={YEAST_FORMATS.map((f) => ({
@@ -188,7 +200,7 @@ export function YeastPitchRateCalculator() {
                   onChange={(e) =>
                     setInputs({
                       ...inputs,
-                      packagesAvailable: parseInt(e.currentTarget.value) || 1,
+                      packagesAvailable: Math.max(1, parseInt(e.currentTarget.value) || 1),
                     })
                   }
                   min={1}
@@ -200,11 +212,12 @@ export function YeastPitchRateCalculator() {
                 <Input
                   id="cells-per-package"
                   type="number"
-                  value={inputs.cellsPerPackage}
+                  value={inputs.cellsPerPackage || ''}
+                  placeholder={String(selectedYeastFormat?.cellsPerPackage ?? '')}
                   onChange={(e) =>
                     setInputs({
                       ...inputs,
-                      cellsPerPackage: parseFloat(e.currentTarget.value) || 100,
+                      cellsPerPackage: Math.max(0, parseFloat(e.currentTarget.value) || 0),
                     })
                   }
                   min={50}
@@ -246,7 +259,7 @@ export function YeastPitchRateCalculator() {
         <div className="rounded-2xl bg-[var(--color-surface)] p-6 ring-1 ring-white/10">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-[var(--color-text)]">Yeast Starter</h2>
-            <label className="flex cursor-pointer items-center gap-2">
+            <label className="flex min-h-6 cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={inputs.useStarter}
@@ -353,7 +366,7 @@ export function YeastPitchRateCalculator() {
           />
           <ResultCard
             label="Packages Needed"
-            value={results.packagesNeeded.toString()}
+            value={results.viability > 0 ? results.packagesNeeded.toString() : 'Use fresh yeast'}
             subtitle="without starter"
           />
           <ResultCard
@@ -370,11 +383,7 @@ export function YeastPitchRateCalculator() {
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--color-subtle)]">Initial Cells</span>
                 <span className="font-medium text-[var(--color-text)]">
-                  {formatCells(
-                    Math.round(
-                      inputs.packagesAvailable * inputs.cellsPerPackage * (results.viability / 100)
-                    )
-                  )}
+                  {formatCells(results.totalCellsWithStarter - results.starterCellsProduced)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
@@ -401,7 +410,7 @@ export function YeastPitchRateCalculator() {
 
         {results.warnings.length > 0 && (
           <div className="rounded-lg bg-red-900/20 p-4 ring-1 ring-red-500/30">
-            <h4 className="mb-2 font-medium text-red-400">Warnings</h4>
+            <h3 className="mb-2 font-medium text-red-400">Warnings</h3>
             <ul className="space-y-1 text-sm text-red-200/80">
               {results.warnings.map((warning, i) => (
                 <li key={i}>• {warning}</li>
@@ -441,7 +450,9 @@ export function YeastPitchRateCalculator() {
                   <div className="text-xs text-[var(--color-subtle)]">{rate.description}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-bold text-amber-400">{rate.standard}</div>
+                  <div className="font-bold text-amber-400">
+                    {inputs.originalGravity > 1.075 ? rate.high : rate.standard}
+                  </div>
                   <div className="text-xs text-[var(--color-subtle)]">M/mL/°P</div>
                 </div>
               </div>

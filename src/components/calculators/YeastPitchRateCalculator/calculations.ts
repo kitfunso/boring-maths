@@ -4,7 +4,7 @@
  */
 
 import type { YeastPitchRateInputs, YeastPitchRateResults } from './types';
-import { PITCH_RATES, YEAST_FORMATS, STARTER_GROWTH } from './types';
+import { PITCH_RATES, YEAST_FORMATS, STARTER_EXTRACT_G_PER_L, STARTER_GROWTH } from './types';
 
 /**
  * Convert SG to degrees Plato
@@ -34,39 +34,27 @@ function calculateViability(format: string, ageDays: number): number {
 }
 
 /**
- * Calculate cells produced in a starter
- * Based on starter volume and method
+ * Total cells after a starter (Braukaiser): growth follows the extract in the starter and
+ * slows when more than 1.4 billion cells share each gram; above 3.5 billion there is none
  */
 function calculateStarterGrowth(
   initialCells: number,
   starterLiters: number,
   starterType: 'simple' | 'stir-plate' | 'shaken'
 ): number {
-  const growth = STARTER_GROWTH[starterType];
+  if (initialCells <= 0) return 0;
 
-  // Inoculation rate affects growth
-  // Optimal is ~25-100 million cells/mL for starter
-  const starterML = starterLiters * 1000;
-  const inoculationRate = (initialCells * 1000) / starterML; // millions/mL
+  const extractGrams = starterLiters * STARTER_EXTRACT_G_PER_L;
+  const cellsPerGram = initialCells / extractGrams;
+  if (cellsPerGram > 3.5) return initialCells;
 
-  // Growth calculation - simplified Braukaiser model
-  // Growth is maximized at certain inoculation rates
-  let growthMultiplier = growth.growthFactor;
+  // The crowding limit was measured on a stir plate; no other method grows more than that
+  const growthPerGram = Math.min(
+    STARTER_GROWTH[starterType].cellsPerGram,
+    Math.max(0, 2.33 - 0.67 * cellsPerGram)
+  );
 
-  // Adjust for over/under inoculation
-  if (inoculationRate < 25) {
-    // Under-inoculated - less growth
-    growthMultiplier *= 0.8;
-  } else if (inoculationRate > 200) {
-    // Over-inoculated - reduced growth
-    growthMultiplier *= 0.6;
-  }
-
-  // Calculate new cells
-  const newCells = initialCells * growthMultiplier;
-
-  // Cap at maximum growth for method
-  return Math.min(newCells, initialCells + growth.maxGrowth);
+  return initialCells + extractGrams * growthPerGram;
 }
 
 /**
@@ -74,19 +62,20 @@ function calculateStarterGrowth(
  */
 export function calculateYeastPitchRate(inputs: YeastPitchRateInputs): YeastPitchRateResults {
   // Convert volume to liters
-  let volumeL = inputs.batchVolume;
+  let volumeL = Math.max(0, inputs.batchVolume);
   if (inputs.volumeUnit === 'gallons') {
-    volumeL = inputs.batchVolume * 3.78541;
+    volumeL *= 3.78541;
   }
 
   // Convert to mL for calculations
   const volumeML = volumeL * 1000;
 
   // Get degrees Plato
-  const plato = sgToPlato(inputs.originalGravity);
+  const plato = Math.max(0, sgToPlato(inputs.originalGravity));
 
   // Get target pitch rate (million cells / mL / °P)
-  const targetRate = PITCH_RATES[inputs.beerType].standard;
+  const rates = PITCH_RATES[inputs.beerType];
+  const targetRate = inputs.originalGravity > 1.075 ? rates.high : rates.standard;
 
   // Calculate cells needed (in billions)
   // Formula: cells (millions) = pitch_rate × volume (mL) × °Plato
@@ -100,7 +89,7 @@ export function calculateYeastPitchRate(inputs: YeastPitchRateInputs): YeastPitc
   const yeastType = YEAST_FORMATS.find((f) => f.value === inputs.yeastFormat);
   const cellsPerPackage = inputs.cellsPerPackage || yeastType?.cellsPerPackage || 100;
   const viableCellsPerPackage = cellsPerPackage * (viability / 100);
-  const cellsFromPackages = viableCellsPerPackage * inputs.packagesAvailable;
+  const cellsFromPackages = viableCellsPerPackage * Math.max(0, inputs.packagesAvailable);
 
   // Calculate starter contribution if applicable
   let starterCellsProduced = 0;
@@ -116,53 +105,70 @@ export function calculateYeastPitchRate(inputs: YeastPitchRateInputs): YeastPitc
   }
 
   // Calculate actual pitch rate achieved
-  const actualPitchRate = (totalCellsWithStarter * 1000) / volumeML / plato;
+  const actualPitchRate = cellsNeeded > 0 ? (totalCellsWithStarter * 1000) / volumeML / plato : 0;
 
   // Check if adequate
-  const isPitchRateAdequate = totalCellsWithStarter >= cellsNeeded * 0.9; // 90% is acceptable
+  const isPitchRateAdequate = cellsNeeded > 0 && totalCellsWithStarter >= cellsNeeded * 0.9; // 90% is acceptable
   const underpitchPercent =
     totalCellsWithStarter < cellsNeeded
       ? ((cellsNeeded - totalCellsWithStarter) / cellsNeeded) * 100
       : 0;
 
   // Calculate packages needed (without starter)
-  const packagesNeeded = Math.ceil(cellsNeeded / viableCellsPerPackage);
+  const packagesNeeded =
+    viableCellsPerPackage > 0 ? Math.ceil(cellsNeeded / viableCellsPerPackage) : 0;
 
   // Generate recommendations
   const recommendations: string[] = [];
   const warnings: string[] = [];
 
-  if (underpitchPercent > 0) {
+  if (cellsNeeded === 0) {
+    warnings.push('Enter a batch volume above 0');
+  }
+
+  // Dead cells do not grow, so no starter advice can help
+  const isDead = viability === 0;
+  if (isDead) {
+    warnings.push('No live cells left. Use fresh yeast.');
+  }
+
+  if (underpitchPercent > 0 && !isDead) {
     if (underpitchPercent > 50) {
       warnings.push(`Severely underpitched by ${Math.round(underpitchPercent)}%`);
       recommendations.push('Consider making a larger starter or using more yeast packages');
     } else if (underpitchPercent > 20) {
       warnings.push(`Underpitched by ${Math.round(underpitchPercent)}%`);
-      recommendations.push('A starter is recommended to reach target pitch rate');
+      recommendations.push(
+        inputs.useStarter
+          ? 'Use a larger starter or more packages'
+          : 'A starter is recommended to reach target pitch rate'
+      );
     } else {
       recommendations.push(
-        `Slightly under target (${Math.round(underpitchPercent)}%) - acceptable for most ales`
+        `Slightly under target (${Math.round(underpitchPercent)}%)${inputs.beerType === 'ale' ? ' - acceptable for most ales' : ''}`
       );
     }
   }
 
-  if (inputs.yeastFormat === 'liquid' && inputs.yeastAge > 30 && !inputs.useStarter) {
+  if (inputs.yeastFormat === 'liquid' && inputs.yeastAge > 30 && !inputs.useStarter && !isDead) {
     recommendations.push('Liquid yeast over 30 days old benefits from a starter');
   }
 
-  if (inputs.beerType === 'lager' && !inputs.useStarter) {
+  if (inputs.beerType === 'lager' && !inputs.useStarter && !isDead) {
     recommendations.push('Lagers typically require a starter or multiple packages');
   }
 
-  if (inputs.originalGravity > 1.075 && !inputs.useStarter) {
+  if (inputs.originalGravity > 1.075 && !inputs.useStarter && !isDead) {
     recommendations.push('High gravity beers need more yeast - consider a starter');
   }
 
-  if (viability < 50) {
-    warnings.push('Low yeast viability - starter strongly recommended');
+  if (viability < 50 && !isDead) {
+    warnings.push(
+      `Low yeast viability${inputs.useStarter ? '' : ' - starter strongly recommended'}`
+    );
   }
 
-  if (inputs.useStarter && inputs.starterVolume < 1) {
+  if (inputs.useStarter && inputs.starterVolume < 1 && !isDead) {
     recommendations.push('Larger starters (1-2L) produce more cells');
   }
 

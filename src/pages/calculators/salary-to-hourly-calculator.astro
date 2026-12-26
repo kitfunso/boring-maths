@@ -60,7 +60,7 @@ const relatedCalculators = [
   },
   {
     title: 'France Salary Calculator',
-    description: 'Convert French gross salary to net pay for 2026.',
+    description: 'Convert French gross salary to net pay.',
     href: '/calculators/france-salary-calculator/',
     icon: 'calculator' as const,
     color: 'violet' as const,
@@ -77,7 +77,7 @@ const faqs = [
   {
     question: 'Why is my true hourly rate lower than expected?',
     answer:
-      "If you work more than 40 hours per week, your actual hourly rate is lower. A $65,000 salary at 50 hours/week is $25/hour, not the $31.25/hour you'd calculate at 40 hours. Many salaried employees don't realize they're effectively earning less per hour due to unpaid overtime.",
+      "If you work more than 40 hours per week, your actual hourly rate is lower. Before leave, a $65,000 salary at 50 hours/week is $25/hour, not the $31.25/hour you'd calculate at 40 hours. With 15 days of PTO and 10 paid holidays, the calculator shows $27.66. Many salaried employees don't realize they're effectively earning less per hour due to unpaid overtime.",
   },
   {
     question: 'Should I include benefits when calculating hourly rate?',
@@ -169,7 +169,7 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       If you have <strong>unpaid time off</strong> (personal days, unpaid sick leave, sabbatical), add
-      those weeks to see how they affect your effective rate.
+      those weeks. They come off your hours and off your pay.
     </p>
   </ContentSection>
 
@@ -189,7 +189,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       The <strong>cost of unpaid overtime</strong> shows the dollar value of extra hours you're working
-      without additional pay - what you'd earn if you were paid 1.5x for overtime.
+      without additional pay, at your standard hourly rate. The line below it shows what you'd earn at
+      1.5x.
     </p>
   </ContentSection>
 

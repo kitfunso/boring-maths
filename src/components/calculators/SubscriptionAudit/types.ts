@@ -44,8 +44,8 @@ export interface AnalyzedSubscription extends Subscription {
 
   yearlyCost: number;
 
-  /** Cost per use (based on usage rating) */
-  costPerUse: number;
+  /** Cost per use (based on usage rating); null when it is never used */
+  costPerUse: number | null;
 
   recommendation: 'keep' | 'review' | 'cancel';
 
@@ -108,32 +108,41 @@ export const CATEGORY_LABELS: Record<SubscriptionCategory, string> = {
   other: 'Other',
 };
 
+/** US list prices without adverts, from the service's own page where it could be read (2026-12-24). */
 export const COMMON_SUBSCRIPTIONS: Array<{
   name: string;
   cost: number;
+  /** UK list price; without one, pounds are converted from dollars. */
+  gbp?: number;
   frequency: BillingFrequency;
   category: SubscriptionCategory;
 }> = [
-  { name: 'Netflix', cost: 15.49, frequency: 'monthly', category: 'streaming' },
-  { name: 'Spotify', cost: 11.99, frequency: 'monthly', category: 'music' },
-  { name: 'Amazon Prime', cost: 139, frequency: 'yearly', category: 'shopping' },
-  { name: 'Disney+', cost: 13.99, frequency: 'monthly', category: 'streaming' },
-  { name: 'HBO Max', cost: 15.99, frequency: 'monthly', category: 'streaming' },
-  { name: 'YouTube Premium', cost: 13.99, frequency: 'monthly', category: 'streaming' },
-  { name: 'Apple Music', cost: 10.99, frequency: 'monthly', category: 'music' },
+  { name: 'Netflix', cost: 19.99, gbp: 13.99, frequency: 'monthly', category: 'streaming' },
+  { name: 'Spotify', cost: 12.99, gbp: 12.99, frequency: 'monthly', category: 'music' },
+  { name: 'Amazon Prime', cost: 139, gbp: 95, frequency: 'yearly', category: 'shopping' },
+  { name: 'Disney+', cost: 21.49, gbp: 11.99, frequency: 'monthly', category: 'streaming' },
+  { name: 'HBO Max', cost: 18.49, frequency: 'monthly', category: 'streaming' },
+  { name: 'YouTube Premium', cost: 15.99, frequency: 'monthly', category: 'streaming' },
+  { name: 'Apple Music', cost: 11.99, gbp: 11.99, frequency: 'monthly', category: 'music' },
   { name: 'iCloud+', cost: 2.99, frequency: 'monthly', category: 'cloud' },
   { name: 'Google One', cost: 2.99, frequency: 'monthly', category: 'cloud' },
   { name: 'Dropbox', cost: 11.99, frequency: 'monthly', category: 'cloud' },
   { name: 'Microsoft 365', cost: 99.99, frequency: 'yearly', category: 'software' },
   { name: 'Adobe Creative Cloud', cost: 54.99, frequency: 'monthly', category: 'software' },
   { name: 'Gym Membership', cost: 40, frequency: 'monthly', category: 'fitness' },
-  { name: 'Peloton', cost: 44, frequency: 'monthly', category: 'fitness' },
-  { name: 'NYT Digital', cost: 17, frequency: 'monthly', category: 'news' },
-  { name: 'Xbox Game Pass', cost: 16.99, frequency: 'monthly', category: 'gaming' },
-  { name: 'PlayStation Plus', cost: 59.99, frequency: 'yearly', category: 'gaming' },
+  { name: 'Peloton', cost: 49.99, frequency: 'monthly', category: 'fitness' },
+  { name: 'NYT Digital', cost: 32.5, frequency: 'monthly', category: 'news' },
+  { name: 'Xbox Game Pass Ultimate', cost: 22.99, frequency: 'monthly', category: 'gaming' },
+  { name: 'PlayStation Plus', cost: 79.99, frequency: 'yearly', category: 'gaming' },
   { name: 'DoorDash DashPass', cost: 9.99, frequency: 'monthly', category: 'food' },
   { name: 'Costco Membership', cost: 65, frequency: 'yearly', category: 'shopping' },
 ];
+
+export function presetPrice(preset: { cost?: number; gbp?: number }, currency: Currency): number {
+  if (currency === 'GBP' && preset.gbp !== undefined) return preset.gbp;
+  const multiplier = currency === 'GBP' ? 0.8 : currency === 'EUR' ? 0.92 : 1;
+  return Math.round((preset.cost ?? 0) * multiplier * 100) / 100;
+}
 
 export function generateId(): string {
   return Math.random().toString(36).substring(2, 9);
@@ -153,40 +162,20 @@ export function createSubscription(partial?: Partial<Subscription>): Subscriptio
 }
 
 export function getDefaultInputs(currency: Currency = 'USD'): SubscriptionAuditInputs {
-  const multiplier = currency === 'GBP' ? 0.8 : currency === 'EUR' ? 0.92 : 1;
+  const preset = (name: string, use: Pick<Subscription, 'usage' | 'essential'>): Subscription => {
+    const { gbp, ...template } = COMMON_SUBSCRIPTIONS.find((s) => s.name === name)!;
+    const cost = presetPrice({ cost: template.cost, gbp }, currency);
+    return createSubscription({ ...template, ...use, cost });
+  };
 
   return {
     currency,
     subscriptions: [
-      {
-        id: generateId(),
-        name: 'Netflix',
-        cost: Math.round(15.49 * multiplier * 100) / 100,
-        frequency: 'monthly',
-        category: 'streaming',
-        usage: 'weekly',
-        essential: false,
-      },
-      {
-        id: generateId(),
-        name: 'Spotify',
-        cost: Math.round(11.99 * multiplier * 100) / 100,
-        frequency: 'monthly',
-        category: 'music',
-        usage: 'daily',
-        essential: true,
-      },
-      {
-        id: generateId(),
-        name: 'Amazon Prime',
-        cost: Math.round(139 * multiplier * 100) / 100,
-        frequency: 'yearly',
-        category: 'shopping',
-        usage: 'weekly',
-        essential: false,
-      },
+      preset('Netflix', { usage: 'weekly', essential: false }),
+      preset('Spotify', { usage: 'daily', essential: true }),
+      preset('Amazon Prime', { usage: 'weekly', essential: false }),
     ],
-    estimatedMonthlySpend: Math.round(30 * multiplier),
+    estimatedMonthlySpend: presetPrice({ cost: 30 }, currency),
   };
 }
 

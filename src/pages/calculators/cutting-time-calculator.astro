@@ -9,13 +9,109 @@ import SEOHead from '../../components/common/SEOHead.astro';
 import HeroSection from '../../components/calculators/shared/HeroSection.astro';
 import ContentSection from '../../components/calculators/shared/ContentSection.astro';
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
+import SourcesSection from '../../components/calculators/shared/SourcesSection.astro';
+import ValueTable from '../../components/calculators/shared/ValueTable.astro';
 import { CuttingTimeCalculator } from '../../components/calculators/CuttingTimeCalculator';
+import {
+  calculateCuttingTime,
+  formatTime,
+} from '../../components/calculators/CuttingTimeCalculator/calculations';
+import {
+  MACHINE_RATES,
+  type CuttingTimeInputs,
+} from '../../components/calculators/CuttingTimeCalculator/types';
 
-const title = 'Free Cutting Time Calculator: CNC Machining Time Estimator | Boring Math';
-const description =
-  'Free cutting time calculator for CNC machining. Estimate job time for milling, turning, and drilling operations. Calculate cycle time, cost estimates, and parts per hour.';
+// One part, no rapids, tool changes or setup, so the result is the cut alone.
+const CUT_ONLY: CuttingTimeInputs = {
+  operationType: 'milling',
+  pathLength: 0,
+  pathUnit: 'inches',
+  feedRate: 20,
+  feedUnit: 'ipm',
+  numberOfPasses: 1,
+  partLength: 0,
+  holeDepth: 0,
+  numberOfHoles: 1,
+  peckDepth: 0,
+  rapidRate: 400,
+  rapidDistance: 0,
+  toolChangeTime: 0,
+  numberOfToolChanges: 0,
+  setupTime: 0,
+  quantity: 1,
+};
+const run = (inputs: Partial<CuttingTimeInputs>) =>
+  calculateCuttingTime({ ...CUT_ONLY, ...inputs });
+
+const FEEDS = [5, 10, 20, 30, 50, 100];
+const PASSES = [1, 2, 4];
+const feedRows = FEEDS.map((feedRate) => [
+  `${feedRate} in/min`,
+  ...PASSES.map((numberOfPasses) =>
+    formatTime(run({ pathLength: 10, feedRate, numberOfPasses }).cuttingTime)
+  ),
+]);
+
+const COMMON_CUTS: readonly (readonly [string, string, Partial<CuttingTimeInputs>])[] = [
+  ['Mill a 12 in slot, 2 passes', '10 in/min', { pathLength: 12, feedRate: 10, numberOfPasses: 2 }],
+  [
+    'Face a plate, 24 in of path, 1 pass',
+    '20 in/min',
+    { pathLength: 24, feedRate: 20, numberOfPasses: 1 },
+  ],
+  [
+    'Mill around a 4 x 6 in block, 20 in of path, 4 passes',
+    '25 in/min',
+    { pathLength: 20, feedRate: 25, numberOfPasses: 4 },
+  ],
+  [
+    'Turn a 6 in shaft, 3 passes',
+    '5 in/min',
+    { operationType: 'turning', partLength: 6, feedRate: 5, numberOfPasses: 3 },
+  ],
+  [
+    'Drill 8 holes, 1 in deep, no pecks',
+    '10 in/min',
+    { operationType: 'drilling', holeDepth: 1, numberOfHoles: 8, feedRate: 10 },
+  ],
+  [
+    'Drill 8 holes, 1 in deep, 0.25 in pecks',
+    '10 in/min',
+    { operationType: 'drilling', holeDepth: 1, numberOfHoles: 8, feedRate: 10, peckDepth: 0.25 },
+  ],
+];
+const cutRows = COMMON_CUTS.map(([name, feed, inputs]) => [
+  name,
+  feed,
+  formatTime(run(inputs).cuttingTime),
+]);
+
+const JOB = {
+  pathLength: 90,
+  feedRate: 25,
+  numberOfPasses: 2,
+  rapidDistance: 80,
+  toolChangeTime: 0.25,
+  numberOfToolChanges: 2,
+  setupTime: 30,
+  quantity: 20,
+};
+const job = run(JOB);
+const DEFAULT_RATE = 75;
+const jobCost = (rate: number) => (job.totalJobTime / 60) * rate;
+const rateRows = MACHINE_RATES.map(({ label, rate }) => [
+  label,
+  `$${rate}/hr`,
+  `$${jobCost(rate).toFixed(2)}`,
+  `$${(jobCost(rate) / JOB.quantity).toFixed(2)}`,
+]);
+
+const simple = run({ pathLength: 24, feedRate: 20 });
+
+const title = 'Cutting Time Calculator: CNC Machining Time and Job Cost';
+const description = `A 24 in cut at 20 in/min takes ${simple.cuttingTime} minutes per pass. Enter path, feed, passes and tool changes to get cycle time, parts per hour and job cost.`;
 const keywords =
-  'cutting time calculator, machining time, cnc calculator, cycle time, milling time, turning time, drilling time, job quoting, machine time estimator';
+  'cutting time calculator, machining time calculator, cnc cycle time calculator, milling time, turning time, drilling time';
 const canonicalURL = '/calculators/cutting-time-calculator';
 const siteUrl = 'https://boring-math.com';
 
@@ -27,7 +123,7 @@ const breadcrumbs = [
 const relatedCalculators = [
   {
     title: 'Speeds & Feeds Calculator',
-    description: 'Calculate optimal RPM and feed rates.',
+    description: 'Get the RPM and feed rate to put into this page.',
     href: '/calculators/speeds-feeds-calculator/',
     icon: 'gear' as const,
     color: 'blue' as const,
@@ -39,38 +135,56 @@ const relatedCalculators = [
     icon: 'bolt' as const,
     color: 'purple' as const,
   },
+  {
+    title: 'Unit Converter',
+    description: 'Convert inches to millimeters and back.',
+    href: '/calculators/unit-converter/',
+    icon: 'swap' as const,
+    color: 'blue' as const,
+  },
 ];
 
 const faqs = [
   {
-    question: 'How do I estimate cutting time for a job quote?',
-    answer:
-      'Calculate cutting time by dividing total tool path length by feed rate, then multiply by number of passes. Add rapid traverse time, tool change time (typically 15-30 seconds per change), and setup time. Add 10-20% buffer for real-world conditions. This calculator automates these calculations.',
+    question: 'How do I calculate machining time?',
+    answer: `Divide the length of the cut by the feed rate, then multiply by the number of passes. A 24 in path at 20 in/min takes 24 / 20 = ${simple.cuttingTime} minutes per pass. For the full cycle, add rapid moves and tool changes.`,
   },
   {
-    question: "What's the difference between cycle time and machining time?",
-    answer:
-      'Machining time (or cutting time) is the time the tool is actually cutting material. Cycle time includes machining time plus rapid moves, tool changes, and other non-cutting operations. Total job time adds setup time to cycle time multiplied by quantity.',
+    question: 'How do I calculate turning time on a lathe?',
+    answer: `First get the feed in inches per minute: feed per turn x RPM. At 0.010 in per turn and 500 RPM the feed is 5 in/min. A 6 in shaft then takes 6 / 5 = ${run({ operationType: 'turning', partLength: 6, feedRate: 5 }).cuttingTime} minutes per pass. Enter the 5 in/min here, because this tool takes feed per minute.`,
   },
   {
-    question: 'How accurate are cutting time estimates?',
+    question: 'How do I calculate drilling time?',
     answer:
-      'Estimates are typically within 15-25% of actual times for simple operations. Complex geometries, material variations, and machine differences can affect accuracy. Always add buffer time for quoting and track actual times to improve future estimates.',
+      'Divide the hole depth by the feed rate and multiply by the number of holes. For a hole that goes right through, add about 30% of the drill diameter to the depth so the drill point clears the far side. If you peck, this calculator also adds the time to pull out and go back in.',
   },
   {
-    question: 'What affects cutting time the most?',
-    answer:
-      'Feed rate has the biggest impact on cutting time. Doubling feed rate roughly halves cutting time (if other factors allow). Tool path efficiency, number of passes (depth of cut), and machine rapid rates also significantly affect total job time.',
+    question: 'What is the difference between cutting time and cycle time?',
+    answer: `Cutting time is only the time the tool is in the metal. Cycle time adds rapid moves and tool changes. In the worked example on this page, cutting time is ${job.cuttingTime} minutes and cycle time is ${job.totalCycleTime} minutes. Job time then adds the setup and multiplies by the number of parts.`,
   },
   {
-    question: 'How do I reduce cycle time?',
+    question: 'Why is the real time longer than the estimate?',
     answer:
-      'Optimize feed rates for material/tool combination, reduce tool changes by using tooling that can perform multiple operations, minimize rapid distance with efficient tool paths, use high-speed machining strategies where appropriate, and consider tooling investments that allow higher speeds.',
+      'The estimate assumes the machine holds the full feed rate all the way. Real machines slow down for corners and short moves. Loading parts, measuring and tool wear also take time and are not in the result. Time a real part and adjust your feed rate to match.',
   },
   {
-    question: 'Should I include setup time in job quotes?',
-    answer:
-      'Yes, always include setup time. First-article setup takes longer than repeat jobs. For small quantities, setup time often exceeds machining time. Track your actual setup times to quote accurately. Consider offering price breaks for larger quantities where setup is amortized.',
+    question: 'How do I put setup time in a job quote?',
+    answer: `Spread it over the batch. A ${JOB.setupTime} minute setup adds ${JOB.setupTime / JOB.quantity} minutes to each part in a batch of ${JOB.quantity}, but ${JOB.setupTime} minutes to a single part. The calculator does this when you enter the setup time and the quantity.`,
+  },
+];
+
+const sources = [
+  {
+    label: 'AutoDrill: Recommended tool speed chart, with drilling cycle time steps',
+    href: 'https://www.autodrill.com/resources/charts/recommended-tool-speed-chart',
+  },
+  {
+    label: 'Linn-Benton Community College, Manufacturing Processes 4-5: Speed and Feed',
+    href: 'https://openoregon.pressbooks.pub/manufacturingprocesses45/chapter/unit-2-speed-and-feed/',
+  },
+  {
+    label: 'CNC Cookbook: Lathe Feeds and Speeds Calculator for Turning',
+    href: 'https://www.cnccookbook.com/lathe-feeds-and-speeds-calculator/',
   },
 ];
 
@@ -98,8 +212,9 @@ const schemaBreadcrumbs = [
   />
 
   <HeroSection
-    title="Cutting Time Calculator"
-    description="Estimate machining time for milling, turning, and drilling operations. Calculate cycle time and job costs for accurate quoting."
+    title="Cutting Time Calculator for CNC Machining"
+    description="Work out machining time, cycle time and job cost for milling, turning and drilling."
+    quickAnswer={`Cutting time = path length / feed rate x passes. A 24 in cut at 20 in/min takes ${simple.cuttingTime} minutes per pass.`}
     faqs={faqs}
   />
 
@@ -107,69 +222,92 @@ const schemaBreadcrumbs = [
     <CuttingTimeCalculator client:load />
   </section>
 
-  <ContentSection title="How Cutting Time is Calculated">
+  <ContentSection title="Machining Time for Common Cuts">
+    <ValueTable
+      caption="Cutting time only, without setup, tool changes or moves between cuts"
+      headers={['Cut', 'Feed rate', 'Cutting time']}
+      rows={cutRows}
+    />
+    <ValueTable
+      caption="Time for each 10 in of tool path"
+      headers={['Feed rate', '1 pass', '2 passes', '4 passes']}
+      rows={feedRows}
+    />
     <p>
-      Cutting time is the foundation of job quoting and production scheduling. Different operations
-      have different formulas, but all are based on the fundamental relationship between distance,
-      speed, and time.
-    </p>
-    <h3 class="text-lg font-semibold mt-4 mb-2">Basic Formulas</h3>
-    <div class="grid md:grid-cols-3 gap-4 mt-4">
-      <div class="bg-slate-800/50 rounded-lg p-4">
-        <h4 class="font-semibold text-blue-400 mb-2">Milling</h4>
-        <code class="text-sm text-slate-300">Time = Path Length ÷ Feed Rate × Passes</code>
-      </div>
-      <div class="bg-slate-800/50 rounded-lg p-4">
-        <h4 class="font-semibold text-green-400 mb-2">Turning</h4>
-        <code class="text-sm text-slate-300">Time = Part Length ÷ Feed Rate × Passes</code>
-      </div>
-      <div class="bg-slate-800/50 rounded-lg p-4">
-        <h4 class="font-semibold text-purple-400 mb-2">Drilling</h4>
-        <code class="text-sm text-slate-300">Time = Depth ÷ Feed Rate × Holes</code>
-      </div>
-    </div>
-  </ContentSection>
-
-  <ContentSection title="Worked example">
-    <p>
-      A milling job: a <strong>90 in</strong> tool path cut in <strong>2 passes</strong> at
-      <strong>25 in/min</strong>. Rapid moves cover 80 in at 400 in/min. Two tool changes take 0.25
-      min each. Setup takes 30 min, and the batch is 20 parts.
-    </p>
-    <p>
-      Cutting time is 90 / 25 x 2 = 7.2 min. Rapids add 80 / 400 = 0.2 min, and tool changes add 0.5
-      min. The cycle time is <strong>7.9 min</strong> per part, or 7.6 parts per hour. Total job time
-      is 30 + 7.9 x 20 = 188 min, shown as <strong>3h 8m</strong>. At the default $75/hr machine
-      rate, that costs <strong>$235.00</strong>, or $11.75 per part.
+      The feed rates are examples, not advice for your metal. Get yours from the
+      <a href="/calculators/speeds-feeds-calculator/" class="underline"
+        >speeds and feeds calculator</a
+      >.
     </p>
   </ContentSection>
 
-  <ContentSection title="Machine Rate Guidelines">
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">Manual Equipment</h4>
-        <ul class="list-disc list-inside space-y-1 text-[var(--color-subtle)]">
-          <li>Drill Press: $25-35/hr</li>
-          <li>Manual Lathe: $35-50/hr</li>
-          <li>Manual Mill: $40-55/hr</li>
-        </ul>
-      </div>
-      <div class="space-y-2">
-        <h4 class="font-semibold text-[var(--color-text)]">CNC Equipment</h4>
-        <ul class="list-disc list-inside space-y-1 text-[var(--color-subtle)]">
-          <li>CNC Router: $50-75/hr</li>
-          <li>CNC Mill (3-axis): $65-90/hr</li>
-          <li>CNC Lathe: $70-100/hr</li>
-          <li>CNC Mill (5-axis): $100-150/hr</li>
-          <li>Swiss Lathe: $120-175/hr</li>
-        </ul>
-      </div>
-    </div>
-    <p class="mt-4 text-sm text-[var(--color-subtle)]">
-      Rates vary significantly by region, shop overhead, and machine age/capability. These are
-      general guidelines for North American job shops.
+  <ContentSection title="Machining Time Formulas">
+    <ul class="list-disc list-inside space-y-1">
+      <li><strong>Milling:</strong> path length / feed rate x passes</li>
+      <li><strong>Turning:</strong> part length / feed rate x passes</li>
+      <li>
+        <strong>Drilling:</strong> (hole depth / feed rate + peck returns / rapid rate) x holes
+      </li>
+      <li><strong>Cycle time:</strong> cutting time + rapid moves + tool changes</li>
+      <li><strong>Job time:</strong> setup + cycle time x number of parts</li>
+    </ul>
+    <p>
+      With a peck depth, the drill leaves the hole after each peck to clear the chips, then goes
+      back at the rapid rate. A 1 in hole with 0.25 in pecks takes 4 pecks, so the returns are 2 x
+      (0.25 + 0.5 + 0.75) = 3 in. Set the peck depth to 0 for a hole drilled in one go. Tapping is
+      not covered, because a tap must also turn back out at the feed rate.
     </p>
   </ContentSection>
+
+  <ContentSection title="Worked Example: 20 Milled Parts">
+    <p>
+      Each part has a {JOB.pathLength} in tool path cut in {JOB.numberOfPasses} passes at {
+        JOB.feedRate
+      } in/min. Rapid moves cover {JOB.rapidDistance} in at 400 in/min. There are {
+        JOB.numberOfToolChanges
+      } tool changes of {JOB.toolChangeTime} minutes. Setup takes {JOB.setupTime} minutes.
+    </p>
+    <ol class="list-decimal list-inside space-y-1">
+      <li>
+        Cutting: {JOB.pathLength} / {JOB.feedRate} x {JOB.numberOfPasses} = {job.cuttingTime} minutes.
+      </li>
+      <li>Rapids: {JOB.rapidDistance} / 400 = {job.rapidTime} minutes.</li>
+      <li>
+        Tool changes: {JOB.numberOfToolChanges} x {JOB.toolChangeTime} = {job.toolChangeTime} minutes.
+      </li>
+      <li>
+        Cycle time: <strong>{job.totalCycleTime} minutes</strong> per part, or {job.partsPerHour} parts
+        per hour.
+      </li>
+      <li>
+        Job time: {JOB.setupTime} + {job.totalCycleTime} x {JOB.quantity} = {job.totalJobTime} minutes,
+        shown as <strong>{formatTime(job.totalJobTime)}</strong>.
+      </li>
+      <li>
+        Cost at ${DEFAULT_RATE}/hr: <strong>${jobCost(DEFAULT_RATE).toFixed(2)}</strong>, or ${
+          (jobCost(DEFAULT_RATE) / JOB.quantity).toFixed(2)
+        } per part.
+      </li>
+    </ol>
+  </ContentSection>
+
+  <ContentSection title="Machine Rate and Job Cost">
+    <ValueTable
+      caption="Cost of the 20-part example at each machine rate in the tool"
+      headers={['Machine', 'Rate', 'Whole job', 'Per part']}
+      rows={rateRows}
+    />
+    <p>
+      These rates are example settings in the tool, not a price survey. Work out your own rate from
+      what your shop pays for the machine, the operator, the space and the power.
+    </p>
+  </ContentSection>
+
+  <SourcesSection
+    sources={sources}
+    checked="2026-12-24"
+    what="Feed rate and drilling time formulas checked against these published guides"
+  />
 
   <FAQSection faqs={faqs} />
 </CalculatorLayout>

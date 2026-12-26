@@ -29,10 +29,11 @@ const SIZE_CLASSES = {
   lg: 'py-4 px-3 text-base sm:text-lg',
 };
 
-const GRID_COLS = {
-  2: 'grid-cols-2',
-  3: 'grid-cols-2 sm:grid-cols-3',
-  4: 'grid-cols-2 sm:grid-cols-4',
+// A label that needs more room than its share moves to the next row instead of covering its neighbour.
+const BASIS = {
+  2: 'basis-[calc((100%-0.8rem)/2)]',
+  3: 'basis-[calc((100%-0.8rem)/2)] sm:basis-[calc((100%-1.6rem)/3)]',
+  4: 'basis-[calc((100%-0.8rem)/2)] sm:basis-[calc((100%-2.4rem)/4)]',
 };
 
 /**
@@ -83,11 +84,7 @@ export function ButtonGroup<T extends string | number>({
   };
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className={`grid ${GRID_COLS[cols]} gap-3 ${className}`}
-    >
+    <div role="radiogroup" aria-label={ariaLabel} className={`flex flex-wrap gap-3 ${className}`}>
       {options.map((option, index) => {
         const isActive = option.value === value;
         return (
@@ -101,7 +98,7 @@ export function ButtonGroup<T extends string | number>({
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={`
-              ${SIZE_CLASSES[size]}
+              ${SIZE_CLASSES[size]} ${BASIS[cols]} ${options.length % cols === 0 ? 'grow' : ''}
               rounded-xl border-2 font-medium transition-all
               ${
                 isActive

@@ -13,7 +13,7 @@ import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import TileCalculator from '../../components/calculators/TileCalculator/TileCalculator';
 
 // SEO Configuration
-const title = 'Tile Calculator: 12x12, 12x24 & Custom Sizes (Square Footage + Grout)';
+const title = 'Tile Calculator: 12x12, 12x24 & Custom Sizes, with Grout';
 const description =
   'Free tile calculator for any tile size: 12x12, 12x24, 6x6, custom. Enter room dimensions to get tile count, square footage, grout, and adhesive needed.';
 const keywords =
@@ -62,7 +62,7 @@ const faqs = [
   {
     question: 'How do I calculate how many tiles I need?',
     answer:
-      'Measure your area (length x width) to get square footage. Divide by the area of one tile (convert tile dimensions to feet first). Add 10-20% for waste depending on your pattern. For example, for 100 sq ft with 12x12" tiles: 100 sq ft + 10% = 110 tiles needed.',
+      'Measure your area (length x width) to get square footage. Divide by the area of one tile (convert tile dimensions to feet first). Add 10-20% for waste depending on your pattern. For example, for 100 sq ft with 12x12" tiles: 100 sq ft + 10% = 110 tiles, or about 108 once you count the 1/8" grout joints.',
   },
   {
     question: 'How much grout do I need for tiling?',
@@ -156,7 +156,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Grout bags</strong> are calculated based on tile size and grout width. Most home improvement
-      stores sell 10 lb bags that cover approximately 25-35 sq ft.
+      stores sell 10 lb bags. One bag fills 1/8" joints on about 140 sq ft of 12x12" tile. Small tiles
+      and wide joints need more.
     </p>
     <p>
       <strong>Thinset adhesive</strong> coverage assumes a standard 1/4" x 1/4" notched trowel. Large

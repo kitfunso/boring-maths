@@ -28,6 +28,7 @@ import {
   Alert,
 } from '../../ui';
 import ShareResults from '../../ui/ShareResults';
+import { plural } from '../../../lib/plural';
 import { useCalculatorState } from '../../../hooks/useCalculatorBase';
 export default function SavingsGoalCalculator() {
   const { inputs, result, updateInput, setInputs } = useCalculatorState<
@@ -39,6 +40,8 @@ export default function SavingsGoalCalculator() {
   });
 
   const currencySymbol = getCurrencySymbol(inputs.currency);
+
+  const yearsText = plural(inputs.timelineYears, 'year');
 
   // Handle currency change
   const handleCurrencyChange = (newCurrency: Currency) => {
@@ -107,7 +110,7 @@ export default function SavingsGoalCalculator() {
                 min: '1 year',
                 mid: '15 years',
                 max: '30 years',
-                current: (v) => `${v} years`,
+                current: (v) => plural(v, 'year'),
               }}
             />
 
@@ -121,11 +124,13 @@ export default function SavingsGoalCalculator() {
                   min={0}
                   max={20}
                   step={0.5}
-                  value={Math.round(inputs.annualReturn * 100 * 10) / 10}
-                  onChange={(e) => updateInput('annualReturn', Number(e.currentTarget.value) / 100)}
+                  value={Math.round(inputs.annualReturn * 100000) / 1000}
+                  onChange={(e) =>
+                    updateInput('annualReturn', Math.min(Number(e.currentTarget.value) / 100, 1))
+                  }
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
-                  7% is typical for diversified investments
+                  Enter the rate before inflation. 7% is typical for diversified investments
                 </p>
               </div>
 
@@ -137,7 +142,7 @@ export default function SavingsGoalCalculator() {
                   min={0}
                   max={15}
                   step={0.5}
-                  value={Math.round(inputs.inflationRate * 100 * 10) / 10}
+                  value={Math.round(inputs.inflationRate * 100000) / 1000}
                   onChange={(e) =>
                     updateInput('inflationRate', Number(e.currentTarget.value) / 100)
                   }
@@ -167,8 +172,8 @@ export default function SavingsGoalCalculator() {
             {/* Primary Result */}
             <ResultCard
               label={`Save This Amount Every ${result.contributionFrequency}`}
-              value={formatCurrency(result.contributionAmount, result.currency)}
-              subtitle={`to reach ${formatCurrency(inputs.goalAmount, inputs.currency)} in ${inputs.timelineYears} years`}
+              value={formatCurrency(result.contributionAmount, result.currency, 2)}
+              subtitle={`to reach ${formatCurrency(inputs.goalAmount, inputs.currency)} in ${yearsText}`}
             />
 
             {/* Breakdown Cards */}
@@ -197,14 +202,14 @@ export default function SavingsGoalCalculator() {
             <Alert variant="warning" title="Inflation note:">
               Your {formatCurrency(inputs.goalAmount, inputs.currency)} goal will have the
               purchasing power of {formatCurrency(result.inflationAdjustedGoal, result.currency)} in
-              today's dollars after {inputs.timelineYears} years at{' '}
-              {(inputs.inflationRate * 100).toFixed(1)}% inflation.
+              today's money after {yearsText} at {Math.round(inputs.inflationRate * 100000) / 1000}%
+              inflation.
             </Alert>
 
             {/* Share Results */}
             <div className="flex justify-center pt-4">
               <ShareResults
-                result={`Savings goal: ${formatCurrency(inputs.goalAmount, inputs.currency)} in ${inputs.timelineYears} years - Save ${formatCurrency(result.contributionAmount, result.currency)}/${result.contributionFrequency} to earn ${formatCurrency(result.totalInterest, result.currency)} in interest!`}
+                result={`Savings goal: ${formatCurrency(inputs.goalAmount, inputs.currency)} in ${yearsText} - Save ${formatCurrency(result.contributionAmount, result.currency, 2)}/${result.contributionFrequency} to earn ${formatCurrency(result.totalInterest, result.currency)} in interest!`}
                 calculatorName="Savings Goal Calculator"
               />
             </div>

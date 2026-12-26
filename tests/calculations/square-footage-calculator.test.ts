@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { calculateSquareFootage } from '../../src/components/calculators/SquareFootageCalculator/calculations';
+import {
+  calculateSquareFootage,
+  convertUnits,
+} from '../../src/components/calculators/SquareFootageCalculator/calculations';
 import { getDefaultInputs } from '../../src/components/calculators/SquareFootageCalculator/types';
 
 describe('SquareFootageCalculator', () => {
@@ -32,5 +35,30 @@ describe('SquareFootageCalculator', () => {
       expect(Number.isFinite(result.totalCost)).toBe(true);
       expect(Number.isFinite(result.pricePerUnit)).toBe(true);
     });
+  });
+
+  // [feet, inches, metres]
+  it.each([
+    [12, 0, 3.658],
+    [12, 6, 3.81],
+    [11, 11.5, 3.645],
+    [0, 0, 0],
+  ])('changes %i ft %d in to %d m and back', (feet, inches, metres) => {
+    const imperial = {
+      ...getDefaultInputs('USD'),
+      rectLengthMain: feet,
+      rectLengthInches: inches,
+      showCostEstimate: true,
+    };
+
+    const metric = convertUnits(imperial, 'metric');
+
+    expect(metric.rectLengthMain).toBe(metres);
+    expect(metric.pricePerUnit).toBe(53.82);
+    expect(calculateSquareFootage(metric).totalCost).toBeCloseTo(
+      calculateSquareFootage(imperial).totalCost,
+      -1
+    );
+    expect(convertUnits(metric, 'imperial')).toEqual(imperial);
   });
 });

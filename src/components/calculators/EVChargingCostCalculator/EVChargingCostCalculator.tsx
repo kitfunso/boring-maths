@@ -25,6 +25,8 @@ import {
 import ShareResults from '../../ui/ShareResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
 
+const percent = (typed: string) => Math.min(100, Math.max(0, Number(typed)));
+
 export default function EVChargingCostCalculator() {
   const { inputs, result, updateInput } = useCalculatorBase<
     EVChargingCostCalculatorInputs,
@@ -37,6 +39,14 @@ export default function EVChargingCostCalculator() {
 
   const fmt = (value: number) => formatCurrency(value, 'GBP', 2);
   const fmtMile = (value: number) => formatCurrency(value, 'GBP', 3);
+
+  const missing =
+    inputs.batterySize <= 0
+      ? 'Enter your battery size'
+      : inputs.chargingEfficiency <= 0
+        ? 'Enter your charging efficiency'
+        : null;
+  const hasMileage = inputs.milesPerKwh > 0;
 
   return (
     <ThemeProvider defaultColor="green">
@@ -80,7 +90,7 @@ export default function EVChargingCostCalculator() {
                     step={1}
                     value={inputs.currentCharge}
                     onChange={(e) =>
-                      updateInput('currentCharge', Number((e.target as HTMLInputElement).value))
+                      updateInput('currentCharge', percent((e.target as HTMLInputElement).value))
                     }
                   />
                 </div>
@@ -94,7 +104,7 @@ export default function EVChargingCostCalculator() {
                     step={1}
                     value={inputs.targetCharge}
                     onChange={(e) =>
-                      updateInput('targetCharge', Number((e.target as HTMLInputElement).value))
+                      updateInput('targetCharge', percent((e.target as HTMLInputElement).value))
                     }
                   />
                 </div>
@@ -120,7 +130,7 @@ export default function EVChargingCostCalculator() {
                   }
                 />
                 <p className="text-xs text-[var(--color-muted)] mt-1">
-                  The 28p default is illustrative. Use your own tariff for an accurate figure.
+                  The 30p default is illustrative. Use your own tariff for an accurate figure.
                 </p>
               </div>
 
@@ -137,7 +147,7 @@ export default function EVChargingCostCalculator() {
                     onChange={(e) =>
                       updateInput(
                         'chargingEfficiency',
-                        Number((e.target as HTMLInputElement).value)
+                        percent((e.target as HTMLInputElement).value)
                       )
                     }
                   />
@@ -159,8 +169,16 @@ export default function EVChargingCostCalculator() {
               </Grid>
             </div>
 
+            {missing && (
+              <div>
+                <Alert variant="info" title={missing}>
+                  The cost of a charge needs a number above 0 in this box.
+                </Alert>
+              </div>
+            )}
+
             {/* Right Column - Results */}
-            <div className="space-y-6">
+            <div className="space-y-6" hidden={missing !== null}>
               {result.isValid ? (
                 <ResultCard
                   label="Cost For This Charge"
@@ -178,8 +196,12 @@ export default function EVChargingCostCalculator() {
               <Grid responsive={{ sm: 2, md: 3 }} gap="md">
                 <MetricCard
                   label="Cost Per Mile"
-                  value={fmtMile(result.costPerMileGBP)}
-                  sublabel={`At ${inputs.milesPerKwh} miles per kWh`}
+                  value={hasMileage ? fmtMile(result.costPerMileGBP) : '-'}
+                  sublabel={
+                    hasMileage
+                      ? `At ${inputs.milesPerKwh} miles per kWh`
+                      : 'enter your miles per kWh'
+                  }
                 />
                 <MetricCard
                   label="Full Charge Cost"
@@ -203,7 +225,7 @@ export default function EVChargingCostCalculator() {
                 <ShareResults
                   result={
                     result.isValid
-                      ? `EV charge cost: ${fmt(result.costGBP)} to go from ${inputs.currentCharge}% to ${inputs.targetCharge}% at ${inputs.ratePence}p per kWh. Cost per mile: ${fmtMile(result.costPerMileGBP)}.`
+                      ? `EV charge cost: ${fmt(result.costGBP)} to go from ${inputs.currentCharge}% to ${inputs.targetCharge}% at ${inputs.ratePence}p per kWh.${hasMileage ? ` Cost per mile: ${fmtMile(result.costPerMileGBP)}.` : ''}`
                       : `EV charging cost calculator at ${inputs.ratePence}p per kWh.`
                   }
                   calculatorName="EV Charging Cost Calculator"

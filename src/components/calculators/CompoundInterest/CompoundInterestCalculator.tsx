@@ -26,6 +26,7 @@ import {
   MetricCard,
   Alert,
 } from '../../ui';
+import { plural } from '../../../lib/plural';
 import ShareResults from '../../ui/ShareResults';
 import PrintResults from '../../ui/PrintResults';
 import { useCalculatorBase } from '../../../hooks/useCalculatorBase';
@@ -53,11 +54,19 @@ export default function CompoundInterestCalculator() {
     { value: 'annually', label: 'Annually (1x/year)' },
   ];
 
+  const ratePercent = Math.round(inputs.interestRate * 100000) / 1000;
+
   // Growth multiplier
-  const growthMultiplier =
-    result.totalContributions > 0
-      ? (result.finalBalance / result.totalContributions).toFixed(2)
-      : '0';
+  const growthMultiplier = (result.finalBalance / result.totalContributions).toFixed(2);
+
+  // Share text without the deposits read as if the first sum alone grew this much
+  const paidIn = [
+    inputs.principal > 0 && formatCurrency(inputs.principal, inputs.currency),
+    inputs.monthlyContribution > 0 &&
+      `${formatCurrency(inputs.monthlyContribution, inputs.currency)} a month`,
+  ]
+    .filter(Boolean)
+    .join(' plus ');
 
   return (
     <ThemeProvider defaultColor="yellow">
@@ -115,8 +124,10 @@ export default function CompoundInterestCalculator() {
                   min={0}
                   max={30}
                   step={0.1}
-                  value={Math.round(inputs.interestRate * 1000) / 10}
-                  onChange={(e) => updateInput('interestRate', Number(e.currentTarget.value) / 100)}
+                  value={ratePercent}
+                  onChange={(e) =>
+                    updateInput('interestRate', Math.min(Number(e.currentTarget.value) / 100, 1))
+                  }
                 />
                 <p className="text-sm text-[var(--color-muted)] mt-1">
                   S&P 500 historical average: ~10%
@@ -146,7 +157,7 @@ export default function CompoundInterestCalculator() {
                 min: '1 year',
                 mid: '25 years',
                 max: '50 years',
-                current: (v) => `${v} years`,
+                current: (v) => plural(v, 'year'),
               }}
             />
           </div>
@@ -159,14 +170,16 @@ export default function CompoundInterestCalculator() {
             <ResultCard
               label="Future Value"
               value={formatCurrency(result.finalBalance, result.currency)}
-              subtitle={`After ${inputs.years} years at ${(inputs.interestRate * 100).toFixed(1)}% annual return`}
+              subtitle={`After ${plural(inputs.years, 'year')} at ${ratePercent}% annual return`}
               footer={
-                <>
-                  Your money grew{' '}
-                  <span className="font-semibold text-[var(--color-accent)]">
-                    {growthMultiplier}x
-                  </span>
-                </>
+                result.totalContributions > 0 && (
+                  <>
+                    Your money grew{' '}
+                    <span className="font-semibold text-[var(--color-accent)]">
+                      {growthMultiplier}x
+                    </span>
+                  </>
+                )
               }
             />
 
@@ -189,9 +202,9 @@ export default function CompoundInterestCalculator() {
                 sublabel="annual yield"
               />
               <MetricCard
-                label="Monthly Contribution"
+                label="Yearly Contributions"
                 value={formatCurrency(inputs.monthlyContribution * 12, result.currency)}
-                sublabel="per year"
+                sublabel="12 monthly deposits"
               />
             </Grid>
 
@@ -211,8 +224,9 @@ export default function CompoundInterestCalculator() {
                       i === result.yearlyBreakdown.length - 1
                   )
                   .map((year) => {
-                    const interestPercent = (year.interest / year.balance) * 100;
-                    const contributionPercent = 100 - interestPercent;
+                    // Shares of the last balance, so that the bars grow with the money
+                    const share = (part: number) =>
+                      result.finalBalance > 0 ? (part / result.finalBalance) * 100 : 0;
                     return (
                       <div key={year.year} className="flex items-center gap-4">
                         <span className="text-sm text-[var(--color-muted)] w-16">
@@ -221,12 +235,12 @@ export default function CompoundInterestCalculator() {
                         <div className="flex-1 h-6 bg-[var(--color-void)] rounded-full overflow-hidden flex">
                           <div
                             className="bg-[var(--color-accent)]/50 h-full"
-                            style={{ width: `${contributionPercent}%` }}
+                            style={{ width: `${share(year.contributions)}%` }}
                             title={`Contributions: ${formatCurrency(year.contributions, result.currency)}`}
                           />
                           <div
                             className="bg-green-500 h-full"
-                            style={{ width: `${interestPercent}%` }}
+                            style={{ width: `${share(year.interest)}%` }}
                             title={`Interest: ${formatCurrency(year.interest, result.currency)}`}
                           />
                         </div>
@@ -249,39 +263,56 @@ export default function CompoundInterestCalculator() {
               </div>
             </div>
 
-            <Alert variant="tip" title="The Rule of 72:">
-              To estimate how long it takes to double your money, divide 72 by your interest rate.
-              At {(inputs.interestRate * 100).toFixed(1)}%, your money doubles in approximately{' '}
-              {Math.round(72 / (inputs.interestRate * 100))} years.
-            </Alert>
+            {ratePercent > 0 && (
+              <Alert variant="tip" title="The Rule of 72:">
+                To estimate how long it takes to double your money, divide 72 by your interest rate.
+                At {ratePercent}%, your money doubles in approximately{' '}
+                {Math.round(72 / ratePercent)} years.
+              </Alert>
+            )}
 
             {/* Share & Print Results */}
-            <div className="flex justify-center gap-3 pt-4">
-              <ShareResults
-                result={`${formatCurrency(inputs.principal, inputs.currency)} invested at ${(inputs.interestRate * 100).toFixed(1)}% for ${inputs.years} years = ${formatCurrency(result.finalBalance, result.currency)} (+${formatCurrency(result.totalInterest, result.currency)} in interest!)`}
-                calculatorName="Compound Interest Calculator"
-              />
-              <PrintResults
-                title="Compound Interest Calculator Results"
-                results={[
-                  { label: 'Principal', value: formatCurrency(inputs.principal, inputs.currency) },
-                  { label: 'Interest Rate', value: `${(inputs.interestRate * 100).toFixed(1)}%` },
-                  { label: 'Time Period', value: `${inputs.years} years` },
-                  {
-                    label: 'Final Balance',
-                    value: formatCurrency(result.finalBalance, result.currency),
-                  },
-                  {
-                    label: 'Total Interest Earned',
-                    value: formatCurrency(result.totalInterest, result.currency),
-                  },
-                  {
-                    label: 'Total Contributions',
-                    value: formatCurrency(result.totalContributions, result.currency),
-                  },
-                ]}
-              />
-            </div>
+            {paidIn && (
+              <div className="flex justify-center gap-3 pt-4">
+                <ShareResults
+                  result={`${paidIn} at ${ratePercent}% for ${plural(inputs.years, 'year')} = ${formatCurrency(result.finalBalance, result.currency)} (+${formatCurrency(result.totalInterest, result.currency)} in interest!)`}
+                  calculatorName="Compound Interest Calculator"
+                />
+                <PrintResults
+                  title="Compound Interest Calculator Results"
+                  results={[
+                    {
+                      label: 'Principal',
+                      value: formatCurrency(inputs.principal, inputs.currency),
+                    },
+                    {
+                      label: 'Monthly Contribution',
+                      value: formatCurrency(inputs.monthlyContribution, inputs.currency),
+                    },
+                    {
+                      label: 'Compound Frequency',
+                      value:
+                        frequencyOptions.find((o) => o.value === inputs.compoundFrequency)?.label ??
+                        '',
+                    },
+                    { label: 'Interest Rate', value: `${ratePercent}%` },
+                    { label: 'Time Period', value: plural(inputs.years, 'year') },
+                    {
+                      label: 'Final Balance',
+                      value: formatCurrency(result.finalBalance, result.currency),
+                    },
+                    {
+                      label: 'Total Interest Earned',
+                      value: formatCurrency(result.totalInterest, result.currency),
+                    },
+                    {
+                      label: 'Total Contributions',
+                      value: formatCurrency(result.totalContributions, result.currency),
+                    },
+                  ]}
+                />
+              </div>
+            )}
           </div>
         </div>
       </Card>

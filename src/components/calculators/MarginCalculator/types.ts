@@ -47,11 +47,11 @@ export interface MarginCalculatorResult {
   /** Gross profit amount (revenue - cost) */
   grossProfit: number;
 
-  /** Profit margin percentage (profit / revenue * 100) */
-  marginPercent: number;
+  /** Profit margin percentage (profit / revenue * 100); null without revenue */
+  marginPercent: number | null;
 
-  /** Markup percentage (profit / cost * 100) */
-  markupPercent: number;
+  /** Markup percentage (profit / cost * 100); null without a cost */
+  markupPercent: number | null;
 }
 
 /**

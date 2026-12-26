@@ -10,9 +10,9 @@ import ContentSection from '../../components/calculators/shared/ContentSection.a
 import FAQSection from '../../components/calculators/shared/FAQSection.astro';
 import HouseFlipCalculator from '../../components/calculators/HouseFlipCalculator/HouseFlipCalculator';
 
-const title = 'House Flip Calculator | Fix and Flip Profit Analysis | Boring Math';
+const title = 'House Flip Calculator | Fix and Flip Profit Analysis';
 const description =
-  'Analyze house flip profitability with the 70% rule, financing costs, holding costs, and selling expenses. Calculate ROI, cash-on-cash return, and break-even ARV for any fix-and-flip deal.';
+  'Analyze house flip profit with the 70% rule, financing, holding, and selling costs. Get ROI, cash-on-cash return, and break-even ARV for any deal.';
 const keywords =
   'house flip calculator, fix and flip calculator, 70 percent rule calculator, house flipping profit, ARV calculator, real estate flip analysis, flip or flop calculator, renovation ROI, house flip ROI';
 const canonicalURL = '/calculators/house-flip-calculator';
@@ -113,29 +113,6 @@ const schemaBreadcrumbs = [
     url={`${siteUrl}${canonicalURL}`}
     faqs={faqs}
     breadcrumbs={schemaBreadcrumbs}
-    howToSteps={[
-      {
-        name: 'Enter purchase details',
-        text: 'Input the property purchase price and estimated closing costs percentage.',
-      },
-      {
-        name: 'Set renovation budget',
-        text: 'Enter your total estimated renovation and repair costs.',
-      },
-      {
-        name: 'Configure financing',
-        text: 'Set your down payment percentage and loan interest rate.',
-      },
-      {
-        name: 'Add holding costs',
-        text: 'Enter the expected holding period in months and monthly carrying costs (taxes, insurance, utilities).',
-      },
-      {
-        name: 'Set exit numbers',
-        text: 'Enter the After Repair Value and selling costs percentage to see your projected profit.',
-      },
-    ]}
-    estimatedTime="PT4M"
   />
 
   <HeroSection
@@ -151,7 +128,9 @@ const schemaBreadcrumbs = [
   <ContentSection title="How to Use This Calculator">
     <p>
       Start with the <strong>purchase price</strong> and <strong>closing costs</strong> for the acquisition.
-      Closing costs for investment properties typically run 2-5% of the purchase price.
+      Closing costs for investment properties typically run 2-5% of the purchase price. In pounds, the
+      calculator adds stamp duty at the higher rates for an additional property in England and Northern
+      Ireland.
     </p>
     <p>
       Enter your <strong>renovation budget</strong> with a realistic estimate. Get contractor bids before
@@ -159,7 +138,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       Set your <strong>financing terms</strong> including down payment and interest rate. Hard money lenders
-      typically require 20-30% down at 8-15% interest. If paying cash, set the down payment to 100%.
+      typically require 20-30% down at 8-15% interest. If paying cash, set the down payment to 100%. Points
+      have no box of their own, so add them to the closing costs.
     </p>
     <p>
       Include <strong>holding costs</strong> like property taxes, insurance, and utilities. These add
@@ -168,7 +148,8 @@ const schemaBreadcrumbs = [
     <p>
       Enter the <strong>After Repair Value (ARV)</strong> based on comparable sales and your <strong
         >selling costs</strong
-      > (typically 5-6% for agent commissions plus transfer taxes).
+      > (typically 5-6% for agent commissions plus transfer taxes in the US; the box starts at 2% in pounds,
+      where agents charge less).
     </p>
   </ContentSection>
 
@@ -193,7 +174,8 @@ const schemaBreadcrumbs = [
   <ContentSection title="Key Metrics Explained">
     <p>
       <strong>Total Investment</strong> is your all-in cost: purchase price plus every dollar spent on
-      renovation, financing, holding, closing, and selling. Compare this to ARV for your profit.
+      renovation, financing, holding, closing, and selling. Compare this to ARV for your profit. The profit
+      is before income tax.
     </p>
     <p>
       <strong>ROI</strong> measures profit as a percentage of total investment. A 15% ROI on a $300,000
@@ -201,7 +183,8 @@ const schemaBreadcrumbs = [
     </p>
     <p>
       <strong>Cash-on-Cash Return</strong> measures profit against your actual cash invested (down payment,
-      renovation, closing, and holding costs). This is often higher than ROI because you use leverage.
+      renovation, closing, and holding costs, without the loan interest). This is often higher than ROI
+      because you use leverage.
     </p>
     <p>
       <strong>Break-Even ARV</strong> is the minimum sale price where you neither make nor lose money.
