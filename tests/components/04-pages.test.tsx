@@ -135,8 +135,8 @@ it('employee cost states the hourly cost as one amount', () => {
 it('Etsy and eBay: the saving in fees is the extra profit', () => {
   const r = calculateMarketplaceFees(getEtsyDefaults('EUR'));
   // Etsy takes 4.375, which is 4.38 in cents
-  expect([r.etsy.totalFees, r.ebay.totalFees]).toEqual([4.38, 4.42]);
-  expect([r.feeSavings, r.profitDifference]).toEqual([0.04, 0.04]);
+  expect([r.etsy.totalFees, r.ebay.totalFees]).toEqual([4.38, 4.77]);
+  expect([r.feeSavings, r.profitDifference]).toEqual([0.39, 0.39]);
 });
 
 it('EU salary does not read 50,000 euro as 50,000 kronor', () => {

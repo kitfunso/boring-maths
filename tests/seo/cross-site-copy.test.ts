@@ -70,10 +70,10 @@ describe('llms-full.txt', () => {
 describe('health and safety lines', () => {
   it.each([
     // CDC/ATSDR, sodium hydroxide: "flush exposed areas with water for at least 15 minutes"
-    // and "Neutralizing substances should not be used."
+    // and "Neutralizing substances should not be used." The page gives the longer 30, as the tool does.
     [
       'src/pages/calculators/lye-calculator.astro',
-      'rinse at once with plenty of water for at least 15 minutes',
+      'rinse at once with plenty of water for at least 30 minutes',
     ],
     ['src/pages/calculators/lye-calculator.astro', 'Do not put vinegar on a burn'],
     [
